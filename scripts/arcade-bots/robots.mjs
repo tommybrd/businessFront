@@ -85,9 +85,9 @@ victim.carry = ['potato']; assert(E.manage(s, 'fire', 'helper', victim.id) && s.
 assert(!E.manage(s, 'fire', 'helper', victim.id), 'on ne renvoie pas deux fois le même robot');
 for (let t = 0; t < 20; t += .05) E.stepArcade(s, .05, still);
 assert(true, 'le jeu continue après un renvoi');
-// Robot cap.
-while (E.manage(s, 'hire', 'robot'));
-assert(robots().length === E.HIRE.robot.max && E.hireBlock(s, 'robot') !== '', `limite de ${E.HIRE.robot.max} robots`);
+// No cap on the team: the price keeps growing, that is all.
+s.money = 1e12; for (let i = 0; i < 40; i++) E.manage(s, 'hire', 'robot');
+assert(robots().length >= 40 && E.hireBlock(s, 'robot') === '' && E.HIRE.robot.max === undefined, `pas de limite d’effectif (${robots().length} robots)`);
 // Cashiers: a second till needs a second till robot.
 s.cashiers[0] = null; s.cashiers[1] = null; assert(E.manage(s, 'hire', 'cashier') && E.manage(s, 'hire', 'cashier') && s.cashiers[0] && s.cashiers[1] && !E.manage(s, 'hire', 'cashier'), 'deux caisses, deux robots caisse');
 // Save / load keeps the team and its levels.
@@ -111,4 +111,14 @@ assert(t.helpers[1].cap === 5 + 2 * 3 + 4 && Math.abs(t.helpers[1].speed - 3.6 *
 // An old save (staff bought as tiles) keeps its team, as robots.
 const old = E.loadArcade({ schema: 1, player: {}, plots: [], money: 0, unlocked: { cashier: true, helper: true, robotPotato: true } });
 assert(old.cashiers[0] && old.helpers.length === 2 && old.helpers.every(h => h.robot) && old.helpers.some(h => h.auto === 2), 'une ancienne partie garde son personnel, en robots');
+// Workload: a robot that keeps walking and carrying reads high; one that waits for goods that never come reads low; paused robots have no figure.
+{ const w = E.createArcade(); w.eventTimer = 1e12; w.money = 1e6; w.unlocked.field2 = true; E.manage(w, 'hire', 'robot'); E.manage(w, 'hire', 'robot');
+  const [busy, idle] = w.helpers; E.assignMission(w, busy.id, 'potato'); E.assignMission(w, idle.id, 'meatRun');
+  assert(E.workload(busy) == null && E.workload(idle) == null, 'sans mesure au départ : pas de chiffre');
+  for (let t = 0; t < 180; t += .05) { for (const p of w.plots) if (p.zone !== 3) p.ripe = true; for (const k of Object.values(w.stations)) k.in = 0; E.stepArcade(w, .05, still); }
+  const lb = E.workload(busy), li = E.workload(idle);
+  assert(lb != null && lb >= 0 && lb <= 1 && li != null && li >= 0 && li <= 1, `charges mesurées entre 0 et 1 (${lb?.toFixed(2)} et ${li?.toFixed(2)})`);
+  assert(lb > .5 && lb > li, `un robot qui a toujours du travail (champ mûr, machine qui se vide) a une forte charge (${lb.toFixed(2)})`);
+  E.assignMission(w, busy.id, 'rest'); assert(E.workload(busy) === null, 'un robot en pause n’a pas de charge');
+  const keep = JSON.parse(JSON.stringify(w)); assert(E.loadArcade(keep).helpers[1].load === idle.load, 'la charge est sauvegardée'); }
 console.log('robots BurgerFront : tout est bon');

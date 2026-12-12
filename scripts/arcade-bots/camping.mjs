@@ -246,8 +246,8 @@ const crew = (s, want = { clean: 1, sanit: 1, fix: 1, shop: 1, pool: 2, club: 1,
   for (let t = 0; t < 30; t += .05) E.stepCamping(s, .05, still);
   const q = E.loadCamping(JSON.parse(JSON.stringify(s)));
   assert(q.helpers.length === s.helpers.length && q.posts.reception && !q.posts.shop, 'save/load garde l’équipe');
-  const cap = E.createCamping(); cap.money = 1e7; E.manage(cap, 'hire', 'reception'); while (E.manage(cap, 'hire', 'worker'));
-  assert(cap.helpers.length === E.HIRE.worker.max && E.hireBlock(cap, 'worker') === 'équipe complète', `limite de ${E.HIRE.worker.max} employés`); }
+  const cap = E.createCamping(); cap.money = 1e12; E.manage(cap, 'hire', 'reception'); for (let i = 0; i < 30; i++) E.manage(cap, 'hire', 'worker');
+  assert(cap.helpers.length >= 30 && E.hireBlock(cap, 'worker') === '' && E.HIRE.worker.max === undefined, `pas de limite d’effectif (${cap.helpers.length} robots)`); }
 // 11. The whole team is robots: each has its own speed level and automation level; old employees are converted.
 { const s = E.createCamping(); s.eventTimer = 1e12; s.money = 1e6; E.manage(s, 'hire', 'reception'); assert(E.manage(s, 'hire', 'worker:clean') && E.manage(s, 'hire', 'worker:clean'), 'deux robots embauchés');
   const [h, k] = s.helpers;
@@ -272,4 +272,10 @@ const crew = (s, want = { clean: 1, sanit: 1, fix: 1, shop: 1, pool: 2, club: 1,
   const o = E.loadCamping(sv);
   assert(o.helpers.length === 2 && o.helpers.every(h => h.robot && h.auto === 1 && h.vit === 0 && /^Robot/.test(h.name)) && o.helpers[0].loop === 'sanit' && o.helpers[0].paid === 110, 'les anciens employés deviennent des robots sur la même mission');
   for (let t = 0; t < 30; t += .05) E.stepCamping(o, .05, still); assert(true, 'la partie convertie tourne'); }
+// Workload: a robot with chores reads higher than one with nothing to do; paused robots have no figure.
+{ const w = E.createCamping(); w.money = 1e6; w.eventTimer = 1e12; E.manage(w, 'hire', 'reception'); E.manage(w, 'hire', 'worker:clean'); E.manage(w, 'hire', 'worker:clean');
+  const [paused, gard] = w.helpers; E.assignMission(w, paused.id, 'rest'); for (let t = 0; t < 120; t += .05) E.stepCamping(w, .05, still);
+  assert(E.workload(paused) === null, 'un robot en pause n’a pas de charge');
+  assert(E.workload(gard) !== null && E.workload(gard) >= 0 && E.workload(gard) <= 1, `charge d’un robot de nettoyage entre 0 et 1 (${E.workload(gard)?.toFixed(2)})`);
+  const l0 = E.workload(gard); assert(l0 < .5, `un robot sans emplacement sale à nettoyer reste à faible charge (${l0.toFixed(2)})`); }
 console.log('camping : tout est bon');
