@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
-import {LOBBY,ROOM_X,ROOM_W,BACK,WALL,CONSOLE,SLOTS,doorOf,roomsOf,roomKey,CONTROL} from './hq-engine.js';
+import {LOBBY,ROOM_X,ROOM_W,BACK,WALL,CONSOLE,BANK,SLOTS,doorOf,roomsOf,roomKey,CONTROL} from './hq-engine.js';
 
 // Low-poly view of the HQ: a lobby with a control console, and one room per business along the back wall. Nothing here decides anything.
 export function createHqScene(canvas,getState,getInfo){
@@ -58,6 +58,14 @@ export function createHqScene(canvas,getState,getInfo){
   box(g,3.2,.9,1.1,0,.45,-.2,'#3b4a55');box(g,3.4,.12,1.3,0,.95,-.2,'#9aa8b1');
   const n=1+level;for(let i=0;i<n;i++){const x=(i-(n-1)/2)*1.05,m=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#12212b',emissive:i%2?'#3fbf7a':'#4a90e8',emissiveIntensity:.8}));m.scale.set(.95,.7,.08);m.position.set(x,1.65,-.6);m.rotation.x=-.12;g.add(m);box(g,.08,.5,.08,x,1.2,-.6,'#9aa8b1');}
   con.add(g);con.add(coin);}
+ // ---- The group's bank: a counter with a vault door and a pad to stand on ----
+ {const g=new THREE.Group(),bx=BANK.x,bz=BANK.z-2.6;box(g,4.6,.9,1.1,bx,.45,bz,'#8a6a2f');box(g,4.8,.12,1.3,bx,.95,bz,'#f2e3b8');box(g,4.6,2.4,.35,bx,1.2,bz-.9,'#d9d2bd');
+  cyl(g,.85,.25,bx+1.2,1.3,bz-.7,'#a9b3b9').rotation.x=Math.PI/2;cyl(g,.55,.3,bx+1.2,1.3,bz-.55,'#6b7a84').rotation.x=Math.PI/2;box(g,.08,.5,.08,bx+1.2,1.3,bz-.4,'#f4c542',false);
+  for(let i=-1;i<=1;i+=2){box(g,.35,2.4,.35,bx+i*2.4,1.2,bz-.2,'#c9bf9f');}box(g,5.3,.3,.7,bx,2.55,bz-.2,'#c9bf9f');
+  for(let i=0;i<3;i++)box(g,.5,.25,.35,bx-1.4+i*.6,1.15,bz,'#2f9e4f');scene.add(g);bakeGroup(g);}
+ const bankSign=sign(4.4,1);bankSign.position.set(BANK.x,3.7,BANK.z-2.8);scene.add(bankSign);
+ const bankPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),new THREE.MeshStandardMaterial({color:'#2f9e4f',emissive:'#3fbf6a',emissiveIntensity:.5,roughness:.5}));bankPad.scale.set(1.6,1,1.6);bankPad.position.set(BANK.x,.05,BANK.z);scene.add(bankPad);
+ const bankMat=new THREE.Mesh(new THREE.PlaneGeometry(4,3),new THREE.MeshStandardMaterial({color:'#e9dfc0',roughness:.9}));bankMat.rotation.x=-Math.PI/2;bankMat.position.set(BANK.x,.02,BANK.z-1);bankMat.receiveShadow=true;scene.add(bankMat);
  // ---- The player ----
  const hero=new THREE.Group(),body=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.5,4,10),mat('#2b6fd6')),head=ball(hero,.24,0,1.12,0,'#f1c9a0');body.position.y=.55;body.castShadow=true;hero.add(body);box(hero,.1,.4,.06,0,.75,.27,'#d8342a',false);scene.add(hero);
  const sun0=new THREE.Vector3(8,22,10);let t=0,face=0,bob=0;
@@ -70,7 +78,7 @@ export function createHqScene(canvas,getState,getInfo){
    else if(r.state==='build'){sg.userData.set('🚧 '+r.company.name,`À fonder · ${r.cost.toLocaleString('fr-FR')} $`,{bg:'#a1792d'});pad.material.color.set('#f2b233');pad.material.emissive.set('#f2b233');}
    else{sg.userData.set('Terrain libre','Prochaine entreprise, bientôt',{bg:'#6b7a84'});pad.material.color.set('#9aa8b1');pad.material.emissive.set('#6b7a84');}
    pad.material.emissiveIntensity=.35+.25*Math.sin(t*3+i);});
-  consoleSign.userData.set('📊 Salle de contrôle',I.console??'Vue du groupe',{bg:'#2b6fd6'});conPad.material.emissiveIntensity=.4+.25*Math.sin(t*3);coin.rotation.y=t*1.6;coin.position.y=2.4+Math.sin(t*2)*.08;
+  consoleSign.userData.set('📊 Salle de contrôle',I.console??'Vue du groupe',{bg:'#2b6fd6'});conPad.material.emissiveIntensity=.4+.25*Math.sin(t*3);bankSign.userData.set('🏦 Banque du groupe',I.bank??'Épargne · crédit · bourse',{bg:'#2f7d4a'});bankPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+1);coin.rotation.y=t*1.6;coin.position.y=2.4+Math.sin(t*2)*.08;
   const p=S;let da=p.face-face;da=Math.atan2(Math.sin(da),Math.cos(da));face+=da*Math.min(1,dt*12);hero.rotation.y=face;
   const moving=I.moving;bob=moving?bob+dt*12:0;hero.position.set(p.x,Math.abs(Math.sin(bob))*.08,p.z);
   const cx=camera.userData.x??p.x,cz=camera.userData.z??p.z,nx=cx+(p.x-cx)*Math.min(1,dt*4),nz=cz+(p.z-cz)*Math.min(1,dt*4);camera.userData.x=nx;camera.userData.z=nz;

@@ -1,10 +1,10 @@
-import {createCamping,stepCamping,loadCamping,manage,seasonOf,SEASONS,nightPrice,powerLoad,powerCap,tankCap,TIERS,TIER_ORDER,RENTAL_PITCH,renovateCost,resaleValue,loanLimit,freeRental,ownerCount,BASINS,BASIN_ORDER,guardedBasins,guardCount,waterIssue,WATER_TEXT,barCap,loungeCount,priceMul,demandMul,forecast,KINDS,pitchCount,STAR_RULES,STAR_NAMES,starsReady,INSPECT_FEE,INSPECT_LEN,visibleUnlocks,avgMood,traffic,MISSIONS,missionsFor,assignMission,PICKABLE,setPick,emptyHands,guestOf,addGuest,removeGuest,guestInput,ITEMS,hourOf,isDay,billsDue,occupied,openPitches,starsOf,SHOWS,PATIENCE} from './camping-engine.js';
+import {createCamping,stepCamping,loadCamping,manage,seasonOf,SEASONS,nightPrice,powerLoad,powerCap,tankCap,TIERS,TIER_ORDER,RENTAL_PITCH,renovateCost,resaleValue,freeRental,ownerCount,BASINS,BASIN_ORDER,guardedBasins,guardCount,waterIssue,WATER_TEXT,barCap,loungeCount,priceMul,demandMul,forecast,KINDS,pitchCount,STAR_RULES,STAR_NAMES,starsReady,INSPECT_FEE,INSPECT_LEN,visibleUnlocks,avgMood,traffic,MISSIONS,missionsFor,assignMission,PICKABLE,setPick,emptyHands,guestOf,addGuest,removeGuest,guestInput,ITEMS,hourOf,isDay,billsDue,occupied,openPitches,starsOf,SHOWS,PATIENCE} from './camping-engine.js';
 import {createCampingScene} from './camping-scene.js';
 import * as ENG from './camping-engine.js';
 import {createRoom} from './room.js';
 import {mountCompanies} from './companies.js';
 import * as TEAM from './team-ui.js';
-import {syncMoney} from './holding.js';
+import {syncMoney,leave} from './holding.js';
 
 // Input (keyboard + touch joystick), HUD and local save of the campsite.
 const KEY='flux-camping-v1',$=id=>document.getElementById(id),phone=matchMedia('(max-width:600px)');
@@ -103,7 +103,6 @@ function renderGestion(){const s=state,P=s.pricing,key=JSON.stringify([gTab,P,s.
   body.append(gel('p','',`${s.rent.filter(r=>r.tier).length}/8 locatifs. Neufs : cases au sol dans le quartier. D’occasion : −40 %, mais état 55 %. Chaque séjour use le locatif ; en dessous de 40 %, les pannes se multiplient.`));
   s.rent.forEach((R,n)=>{if(!R.tier)return;const busy=s.pitches[RENTAL_PITCH[n]].by!=null,T=TIERS[R.tier];body.append(grow(`${T.icon} ${T.name}`,`état ${Math.round(R.cond)} %${R.broken?` · 🔧 ${R.broken}`:''} · ${nightPrice(s,'mobil',RENTAL_PITCH[n])} $ la nuit${busy?' · occupé':''}`,[gbtn(`Rénover ${renovateCost(R)} $`,()=>direct('renovate',null,n),R.cond<100&&s.money>=renovateCost(R)),gbtn(`Revendre ${resaleValue(R)} $`,()=>direct('sell',null,n),!busy)]));});
   if(freeRental(s)>=0)body.append(grow('Acheter d’occasion',`${s.rent.length-s.rent.filter(r=>r.tier).length} place(s) libre(s)`,TIER_ORDER.map(k=>gbtn(`${TIERS[k].icon} ${Math.round(TIERS[k].price*.6)} $`,()=>direct('buyused',k),s.money>=Math.round(TIERS[k].price*.6)))));
-  body.append(grow('💳 Prêt',`dette ${s.debt} $ · plafond ${loanLimit(s)} $ · 4 % par nuit`,[gbtn('+500',()=>direct('loan',null,500),s.debt+500<=loanLimit(s)),gbtn('−500',()=>direct('repay',null,500),s.debt>0&&s.money>=1)]));
   if(ownerCount(s)){body.append(gel('b','','🏡 Propriétaires à l’année'));s.owners.forEach((o,i)=>{if(i>=ownerCount(s))return;body.append(grow(o.on?`Parcelle ${i+1} · humeur ${Math.round(o.mood)} %`:`Parcelle ${i+1} · libre`,o.on?`loyer ${Math.round(28*[1,1.08,1.2,1.38,1.6][s.stars-1])} $ par nuit${o.sublet?' · sous-location (+40 % de la recette, plus de bruit)':''}`:'un nouveau propriétaire arrive bientôt',o.on?[gbtn(o.sublet?'Fin sous-loc.':'Sous-louer',()=>direct('sublet',null,i))]:[]));});}}
  else{const ready=starsReady(s),I=s.inspect;body.append(gel('p','',`Votre camping : ${STAR_NAMES[s.stars-1]}. Une inspection (${INSPECT_FEE} $) ouvre l’étoile suivante si tous ses critères sont remplis le lendemain matin, pendant que l’inspecteur fait sa visite (${INSPECT_LEN} s).`));
   const status=I.state==='asked'?'Inspection prévue demain matin.':I.state==='on'?'L’inspecteur est en visite !':ready>s.stars?`Prêt pour ${STAR_NAMES[ready-1]}.`:'Critères de l’étoile suivante pas encore remplis.';
@@ -120,7 +119,7 @@ let last=performance.now(),saveAt=0,hudAt=0,holdAt=0;
 const save=()=>{if(guest())return;try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}};
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
  // A guest moves its own character and lets the copy of the host's game run on between two refreshes.
- room.frame(dt,now);if(now-holdAt>500){holdAt=now;syncMoney(state);}
+ room.frame(dt,now);if(now-holdAt>500){holdAt=now;syncMoney(state,'camping');}
  scene.update(dt);
  if(now-hudAt>150){hudAt=now;const s=state;$('money').textContent=Math.floor(s.money).toLocaleString('fr-FR')+' $';$('cashwait').textContent=Math.round(s.piles[0]+s.piles[1]).toLocaleString('fr-FR')+' $';$('pitches').textContent=occupied(s)+'/'+openPitches(s);
   $('traffic').textContent='×'+traffic(s).toFixed(1);$('rep').textContent='★ '+s.rep.toFixed(1);const m=avgMood(s);$('mood').textContent=m==null?'—':Math.round(m)+' %';const f=m==null?0:m/100;$('gauge').style.width=(f*100)+'%';$('gauge').style.background=f>.6?'#4fbf5a':f>.35?'#f0a830':'#e8483a';
@@ -138,6 +137,6 @@ const resetLabel=()=>phone.matches?'↺':'↺ Recommencer';$('reset').textConten
 let armed=0;$('reset').addEventListener('click',()=>{const b=$('reset');if(performance.now()-armed>3000){armed=performance.now();b.textContent=phone.matches?'Encore ?':'Touchez encore pour recommencer';setTimeout(()=>{if(performance.now()-armed>=2900){armed=0;b.textContent=resetLabel();}},3000);return;}armed=0;b.textContent=resetLabel();if(room.net){room.reset();return;}state=createCamping();scene.reset();try{localStorage.removeItem(KEY);}catch{}});
 $('multi').addEventListener('click',()=>{$('multipanel').hidden=!$('multipanel').hidden;$('teampanel').hidden=$('handspanel').hidden=$('reviewspanel').hidden=true;scene.setShowMissions(false);});$('multiclose').addEventListener('click',()=>$('multipanel').hidden=true);
 for(const id of ['gestion','reviews','hands','team'])$(id).addEventListener('click',()=>$('multipanel').hidden=true);
-addEventListener('pagehide',()=>{syncMoney(state);save();});
+addEventListener('pagehide',()=>{syncMoney(state,'camping');save();leave('camping');});
 window.__camping={get state(){return state},get net(){return room.net},room,scene,step:(dt,i)=>stepCamping(state,dt,i)};
 room.resume();requestAnimationFrame(frame);

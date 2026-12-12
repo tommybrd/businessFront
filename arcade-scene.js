@@ -307,7 +307,7 @@ export function createArcadeScene(canvas,getState){
    const left=PRODUCTS.map(k=>c.wants[k]-c.got[k]?`${ICON[k]}${c.wants[k]-c.got[k]}`:'').filter(Boolean).join(' ');v.bubble.visible=c.phase==='queue';if(c.phase==='queue'){const f=c.wait/DRIVE.patience;pill(v.bubble,`🚗 ${left||'✓'}`,f<.4?{}:f<.7?{bg:'#f6b94aee'}:{bg:'#e8483aee',fg:'#fff'});}}
   for(const [id,v] of cars)if(!seenCars.has(id)){drop(v.g);cars.delete(id);}
   safe.visible=!!s.unlocked.safe;if(safe.visible){stackOf(safePile,cashList(s.safe,30),{cols:2,rows:3,step:.5,dstep:.3});pill(safeTag,`🔐 ${Math.round(s.safe).toLocaleString('fr-FR')} $`);}
-  atm.visible=!!s.unlocked.bank;if(atm.visible)pill(atmTag,'🏦 Banque');
+  atm.visible=!!s.unlocked.bank;if(atm.visible)pill(atmTag,'🚚 Fourgon');
   tubes.visible=!!s.unlocked.tubes;const seenCap=new Set();for(const c of s.capsules){seenCap.add(c.id);let m=capsules.get(c.id);if(!m){m=new THREE.Group();const b=new THREE.Mesh(geo.cap,mat('#f6c945'));b.scale.setScalar(.45);b.rotation.z=Math.PI/2;m.add(b);scene.add(m);capsules.set(c.id,m);}m.position.copy(at(paths[c.r],Math.min(1,c.t)));}
   for(const [id,m] of capsules)if(!seenCap.has(id)){drop(m);capsules.delete(id);}
   const insp=s.event?.kind==='inspection';inspector.visible=insp;if(insp){animate(inspector,{x:4.2,z:-.6,heading:Math.PI,moving:false},time);pill(inspTag,`🧑‍⚕️ ${Math.ceil(s.event.t)} s`,{bg:'#26343fee',fg:'#fff'});}

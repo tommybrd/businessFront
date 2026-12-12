@@ -154,7 +154,6 @@ export const pitchCount=(s,k)=>k==='owner'?ownerCount(s):k==='mobil'?(s.unlocked
 export const pitchOpen=(s,i)=>{const p=PITCHES[i];return p.kind==='mobil'?!!s.rent[p.n]?.tier:p.kind==='owner'?!!s.owners[p.n]?.on:p.n<pitchCount(s,p.kind);};
 export const openPitches=s=>PITCHES.reduce((n,p,i)=>n+(p.kind!=='owner'&&pitchOpen(s,i)?1:0),0);
 export const resaleValue=R=>Math.round(TIERS[R.tier].price*(.35+.4*R.cond/100)),renovateCost=R=>Math.round(TIERS[R.tier].price*.2*(100-R.cond)/100);
-export const loanLimit=s=>Math.max(500,Math.round(2*(s.lastDay?.revenue??300))),LOAN_RATE=.04;
 export const occupied=s=>s.pitches.reduce((n,p)=>n+(p.by!=null?1:0),0);
 export const stockMul=s=>1+.5*lvl(s,'stock');
 export const sourceOpen=(s,k)=>!SOURCES[k].needs||!!s.unlocked[SOURCES[k].needs];
@@ -725,7 +724,7 @@ function stepClub(s,dt){if(!s.unlocked.kidsclub||s.replica)return;const C=s.club
 // ---- Rentals and owners.
 function syncOwners(s){s.owners.forEach((o,i)=>{if(i<ownerCount(s)&&!o.on&&!o.left){o.on=true;o.mood=70;}});}
 // Every night: owners pay their lease (and the sublet share), a broken rental may appear, a loan costs interest, a tenant may leave.
-function stepRentalsDay(s){s.debt=Math.round(s.debt*(1+LOAN_RATE));
+function stepRentalsDay(s){
  s.owners.forEach((o,i)=>{if(i>=ownerCount(s))return;if(!o.on){if(Math.random()<.5){o.on=true;o.left=false;o.mood=70;o.sublet=false;popup(s,'🏡 Un nouveau propriétaire s’installe',PITCHES[26+i].x,PITCHES[26+i].z,'info');}return;}
   const rent=Math.round(28*STAR_PRICE[s.stars-1]);s.money+=rent;s.today.revenue+=rent;
   if(o.sublet){const inc=Math.round(70*STAR_PRICE[s.stars-1]*.55*.4);s.money+=inc;s.today.revenue+=inc;o.mood=Math.max(0,o.mood-3);}
@@ -842,8 +841,6 @@ export function manage(s,a,k,n){const P=s.pricing;
  if(a==='sell'){const R=s.rent[n];if(!R?.tier||s.pitches[RENTAL_PITCH[n]].by!=null)return false;s.money+=resaleValue(R);popup(s,`💰 ${TIERS[R.tier].name} revendu`,s.player.x,s.player.z,'money');s.rent[n]={tier:null,cond:100,broken:null,t:0,fixp:0};return true;}
  if(a==='renovate'){const R=s.rent[n],c=R?.tier?renovateCost(R):0;if(!R?.tier||R.cond>=100||s.money<c)return false;s.money-=c;R.cond=100;R.broken=null;return true;}
  if(a==='buyused'){const i=freeRental(s),c=TIERS[k]?Math.round(TIERS[k].price*.6):0;if(i<0||!c||s.money<c)return false;s.money-=c;s.rent[i]={tier:k,cond:55,broken:null,t:0,fixp:0};return true;}
- if(a==='loan'){const v=Math.min(Math.floor(n),loanLimit(s)-s.debt);if(!(v>0))return false;s.debt+=v;s.money+=v;return true;}
- if(a==='repay'){const v=Math.min(Math.floor(n),Math.ceil(s.debt),Math.floor(s.money));if(!(v>0))return false;s.money-=v;s.debt=Math.max(0,s.debt-v);return true;}
  if(a==='sublet'){const o=s.owners[n];if(!o?.on)return false;o.sublet=!o.sublet;return true;}
  if(a==='daypass'){const D=s.aqua.day;if(k==='price'&&Number.isFinite(n)){D.price=clamp(Math.round(n),2,25);return true;}if(k==='quota'&&Number.isFinite(n)){D.quota=clamp(Math.round(n/5)*5,0,40);return true;}return false;}
  if(a==='classify'){const I=s.inspect;if(I.state!=='idle'||s.day<I.next||s.money<INSPECT_FEE||starsReady(s)<=s.stars)return false;s.money-=INSPECT_FEE;I.state='asked';I.day=s.day;popup(s,'📋 Inspection demandée pour demain matin',DESK[0],DESK[1],'info');return true;}
