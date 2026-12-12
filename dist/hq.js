@@ -1,0 +1,87 @@
+import {createHq,loadHq,KEY,moveHq,spotAt,roomsOf,arriveFrom,foundCompany,buyControl,controlCost,CONTROL,companyRows,alerts,forecast,isFounded} from './hq-engine.js';
+import {createHqScene} from './hq-scene.js';
+import {COMPANIES} from './companies.js';
+import {holdingMoney,spend,netWorth,history as groupHistory} from './holding.js';
+
+// Input, panels and local save of the HQ. The rules live in hq-engine.js, the drawing in hq-scene.js.
+const $=id=>document.getElementById(id),phone=matchMedia('(max-width:600px)'),fmt=v=>Math.round(v).toLocaleString('fr-FR')+' $';
+const peek=k=>{try{return JSON.parse(localStorage.getItem(k));}catch{return null;}};
+const has=k=>{try{return localStorage.getItem(k)!=null;}catch{return false;}};
+let S;try{S=loadHq(localStorage.getItem(KEY),has);}catch{S=createHq();}
+const from=new URLSearchParams(location.search).get('from');if(from&&arriveFrom(S,from)){S.visits++;history.replaceState?.(null,'',location.pathname);}
+let rows=[],rowsAt=-9,moving=false;
+const refreshRows=now=>{if(now-rowsAt>1500){rowsAt=now;rows=companyRows(S,peek);}};
+const line=r=>!r.started?'Pas encore ouverte':`${r.dayLabel} ${r.day??1}${r.stars?' · '+'★'.repeat(Math.max(0,Math.min(5,Math.round(r.stars)))):''}`;
+const scene=createHqScene($('hq'),()=>S,()=>({moving,console:'Fortune '+fmt(netWorth0),rooms:Object.fromEntries(rows.map(r=>[r.id,{line:line(r)}]))}));
+let netWorth0=0;
+// Keyboard and touch joystick, as in the games.
+const keys=new Set(),stick={x:0,z:0,active:false,ox:0,oy:0,id:null};
+const DIRS={z:[0,-1],w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],q:[-1,0],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;if(DIRS[k]){keys.add(k);e.preventDefault();}if((k==='enter'||k===' ')&&!$('enter').hidden){e.preventDefault();act();}});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
+const canvas=$('hq'),base=$('stick'),knob=$('knob');
+canvas.addEventListener('pointerdown',e=>{stick.active=true;stick.id=e.pointerId;stick.ox=e.clientX;stick.oy=e.clientY;stick.x=stick.z=0;canvas.setPointerCapture(e.pointerId);base.style.left=e.clientX+'px';base.style.top=e.clientY+'px';base.hidden=false;knob.style.transform='translate(-50%,-50%)';});
+canvas.addEventListener('pointermove',e=>{if(!stick.active||e.pointerId!==stick.id)return;const dx=e.clientX-stick.ox,dy=e.clientY-stick.oy,d=Math.hypot(dx,dy),m=Math.min(d,48),ux=d?dx/d:0,uy=d?dy/d:0;stick.x=ux*m/48;stick.z=uy*m/48;knob.style.transform=`translate(calc(-50% + ${ux*m}px),calc(-50% + ${uy*m}px))`;});
+const end=e=>{if(e.pointerId!==stick.id)return;stick.active=false;stick.x=stick.z=0;base.hidden=true;};canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
+const YAW=Math.atan2(6,15),CY=Math.cos(YAW),SY=Math.sin(YAW);
+function input(){let x=stick.x,z=stick.z;for(const k of keys){x+=DIRS[k][0];z+=DIRS[k][1];}return {x:x*CY+z*SY,z:-x*SY+z*CY};}
+// ---- Where the player stands: a door to go through, a site to buy, the console ----
+let spot=null,hold=0;const HOLD=1.4;
+const roomOfSpot=sp=>sp?.kind==='door'?roomsOf(S)[sp.slot]:null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch{}}
+function enterRoom(r){S.at=r.id;save();location.href=r.company.href;}
+function act(){const r=roomOfSpot(spot);if(spot?.kind==='console'){openGlobal();return;}if(!r)return;if(r.state==='open')enterRoom(r);else if(r.state==='build')openFound(r);}
+$('enter').addEventListener('click',act);
+function updateSpot(dt){const sp=spotAt(S),r=roomOfSpot(sp),b=$('enter'),was=spot;spot=sp;
+ if(!sp||(r&&r.state==='plot')){b.hidden=true;hold=0;if(was&&!sp){if(!$('foundpanel').hidden)$('foundpanel').hidden=true;}return;}
+ b.hidden=false;b.className=sp.kind==='console'?'console':r.state==='build'?'build':'';
+ $('enterlabel').textContent=sp.kind==='console'?'📊 Voir la vue globale':r.state==='build'?`🚧 Fonder ${r.company.name} · ${r.cost.toLocaleString('fr-FR')} $`:`${r.company.icon} Entrer dans ${r.company.name}`;
+ if(r?.state==='open'){hold+=dt;b.lastElementChild.style.width=Math.min(100,hold/HOLD*100)+'%';if(hold>=HOLD)enterRoom(r);}else{hold=0;b.lastElementChild.style.width='0';}}
+// ---- Global view: the console of the control room ----
+const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e;};
+function chart(){const H=groupHistory();if(H.length<2)return el('p','Les points s’ajoutent toutes les 30 secondes pendant que vous jouez : revenez dans une entreprise, la courbe se dessine.','lock');
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.id='chart';svg.setAttribute('viewBox','0 0 360 96');svg.setAttribute('preserveAspectRatio','none');
+ const all=H.flatMap(p=>[p[1],p[2]]),mn=Math.min(...all),mx=Math.max(...all),X=i=>(i/(H.length-1)*352+4).toFixed(1),Y=v=>(90-(v-mn)/Math.max(1,mx-mn)*80).toFixed(1);
+ for(const [col,w,ix] of [['#9aa8b1',1.5,1],['#2b6fd6',2.5,2]]){const pl=document.createElementNS(ns,'polyline');pl.setAttribute('points',H.map((p,i)=>X(i)+','+Y(p[ix])).join(' '));pl.setAttribute('fill','none');pl.setAttribute('stroke',col);pl.setAttribute('stroke-width',w);pl.setAttribute('stroke-linejoin','round');svg.append(pl);}
+ const wrap=el('div');const cap=el('p',`Fortune du groupe (bleu) et compte (gris) · de ${fmt(mn)} à ${fmt(mx)} sur ${Math.max(1,Math.round((H[H.length-1][0]-H[0][0])/60000))} min`);wrap.append(svg,cap);return wrap;}
+function renderGlobal(){const body=$('globalbody');body.textContent='';refreshRows(performance.now());const W=netWorth(),m=holdingMoney()??0,n=rows.length;
+ const sum=el('div',null,'sum');for(const [k,v] of [['Compte du groupe',fmt(m)],['Fortune totale',fmt(W)],['Entreprises',`${n} sur ${COMPANIES.length}`]]){sum.append(el('span',k),el('b',v));}body.append(sum);
+ const room=(()=>{try{return JSON.parse(sessionStorage.getItem('mf-room'));}catch{return null;}})();if(room?.code)body.append(el('p',`👥 Partie à plusieurs en cours (code ${room.code}) : elle reprend dès que vous retournez dans une entreprise.`,'lock'));
+ const C=S.control;
+ body.append(el('h3','📈 Historique'));body.append(C>=1?chart():el('div','🔒 Niveau 1 de la salle de contrôle : l’écran d’historique.','lock'));
+ body.append(el('h3','🏢 Entreprises'));
+ for(const r of rows){const c=COMPANIES.find(c=>c.id===r.id),d=el('div',null,'co');d.append(el('span',r.icon,'ico'),el('b',r.name),(()=>{const a=el('a','Entrer');a.href=c.href;return a;})());
+  d.append(el('small',!r.started?'Pas encore ouverte':C>=2?`${r.dayLabel} ${r.day??1}${r.revenue!=null?' · recettes '+fmt(r.revenue):''}${r.stars?' · '+r.stars.toFixed?.(1)+'★':''}`:`${r.dayLabel} ${r.day??1}`));body.append(d);}
+ if(C<2)body.append(el('div','🔒 Niveau 2 : recettes et avancement de chaque entreprise.','lock'));
+ body.append(el('h3','🔔 Alertes'));
+ if(C>=3){const A=alerts(rows);if(!A.length)body.append(el('div','Tout va bien : rien ne demande votre visite.','alert ok'));for(const a of A)body.append(el('div',a.t,'alert'));}else body.append(el('div','🔒 Niveau 3 : les alertes.','lock'));
+ body.append(el('h3','🔮 Prévisions'));
+ if(C>=4){const F=forecast(rows,W);body.append(el('div',F.perDay?`Recettes de la dernière journée : ${fmt(F.perDay)} par jour pour l’ensemble du groupe.`:'Pas encore de journée terminée : les prévisions apparaîtront après la première.','alert ok'));if(F.next&&F.days)body.append(el('div',`🏁 Prochain palier ${fmt(F.next)} : environ ${F.days} jour${F.days>1?'s':''} à ce rythme.`,'alert ok'));}else body.append(el('div','🔒 Niveau 4 : les prévisions.','lock'));
+ body.append(el('h3','🛠️ Salle de contrôle'));
+ CONTROL.forEach((L,i)=>{const done=C>i,next=C===i,d=el('div',null,'lvl'+(done?' done':''));const t=el('div');t.append(el('b',`Niveau ${i+1} · ${L.name}`),el('small',L.desc));d.append(t);
+  if(done)d.append(el('span','Installé'));else if(next){const b=el('button',fmt(controlCost(i)),'btn');b.disabled=(holdingMoney()??0)<controlCost(i);b.onclick=()=>{if(buyControl(S,spend)){save();renderGlobal();}};d.append(b);}else d.append(el('span','—'));body.append(d);});}
+function openGlobal(){$('foundpanel').hidden=true;$('globalpanel').hidden=false;renderGlobal();}
+$('global').addEventListener('click',()=>{if($('globalpanel').hidden)openGlobal();else $('globalpanel').hidden=true;});$('globalclose').addEventListener('click',()=>$('globalpanel').hidden=true);
+// ---- Founding a business ----
+function openFound(r){$('globalpanel').hidden=true;const c=r.company,p=$('foundpanel'),b=$('foundbody');p.hidden=false;$('foundtitle').textContent=`🚧 Fonder ${c.name}`;b.textContent='';
+ const m=holdingMoney()??0,ok=m>=r.cost;b.append(el('p',c.intro),el('p',`${c.icon} ${c.name} · ${c.kind}`));
+ const sum=el('div',null,'sum');for(const [k,v] of [['Prix de fondation',fmt(r.cost)],['Compte du groupe',fmt(m)]])sum.append(el('span',k),el('b',v));b.append(sum);
+ b.append(el('p','Le même compte sert à toutes les entreprises : ce que vous gagnez ailleurs finance celle-ci, et elle rapportera à son tour au groupe.'));
+ const go=el('button',ok?`Fonder pour ${fmt(r.cost)}`:`Il manque ${fmt(r.cost-m)}`,'big');go.disabled=!ok;go.onclick=()=>{if(foundCompany(S,c.id,spend)){save();p.hidden=true;flash(`🎉 ${c.name} est fondée ! Entrez-y par sa porte.`);}else openFound(r);};b.append(go);}
+$('foundclose').addEventListener('click',()=>$('foundpanel').hidden=true);
+// ---- HUD ----
+let msg='',msgAt=0;const flash=t=>{msg=t;msgAt=performance.now();};
+function hint(){if(msg&&performance.now()-msgAt<5000)return msg;const sp=spot,r=roomOfSpot(sp);
+ if(sp?.kind==='console')return 'La salle de contrôle : touchez le bouton pour voir tout le groupe.';
+ if(r?.state==='plot')return 'Terrain libre : la prochaine entreprise du groupe viendra ici.';
+ if(r?.state==='build')return `Chantier : fondez ${r.company.name} avec le compte du groupe.`;
+ if(r)return `Restez sur la porte pour entrer chez ${r.company.name}.`;
+ const founded=Object.keys(S.founded).length;if(founded<COMPANIES.length)return 'Marchez jusqu’à une porte pour entrer dans une entreprise, ou jusqu’au chantier pour en fonder une nouvelle.';
+ return 'Chaque porte mène à une entreprise ; le bouton 🏛️ QG de chacune vous ramène ici.';}
+let hudAt=0;function hud(now){if(now-hudAt<250)return;hudAt=now;refreshRows(now);netWorth0=netWorth();const m=holdingMoney()??0;$('money').textContent=fmt(m);$('worth').textContent=fmt(netWorth0);$('count').textContent=`${rows.length}/${COMPANIES.length}`;$('hint').textContent=hint();
+ if(!$('globalpanel').hidden&&now-gAt>2500){gAt=now;renderGlobal();}}
+let gAt=0,last=performance.now(),saveAt=0;
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;moving=moveHq(S,dt,input());updateSpot(dt);scene.update(dt);hud(now);if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
+addEventListener('pagehide',save);
+window.__hq={get state(){return S},scene,rows:()=>rows,found:id=>foundCompany(S,id,spend),open:openGlobal};
+requestAnimationFrame(frame);
