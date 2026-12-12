@@ -16,10 +16,10 @@ for (const id of skip) if (!E.UNLOCKS.some(u => u.id === id) && !E.STAFF_IDS.inc
 // A schema-1 save applies every unlock in order (helpers, robots, cashiers).
 let s = E.loadArcade({ schema: 1, player: {}, plots: [], money: 0, unlocked: Object.fromEntries([...E.STAFF_IDS, ...E.UNLOCKS.map(u => u.id)].filter(id => !skip.has(id)).map(id => [id, true])) });
 s.levels = { equipe: 6, robotLvl: 3, pub: 4, prix: 3, stock: 2, cuisine: 3, cows: 4, kiosk: 4, sac: 3 };
-// "Employé" levels: extra helpers, cloned from an existing one.
-const proto = s.helpers.find(h => !h.robot);
+// Extra robots of automation 2 (whole chains), cloned from an existing one.
+const proto = s.helpers.find(h => h.auto >= 2);
 (process.env.EXTRA ?? 'soda,burger,fries,dessert,burger,soda').split(',').filter(Boolean).forEach((loop, i) =>
-  s.helpers.push({ ...structuredClone(proto), id: s.nextId++, name: 'Extra ' + (i + 1), loop, step: 0, carry: [] }));
+  s.helpers.push({ ...structuredClone(proto), id: s.nextId++, name: 'Extra ' + (i + 1), auto: 2, loop, step: 0, carry: [] }));
 s.schema = E.SAVE_SCHEMA; s = E.loadArcade(JSON.parse(JSON.stringify(s))); // a schema-2 reload refreshes the robots' stats
 s.rep = 4.5; s.eventTimer = 1e12;
 const days = Number(daysArg), dt = .05, empty = Object.fromEntries(E.PRODUCTS.map(k => [k, 0]));

@@ -86,7 +86,9 @@ export function createArcadeScene(canvas,getState){
   for(const x of [-.24,.24])for(const z of [-.18,.18]){const w=cyl(g,.11,.08,x,.11,z,'#3d454b');w.rotation.z=Math.PI/2;}
   box(body,.62,.5,.5,0,-.2,0,'#d5dde1');box(body,.64,.08,.52,0,-.42,0,accent);box(body,.46,.3,.4,0,.2,0,'#e9eef0');box(body,.36,.14,.02,0,.22,.21,'#2b3a44');
   for(const x of [-.08,.08])box(body,.06,.05,.01,x,.23,.222,'#5fe0ff',false);cyl(body,.02,.22,0,.46,0,'#8a959b');const lamp=ball(body,.05,0,.6,0,accent);
-  const back=new THREE.Group();back.position.set(0,.27,-.32);g.add(back);g.userData={back,body,lamp,robot:true};scene.add(g);return g;}
+  const back=new THREE.Group();back.position.set(0,.27,-.32);g.add(back);
+  // Levels show on the robot: a gold band for automation 2, a cyan one for 3; the bigger it is, the faster.
+  const band2=box(body,.66,.05,.54,0,-.02,0,'#f4c542',false),band3=box(body,.48,.05,.42,0,.4,0,'#5fe0ff',false);band2.visible=band3.visible=false;g.userData={back,body,lamp,robot:true,band2,band3};scene.add(g);return g;}
  function animate(g,a,t){g.position.set(a.x,0,a.z);g.rotation.y=a.heading;g.userData.body.position.y=.62+(a.moving?Math.abs(Math.sin(t*12))*(g.userData.robot?.02:.07):0);if(g.userData.lamp)g.userData.lamp.visible=!a.moving||Math.sin(t*10)>0;}
  const chainColor=loop=>/cash/i.test(loop)?'#2f7d4f':/fries|potato/i.test(loop)?'#f0a830':/soda|cup/i.test(loop)?'#3a8ee0':/farm|beef|butcher/i.test(loop)?'#7a5a3a':/dessert|milk|ice/i.test(loop)?'#e86fa8':'#d8432f';
 
@@ -266,7 +268,7 @@ export function createArcadeScene(canvas,getState){
 
  const customers=new Map(),helpers=new Map(),popups=new Map(),COLORS=['#e86a7a','#6a8ee8','#e8b86a','#8ad06a','#b06ae8','#6ad0c8'];
  const POP={money:{bg:'#2f9e4fee',fg:'#fff'},card:{bg:'#2b6fd6ee',fg:'#fff'},info:{bg:'#26343fee',fg:'#fff'},bad:{bg:'#e8483aee',fg:'#fff'}};
- const player=person('#3aa0d8',{hat:'#1f6f9a'}),cashiers=REGISTERS.map(()=>{const c=person('#e46ab0');c.visible=false;return c;});let time=0,showMissions=false;
+ const player=person('#3aa0d8',{hat:'#1f6f9a'}),cashiers=REGISTERS.map(()=>{const c=robotModel('#e46ab0');c.visible=false;return c;});let time=0,showMissions=false;
  // Network play: the other players, each with a colour and a name; `focus` is the guest this screen belongs to (null: the host).
  const GUEST_LOOK=[['#f08a3c','#b85a14'],['#8e5fd0','#5d3aa0'],['#3cb878','#1f7a4a'],['#e2587a','#a8324e']],guests=new Map();let focus=null;
  const nameTag=g=>{const tag=sprite(1.9,.45);tag.position.set(0,2,0);g.add(tag);return tag;},hostTag=nameTag(player);hostTag.visible=false;
@@ -277,8 +279,8 @@ export function createArcadeScene(canvas,getState){
   renderer.setClearColor(tmpC.copy(DAYC.clear).lerp(NIGHTC.clear,n));ground.material.color.copy(DAYC.ground).lerp(NIGHTC.ground,n);}
  function sync(dt){const s=getState();time+=dt;daylight(s);
   animate(player,s.player,time);stackOf(player.userData.back,s.player.carry,carryLayout(s.player.carry.length));
-  s.cashiers.forEach((c,i)=>{cashiers[i].visible=!!c;if(c)animate(cashiers[i],{...c,moving:false,heading:0},time);});
-  for(const h of s.helpers){let g=helpers.get(h.id);if(!g){g=h.robot?robotModel(chainColor(h.loop)):person(chainColor(h.loop),{hat:'#ffffff'});const tag=sprite(1.7,.45);tag.position.set(0,h.robot?1.7:2,0);g.add(tag);g.userData.tag=tag;helpers.set(h.id,g);}animate(g,h,time);if(h.robot){const f=(h.batt??1)/(h.battMax??1);g.userData.lamp.material=mat(h.charging?'#5fe0ff':f>.5?'#4fbf5a':f>.15?'#f0a830':'#e8483a');}
+  s.cashiers.forEach((c,i)=>{cashiers[i].visible=!!c;if(c){animate(cashiers[i],{...c,moving:false,heading:0},time);cashiers[i].scale.setScalar(1+.03*(c.vit??0));}});
+  for(const h of s.helpers){let g=helpers.get(h.id);if(!g){g=h.robot?robotModel(chainColor(h.loop)):person(chainColor(h.loop),{hat:'#ffffff'});const tag=sprite(1.7,.45);tag.position.set(0,h.robot?1.7:2,0);g.add(tag);g.userData.tag=tag;helpers.set(h.id,g);}animate(g,h,time);g.scale.setScalar(1+.03*(h.vit??0));g.userData.band2.visible=h.auto>=2;g.userData.band3.visible=h.auto>=3;if(h.robot){const f=(h.batt??1)/(h.battMax??1);g.userData.lamp.material=mat(h.charging?'#5fe0ff':f>.5?'#4fbf5a':f>.15?'#f0a830':'#e8483a');}
    g.userData.tag.visible=showMissions||h.loop==='rest'||!!h.charging;pill(g.userData.tag,h.charging?`🔋 ${Math.round(h.batt/h.battMax*100)} %`:MISSIONS.find(m=>m.id===h.loop)?.icon??'',h.loop==='rest'?{bg:'#c9d3d8ee'}:h.charging?{bg:'#5fe0ffee'}:{});stackOf(g.userData.back,h.carry,carryLayout(h.carry.length));}
   fenceSmall.visible=!s.unlocked.field2;fenceBig.visible=!!s.unlocked.field2;
   const wet=!!s.unlocked.water;

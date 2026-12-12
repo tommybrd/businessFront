@@ -251,4 +251,28 @@ const crew = (s, want = { clean: 1, sanit: 1, fix: 1, shop: 1, pool: 2, club: 1,
   assert(q.helpers.length === s.helpers.length && q.posts.reception && !q.posts.shop, 'save/load garde l’équipe');
   const cap = E.createCamping(); cap.money = 1e7; E.manage(cap, 'hire', 'reception'); while (E.manage(cap, 'hire', 'worker'));
   assert(cap.helpers.length === E.HIRE.worker.max && E.hireBlock(cap, 'worker') === 'équipe complète', `limite de ${E.HIRE.worker.max} employés`); }
+// 11. The whole team is robots: each has its own speed level and automation level; old employees are converted.
+{ const s = E.createCamping(); s.eventTimer = 1e12; s.money = 1e6; E.manage(s, 'hire', 'reception'); assert(E.manage(s, 'hire', 'worker:clean') && E.manage(s, 'hire', 'worker:clean'), 'deux robots embauchés');
+  const [h, k] = s.helpers;
+  assert(h.robot && h.vit === 0 && h.auto === 1 && /^Robot/.test(h.name) && E.hireBlock(s, 'human') === 'inconnu', 'un robot : vitesse 0, automatisation 1, plus d’employé humain');
+  const c0 = h.cap, v0 = h.speed, pr = E.upgradePrice(s, 'vit', h.id), m0 = s.money;
+  assert(E.manage(s, 'upgrade', 'vit', h.id) && h.vit === 1 && h.cap > c0 && h.speed > v0 && s.money === m0 - pr && k.vit === 0, `vitesse 1 : plus rapide et plus chargé (${pr} $), les autres robots ne changent pas`);
+  assert(E.upgradePrice(s, 'vit', h.id) > pr, 'chaque niveau coûte plus cher');
+  while (E.manage(s, 'upgrade', 'vit', h.id)); assert(h.vit === E.UPG.vit.max && E.upgradeBlock(s, 'vit', h.id) === 'niveau maximum', `vitesse plafonnée au niveau ${E.UPG.vit.max}`);
+  assert(!E.missionsFor(s, h).some(m => m.id === 'auto') && !E.assignMission(s, h.id, 'auto'), 'automatisation 1 : pas de mode autonome');
+  const poor = s.money; s.money = 5; assert(!E.manage(s, 'upgrade', 'auto', h.id) && h.auto === 1, 'sans argent, pas d’automatisation'); s.money = poor;
+  assert(E.manage(s, 'upgrade', 'auto', h.id) && h.auto === 2 && E.upgradeBlock(s, 'auto', h.id) === 'niveau maximum' && E.missionsFor(s, h)[0].id === 'auto', 'automatisation 2 : le mode « Autonome » apparaît');
+  assert(E.assignMission(s, h.id, 'auto') && h.autoMode && h.loop !== 'auto' && E.missionsFor(s, h).some(m => m.id === h.loop), 'autonome : le robot choisit un poste');
+  h.loop = 'clean'; h.rethink = 0; for (let t = 0; t < 2; t += .05) E.stepCamping(s, .05, still);
+  assert(h.loop !== 'clean' && h.autoMode, `autonome : il quitte un poste déjà tenu par un autre robot pour « ${h.loop} »`);
+  assert(E.assignMission(s, h.id, 'fix') && !h.autoMode && h.loop === 'fix', 'on reprend la main sur un robot autonome');
+  assert(!E.manage(s, 'upgrade', 'vit', 999) && !E.manage(s, 'upgrade', 'rien', h.id), 'demandes invalides ignorées');
+  const f0 = s.money, paid = h.paid; assert(E.manage(s, 'fire', 'worker', h.id) && s.money === f0 + Math.round(paid * E.HIRE.refund) && paid > 0, 'renvoi : 40 % du prix, améliorations comprises');
+  const q = E.loadCamping(JSON.parse(JSON.stringify(s))); assert(q.helpers[0].vit === 0 && q.helpers[0].auto === 1 && q.helpers[0].cap === k.cap, 'save/load garde les niveaux'); }
+{ const base = E.createCamping(), sv = JSON.parse(JSON.stringify(base)); sv.unlocked = { receptionist: true, cleaner: true };
+  sv.helpers = [{ id: 7001, role: 'helper', name: 'Employé 1', loop: 'sanit', x: 1, z: 7, heading: 0, carry: [], cap: 6, speed: 3.2, cool: 0, moving: false, idle: 0, wants: null, phase: null, ax: 0, paid: 110 },
+    { id: 7002, role: 'helper', name: 'Maître-nageur 1', loop: 'pool', x: 1, z: 7, heading: 0, carry: [], cap: 6, speed: 3.2, cool: 0, moving: false, idle: 0, wants: null, phase: null, ax: 0 }]; sv.nextId = 7100;
+  const o = E.loadCamping(sv);
+  assert(o.helpers.length === 2 && o.helpers.every(h => h.robot && h.auto === 1 && h.vit === 0 && /^Robot/.test(h.name)) && o.helpers[0].loop === 'sanit' && o.helpers[0].paid === 110, 'les anciens employés deviennent des robots sur la même mission');
+  for (let t = 0; t < 30; t += .05) E.stepCamping(o, .05, still); assert(true, 'la partie convertie tourne'); }
 console.log('camping : tout est bon');

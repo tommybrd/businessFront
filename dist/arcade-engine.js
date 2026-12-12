@@ -92,7 +92,6 @@ export const LEVELS=[
  {id:'prix',name:'Recettes premium',after:'burger',base:400,growth:1.8,pos:[13.6,-1],tip:'+10 % sur les prix'},
  {id:'stock',name:'Stockage',after:'shelf2',base:300,growth:1.7,pos:[-3.6,3],tip:'+50 % de stock partout'},
  {id:'cuisine',name:'Cuisine rapide',after:'fastKitchen',base:500,growth:1.7,pos:[.25,-10.8],tip:'Machines 15 % plus rapides'},
- {id:'robotLvl',name:'Robots',after:'robotPotato',base:400,growth:1.7,pos:[4.2,-11.4],tip:'Robots plus rapides, plus chargés, batterie +'},
  {id:'lvFryer',name:'Friteuse',after:'fastFryer',base:300,growth:1.45,max:8,pos:[-2,BACK_ROW],tip:'+25 % de capacité et de cadence'},
  {id:'lvGrill',name:'Grill',after:'fastKitchen',base:400,growth:1.45,max:8,pos:[2.2,BACK_ROW],tip:'+25 % de capacité et de cadence'},
  {id:'lvBurger',name:'Poste burger',after:'fastKitchen',base:450,growth:1.45,max:8,pos:[6.2,BACK_ROW],tip:'+25 % de capacité et de cadence'},
@@ -129,11 +128,11 @@ export const COW_TIME=14;
 export const cowCount=s=>s.unlocked.farm?2+lvl(s,'cows'):0;
 export const kioskCount=s=>lvl(s,'kiosk');
 export const price=(s,k)=>ITEMS[k].price*(1+.1*lvl(s,'prix'));
-const helperCap=s=>s.unlocked.crewBags?10:6;
 const playerCap=s=>(s.unlocked.bag?12:6)+6*lvl(s,'sac');
-// Robots start a little weaker than a helper with a bag and run on a battery: they go back to the charging dock when it
-// runs low. Each "Robots" level makes them faster, carry more and last longer.
-const robotStats=s=>({cap:5+2*lvl(s,'robotLvl'),speed:3.6*(1+.12*lvl(s,'robotLvl')),battMax:45+15*lvl(s,'robotLvl')});
+// The whole team is robots. A robot has two levels of its own: speed (faster, carries more, battery lasts longer: `vit`, 0 to 8) and
+// automation (`auto`: 1 runs the one leg it is given, 2 runs a whole chain, 3 chooses by itself the chain that needs it most).
+// They run on a battery and go back to the charging dock when it runs low.
+const robotStats=(s,h)=>{const v=h?.vit??0;return {cap:5+2*v+(s.unlocked.crewBags?4:0),speed:3.6*(1+.12*v),battMax:45+15*v};};
 export const CHARGE_TIME=6;
 // Patience: customers count their wait from the moment they arrive and leave angry past PATIENCE seconds.
 export const PATIENCE=60;
@@ -170,7 +169,11 @@ function fill(s){s.guests=[];delete s.replica;if(!s.plots.some(p=>p.zone===3))fo
  s.clock??=OPEN*.15;s.day??=1;s.today??=newDay();s.lastDay??=null;s.report??=0;s.bills??=[];s.supply??=0;s.deskCool??=0;s.event??=null;s.eventTimer??=120;
  s.tables??=TABLES.map(()=>({by:null,dirty:false}));s.short??={};for(const k of PRODUCTS)s.short[k]??=0;s.safe??=0;s.capsules??=[];s.tubeTimer??=0;
  s.bank??={savings:0,debt:0,stocks:Object.fromEntries(STOCKS.map(k=>[k.id,{price:k.price,owned:0,paid:0,hist:[k.price]}])),timer:0};s.drive??={pad:[],cars:[],timer:8,pick:0};
- for(const h of s.helpers)if(h.robot){const r=robotStats(s);h.cap=r.cap;h.speed=r.speed;h.battMax=r.battMax;h.batt??=r.battMax;}
+ // The team is robots only: an old human becomes a robot of automation 2 (it ran whole chains), an old robot keeps its leg and takes the level of the former global "Robots" upgrade.
+ const oldVit=Math.min(UPG.vit.max,s.levels.robotLvl??0);delete s.levels.robotLvl;let n=0;
+ for(const h of s.helpers){n++;if(h.auto==null){const human=!h.robot;h.auto=human?(MISSIONS.find(m=>m.id===h.loop)?.humans?2:1):1;h.vit=human?0:oldVit;if(human){h.robot='robot';h.name='Robot '+n;}}
+  h.vit??=0;h.auto=Math.max(1,Math.min(UPG.auto.length+1,h.auto));const r=robotStats(s,h);h.cap=r.cap;h.speed=r.speed;h.battMax=r.battMax;h.batt??=r.battMax;h.paid??=0;}
+ for(const c of s.cashiers)if(c)c.vit??=0;
  return s;}
 
 // Tiles to show now: one-off unlocks whose prerequisite is bought, plus the next level of each levelled upgrade.
@@ -258,12 +261,12 @@ function applyUnlock(s,id){s.player.cap=playerCap(s);if(id==='shoes')s.player.sp
  if(id==='busboy')s.helpers.push(helper(s,'trays'));if(id==='dessertHelper')s.helpers.push(helper(s,'dessert'));if(id==='driveHelper')s.helpers.push(helper(s,'drive'));
  if(id==='collector'){const h=helper(s,'cashRun');h.name='Convoyeur';h.x=SAFE[0]-1.5;h.z=SAFE[1]+1.5;s.helpers.push(h);}
  if(ROBOTS[id])s.helpers.push(robot(s,id));
- if(id==='crewBags')for(const h of s.helpers)if(!h.robot)h.cap=helperCap(s);}
+ if(id==='crewBags')for(const h of s.helpers)h.cap=robotStats(s,h).cap;}
 function levelUp(s,u){s.levels[u.id]=lvl(s,u.id)+1;popup(s,`${u.name} !`,u.pos[0],u.pos[1],'info');applyLevel(s,u.id);}
 function applyLevel(s,id){s.player.cap=playerCap(s);
  if(id==='equipe'){const chains=['fries','burger',...(s.unlocked.soda?['soda']:[]),...(s.unlocked.farm?['farm']:[])],worst=PRODUCTS.filter(k=>shelfOpen(s,k)).sort((a,b)=>s.short[b]-s.short[a])[0];
   const loop=s.short[worst]>.08?CHAIN_OF[worst]:chains[(lvl(s,'equipe')-1)%chains.length];s.helpers.push(helper(s,loop));popup(s,`👷 → ${MISSIONS.find(m=>m.id===loop)?.icon??''}`,-5,-9.8,'info');}
- if(id==='robotLvl'){const r=robotStats(s);for(const h of s.helpers)if(h.robot){Object.assign(h,r);h.batt=r.battMax;}}}
+}
 const CHAIN_OF={fries:'fries',burger:'burger',soda:'soda',icecream:'dessert',nuggets:'nuggets',salad:'salad',coffee:'coffee'};
 const cashierAt=i=>({x:REGISTERS[i].cashier[0],z:REGISTERS[i].cashier[1],heading:0});
 
@@ -283,8 +286,8 @@ const LOOPS={fries:[{go:'field',until:'full'},{go:'in:fryer'},{go:'out:fryer',ta
  coffee:[{go:'beans',take:'beans',until:'full'},{go:'in:coffee'},{go:'out:coffee',take:'coffee',until:'full'},{go:'shelf:coffee'}],
  trays:[{go:'tables',until:'full'},{go:'sink'}],drive:[{go:'driveTake'},{go:'drive'}],cashRun:[{go:'tills'},{go:'safe'}]};
 const ROBOT_NAMES={robotPotato:'Robot récolte',robotFries:'Robot frites',robotMeat:'Robot viande',robotSteak:'Robot steaks',robotBurger:'Robot burgers',robotCups:'Robot gobelets',robotSoda:'Robot sodas',robotMilk:'Robot lait',robotIce:'Robot glaces'};
-function robot(s,id){const r=ROBOTS[id],st=robotStats(s);return {...helper(s,r.loop),robot:id,name:ROBOT_NAMES[id],x:r.at[0],z:r.at[1],...st,batt:st.battMax};}
-// Missions the player can give: humans can run a whole chain or one leg, robots only one leg; anyone can be put on pause.
+function robot(s,id){const r=ROBOTS[id],h={...helper(s,r.loop),auto:1,vit:s.levels.robotLvl??0,name:ROBOT_NAMES[id],x:r.at[0],z:r.at[1]},st=robotStats(s,h);return {...h,...st,batt:st.battMax};}
+// Missions the player can give: a robot of automation 2 can run a whole chain, any robot one leg; automation 3 adds "autonomous"; anyone can be put on pause.
 export const MISSIONS=[
  {id:'fries',label:'Chaîne frites complète',icon:'🥔→🍟→🛒',humans:true,needs:null},
  {id:'burger',label:'Chaîne burgers complète',icon:'🥩→🍖→🍔→🛒',humans:true,needs:'burger'},
@@ -309,39 +312,52 @@ export const MISSIONS=[
  {id:'salad',label:'Chaîne salades complète',icon:'🥬→🥗→🛒',humans:true,needs:'salad'},
  {id:'coffee',label:'Chaîne cafés complète',icon:'☕→🛒',humans:true,needs:'coffee'},
  {id:'rest',label:'Pause',icon:'💤',needs:null}];
-export const missionsFor=(s,h)=>MISSIONS.filter(m=>(!m.humans||!h.robot)&&(!m.needs||s.unlocked[m.needs]));
+export const AUTO_MISSION={id:'auto',label:'Autonome : la chaîne où ça manque',icon:'🧠',needs:null};
+export const missionsFor=(s,h)=>[...(h.auto>=3?[AUTO_MISSION]:[]),...MISSIONS.filter(m=>(!m.humans||h.auto>=2)&&(!m.needs||s.unlocked[m.needs]))];
 // Changing a mission restarts the loop; what the worker carries is put back where it was taken (field goods are dropped).
-export function assignMission(s,id,loop){const h=s.helpers.find(x=>x.id===id);if(!h||!MISSIONS.some(m=>m.id===loop))return false;
+export function assignMission(s,id,loop){const h=s.helpers.find(x=>x.id===id);if(!h)return false;const auto=loop==='auto'&&h.auto>=3;if(auto)loop=autoChain(s);
+if(!MISSIONS.some(m=>m.id===loop)||!missionsFor(s,h).some(m=>m.id===loop))return false;h.autoMode=auto;
 if(h.cashAmt){s.safe+=h.cashAmt;h.cashAmt=0;h.carry=[];}putBack(s,h.carry);h.carry=[];h.loop=loop;h.step=0;h.idle=0;h.station=null;h.moving=false;return true;}
-// The team. Staff are hired and let go in the team panel, never on the floor: humans (a whole chain, or one leg), robots (one leg,
-// they charge at the dock) and cashiers (one per open till). Each new one costs more than the last; letting someone go gives part back.
-export const HIRE={human:{base:110,growth:1.3},robot:{base:200,growth:1.22,max:12},cashier:[40,160],refund:.4};
-const humansOf=s=>s.helpers.filter(h=>!h.robot),robotsOf=s=>s.helpers.filter(h=>h.robot),cashiersOn=s=>s.cashiers.filter(Boolean).length;
-export const hirePrice=(s,kind)=>kind==='human'?Math.round(HIRE.human.base*HIRE.human.growth**humansOf(s).length):kind==='robot'?Math.round(HIRE.robot.base*HIRE.robot.growth**robotsOf(s).length):HIRE.cashier[Math.min(1,cashiersOn(s))];
+// The team. Staff are hired and let go in the team panel, never on the floor, and they are all robots: a robot (carries goods) and a till robot
+// (one per open till). Each new one costs more than the last; each robot can then be upgraded on its own, in speed and in automation.
+// Letting one go gives back part of what it cost, upgrades included.
+export const HIRE={robot:{base:200,growth:1.22,max:12},cashier:[40,160],refund:.4};
+export const UPG={vit:{base:150,growth:1.5,max:8},auto:[450,1400]};
+export const AUTO_NAMES=['','Programmé','Polyvalent','Autonome'];
+const robotsOf=s=>s.helpers,cashiersOn=s=>s.cashiers.filter(Boolean).length;
+export const hirePrice=(s,kind)=>kind==='robot'?Math.round(HIRE.robot.base*HIRE.robot.growth**robotsOf(s).length):HIRE.cashier[Math.min(1,cashiersOn(s))];
 const robotMissions=s=>MISSIONS.filter(m=>!m.humans&&m.id!=='rest'&&(!m.needs||s.unlocked[m.needs]));
-// Why a kind of staff cannot be hired yet ('' when it can).
+// Why a kind of robot cannot be hired yet ('' when it can).
 export function hireBlock(s,kind){
- if(kind==='cashier')return REGISTERS.some((_,i)=>registerOpen(s,i)&&!s.cashiers[i])?'':'toutes les caisses ont un caissier';
- if(kind==='human')return s.unlocked.field2?'':'achetez d’abord le champ +6';
- if(kind==='robot'){if(!s.unlocked.helper)return 'embauchez d’abord un employé';if(robotsOf(s).length>=HIRE.robot.max)return 'équipe de robots complète';return robotMissions(s).length?'':'aucune mission pour un robot';}
+ if(kind==='cashier')return REGISTERS.some((_,i)=>registerOpen(s,i)&&!s.cashiers[i])?'':'toutes les caisses ont un robot';
+ if(kind==='robot'){if(!s.unlocked.field2)return 'achetez d’abord le champ +6';if(robotsOf(s).length>=HIRE.robot.max)return 'équipe de robots complète';return robotMissions(s).length?'':'aucune mission pour un robot';}
  return 'inconnu';}
-// The chain that needs hands most: the worst shortage on the shelves, else the chain with the fewest humans.
+// What the next upgrade of a robot costs and why it is not possible ('' when it is): what = 'vit' | 'auto' (a carrying robot, by id) or 'cashier' (a till robot, by till index).
+export function upgradePrice(s,what,id){if(what==='cashier'){const c=s.cashiers[id];return c?Math.round(UPG.vit.base*.6*UPG.vit.growth**(c.vit??0)):null;}
+ const h=s.helpers.find(x=>x.id===id);if(!h)return null;if(what==='vit')return Math.round(UPG.vit.base*UPG.vit.growth**h.vit);if(what==='auto')return UPG.auto[h.auto-1]??null;return null;}
+export function upgradeBlock(s,what,id){const p=upgradePrice(s,what,id);if(p==null){if(what==='cashier')return s.cashiers[id]?'niveau maximum':'inconnu';const h=s.helpers.find(x=>x.id===id);return !h?'inconnu':'niveau maximum';}
+ if(what==='cashier'){return s.cashiers[id].vit>=UPG.vit.max?'niveau maximum':'';}if(what==='vit'&&s.helpers.find(x=>x.id===id).vit>=UPG.vit.max)return 'niveau maximum';return '';}
+function upgrade(s,what,id){if(upgradeBlock(s,what,id))return false;const price=upgradePrice(s,what,id);if(s.money<price)return false;s.money-=price;
+ if(what==='cashier'){const c=s.cashiers[id];c.vit++;c.paid=(c.paid??0)+price;popup(s,`⚡ Caisse niveau ${c.vit}`,c.x,c.z,'info');return true;}
+ const h=s.helpers.find(x=>x.id===id);if(what==='vit')h.vit++;else h.auto++;h.paid=(h.paid??0)+price;const r=robotStats(s,h);h.cap=r.cap;h.speed=r.speed;h.battMax=r.battMax;h.batt=r.battMax;
+ popup(s,what==='vit'?`⚡ Vitesse ${h.vit}`:`🧠 Automatisation ${h.auto}`,h.x,h.z,'info');return true;}
+// A robot of automation 3 on autonomous: the chain that needs hands most, the worst shortage on the shelves first, else the chain with the fewest robots.
 function autoChain(s){const chains=['fries',...(s.unlocked.burger?['burger']:[]),...(s.unlocked.soda?['soda']:[]),...(s.unlocked.farm?['farm']:[]),...(s.unlocked.dessert?['dessert']:[]),...(s.unlocked.nuggets?['nuggets']:[]),...(s.unlocked.salad?['salad']:[]),...(s.unlocked.coffee?['coffee']:[])];
  const worst=PRODUCTS.filter(k=>shelfOpen(s,k)).sort((a,b)=>s.short[b]-s.short[a])[0];if(s.short[worst]>.08&&chains.includes(CHAIN_OF[worst]))return CHAIN_OF[worst];
- return chains.slice().sort((a,b)=>humansOf(s).filter(h=>h.loop===a).length-humansOf(s).filter(h=>h.loop===b).length)[0];}
-// A robot goes to the leg with the fewest robots on it.
+ return chains.slice().sort((a,b)=>robotsOf(s).filter(h=>h.loop===a).length-robotsOf(s).filter(h=>h.loop===b).length)[0];}
+// A new robot goes to the leg with the fewest robots on it.
 function autoLeg(s){const l=robotMissions(s);return l.slice().sort((a,b)=>robotsOf(s).filter(h=>h.loop===a.id).length-robotsOf(s).filter(h=>h.loop===b.id).length)[0].id;}
 function hire(s,kind,loop){if(hireBlock(s,kind))return false;const price=hirePrice(s,kind);if(s.money<price)return false;
- if(kind==='cashier'){const r=REGISTERS.findIndex((_,i)=>registerOpen(s,i)&&!s.cashiers[i]);if(r<0)return false;s.money-=price;s.cashiers[r]={...cashierAt(r),paid:price};s.unlocked.cashier=true;if(cashiersOn(s)>=2)s.unlocked.cashier2=true;popup(s,'💁 Caissier embauché',REGISTERS[r].cashier[0],REGISTERS[r].cashier[1],'info');return true;}
- if(kind==='human'){const l=loop&&MISSIONS.some(m=>m.id===loop&&m.humans&&(!m.needs||s.unlocked[m.needs]))?loop:autoChain(s);s.money-=price;const h=helper(s,l);h.paid=price;s.helpers.push(h);const n=humansOf(s).length;s.unlocked.helper=true;for(let i=2;i<=4;i++)if(n>=i)s.unlocked['helper'+i]=true;popup(s,'👷 Employé embauché',h.x,h.z,'info');return true;}
- const l=loop&&robotMissions(s).some(m=>m.id===loop)?loop:autoLeg(s),st=robotStats(s);s.money-=price;const h={...helper(s,l),robot:'robot',name:'Robot '+(robotsOf(s).length+1),x:DOCK[0],z:DOCK[1]+1,...st,batt:st.battMax,paid:price};s.helpers.push(h);s.unlocked.robotPotato=true;popup(s,'🤖 Robot en service',h.x,h.z,'info');return true;}
+ if(kind==='cashier'){const r=REGISTERS.findIndex((_,i)=>registerOpen(s,i)&&!s.cashiers[i]);if(r<0)return false;s.money-=price;s.cashiers[r]={...cashierAt(r),paid:price,vit:0};s.unlocked.cashier=true;if(cashiersOn(s)>=2)s.unlocked.cashier2=true;popup(s,'🤖 Robot caisse en service',REGISTERS[r].cashier[0],REGISTERS[r].cashier[1],'info');return true;}
+ const l=loop&&robotMissions(s).some(m=>m.id===loop)?loop:autoLeg(s);s.money-=price;const h={...helper(s,l),x:DOCK[0],z:DOCK[1]+1,paid:price};s.helpers.push(h);const n=s.helpers.length;s.unlocked.helper=true;s.unlocked.robotPotato=true;for(let i=2;i<=4;i++)if(n>=i)s.unlocked['helper'+i]=true;popup(s,'🤖 Robot en service',h.x,h.z,'info');return true;}
 function fire(s,kind,id){
  if(kind==='cashier'){const c=s.cashiers[id];if(!c)return false;s.money+=Math.round((c.paid??0)*HIRE.refund);s.cashiers[id]=null;return true;}
  const i=s.helpers.findIndex(h=>h.id===id);if(i<0)return false;const h=s.helpers[i];if(h.cashAmt){s.safe+=h.cashAmt;h.cashAmt=0;h.carry=[];}putBack(s,h.carry);s.money+=Math.round((h.paid??0)*HIRE.refund);s.helpers.splice(i,1);return true;}
-// One entry point for the panel and for network guests: ('hire', 'human'|'robot'|'cashier' or 'human:fries'), ('fire', 'helper'|'cashier', id).
-export function manage(s,action,k,n){if(action==='hire'&&typeof k==='string'){const [kind,loop]=k.split(':');return ['human','robot','cashier'].includes(kind)&&hire(s,kind,loop);}
- if(action==='fire'&&(k==='helper'||k==='cashier')&&Number.isInteger(n))return fire(s,k,n);return false;}
-function helper(s,loop){const n=s.helpers.filter(h=>!h.robot).length+1;return {id:s.nextId++,role:'helper',name:'Employé '+n,loop,step:0,x:-5,z:-9.8,heading:0,carry:[],cap:helperCap(s),speed:3.2,cool:0,moving:false,idle:0,wants:null};}
+// One entry point for the panel and for network guests: ('hire', 'robot'|'cashier' or 'robot:fries'), ('fire', 'helper'|'cashier', id), ('upgrade', 'vit'|'auto'|'cashier', id).
+export function manage(s,action,k,n){if(action==='hire'&&typeof k==='string'){const [kind,loop]=k.split(':');return ['robot','cashier'].includes(kind)&&hire(s,kind,loop);}
+ if(action==='fire'&&(k==='helper'||k==='cashier')&&Number.isInteger(n))return fire(s,k,n);
+ if(action==='upgrade'&&['vit','auto','cashier'].includes(k)&&Number.isInteger(n))return upgrade(s,k,n);return false;}
+function helper(s,loop){const n=s.helpers.length+1,auto=MISSIONS.find(m=>m.id===loop)?.humans?2:1,h={id:s.nextId++,role:'helper',robot:'robot',name:'Robot '+n,auto,vit:0,loop,step:0,x:-5,z:-9.8,heading:0,carry:[],cool:0,moving:false,idle:0,wants:null};const r=robotStats(s,h);return {...h,...r,batt:r.battMax,paid:0};}
 function target(s,h){const st=LOOPS[h.loop][h.step],[kind,id]=st.go.split(':'),dist=p=>Math.hypot(p.x-h.x,p.z-h.z);
  if(kind==='garden'){let ripe=null,best=Infinity;for(const p of s.plots)if(p.zone===3&&p.ripe&&s.unlocked.salad){const d=dist(p);if(d<best){best=d;ripe=p;}}return ripe?[ripe.x,ripe.z]:[-12,-13.9];}
  if(kind==='field'){let ripe=null,best=Infinity;for(const p of s.plots)if(p.ripe&&(p.zone===1||s.unlocked.field2)&&p.zone!==3){const d=dist(p);if(d<best){best=d;ripe=p;}}return ripe?[ripe.x,ripe.z]:[-10.8,-5.2];}
@@ -370,7 +386,7 @@ function stepHelper(s,h,dt){if(h.loop==='rest'){h.moving=false;return;}
  if(!done&&st.until==='full'&&!h.carry.length&&h.idle>4){h.step=0;h.idle=0;h.station=null;return;}
  // Waiting at an empty output while the other machine of the kind has goods: switch to it.
  if(!done&&kind==='out'&&h.idle>1.5){const alt=pickStation(s,id,'out');if(alt!==h.station&&s.stations[alt].out>0){h.station=alt;h.idle=0;}}
- if(done){h.step=(h.step+1)%LOOPS[h.loop].length;h.idle=0;h.station=null;}}
+ if(done){h.step=(h.step+1)%LOOPS[h.loop].length;h.idle=0;h.station=null;if(h.step===0&&h.autoMode)h.loop=autoChain(s);}}
 // Cash collector: takes the biggest cash pile by the tills and carries it, in bundles, to the safe.
 const bundlesOf=v=>Array.from({length:Math.min(14,Math.ceil(v/20))},()=>'bundle');
 function stepCash(s,h,kind,dt){h.wants=null;h.cashAmt??=0;
@@ -417,7 +433,7 @@ function pay(s,c,where,[x,z]){const fast=c.wait<FAST_WAIT,amount=bill(s,c)*(fast
 function stepCustomers(s,dt){const pos=[0,0],kpos=KIOSKS.map(()=>0);let pi=0,gone=false,atPickup=0;const pickupHead=[];for(const c of s.customers)if(c.phase==='pickup')atPickup++;
  for(const c of s.customers){
   if(c.phase==='queue'){const r=c.reg,R=REGISTERS[r],i=pos[r]++;move(c,queueSpot(r,i),dt,.05);c.wait+=dt;if(i===0&&!c.moving){c.heading=Math.PI;
-    const player=near(s.player,R.serve,1.1)||s.guests.some(g=>near(g,R.serve,1.1));if(player||s.cashiers[r]){c.pick-=dt;if(c.pick<=0){for(const k of PRODUCTS)if(c.got[k]<c.wants[k]&&s.shelves[k]>0){s.shelves[k]--;c.got[k]++;c.pick=player?.25:.45;break;}}}
+    const player=near(s.player,R.serve,1.1)||s.guests.some(g=>near(g,R.serve,1.1));if(player||s.cashiers[r]){c.pick-=dt;if(c.pick<=0){for(const k of PRODUCTS)if(c.got[k]<c.wants[k]&&s.shelves[k]>0){s.shelves[k]--;c.got[k]++;c.pick=player?.25:.45/(1+.2*(s.cashiers[r].vit??0));break;}}}
     if(done(c))pay(s,c,c.card&&hasTerminal(s,r)?'card':r,R.pos);}}
   else if(c.phase==='kiosk'){const k=c.kiosk,i=kpos[k]++;move(c,kioskSpot(k,i),dt,.05);c.wait+=dt;
    if(i===0&&!c.moving){c.heading=Math.PI;if(atPickup<PICKUP.length){c.order+=dt;if(c.order>=KIOSK_ORDER){c.phase='pickup';c.ordered=s.t;atPickup++;}}}}

@@ -49,6 +49,12 @@ export function createCampingScene(canvas,getState){
  function drop(g){scene.remove(g);g.traverse(o=>{if(o.isSprite||(o.isMesh&&o.material.isMeshBasicMaterial&&o.material.map)){o.material.map.dispose();o.material.dispose();if(o.isMesh)o.geometry.dispose();}});}
 
  // Characters.
+ // A robot of the team: the accent colour shows its job, a gold band its automation, and the bigger it is the faster.
+ function robotModel(accent){const g=new THREE.Group(),body=new THREE.Group();body.position.y=.62;g.add(body);
+  for(const x of [-.24,.24])for(const z of [-.18,.18]){const w=cyl(g,.11,.08,x,.11,z,'#3d454b');w.rotation.z=Math.PI/2;}
+  box(body,.62,.5,.5,0,-.2,0,'#d5dde1');const acc=box(body,.64,.08,.52,0,-.42,0,accent);box(body,.46,.3,.4,0,.2,0,'#e9eef0');box(body,.36,.14,.02,0,.22,.21,'#2b3a44');
+  for(const x of [-.08,.08])box(body,.06,.05,.01,x,.23,.222,'#5fe0ff',false);cyl(body,.02,.22,0,.46,0,'#8a959b');ball(body,.05,0,.6,0,'#5fe0ff');
+  const band2=box(body,.66,.05,.54,0,-.02,0,'#f4c542',false);band2.visible=false;const back=new THREE.Group();back.position.set(0,.3,-.34);g.add(back);g.userData={back,body,accent:acc,band2,robot:true};scene.add(g);return g;}
  function person(color,{hat=null}={}){const g=new THREE.Group(),body=new THREE.Mesh(geo.cap,mat(color));body.position.y=.62;body.castShadow=true;g.add(body);ball(g,.24,0,1.25,0,'#f0c9a8');if(hat)box(g,.42,.12,.42,0,1.47,0,hat);
   const back=new THREE.Group();back.position.set(0,.85,-.38);g.add(back);g.userData.back=back;g.userData.body=body;scene.add(g);return g;}
  function animate(g,a,t){g.position.set(a.x,0,a.z);g.rotation.y=a.heading;g.userData.body.position.y=.62+(a.moving?Math.abs(Math.sin(t*12))*.07:0);}
@@ -252,7 +258,7 @@ export function createCampingScene(canvas,getState){
  const player=person('#3aa0d8',{hat:'#1f6f9a'});let time=0,showMissions=false;
  const GUEST_LOOK=[['#f08a3c','#b85a14'],['#8e5fd0','#5d3aa0'],['#3cb878','#1f7a4a'],['#e2587a','#a8324e']],guests=new Map();let focus=null;
  const nameTag=g=>{const tag=sprite(1.9,.45);tag.position.set(0,2,0);g.add(tag);return tag;},hostTag=nameTag(player);hostTag.visible=false;
- const post=(key,color,hat,at,heading=0)=>{const g=person(color,{hat});g.position.set(at[0],0,at[1]);g.rotation.y=heading;g.visible=false;posts[key]=g;};
+ const post=(key,color,hat,at,heading=0)=>{const g=robotModel(color);g.position.set(at[0],0,at[1]);g.rotation.y=heading;g.visible=false;posts[key]=g;};
  post('reception','#e46ab0','#ffffff',[RECEPTION.serve[0],RECEPTION.serve[1]-.4],Math.PI);post('shop','#f0a830','#ffffff',[SHOP.serve[0],SHOP.serve[1]-.4],Math.PI);post('stage','#b06ae8','#f6c945',[STAGE.pos[0]+1.1,STAGE.pos[1]+.2],Math.PI);
  const DAYC={clear:new THREE.Color('#9fd46a'),ground:new THREE.Color('#a9db6e'),sun:new THREE.Color('#fff4e0')},NIGHTC={clear:new THREE.Color('#22324a'),ground:new THREE.Color('#3f5d55'),sun:new THREE.Color('#9fb4ff')},DUSK=new THREE.Color('#ffb070'),tmpC=new THREE.Color();
  let night=0;
@@ -270,8 +276,8 @@ export function createCampingScene(canvas,getState){
   animate(player,s.player,time);stackOf(player.userData.back,s.player.carry,carryLayout(s.player.carry.length));
   // Staff at their post.
   for(const k of ['reception','shop','stage']){const on=!!s.posts[k]&&(k!=='stage'||!!s.unlocked.stage);posts[k].visible=on;if(on&&k==='stage'){posts[k].position.y=.4;}}
-  for(const h of s.helpers){let g=helpers.get(h.id);if(!g){g=person(JOB[h.loop]??JOB.fix,{hat:'#ffffff'});const tag=sprite(1.7,.45);tag.position.set(0,2,0);g.add(tag);g.userData.tag=tag;helpers.set(h.id,g);}
-   animate(g,h,time);g.userData.body.material=mat(JOB[h.loop]??JOB.fix);g.userData.tag.visible=showMissions||h.loop==='rest';pill(g.userData.tag,MISSIONS.find(m=>m.id===h.loop)?.icon??'',h.loop==='rest'?{bg:'#c9d3d8ee'}:{});stackOf(g.userData.back,h.carry,carryLayout(h.carry.length));}
+  for(const h of s.helpers){let g=helpers.get(h.id);if(!g){g=robotModel(JOB[h.loop]??JOB.fix);const tag=sprite(1.7,.45);tag.position.set(0,1.75,0);g.add(tag);g.userData.tag=tag;helpers.set(h.id,g);}
+   animate(g,h,time);g.userData.accent.material=mat(JOB[h.loop]??JOB.fix);g.scale.setScalar(1+.03*(h.vit??0));g.userData.band2.visible=h.auto>=2;g.userData.tag.visible=showMissions||h.loop==='rest';pill(g.userData.tag,MISSIONS.find(m=>m.id===h.loop)?.icon??'',h.loop==='rest'?{bg:'#c9d3d8ee'}:{});stackOf(g.userData.back,h.carry,carryLayout(h.carry.length));}
   for(const [id,g] of helpers)if(!s.helpers.some(h=>h.id===id)){drop(g);helpers.delete(id);}
   if(s.stars!==gateStars){gateStars=s.stars;gateSign(s.stars);}
   {const I=s.inspect,on=I.state==='on';inspector.visible=on;if(on){const f=Math.min(.999,1-I.t/INSPECT_LEN)*(INSPECT_PATH.length-1),i=Math.floor(f),a=INSPECT_PATH[i],b=INSPECT_PATH[i+1],u=f-i,x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u;

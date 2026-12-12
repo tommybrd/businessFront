@@ -10,8 +10,8 @@ const s = E.loadArcade({ schema: 1, player: {}, plots: [], money: 0, unlocked: O
 assert(E.visibleUnlocks(s).some(u => u.id === 'nuggets') && E.visibleUnlocks(s).some(u => u.id === 'coffee') && E.visibleUnlocks(s).some(u => u.id === 'salad'), 'les trois cases nouvelles sont proposées');
 for (const id of NEW) { const u = E.UNLOCKS.find(x => x.id === id); s.player.x = u.pos[0]; s.player.z = u.pos[1]; for (let t = 0; t < 30 && !s.unlocked[id]; t += .05) E.stepArcade(s, .05, still); assert(s.unlocked[id], `${u.name} acheté en restant sur la case`); }
 assert(E.PRODUCTS.includes('nuggets') && E.PRODUCTS.includes('salad') && E.PRODUCTS.includes('coffee'), 'les nouveaux produits sont à la vente');
-// Staff for each chain (an "Employé" can run a whole chain).
-for (const m of ['nuggets', 'salad', 'coffee']) { const h = s.helpers.find(x => !x.robot && !['nuggets', 'salad', 'coffee'].includes(x.loop)); const n = s.nextId++; s.helpers.push({ ...structuredClone(h), id: n, name: 'Employé ' + m, loop: m, step: 0, carry: [], station: null }); }
+// Staff for each chain (a robot of automation 2 can run a whole chain).
+for (const m of ['nuggets', 'salad', 'coffee']) { const h = s.helpers.find(x => x.auto >= 2 && !['nuggets', 'salad', 'coffee'].includes(x.loop)); const n = s.nextId++; s.helpers.push({ ...structuredClone(h), id: n, name: 'Robot ' + m, auto: 2, loop: m, step: 0, carry: [], station: null }); }
 s.player.x = -6.4; s.player.z = -4.6; s.money = 2000;
 const seen = new Set(), morn = { n: 0, c: 0 }, aft = { n: 0, c: 0 }; let served = 0, boughtNew = { nuggets: 0, salad: 0, coffee: 0 }, morningCoffee = 0, afternoonCoffee = 0, lettuce = 0, chicken = 0, beans = 0; const shelfMax = { nuggets: 0, salad: 0, coffee: 0 };
 for (let t = 0; t < E.DAY * 3; t += .05) { E.stepArcade(s, .05, still);
@@ -19,7 +19,7 @@ for (let t = 0; t < E.DAY * 3; t += .05) { E.stepArcade(s, .05, still);
   for (const c of s.customers) for (const k of NEW) if (c.got[k] > (c._g?.[k] ?? 0)) { boughtNew[k] += c.got[k] - (c._g?.[k] ?? 0); c._g = { ...(c._g ?? {}), [k]: c.got[k] }; }
   for (const c of s.customers) if (!seen.has(c.id)) { seen.add(c.id); const am = E.hourOf(s) < 11; (am ? morn : aft).n++; if (c.wants.coffee) (am ? morn : aft).c++; }
   for (const h of s.helpers) { if (h.carry.includes('lettuce')) lettuce++; if (h.carry.includes('chicken')) chicken++; if (h.carry.includes('beans')) beans++; } }
-assert(lettuce > 0 && chicken > 0 && beans > 0, 'les employés récoltent la salade et portent poulet et café aux machines');
+assert(lettuce > 0 && chicken > 0 && beans > 0, 'les robots récoltent la salade et portent poulet et café aux machines');
 assert(shelfMax.nuggets > 0 && shelfMax.salad > 0 && shelfMax.coffee > 0, `les étagères se garnissent : ${JSON.stringify(shelfMax)}`);
 assert(boughtNew.nuggets > 0 && boughtNew.salad > 0 && boughtNew.coffee > 0, `les clients achètent les nouveaux produits : ${JSON.stringify(boughtNew)}`);
 assert(morn.n > 5 && aft.n > 5 && morn.c / morn.n > 2 * (aft.c / aft.n), `le café se demande surtout le matin (${morn.c}/${morn.n} clients contre ${aft.c}/${aft.n} l’après-midi)`);
