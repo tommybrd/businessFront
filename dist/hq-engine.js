@@ -8,7 +8,7 @@ export const KEY='marketfront-hq-v1',SCHEMA=1;
 export const LOBBY={x0:-14,x1:14,z0:-7,z1:9};
 export const SLOTS=4,ROOM_X=[-10.5,-3.5,3.5,10.5],ROOM_W=6.6,BACK=-15,WALL=-7;
 export const doorOf=i=>({x:ROOM_X[i],z:WALL-1.6});
-export const CONSOLE={x:0,z:2.6};
+export const CONSOLE={x:0,z:2.6},BANK={x:-9.2,z:3.4};
 const inRoom=(x,z)=>{if(z>WALL||z<BACK+.4)return false;return ROOM_X.some(c=>Math.abs(x-c)<=ROOM_W/2-.35);};
 export const walkable=(x,z)=>x>=LOBBY.x0+.6&&x<=LOBBY.x1-.6&&z>=LOBBY.z0-.001&&z<=LOBBY.z1-.6||inRoom(x,z);
 // ---- Control room: what the console of the lobby shows, level by level (the player buys them with the group account) ----
@@ -39,9 +39,9 @@ export const roomKey=s=>roomsOf(s).map(r=>r.id+':'+r.state).join();
 export const SPEED=6.2;
 export function moveHq(s,dt,inp){const L=Math.hypot(inp.x,inp.z);if(!L)return false;const k=Math.min(1,L),vx=inp.x/L*k*SPEED*dt,vz=inp.z/L*k*SPEED*dt;
  if(walkable(s.x+vx,s.z+vz)){s.x+=vx;s.z+=vz;}else if(walkable(s.x+vx,s.z))s.x+=vx;else if(walkable(s.x,s.z+vz))s.z+=vz;s.face=Math.atan2(vx,vz);return true;}
-// Which door (slot) or the console the player stands on, if any.
+// Which door (slot), the console or the bank the player stands on, if any.
 export function spotAt(s){const R=1.25;for(let i=0;i<SLOTS;i++){const d=doorOf(i);if(Math.hypot(s.x-d.x,s.z-d.z)<R)return {kind:'door',slot:i};}
- if(Math.hypot(s.x-CONSOLE.x,s.z-CONSOLE.z)<1.9)return {kind:'console'};return null;}
+ if(Math.hypot(s.x-CONSOLE.x,s.z-CONSOLE.z)<1.9)return {kind:'console'};if(Math.hypot(s.x-BANK.x,s.z-BANK.z)<1.7)return {kind:'bank'};return null;}
 // Coming back from a business: the player stands in front of its door.
 export function arriveFrom(s,id){const r=roomsOf(s).find(r=>r.id===id);if(!r)return false;s.x=r.x;s.z=WALL+1.4;s.face=Math.PI;s.at=id;return true;}
 // ---- Money: the HQ pays through a callback (the shared account), never touches a business ----

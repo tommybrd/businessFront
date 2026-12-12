@@ -3,7 +3,7 @@
 const store = new Map();
 globalThis.localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
 const H = await import('../../dist/hq-engine.js');
-const { syncMoney, holdingMoney, spend, netWorth, history, wealthOf } = await import('../../dist/holding.js');
+const { syncMoney, holdingMoney, spend, netWorth, history, wealthOf, heartbeat } = await import('../../dist/holding.js');
 const { COMPANIES } = await import('../../dist/companies.js');
 const assert = (c, m) => { if (!c) { console.error('ÉCHEC :', m); process.exit(1); } console.log('ok', m); };
 const peek = k => { try { return JSON.parse(store.get(k)); } catch { return null; } };
@@ -27,16 +27,15 @@ s.x = 0; s.z = 8; assert(H.spotAt(s) === null, 'ailleurs : rien');
 assert(H.arriveFrom(s, 'arcade') && Math.abs(s.x - H.ROOM_X[0]) < .01 && H.spotAt(s) === null, 'en revenant d’une entreprise, on se tient devant sa porte (pas dessus)');
 assert(!H.arriveFrom(s, 'inconnue'), 'une entreprise inconnue ne déplace personne');
 
-// Money: the HQ pays with the shared account, never more than it holds.
-store.set('flux-arcade-v1', JSON.stringify({ money: 300, day: 4, rep: 3 })); const g = { money: 300 }; syncMoney(g);
-assert(holdingMoney() === 300, 'le compte du groupe vaut ce que possède la première entreprise');
+// Money: the HQ pays with its own treasury, never more than it holds.
+store.set('marketfront-holding', JSON.stringify({ v: 2, money: 300, pend: {}, rules: {}, seen: {}, log: [], hist: [] }));
+assert(holdingMoney() === 300, 'la trésorerie du QG vaut 300 $');
 assert(!H.foundCompany(s, 'camping', spend) && !H.isFounded(s, 'camping') && holdingMoney() === 300, 'fonder sans assez d’argent échoue et ne débite rien');
-g.money += 300; syncMoney(g);
-assert(H.foundCompany(s, 'camping', spend) && H.isFounded(s, 'camping') && holdingMoney() === 600 - COMPANIES[1].cost, 'fonder le camping débite le compte du groupe');
+store.set('marketfront-holding', JSON.stringify({ v: 2, money: 600, pend: {}, rules: {}, seen: {}, log: [], hist: [] }));
+assert(H.foundCompany(s, 'camping', spend) && H.isFounded(s, 'camping') && holdingMoney() === 600 - COMPANIES[1].cost, 'fonder le camping débite la trésorerie du QG');
 assert(!H.foundCompany(s, 'camping', spend) && holdingMoney() === 600 - COMPANIES[1].cost, 'on ne fonde pas deux fois la même entreprise');
 assert(!H.foundCompany(s, 'hotel', spend), 'une entreprise qui n’existe pas ne se fonde pas');
-syncMoney(g); assert(g.money === holdingMoney(), 'le jeu voit le compte débité par le QG, et ses gains s’y ajoutent ensuite');
-g.money += 50; syncMoney(g); assert(holdingMoney() === 600 - COMPANIES[1].cost + 50, 'les gains du jeu après le débit du QG ne sont pas perdus');
+store.set('flux-arcade-v1', JSON.stringify({ money: 300, day: 4, rep: 3 })); const g = { money: 300, day: 4 }; syncMoney(g, 'arcade'); assert(g.money === 300 && holdingMoney() === 600 - COMPANIES[1].cost, 'la caisse d’une entreprise n’est pas touchée par les dépenses du QG');
 
 // Saves: whoever already plays a business owns its room, in a fresh HQ.
 store.set('flux-camping-v1', JSON.stringify({ money: 10, day: 2 }));
@@ -47,10 +46,10 @@ const outside = H.createHq(); outside.x = 99; assert(H.loadHq(JSON.stringify(out
 
 // Control room levels: increasing costs, a ceiling, effects on the information.
 assert(H.controlCost(0) < H.controlCost(1) && H.controlCost(1) < H.controlCost(3), 'les niveaux de la salle de contrôle coûtent de plus en plus cher');
-const rich = { money: 1e6 }; store.set('marketfront-holding', JSON.stringify({ money: 1e6 })); syncMoney(rich);
+store.set('marketfront-holding', JSON.stringify({ v: 2, money: 1e6, pend: {}, rules: {}, seen: {}, log: [], hist: [] }));
 for (let i = 0; i < H.CONTROL.length; i++) assert(H.buyControl(s, spend) && s.control === i + 1, `niveau ${i + 1} : ${H.CONTROL[i].name}`);
 assert(!H.buyControl(s, spend) && s.control === H.CONTROL.length, 'au dernier niveau, plus d’amélioration');
-const poor = H.createHq(); store.set('marketfront-holding', JSON.stringify({ money: 10 })); assert(!H.buyControl(poor, spend) && poor.control === 0, 'sans argent, pas d’amélioration');
+const poor = H.createHq(); store.set('marketfront-holding', JSON.stringify({ v: 2, money: 10, pend: {}, rules: {}, seen: {}, log: [], hist: [] })); assert(!H.buyControl(poor, spend) && poor.control === 0, 'sans argent, pas d’amélioration');
 
 // Figures read from the businesses' saves.
 store.set('flux-arcade-v1', JSON.stringify({ money: 1, day: 6, rep: 3.2, lastDay: { revenue: 480, lost: 2 }, bills: [{ late: true }] }));
@@ -64,15 +63,6 @@ assert(F.perDay === 680 && F.next === 5000 && F.days === 3, `prévision : 680 $/
 assert(H.companyRows(H.createHq(), peek).length === 1, 'une entreprise non fondée n’apparaît pas dans le tableau');
 assert(H.alerts([{ id: 'x', icon: '🏢', name: 'X', started: false }]).length === 1, 'une entreprise jamais ouverte invite à entrer');
 
-// Wealth and history.
-assert(wealthOf({ safe: 100, piles: [20, 30], bank: { savings: 500, debt: 200, stocks: { a: { owned: 2, price: 10 } } } }) === 470, 'la richesse d’une entreprise : caisses, coffre, épargne, actions, moins la dette');
-assert(wealthOf(null) === 0 && wealthOf({}) === 0, 'une sauvegarde vide ne vaut rien');
-store.set('flux-arcade-v1', JSON.stringify({ money: 1, safe: 40, piles: [10, 0] })); store.set('flux-camping-v1', JSON.stringify({ money: 1 }));
-store.set('marketfront-holding', JSON.stringify({ money: 100 }));
-assert(netWorth() === 150, 'la fortune du groupe = compte + ce qui dort dans les entreprises');
-const hs = { money: 100 }; syncMoney(hs); hs.money += 5; syncMoney(hs);
-assert(history().length === 1 && history()[0][1] === 105 && history()[0][2] === 155, 'un point d’historique est enregistré pendant le jeu');
-const before = history().length; hs.money += 5; syncMoney(hs); assert(history().length === before, 'pas plus d’un point toutes les 30 secondes');
-const h2 = JSON.parse(store.get('marketfront-holding')); h2.hist = Array.from({ length: 300 }, (_, i) => [Date.now() - (300 - i) * 40000, i, i]); store.set('marketfront-holding', JSON.stringify(h2));
-hs.money += 1; syncMoney(hs); assert(history().length <= 240, 'l’historique garde au plus 240 points');
+// The bank spot of the lobby.
+s.x = H.BANK.x; s.z = H.BANK.z; assert(H.spotAt(s)?.kind === 'bank' && H.walkable(H.BANK.x, H.BANK.z), 'sur le palier de la banque : la banque, et on peut y marcher');
 console.log('\nHQ : tout est bon');

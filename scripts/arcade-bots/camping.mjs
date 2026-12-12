@@ -97,13 +97,10 @@ const crew = (s, want = { clean: 1, sanit: 1, fix: 1, shop: 1, pool: 2, club: 1,
     assert(E.manage(v, 'buyused', 'premium') && v.rent[n].tier === 'premium' && v.rent[n].cond === 55, 'achat d’un locatif d’occasion (état 55 %)');
     const cost = E.renovateCost(v.rent[n]), m1 = v.money; assert(E.manage(v, 'renovate', null, n) && v.rent[n].cond === 100 && v.money === m1 - cost, `rénovation : −${cost} $, état 100 %`);
     const busy = v.rent.findIndex((r, i) => r.tier && v.pitches[E.RENTAL_PITCH[i]].by != null); if (busy >= 0) assert(!E.manage(v, 'sell', null, busy), 'on ne revend pas un locatif occupé');
-    v.debt = 0; assert(E.manage(v, 'loan', null, 400) && v.debt === 400, 'un prêt se prend'); assert(!E.manage(v, 'loan', null, 1e7) || v.debt <= E.loanLimit(v), 'le prêt reste sous le plafond');
-    v.debt = 400; const m2 = v.money; assert(E.manage(v, 'repay', null, 150) && v.debt === 250 && v.money === m2 - 150, 'un prêt se rembourse');
     assert(E.manage(v, 'sublet', null, 0) && v.owners[0].sublet, 'un propriétaire accepte la sous-location');
     v.owners[0].mood = 5; v.clock = E.DAY - 1; const d = v.day; while (v.day === d) E.stepCamping(v, .05, still);
     assert(!v.owners[0].on, 'un propriétaire à bout de patience résilie son bail');
-    const w = E.loadCamping(JSON.parse(JSON.stringify(s))); w.debt = 1000; w.clock = E.DAY - 1; const d2 = w.day; while (w.day === d2) E.stepCamping(w, .05, still);
-    assert(w.debt === 1040, `le prêt coûte 4 % par nuit (${w.debt})`); }
+  }
   // Classification: the inspector comes the morning after the request and gives one more star if the camp is in order.
   { const u = E.loadCamping(JSON.parse(JSON.stringify(s))), w = E.loadCamping(JSON.parse(JSON.stringify(s)));
     for (const x of [u, w]) { x.stars = 1; x.money = 5000; x.inspect = { state: 'idle', day: 0, t: 0, bad: 0, why: '', next: 0 }; }

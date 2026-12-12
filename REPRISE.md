@@ -224,3 +224,10 @@ Mesuré ce jour-là (voir aussi les 30 idées ajoutées à la page d'idées, cat
 - `STAFF_IDS` : anciens ids de cases de personnel, rejoués uniquement par les vieilles sauvegardes schéma 1 et les tests.
 - Pas encore fait : même principe pour le personnel du camping (cases réceptionniste, agent d'entretien, etc.).
 - Camping aussi (15/11/2026) : `hire`/`fire` dans `manage()` de `camping-engine.js` ; postes fixes (réception 70 $, épicerie 160 $, scène 350 $) + « Employé » généraliste (110 $ × 1,3 par employé déjà là, max 14) à qui on donne n'importe quelle mission ; les cases réceptionniste/agent/épicier/jardinier/homme à tout faire/maître-nageur/animateur du club/animateur et les niveaux Maître-nageur/Saisonnier sont supprimés. Drapeaux `receptionist`, `cleaner`, `shopkeeper`, `animateur` posés à l'embauche pour garder les enchaînements.
+
+## Banque et virements au QG (12/12/2026)
+- Le QG a sa propre trésorerie (`holding.js`, clé `marketfront-holding` v2) ; chaque entreprise garde sa caisse (`s.money`). Plus de compte commun.
+- Virements décidés au QG (bâtiment 🏦 Banque, bouton du dock, `hq-bank.js`) : `transfer(id, ±montant)` (entreprise fermée → écrit dans sa sauvegarde ; ouverte → file `pend`, appliquée à la synchro suivante), règle de versement quotidien (`setSweep`, % des recettes de la veille), journal des mouvements.
+- La banque (épargne, crédit, actions, niveaux) est dans `dist/bank.js` (pur) et vit au QG ; l'horloge rattrape l'absence (≤ 12 nuits, 2 h de cours). Retirée de BurgerFront (la case `bank` devient « Fourgon blindé ») et du camping (prêt supprimé).
+- `syncMoney(s, id)` : migration à la première synchro (ancien compte commun réparti à parts égales QG + entreprises, banques et prêt des anciens jeux versés à la banque du groupe, drapeau `s.bankMoved`), `leave(id)` à la fermeture de page.
+- Testé en Node (`holding.mjs`, `hq.mjs`, `camping.mjs`) ; interface vérifiée seulement sur le site public.

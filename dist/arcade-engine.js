@@ -78,7 +78,7 @@ export const UNLOCKS=[
  {id:'drive',name:'Drive',price:500,pos:DRIVE.pad,after:'register2'},
  {id:'safe',name:'Coffre-fort',price:300,pos:SAFE,after:'register2'},
  {id:'tubes',name:'Tubes à billets',price:700,pos:[13.4,-17.6],after:'safe'},
- {id:'bank',name:'Banque',price:400,pos:ATM,after:'safe'},
+ {id:'bank',name:'Fourgon blindé',price:400,pos:ATM,after:'safe'},
  {id:'nuggets',name:'Nuggets + poulet',price:450,pos:[-7.2,-9.9],after:'burger'},
  {id:'salad',name:'Potager + bar à salades',price:400,pos:[-11.4,-11.4],after:'field2'},
  {id:'coffee',name:'Machine à café',price:300,pos:[-6.4,-19],after:'cashier'}];
@@ -168,7 +168,7 @@ function fill(s){s.guests=[];delete s.replica;if(!s.plots.some(p=>p.zone===3))fo
  for(const k of Object.keys(SHELVES))s.shelves[k]??=0;for(const c of s.customers)for(const k of PRODUCTS){c.wants[k]??=0;c.got[k]??=0;}
  s.clock??=OPEN*.15;s.day??=1;s.today??=newDay();s.lastDay??=null;s.report??=0;s.bills??=[];s.supply??=0;s.deskCool??=0;s.event??=null;s.eventTimer??=120;
  s.tables??=TABLES.map(()=>({by:null,dirty:false}));s.short??={};for(const k of PRODUCTS)s.short[k]??=0;s.safe??=0;s.capsules??=[];s.tubeTimer??=0;
- s.bank??={savings:0,debt:0,stocks:Object.fromEntries(STOCKS.map(k=>[k.id,{price:k.price,owned:0,paid:0,hist:[k.price]}])),timer:0};s.drive??={pad:[],cars:[],timer:8,pick:0};
+ s.drive??={pad:[],cars:[],timer:8,pick:0};
  // The team is robots only: an old human becomes a robot of automation 2 (it ran whole chains), an old robot keeps its leg and takes the level of the former global "Robots" upgrade.
  const oldVit=Math.min(UPG.vit.max,s.levels.robotLvl??0);delete s.levels.robotLvl;let n=0;
  for(const h of s.helpers){n++;if(h.auto==null){const human=!h.robot;h.auto=human?(MISSIONS.find(m=>m.id===h.loop)?.humans?2:1):1;h.vit=human?0:oldVit;if(human){h.robot='robot';h.name='Robot '+n;}}
@@ -497,27 +497,8 @@ export const TUBE_EVERY=3,TUBE_TIME=2.5;
 function stepTubes(s,dt){let arrived=false;for(const c of s.capsules){c.t+=dt/TUBE_TIME;if(c.t>=1){s.safe+=c.amt;arrived=true;}}if(arrived)s.capsules=s.capsules.filter(c=>c.t<1);
  if(!s.unlocked.tubes)return;s.tubeTimer-=dt;if(s.tubeTimer>0)return;s.tubeTimer=TUBE_EVERY;
  REGISTERS.forEach((R,r)=>{if(s.piles[r]>=1){s.capsules.push({id:s.nextId++,r,amt:s.piles[r],t:0});s.piles[r]=0;}});}
-// Bank (in-game and fictional): savings that earn interest every night, shares of three made-up companies whose price
-// moves every few seconds, and loans that cost interest every night.
-export const STOCKS=[{id:'frit',name:'FritCo',price:20,vol:.045,drift:.0015},{id:'burg',name:'BurgerCorp',price:50,vol:.03,drift:.001},{id:'sodt',name:'SodaTech',price:10,vol:.07,drift:.0008}];
-export const SAVINGS_RATE=.02,LOAN_RATE=.05,STOCK_EVERY=5;
-export const loanLimit=s=>Math.max(300,Math.round(2*(s.lastDay?.revenue??150)));
-const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
-function stepBank(s,dt){const B=s.bank;B.timer-=dt;if(B.timer>0)return;B.timer=STOCK_EVERY;
- for(const k of STOCKS){const st=B.stocks[k.id];st.price=Math.max(1,Math.round(st.price*Math.exp(k.drift+k.vol*gauss())*100)/100);st.hist.push(st.price);if(st.hist.length>60)st.hist.shift();}}
-// Night: interest on savings and on the loan; the cash of the safe is taken to the account by the armoured van.
-function bankNight(s){const B=s.bank,gain=Math.round(B.savings*SAVINGS_RATE),cost=Math.round(B.debt*LOAN_RATE);B.savings+=gain;B.debt+=cost;s.today.interest=gain;s.today.loanCost=cost;
- if(s.unlocked.bank&&s.safe>=1){const v=Math.round(s.safe);s.money+=s.safe;s.safe=0;popup(s,`🚚 Fourgon : ${v} $ → compte`,SAFE[0],SAFE[1],'info');}}
-export function bankAction(s,action,arg,n=1){const B=s.bank;if(!s.unlocked.bank)return false;n=Math.floor(n);if(!(n>0))return false;
- if(action==='deposit'){const v=Math.min(n,Math.floor(wallet(s)));if(v<=0)return false;spend(s,v);B.savings+=v;return true;}
- if(action==='withdraw'){const v=Math.min(n,Math.floor(B.savings));if(v<=0)return false;B.savings-=v;s.money+=v;return true;}
- if(action==='borrow'){const v=Math.min(n,loanLimit(s)-B.debt);if(v<=0)return false;B.debt+=v;s.money+=v;return true;}
- if(action==='repay'){const v=Math.min(n,Math.ceil(B.debt),Math.floor(wallet(s)));if(v<=0)return false;spend(s,v);B.debt=Math.max(0,B.debt-v);return true;}
- const st=B.stocks[arg];if(!st)return false;
- if(action==='buy'){const q=Math.min(n,Math.floor(wallet(s)/st.price));if(q<=0)return false;spend(s,q*st.price);st.owned+=q;st.paid+=q*st.price;return true;}
- if(action==='sell'){const q=Math.min(n,st.owned);if(q<=0)return false;st.paid*=(st.owned-q)/st.owned;st.owned-=q;s.money+=q*st.price;return true;}
- return false;}
-export const portfolio=s=>STOCKS.reduce((t,k)=>t+s.bank.stocks[k.id].owned*s.bank.stocks[k.id].price,0);
+// Night: the cash of the safe is taken to the business's account by the armoured van. (The bank, savings, loans and shares are the group's, kept at the HQ: see bank.js.)
+function bankNight(s){if(s.unlocked.bank&&s.safe>=1){const v=Math.round(s.safe);s.money+=s.safe;s.safe=0;popup(s,`🚚 Fourgon : ${v} $ → compte`,SAFE[0],SAFE[1],'info');}}
 // Network play. The host's game holds the other players in `s.guests`: same body and same hands as the player, each moved by the
 // input its owner last sent. Guests are never saved. On a guest's machine the game is a replica (`s.replica`) of the host's:
 // it runs between two snapshots to stay smooth, but rolls no dice (customers, cars and events only come from the host).
@@ -548,7 +529,7 @@ export function stepArcade(s,dt,input){dt=Math.min(dt,.1);s.t+=dt;const p=s.play
  for(let i=0;i<cowCount(s);i++){const c=s.cows[i];if(!c.ready){c.grow+=dt/COW_TIME;if(c.grow>=1){c.grow=1;c.ready=true;}}}
  for(const [id,def] of Object.entries(STATIONS)){const st=s.stations[id],y=def.yield??1;if(st.broken){st.working=false;continue;}if(def.baskets){stepBaskets(s,id,st,dt);continue;}st.working=stationOpen(s,id)&&st.in>0&&st.out+y<=stationCaps(s,id).outCap;if(st.working){st.timer+=dt;if(st.timer>=stationTime(s,id)){st.timer=0;st.in--;st.out+=y;}}else st.timer=0;}
  for(const k of Object.keys(SOURCES)){const src=s.sources[k];if(src.late>0){src.late-=dt;continue;}if(sourceOpen(s,k)&&src.n<sourceCap(s,k)){src.timer+=dt;if(src.timer>=sourceEvery(s,k)){src.timer=0;src.n++;s.supply+=SUPPLY[k];}}}
- stepDay(s,dt);stepEvents(s,dt);stepDrive(s,dt);stepTubes(s,dt);stepBank(s,dt);
+ stepDay(s,dt);stepEvents(s,dt);stepDrive(s,dt);stepTubes(s,dt);
  s.rush=Math.max(0,s.rush-dt);s.rushCool=Math.max(0,s.rushCool-dt);
  const room=MAX_QUEUE*openRegisters(s).length+(KIOSK_QUEUE+2)*kioskCount(s)+(s.unlocked.terrace?TABLES.length:0);
  s.spawnTimer-=dt;if(!s.replica&&isOpen(s)&&s.spawnTimer<=0&&waiting(s).length<room){spawnCustomer(s);s.spawnTimer=((s.unlocked.burger?3.2:4.5)+Math.random()*2)/Math.max(.05,traffic(s));}

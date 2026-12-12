@@ -21,18 +21,17 @@ export function createRoom(cfg){
  const stateOf=g=>g===game?cfg.get():other,engineOf=g=>g===game?E:otherE;
  const session=()=>{if(net)store.set({role:net.role,code:net.code,name:myName()});};
  async function loadOther(){otherE=await GO.load();try{other=otherE[GO.read](localStorage.getItem(GO.key));}catch{other=otherE[GO.create]();}}
- const saveOther=()=>{if(!other||!otherDirty)return;otherDirty=false;syncMoney(other);try{localStorage.setItem(GO.key,JSON.stringify(other));}catch{}};
+ const saveOther=()=>{if(!other||!otherDirty)return;otherDirty=false;syncMoney(other,O);try{localStorage.setItem(GO.key,JSON.stringify(other));}catch{}};
  // Who is where: the host in this page's business, each guest in the business it joined from.
  function roster(){if(guest())return net.roster??[];if(!net)return [];const out=[{n:cfg.get().player.name||'Hôte',g:game,h:1}];
   for(const [id,g] of net.where){const b=engineOf(g).guestOf(stateOf(g),id);if(b)out.push({n:b.name,g,id});}return out;}
  // ---- Host ----
  function resetGame(g){const st=stateOf(g),en=engineOf(g),n=en[GAMES[g].create]();n.guests=st.guests;n.player.name=st.player.name;for(const b of n.guests)b.carry=[];
   if(g===game){cfg.set(n);scene.reset();cfg.refresh?.();cfg.save();}else{other=n;otherDirty=true;}}
- // What a guest does with its hands, the team, the bank and the restart: same rights as the host.
+ // What a guest does with its hands, the team and the restart: same rights as the host.
  function fromGuest(g,id,m){const st=stateOf(g),en=engineOf(g),b=en.guestOf(st,id);if(!b)return;
   if(m.t==='in')en.guestInput(st,id,m);else if(m.t==='pick'&&typeof m.k==='string')en.setPick(st,m.k,!!m.on,b);else if(m.t==='empty')en.emptyHands(st,b);
   else if(m.t==='mission'&&typeof m.loop==='string')en.assignMission(st,m.id,m.loop);
-  else if(m.t==='bank'&&en.bankAction&&typeof m.a==='string')en.bankAction(st,m.a,typeof m.k==='string'?m.k:null,m.n);
   else if(m.t==='manage'&&en.manage&&typeof m.a==='string')en.manage(st,m.a,typeof m.k==='string'?m.k:null,m.n);
   else if(m.t==='reset')resetGame(g);}
  async function startHost(code,resume){busy(true);status(resume?'Retour dans la partie…':'Ouverture de la partie…');let err=null;
@@ -82,7 +81,7 @@ export function createRoom(cfg){
   for(const [id,t] of net.seen)if(now-t>15000){net.seen.delete(id);net.room.kick(id);}
   let moved=false;
   if((document.hidden||now-lastFrame>250)&&net.room.size){const inp=document.hidden?STILL:cfg.input();let el=Math.min(2,(now-stepAt)/1000);stepAt=now;while(el>1e-3){const d=Math.min(.1,el);E[G.step](cfg.get(),d,inp);el-=d;}moved=true;}
-  if(other?.guests.length){let el=Math.min(2,(now-otherAt)/1000);otherAt=now;while(el>1e-3){const d=Math.min(.1,el);otherE[GO.step](other,d,STILL);el-=d;}otherDirty=true;moved=true;if(now-moneyAt>500){moneyAt=now;syncMoney(other);}}else otherAt=now;
+  if(other?.guests.length){let el=Math.min(2,(now-otherAt)/1000);otherAt=now;while(el>1e-3){const d=Math.min(.1,el);otherE[GO.step](other,d,STILL);el-=d;}otherDirty=true;moved=true;if(now-moneyAt>500){moneyAt=now;syncMoney(other,O);}}else otherAt=now;
   if(moved)share(now);if(otherDirty&&now-saveAt>3000){saveAt=now;saveOther();}},80);
  // ---- Panel buttons ----
  try{$('mname').value=localStorage.getItem(G.key+'-name')??localStorage.getItem('flux-arcade-v1-name')??'';}catch{}$('mname').addEventListener('change',()=>{try{localStorage.setItem(G.key+'-name',myName());}catch{}});
