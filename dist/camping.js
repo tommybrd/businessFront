@@ -60,7 +60,7 @@ const PICK_ICON={potato:'🥔',raw:'🥩',fries:'🍟',steak:'🍖',ph:'⚗️',
 function renderPicks(){const box=$('picks');box.textContent='';const pick=me().pick??{};let off=0;
  for(const k of PICKABLE){const on=pick[k]!==false;if(!on)off++;const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',on);b.title=(on?'Ne plus ramasser : ':'Ramasser : ')+ITEMS[k].name;b.innerHTML=`${PICK_ICON[k]}<small></small>`;b.querySelector('small').textContent=ITEMS[k].name;b.onclick=()=>{doPick(k,!on);renderPicks();};box.append(b);}
  $('hands').classList.toggle('filtered',off>0);$('hands').textContent=off===PICKABLE.length?'✋ Rien':off?'✋ Filtre':phone.matches?'✋':'✋ Mains';}
-const labels=()=>{$('gestion').textContent=phone.matches?'📊':'📊 Gestion';$('reviews').textContent=phone.matches?'📖':'📖 Avis';$('team').textContent=phone.matches?'👷':'👷 Équipe';renderPicks();};
+const labels=()=>{$('gestion').textContent=phone.matches?'📊':'📊 Gestion';$('reviews').textContent=phone.matches?'📖':'📖 Avis';$('team').textContent=phone.matches?'🤖':'🤖 Équipe';renderPicks();};
 $('hands').addEventListener('click',()=>{$('handspanel').hidden=!$('handspanel').hidden;$('teampanel').hidden=$('reviewspanel').hidden=$('gestionpanel').hidden=true;scene.setShowMissions(false);renderPicks();});$('handsclose').addEventListener('click',()=>$('handspanel').hidden=true);
 $('empty').addEventListener('click',doEmpty);$('pickall').addEventListener('click',()=>{doPick('all');renderPicks();});$('picknone').addEventListener('click',()=>{doPick('none');renderPicks();});
 labels();phone.addEventListener?.('change',labels);
