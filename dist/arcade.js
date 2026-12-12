@@ -23,6 +23,11 @@ const canvas=$('arcade'),base=$('stick'),knob=$('knob');
 canvas.addEventListener('pointerdown',e=>{stick.active=true;stick.id=e.pointerId;stick.ox=e.clientX;stick.oy=e.clientY;stick.x=stick.z=0;canvas.setPointerCapture(e.pointerId);base.style.left=e.clientX+'px';base.style.top=e.clientY+'px';base.hidden=false;knob.style.transform='translate(-50%,-50%)';});
 canvas.addEventListener('pointermove',e=>{if(!stick.active||e.pointerId!==stick.id)return;const dx=e.clientX-stick.ox,dy=e.clientY-stick.oy,d=Math.hypot(dx,dy),m=Math.min(d,48),ux=d?dx/d:0,uy=d?dy/d:0;stick.x=ux*m/48;stick.z=uy*m/48;knob.style.transform=`translate(calc(-50% + ${ux*m}px),calc(-50% + ${uy*m}px))`;});
 const end=e=>{if(e.pointerId!==stick.id)return;stick.active=false;stick.x=stick.z=0;base.hidden=true;};canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
+// A short tap on a robot opens its mission menu (the Team panel's mission list, right where the robot stands).
+let tap=null;canvas.addEventListener('pointerdown',e=>{tap={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};});
+canvas.addEventListener('pointerup',e=>{if(!tap||tap.id!==e.pointerId)return;const q=tap;tap=null;if(Math.hypot(e.clientX-q.x,e.clientY-q.y)>10||performance.now()-q.t>500)return;
+ const id=scene.pickHelper(e.clientX,e.clientY),h=id==null?null:state.helpers.find(h=>h.id===id);if(!h)return;
+ TEAM.robotMenu({x:e.clientX,y:e.clientY,title:h.name,sub:'🧠 '+ENG.AUTO_NAMES[h.auto],missions:missionsFor(state,h),current:h.autoMode?'auto':h.loop,onpick:v=>{if(guest())room.send({t:'mission',id:h.id,loop:v});assignMission(state,h.id,v);teamKey='';if(!$('teampanel').hidden)renderTeam();}});});
 // Screen directions turned into ground directions: the camera looks down from the front, turned by atan(6/15) to the right.
 const YAW=Math.atan2(6,15),CY=Math.cos(YAW),SY=Math.sin(YAW);
 function input(){let x=stick.x,z=stick.z;for(const k of keys){x+=DIRS[k][0];z+=DIRS[k][1];}return {x:x*CY+z*SY,z:-x*SY+z*CY};}
