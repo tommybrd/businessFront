@@ -12,14 +12,14 @@ const putSave=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o));}catch{}};
 const raw=()=>{try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Number.isFinite(o.money))return o;}catch{}return null;};
 const write=o=>{try{localStorage.setItem(KEY,JSON.stringify(o));}catch{}};
 // Reads the record, creating it (or converting the old shared account) when needed.
-// Old saves had ONE account shared by every business: it is split in equal parts between the HQ and each business that exists.
+// Old saves had ONE account shared by every business: it is split in equal parts between the HQ and each business that exists (their saves are rewritten at once).
 function load(){let h=raw();
  if(!h){h={v:VER,money:0,pend:{},rules:{},seen:{},log:[],hist:[]};}
- else if(h.v!==VER){const ids=IDS.filter(id=>peek(SAVES[id])),share=Math.floor(h.money/(ids.length+1));h.v=VER;h.mig={};for(const id of ids)h.mig[id]=share;h.money=h.money-share*ids.length;h.log=[[Date.now(),'*',0,'Ancien compte commun réparti à parts égales entre le QG et chaque entreprise']];}
+ else if(h.v!==VER){const ids=IDS.filter(id=>peek(SAVES[id])),share=Math.floor(h.money/(ids.length+1));h.v=VER;for(const id of ids){const o=peek(SAVES[id]);o.money=share;putSave(SAVES[id],o);}h.money=h.money-share*ids.length;h.log=[[Date.now(),'*',0,'Ancien compte commun réparti à parts égales entre le QG et chaque entreprise']];}
  h.pend??={};h.rules??={};h.seen??={};h.log??=[];h.hist??=[];h.bank=fixBank(h.bank);return h;}
-const hq=()=>{const h=load();return h;};
+const hq=()=>{const old=raw()&&raw().v!==VER,h=load();if(old)write(h);return h;};
 const note=(h,id,amount,why)=>{h.log.push([Date.now(),id,Math.round(amount),why]);if(h.log.length>40)h.log.shift();};
-export const holdingMoney=()=>raw()?.money??null;
+export const holdingMoney=()=>raw()?hq().money:null;
 // What the HQ may do with its treasury: pay a founding fee or an upgrade (false when it cannot afford it).
 export function spend(n){const h=hq();if(!(n>=0)||h.money<n)return false;h.money-=n;write(h);return true;}
 // ---- Net worth: the HQ treasury, the bank, and what each business keeps (cash, tills, safe), all read-only ----
@@ -42,8 +42,7 @@ export const groupRevenue=()=>IDS.reduce((t,id)=>t+(peek(SAVES[id])?.lastDay?.re
 const dayOf=new WeakMap();
 export function syncMoney(s,id){if(!s||s.replica||!Number.isFinite(s.money)||!SAVES[id])return;
  s.syn=refreshSyn();const h=hq(),now=Date.now();let moved=false;
- // First time after the split: the share of the old common account, and the old per-business bank (savings, loan, shares) moves to the group's bank.
- if(h.mig&&h.mig[id]!=null){s.money=h.mig[id];delete h.mig[id];note(h,id,s.money,'Part de l’ancien compte commun');moved=true;}
+ // First time after the split: the old per-business bank (savings, loan, shares) moves to the group's bank.
  if(!s.bankMoved){const B=s.bank,b=h.bank;let any=false;
   if(B&&typeof B==='object'){if(B.savings>0){b.savings+=B.savings;any=true;}if(B.debt>0){b.debt+=B.debt;any=true;}
    for(const [k,o] of Object.entries(B.stocks??{}))if(b.stocks[k]&&o.owned>0){b.stocks[k].owned+=o.owned;b.stocks[k].paid+=o.paid??0;any=true;}delete s.bank;}

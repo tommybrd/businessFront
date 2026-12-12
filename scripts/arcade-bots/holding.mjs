@@ -13,7 +13,8 @@ const AK = 'flux-arcade-v1', CK = 'flux-camping-v1';
 // ---- 1. An old shared account is split between the HQ and each business ----
 save('marketfront-holding', { money: 1500 }); save(AK, { money: 1500, day: 4 }); save(CK, { money: 1500, day: 2 });
 const burger = { money: 1500, day: 4 }, camping = { money: 1500, day: 2 };
-syncMoney(burger, 'arcade'); syncMoney(camping, 'camping');
+assert(holdingMoney() === 500 && load(AK).money === 500 && load(CK).money === 500, 'au premier accès, les sauvegardes sont réécrites avec leur part');
+burger.money = 500; camping.money = 500; syncMoney(burger, 'arcade'); syncMoney(camping, 'camping');
 assert(burger.money === 500 && camping.money === 500 && holdingMoney() === 500, 'l’ancien compte commun (1 500 $) est réparti à parts égales : 500 $ au QG, 500 $ par entreprise');
 syncMoney(burger, 'arcade'); assert(burger.money === 500 && holdingMoney() === 500, 'la répartition ne se refait pas');
 burger.money += 100; syncMoney(burger, 'arcade'); assert(burger.money === 600 && camping.money === 500 && holdingMoney() === 500, 'les gains d’une entreprise restent dans sa caisse');
