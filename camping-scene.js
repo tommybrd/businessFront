@@ -90,7 +90,7 @@ export function createCampingScene(canvas,getState){
  // Reception: an open kiosk under a striped awning, a card terminal once bought, and the pad where the cash piles up.
  const recep=new THREE.Group();scene.add(recep);{const g=recep,[x,z]=RECEPTION.pos;box(g,2.6,1,.7,x,.5,z,'#c98a4a');box(g,2.7,.08,.8,x,1.04,z,'#eadcb8');
   for(const dx of [-1.2,1.2])box(g,.1,2.4,.1,x+dx,1.2,z-1.1,'#8a5a35');for(const dx of [-1.2,1.2])box(g,.1,2.4,.1,x+dx,1.2,z+.35,'#8a5a35');
-  for(let i=0;i<8;i++)box(g,.34,.08,1.6,x-1.2+i*.34+.17,2.45,z-.38,i%2?'#ffffff':'#1ec8c8',false).rotation.x=-.12;
+  for(let i=0;i<8;i++){const m=box(g,.34,.08,1.6,x-1.2+i*.34+.17,2.45,z-.38,i%2?'#ffffff':'#1ec8c8',false);m.rotation.x=-.12;m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.4;m.material.depthWrite=false;} // see-through: the reception robot stays visible under it
   const sign=textPlane('BIENVENUE AU PARADIS · tente 24 $',2.5,.4,{bg:'#1aa6a6',font:'900 38px system-ui'});sign.position.set(x,1.9,z+.36);g.add(sign);
   box(g,1.2,.04,1.2,RECEPTION.serve[0],.06,RECEPTION.serve[1],'#7fb7d9',false);padIcon(g,'🛎️',RECEPTION.serve[0],RECEPTION.serve[1],.09);
   box(g,1.3,.04,1.3,RECEPTION.cash[0],.06,RECEPTION.cash[1],'#5cc46a',false);padIcon(g,'💵',RECEPTION.cash[0],RECEPTION.cash[1],.09,.8);}
