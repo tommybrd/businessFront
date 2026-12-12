@@ -15,3 +15,17 @@ export function upgradeBar(items){style();const d=el('div','lv');for(const u of 
   d.append(b);}return d;}
 export function hireButton(icon,label,price,why,afford,onclick){const b=el('button','hire');b.type='button';b.disabled=!!why||!afford;b.title=why||'';b.textContent=`${icon} ${label} · ${money(price)}`;if(why)b.append(el('small',null,why));b.onclick=onclick;return b;}
 export function missionSelect(id,name,missions,current,onchange){const sel=el('select');sel.id='mission-'+id;sel.setAttribute('aria-label','Mission de '+name);for(const m of missions){const o=el('option',null,m.icon+'  '+m.label);o.value=m.id;o.selected=m.id===current;sel.append(o);}sel.onchange=()=>onchange(sel.value);return sel;}
+// A small menu next to a robot the player tapped in the scene: pick its mission without opening the Team panel.
+// `missions` are {id,label,icon}; `current` the mission (or 'auto') now in force; `onpick(id)` applies the choice.
+const MENU_CSS=`.robotmenu{position:fixed;z-index:30;min-width:190px;max-width:260px;background:#fffffff2;border-radius:14px;box-shadow:0 6px 24px #0004;padding:10px;font:inherit;color:#26343f}
+.robotmenu header{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:6px}.robotmenu header b{font-size:14px}.robotmenu header small{font-weight:700;color:#6b7a84;font-size:11.5px}
+.robotmenu button{display:block;width:100%;border:0;border-radius:9px;background:#eef2f4;padding:8px 10px;margin:4px 0 0;font:inherit;font-size:13.5px;font-weight:800;color:#26343f;text-align:left;cursor:pointer}.robotmenu button.on{background:#26343f;color:#fff}.robotmenu button:hover:not(.on){background:#e0e8ec}`;
+let menuStyled=false,menuEl=null,menuOff=null;
+export function closeRobotMenu(){menuEl?.remove();menuEl=null;menuOff?.();menuOff=null;}
+export function robotMenu({x,y,title,sub,missions,current,onpick}){if(typeof document==='undefined')return;closeRobotMenu();
+ if(!menuStyled){menuStyled=true;const s=document.createElement('style');s.textContent=MENU_CSS;document.head.append(s);}
+ const m=el('div','robotmenu');m.setAttribute('role','dialog');m.setAttribute('aria-label','Mission de '+title);const hd=el('header');hd.append(el('b',null,'🤖 '+title),el('small',null,sub??''));m.append(hd);
+ for(const o of missions){const b=el('button',o.id===current?'on':'',o.icon+'  '+o.label);b.type='button';b.onclick=()=>{closeRobotMenu();onpick(o.id);};m.append(b);}
+ document.body.append(m);const r=m.getBoundingClientRect();m.style.left=Math.max(8,Math.min(innerWidth-r.width-8,x-r.width/2))+'px';m.style.top=Math.max(8,Math.min(innerHeight-r.height-8,y+18))+'px';menuEl=m;
+ const away=e=>{if(!m.contains(e.target))closeRobotMenu();},esc=e=>{if(e.key==='Escape')closeRobotMenu();};
+ setTimeout(()=>{if(menuEl!==m)return;document.addEventListener('pointerdown',away,true);document.addEventListener('keydown',esc);menuOff=()=>{document.removeEventListener('pointerdown',away,true);document.removeEventListener('keydown',esc);};},0);}
