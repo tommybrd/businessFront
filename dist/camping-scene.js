@@ -259,7 +259,7 @@ export function createCampingScene(canvas,getState){
  const GUEST_LOOK=[['#f08a3c','#b85a14'],['#8e5fd0','#5d3aa0'],['#3cb878','#1f7a4a'],['#e2587a','#a8324e']],guests=new Map();let focus=null;
  const nameTag=g=>{const tag=sprite(1.9,.45);tag.position.set(0,2,0);g.add(tag);return tag;},hostTag=nameTag(player);hostTag.visible=false;
  const post=(key,color,hat,at,heading=0)=>{const g=robotModel(color);g.position.set(at[0],0,at[1]);g.rotation.y=heading;g.visible=false;posts[key]=g;};
- post('reception','#e46ab0','#ffffff',[RECEPTION.serve[0],RECEPTION.serve[1]-.4],Math.PI);post('shop','#f0a830','#ffffff',[SHOP.serve[0],SHOP.serve[1]-.4],Math.PI);post('stage','#b06ae8','#f6c945',[STAGE.pos[0]+1.1,STAGE.pos[1]+.2],Math.PI);
+ post('reception','#e46ab0','#ffffff',[RECEPTION.pos[0]-2,RECEPTION.pos[1]-.2],.4);post('shop','#f0a830','#ffffff',[SHOP.serve[0],SHOP.serve[1]-.4],0);post('stage','#b06ae8','#f6c945',[STAGE.pos[0]+1.1,STAGE.pos[1]+.2],0); // the reception robot stands beside the counter, in the open, so the awning and the counter never hide it
  const DAYC={clear:new THREE.Color('#9fd46a'),ground:new THREE.Color('#a9db6e'),sun:new THREE.Color('#fff4e0')},NIGHTC={clear:new THREE.Color('#22324a'),ground:new THREE.Color('#3f5d55'),sun:new THREE.Color('#9fb4ff')},DUSK=new THREE.Color('#ffb070'),tmpC=new THREE.Color();
  let night=0;
  // Light of the day: bright from 8:00 to 19:00, warm at dusk, dark blue after lights out (the paths stay readable).
