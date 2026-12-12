@@ -12,7 +12,7 @@ git worktree prune
 AE=$(git log -1 --format='%ae'); VER=$(git rev-parse --short HEAD)
 git -C "$WT" fetch -q github gh-pages
 for f in "$@"; do cp "dist/$f" "$WT/$f"; done
-cp dist/arcade.html "$WT/index.html"
+cp dist/hq.html "$WT/index.html"
 python3 - "$WT" "$VER" <<'PY'
 import sys,re,glob,os,json
 wt,ver=sys.argv[1:3]
