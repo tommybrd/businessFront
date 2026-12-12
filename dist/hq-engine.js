@@ -14,9 +14,9 @@ export const walkable=(x,z)=>x>=LOBBY.x0+.6&&x<=LOBBY.x1-.6&&z>=LOBBY.z0-.001&&z
 // ---- Control room: what the console of the lobby shows, level by level (the player buys them with the group account) ----
 export const CONTROL=[
  {name:'Écran d’historique',desc:'La courbe de la fortune du groupe, jour après jour.'},
- {name:'Résultats par entreprise',desc:'Recettes de la dernière journée et avancement de chaque entreprise.'},
  {name:'Alertes',desc:'Factures en retard, entreprises à l’arrêt, avis qui chutent : tout ce qui demande votre visite.'},
- {name:'Prévisions',desc:'Recettes moyennes du groupe par jour et temps pour atteindre le prochain palier.'}];
+ {name:'Prévisions',desc:'Recettes du groupe par jour et temps pour atteindre le prochain palier.'},
+ {name:'Détails par entreprise',desc:'Réputation, factures en attente et clients perdus de chaque entreprise.'}];
 export const CONTROL_BASE=300,CONTROL_GROWTH=2.3;
 export const controlCost=n=>Math.round(CONTROL_BASE*CONTROL_GROWTH**n/10)*10;
 // Next milestones of the group's wealth, for the forecast.
@@ -52,10 +52,10 @@ export function companyRows(s,peek){const out=[];for(const c of COMPANIES){if(!i
  out.push({id:c.id,name:c.name,icon:c.icon,started:!!o,day:o?.day??null,dayLabel:c.day??'Jour',stars:o?.stars??null,rep:o?.rep??null,revenue:o?.lastDay?.revenue??null,
   bills:Array.isArray(o?.bills)?o.bills.length:0,late:Array.isArray(o?.bills)&&o.bills.some(b=>b.late),lost:o?.lastDay?.lost??null});}
  return out;}
-// Things that need a visit. Level 3 of the control room.
+// Things that need a visit. Level 2 of the control room.
 export function alerts(rows){const out=[];for(const r of rows){if(!r.started)out.push({id:r.id,t:`${r.icon} ${r.name} n’a pas encore ouvert : entrez pour démarrer.`});
  else{if(r.late)out.push({id:r.id,t:`🧾 ${r.name} a des factures en retard.`});if(r.lost>0&&r.revenue!=null&&r.lost>=Math.max(3,r.revenue/8))out.push({id:r.id,t:`😠 ${r.name} a perdu beaucoup de clients hier (${r.lost}).`});if(r.rep!=null&&r.rep<2.5)out.push({id:r.id,t:`⭐ La réputation de ${r.name} baisse (${(+r.rep).toFixed(1)}).`});}}
  return out;}
-// Forecast. Level 4: average daily takings of the group and the days left to the next milestone.
+// Forecast. Level 3: daily takings of the group and the days left to the next milestone.
 export function forecast(rows,worth){const perDay=rows.reduce((a,r)=>a+(r.revenue>0?r.revenue:0),0),next=MILESTONES.find(m=>m>worth)??null;
  return {perDay:Math.round(perDay),next,days:next&&perDay>0?Math.ceil((next-worth)/perDay):null};}
