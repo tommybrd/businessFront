@@ -179,6 +179,8 @@ export const price=(s,k)=>ITEMS[k].price*(1+.1*lvl(s,'confort'));
 // The baker is told how many campers are there: about two baguettes per pitch taken, and a few more.
 export const breadOrder=s=>Math.round(4+2.2*occupied(s));
 const playerCap=s=>6+6*lvl(s,'sac'),helperCap=s=>6+2*lvl(s,'sac');
+// The whole team is robots, each with its own speed level (`vit`, 0 to 8: faster, carries more) and automation level (`auto`: 1 does the job it is given, 2 chooses by itself the job that needs hands).
+const robotStats=(s,h)=>{const v=h?.vit??0;return {cap:helperCap(s)+v,speed:3.2*(1+.12*v)};};
 // Arrivals: reputation and the camper's guide bring people in, between late morning and the evening.
 export const PATIENCE=50,CHECKIN=1.5;
 export const traffic=s=>(.5+.15*s.rep)*(1+.2*lvl(s,'pub'));
@@ -197,6 +199,8 @@ function fill(s){s.guests=[];delete s.replica;s.pitches??=[];PITCHES.forEach((p,
  for(const k of Object.keys(SHELVES))s.shop[k]??=0;s.oven??={in:0,out:0,timer:0,working:false};s.garden??={lawn:GARDEN.lawns.map(()=>.2),tree:GARDEN.trees.map(()=>.1),bed:GARDEN.beds.map(()=>.2)};
  s.today??=newDay();s.lastDay??=null;s.report??=0;s.bills??=[];s.supply??=0;s.deskCool??=0;s.event??=null;s.eventTimer??=70;s.show??={day:0,state:'idle',t:0,kind:0};s.spawnTimer??=3;
  s.posts??={};s.reviews??=[];s.popups??=[];
+ // The team is robots only: an old employee becomes a robot (automation 1, speed 0) on the same mission.
+ {let n=0;for(const h of s.helpers){n++;if(h.auto==null){h.robot='robot';h.auto=1;h.vit=0;h.name='Robot '+n;}h.vit??=0;h.auto=Math.max(1,Math.min(UPG.auto.length+1,h.auto));Object.assign(h,robotStats(s,h));h.paid??=0;}}
  s.stars??=1;s.pricing??={};for(const [k,v] of Object.entries({tent:1,caravan:1,mobil:1,low:1,high:1,overbook:0}))s.pricing[k]??=v;s.svc??={machines:[0,0,0],bikes:BIKES,paddles:PADDLES,shuttle:{state:'idle',t:0,last:'',load:[]}};s.aqua??={};{const A=s.aqua;for(const [k,v] of Object.entries({ph:.5,filter:0,temp:.5,incidents:[],lounge:[],bar:{drink:0,ice:0},spa:{towels:6,sessions:[]},day:{price:DAYPASS.price,quota:DAYPASS.quota,count:0,day:0},ctrl:{t:0,day:0,why:''},visitors:[],occ:{},incTimer:40,visT:0,towelDay:0}))A[k]??=v;LOUNGERS.forEach((l,i)=>A.lounge[i]??=0);}
  s.rent??=Array.from({length:8},()=>({tier:null,cond:100,broken:null,t:0,fixp:0}));s.owners??=Array.from({length:6},()=>({on:false,mood:70,sublet:false,complained:false}));s.debt??=0;s.work??=0;
  if(!s.rentFix){s.rentFix=true;if(s.unlocked.mobil)for(let n=0;n<2+lvl(s,'mobils')&&n<8;n++)s.rent[n]={tier:'confort',cond:100,broken:null,t:0,fixp:0};}
@@ -281,7 +285,7 @@ function applyUnlock(s,id){s.player.cap=playerCap(s);s.player.speed=s.unlocked.c
  if(id==='tech'){s.aqua.ph=.5;s.aqua.filter=0;}
  if(id==='monitor'){const h=helper(s,'club','Animateur du club');s.helpers.push(h);}
  if(id==='owners')syncOwners(s);}
-function applyLevel(s,id){s.player.cap=playerCap(s);if(id==='sac')for(const h of s.helpers)h.cap=helperCap(s);
+function applyLevel(s,id){s.player.cap=playerCap(s);if(id==='sac')for(const h of s.helpers)h.cap=robotStats(s,h).cap;
  if(id.startsWith('t_')){const i=freeRental(s);if(i>=0)s.rent[i]={tier:id.slice(2),cond:100,broken:null,t:0,fixp:0};}
  if(id==='owners')syncOwners(s);
  if(id==='guards'){const h=helper(s,'pool','Maître-nageur '+(lvl(s,'guards')+1));s.helpers.push(h);popup(s,'🏊 Un maître-nageur de plus',h.x,h.z,'info');}
@@ -299,24 +303,33 @@ export const MISSIONS=[
  {id:'garden',label:'Espaces verts : tonte, taille, arrosage',icon:'🌱✂️🌸',needs:'garden'},
  {id:'fix',label:'Dépannages et tapage nocturne',icon:'🔧🤫',needs:null},
  {id:'rest',label:'Pause',icon:'💤',needs:null}];
-export const missionsFor=(s,h)=>MISSIONS.filter(m=>!m.needs||s.unlocked[m.needs]);
-export function assignMission(s,id,loop){const h=s.helpers.find(x=>x.id===id);if(!h||!MISSIONS.some(m=>m.id===loop))return false;putBack(s,h.carry);h.carry=[];h.loop=loop;h.phase=null;h.idle=0;h.moving=false;return true;}
-// The team. Staff are hired and let go of in the team panel, never on the floor. Three posts are held by one person each (reception, shop till,
-// stage); everyone else is an "Employé" who takes any mission (cleaning, the pool, the club, the garden…) and can be moved from one to another.
-export const HIRE={posts:{reception:{label:'Réceptionniste',price:70,flag:'receptionist'},shop:{label:'Épicier',price:160,needs:'shop',flag:'shopkeeper',why:'ouvrez d’abord l’épicerie'},stage:{label:'Animateur',price:350,needs:'stage',flag:'animateur',why:'installez d’abord la scène'}},worker:{base:110,growth:1.3,max:14},refund:.4};
+export const AUTO_MISSION={id:'auto',label:'Autonome : le poste où l’on manque de bras',icon:'🧠',needs:null};
+export const missionsFor=(s,h)=>[...(h.auto>=2?[AUTO_MISSION]:[]),...MISSIONS.filter(m=>!m.needs||s.unlocked[m.needs])];
+export function assignMission(s,id,loop){const h=s.helpers.find(x=>x.id===id);if(!h)return false;const auto=loop==='auto'&&h.auto>=2;if(auto)loop=mostNeeded(s,h);if(!MISSIONS.some(m=>m.id===loop))return false;h.autoMode=auto;h.rethink=25;putBack(s,h.carry);h.carry=[];h.loop=loop;h.phase=null;h.idle=0;h.moving=false;return true;}
+// The team. Staff are hired and let go of in the team panel, never on the floor, and they are all robots. Three posts are held by one robot each
+// (reception, shop till, stage); every other robot takes any mission (cleaning, the pool, the club, the garden…) and can be moved from one to another.
+// Each robot is upgraded on its own: speed (up to 8) and automation (2: it chooses by itself the job that needs hands).
+export const HIRE={posts:{reception:{label:'Robot de réception',price:70,flag:'receptionist'},shop:{label:'Robot d’épicerie',price:160,needs:'shop',flag:'shopkeeper',why:'ouvrez d’abord l’épicerie'},stage:{label:'Robot de scène',price:350,needs:'stage',flag:'animateur',why:'installez d’abord la scène'}},worker:{base:110,growth:1.3,max:14},refund:.4};
+export const UPG={vit:{base:130,growth:1.5,max:8},auto:[600]};
+export const AUTO_NAMES=['','Programmé','Autonome'];
 export const hirePrice=(s,kind)=>HIRE.posts[kind]?.price??Math.round(HIRE.worker.base*HIRE.worker.growth**s.helpers.length);
 export function hireBlock(s,kind){const P=HIRE.posts[kind];
  if(P){if(s.posts[kind])return 'déjà en poste';return P.needs&&!s.unlocked[P.needs]?P.why:'';}
- if(kind!=='worker')return 'inconnu';if(!s.unlocked.receptionist)return 'embauchez d’abord un réceptionniste';return s.helpers.length>=HIRE.worker.max?'équipe complète':'';}
+ if(kind!=='worker')return 'inconnu';if(!s.unlocked.receptionist)return 'embauchez d’abord un robot de réception';return s.helpers.length>=HIRE.worker.max?'équipe complète':'';}
 function hire(s,kind,loop){if(hireBlock(s,kind))return false;const price=hirePrice(s,kind);if(s.money<price)return false;
- const P=HIRE.posts[kind];if(P){s.money-=price;s.posts[kind]=true;(s.postPaid??={})[kind]=price;s.unlocked[P.flag]=true;popup(s,`🧑‍💼 ${P.label} embauché`,s.player.x,s.player.z,'info');return true;}
- const l=loop&&loop!=='rest'&&MISSIONS.some(m=>m.id===loop&&(!m.needs||s.unlocked[m.needs]))?loop:mostNeeded(s);s.money-=price;const h=helper(s,l,'Employé '+(s.helpers.length+1));h.paid=price;s.helpers.push(h);s.unlocked.cleaner=true;popup(s,`👷 → ${MISSIONS.find(m=>m.id===l).icon}`,h.x,h.z,'info');return true;}
+ const P=HIRE.posts[kind];if(P){s.money-=price;s.posts[kind]=true;(s.postPaid??={})[kind]=price;s.unlocked[P.flag]=true;popup(s,`🤖 ${P.label} en service`,s.player.x,s.player.z,'info');return true;}
+ const l=loop&&loop!=='rest'&&MISSIONS.some(m=>m.id===loop&&(!m.needs||s.unlocked[m.needs]))?loop:mostNeeded(s);s.money-=price;const h=helper(s,l,'Robot '+(s.helpers.length+1));h.paid=price;s.helpers.push(h);s.unlocked.cleaner=true;popup(s,`🤖 → ${MISSIONS.find(m=>m.id===l).icon}`,h.x,h.z,'info');return true;}
 function fire(s,kind,id){
  if(HIRE.posts[kind]){if(!s.posts[kind])return false;s.money+=Math.round((s.postPaid?.[kind]??0)*HIRE.refund);s.posts[kind]=false;return true;}
  const i=s.helpers.findIndex(h=>h.id===id);if(i<0)return false;const h=s.helpers[i];putBack(s,h.carry);s.money+=Math.round((h.paid??0)*HIRE.refund);s.helpers.splice(i,1);return true;}
-function helper(s,loop,name){return {id:s.nextId++,role:'helper',name,loop,x:1.2,z:7.6,heading:0,carry:[],cap:helperCap(s),speed:3.2,cool:0,moving:false,idle:0,wants:null,phase:null,ax:(Math.random()-.5)*1.2};}
-// A new seasonal worker takes the job with the fewest hands among those the campsite has, the busiest jobs first.
-function mostNeeded(s){const jobs=['sanit','clean',...(s.unlocked.shop?['shop']:[]),'fix',...(s.unlocked.pool?['pool']:[]),...(s.unlocked.resto?['resto']:[]),...(s.unlocked.garden?['garden']:[]),...(s.unlocked.kidsclub?['club']:[])],n=j=>s.helpers.filter(h=>h.loop===j).length;return jobs.slice().sort((a,b)=>n(a)-n(b))[0];}
+function helper(s,loop,name){const h={id:s.nextId++,role:'helper',robot:'robot',auto:1,vit:0,name,loop,x:1.2,z:7.6,heading:0,carry:[],cool:0,moving:false,idle:0,wants:null,phase:null,ax:(Math.random()-.5)*1.2,paid:0};return Object.assign(h,robotStats(s,h));}
+// What the next upgrade of a robot costs (null at the top) and why it is not possible ('' when it is): what = 'vit' | 'auto'.
+export function upgradePrice(s,what,id){const h=s.helpers.find(x=>x.id===id);if(!h)return null;if(what==='vit')return h.vit>=UPG.vit.max?null:Math.round(UPG.vit.base*UPG.vit.growth**h.vit);if(what==='auto')return UPG.auto[h.auto-1]??null;return null;}
+export function upgradeBlock(s,what,id){if(!s.helpers.some(x=>x.id===id)||!['vit','auto'].includes(what))return 'inconnu';return upgradePrice(s,what,id)==null?'niveau maximum':'';}
+function upgrade(s,what,id){if(upgradeBlock(s,what,id))return false;const price=upgradePrice(s,what,id);if(s.money<price)return false;s.money-=price;const h=s.helpers.find(x=>x.id===id);if(what==='vit')h.vit++;else h.auto++;h.paid=(h.paid??0)+price;Object.assign(h,robotStats(s,h));
+ popup(s,what==='vit'?`⚡ Vitesse ${h.vit}`:`🧠 Automatisation ${h.auto}`,h.x,h.z,'info');return true;}
+// A new robot takes the job with the fewest hands among those the campsite has, the busiest jobs first.
+function mostNeeded(s,self){const jobs=['sanit','clean',...(s.unlocked.shop?['shop']:[]),'fix',...(s.unlocked.pool?['pool']:[]),...(s.unlocked.resto?['resto']:[]),...(s.unlocked.garden?['garden']:[]),...(s.unlocked.kidsclub?['club']:[])],n=j=>s.helpers.filter(h=>h!==self&&h.loop===j).length;return jobs.slice().sort((a,b)=>n(a)-n(b))[0];}
 function move(a,[x,z],dt,stop=.1){const dx=x-a.x,dz=z-a.z,d=Math.hypot(dx,dz);if(d<=stop){a.moving=false;return true;}const step=Math.min(d,a.speed*dt);a.x+=dx/d*step;a.z+=dz/d*step;a.heading=Math.atan2(dx,dz);a.moving=true;return d-step<=stop;}
 // Tidy walk: along the current lane to the main alley, up or down the alley, then along the lane of the destination.
 function route(a,[x,z],dt,stop=.1){const ax=a.ax??0;
@@ -786,7 +799,7 @@ export const STAR_RULES=[
  {star:1,label:'8 emplacements ouverts',ok:s=>openPitches(s)>=8},
  {star:1,label:'3 cabines de sanitaires',ok:s=>cabins(s)>=3},
  {star:2,label:'Épicerie et boulangerie',ok:s=>!!(s.unlocked.shop&&s.unlocked.bakery)},
- {star:2,label:'Accueil tenu par un réceptionniste',ok:s=>!!s.posts.reception},
+ {star:2,label:'Accueil tenu par un robot de réception',ok:s=>!!s.posts.reception},
  {star:2,label:'12 emplacements ouverts',ok:s=>openPitches(s)>=12},
  {star:3,label:'Piscine avec maître-nageur',ok:s=>!!(s.unlocked.pool&&s.helpers.some(h=>h.loop==='pool'))},
  {star:3,label:'Un service (laverie, wifi, vélos, jeux, navette)',ok:s=>servicesCount(s)>=1},
@@ -820,6 +833,7 @@ function stepInspect(s,dt){const I=s.inspect;if(s.replica)return;
 export function manage(s,a,k,n){const P=s.pricing;
  if(a==='hire'&&typeof k==='string'){const [kind,loop]=k.split(':');return (kind==='worker'||!!HIRE.posts[kind])&&hire(s,kind,loop);}
  if(a==='fire'&&typeof k==='string'&&(k==='worker'||HIRE.posts[k]))return fire(s,k,Number(n));
+ if(a==='upgrade'&&(k==='vit'||k==='auto')&&Number.isInteger(Number(n)))return upgrade(s,k,Number(n));
  n=Number(n);
  if(a==='price'&&['tent','caravan','mobil','low','high'].includes(k)&&Number.isFinite(n)){P[k]=clamp(Math.round(n*20)/20,.6,1.8);return true;}
  if(a==='overbook'&&Number.isFinite(n)){P.overbook=clamp(Math.round(n/5)*5,0,40);return true;}
@@ -857,7 +871,7 @@ const STILL={x:0,z:0};
 export function stepCamping(s,dt,input){dt=Math.min(dt,.1);s.t+=dt;const p=s.player;if(input)p.input={x:input.x,z:input.z};const boxes=obstacles(s);
  walk(s,p,p.input??STILL,dt,boxes);interact(s,p,dt);playerExtras(s,p,dt);
  for(const g of s.guests){g.cap=p.cap;g.speed=p.speed;walk(s,g,g.input,dt,boxes);interact(s,g,dt);playerExtras(s,g,dt);}
- for(const h of s.helpers)stepHelper(s,h,dt);
+ for(const h of s.helpers){if(h.autoMode&&(h.rethink=(h.rethink??0)-dt)<=0){h.rethink=25;const l=mostNeeded(s,h);if(l!==h.loop){putBack(s,h.carry);h.carry=[];h.loop=l;h.phase=null;h.idle=0;h.moving=false;}}stepHelper(s,h,dt);}
  stepDay(s,dt);stepOven(s,dt);stepKitchen(s,dt);stepClub(s,dt);stepShuttle(s,dt);stepAqua(s,dt);stepRentals(s,dt);stepResources(s,dt);stepInspect(s,dt);stepWork(s,dt);stepEvents(s,dt);stepShow(s,dt);stepSpawn(s,dt);stepCampers(s,dt);
  if(s.popups.length){let old=false;for(const pp of s.popups){pp.t+=dt;if(pp.t>=1.6)old=true;}if(old)s.popups=s.popups.filter(pp=>pp.t<1.6);}}
 

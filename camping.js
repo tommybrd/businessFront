@@ -3,6 +3,7 @@ import {createCampingScene} from './camping-scene.js';
 import * as ENG from './camping-engine.js';
 import {createRoom} from './room.js';
 import {mountCompanies} from './companies.js';
+import * as TEAM from './team-ui.js';
 import {syncMoney} from './holding.js';
 
 // Input (keyboard + touch joystick), HUD and local save of the campsite.
@@ -27,7 +28,7 @@ function input(){let x=stick.x,z=stick.z;for(const k of keys){x+=DIRS[k][0];z+=D
 function hint(){const s=state,p=me(),u=visibleUnlocks(s),queue=s.campers.some(c=>c.phase==='queue');
  if(s.arrivals===0&&!queue&&!p.carry.length)return 'Les premiers campeurs arrivent vers midi : attendez-les sur le carré bleu 🛎️ derrière l’accueil';
  if(queue&&!s.posts.reception&&s.arrivals<4)return 'Restez sur le carré bleu 🛎️ derrière l’accueil pour enregistrer les campeurs';
- if(!s.posts.reception&&s.arrivals>=2&&s.money>=70)return 'Ouvrez 👷 Équipe pour embaucher un réceptionniste (70 $)';
+ if(!s.posts.reception&&s.arrivals>=2&&s.money>=70)return 'Ouvrez 🤖 Équipe pour embaucher un robot de réception (70 $)';
  if(s.piles[0]>0&&s.arrivals<4)return 'Ramassez l’argent 💵 sur le carré vert, à côté de l’accueil';
  if(s.campers.some(c=>c.blocked&&c.phase==='queue'))return 'Un emplacement est sale : ramassez les sacs 🗑️ devant, puis jetez-les dans la benne verte';
  if(p.carry.includes('trash'))return 'Portez les sacs jusqu’à la benne 🚛 à l’entrée, côté épicerie';
@@ -39,22 +40,20 @@ function hint(){const s=state,p=me(),u=visibleUnlocks(s),queue=s.campers.some(c=
  if(s.bills.some(b=>b.late)||(s.bills.length&&s.money>=s.bills[0].amount&&s.bills[0].due-s.t<60))return 'Payez vos factures au bureau 🧾 près de l’accueil';
  if(s.pitches.some(q=>q.noisy))return 'Des campeurs font la fête : allez leur dire « chut ! » devant leur emplacement 🤫';
  if(u.length&&s.money>=Math.min(...u.map(x=>x.price-(s.paid[x.key]??0))))return 'Restez une seconde sur une zone en pointillé pour l’acheter';return '';}
-// Team panel: one row per staff member with a mission picker; rebuilt only when the team or the choices change.
-// Team panel: hire and let go of staff and give each a mission. Rebuilt only when the team, the choices or what is affordable change.
+// Team panel: hire and let go of robots, upgrade each one's speed and automation and give each a mission (same pieces as BurgerFront, see team-ui.js).
+// Rebuilt only when the team, the choices, the levels or what is affordable change.
 const hireDirect=(a,k,n)=>{if(guest())room.send({t:'manage',a,k,n});return ENG.manage(state,a,k,n);};
-let teamKey='';function renderTeam(){const S=state,kinds=['reception','shop','stage','worker'],aff=kinds.map(k=>(ENG.hireBlock(S,k)||S.money<ENG.hirePrice(S,k)?0:1)+ENG.hireBlock(S,k)+ENG.hirePrice(S,k)).join();
- const key=S.helpers.map(h=>h.id+h.loop+missionsFor(S,h).length).join()+'|'+['reception','shop','stage'].map(k=>S.posts[k]?1:0).join()+'|'+aff;if(key===teamKey)return;teamKey=key;const list=$('teamlist');list.textContent='';
- const row=(icon,title,sub)=>{const r=document.createElement('div');r.className='worker';const ico=document.createElement('span');ico.className='ico';ico.textContent=icon;const name=document.createElement('b');name.textContent=title;r.append(ico,name);if(sub){const x=document.createElement('small');x.textContent=sub;r.append(x);}return r;};
- const fireBtn=(label,onclick)=>{const b=document.createElement('button');b.type='button';b.className='fire';b.textContent='Renvoyer';b.title=label;b.setAttribute('aria-label',label);b.onclick=onclick;return b;};
- for(const k of ['reception','shop','stage'])if(S.posts[k]){const r=row('🧑‍💼',ENG.HIRE.posts[k].label,'Tient son poste toute la journée');r.append(fireBtn('Renvoyer '+ENG.HIRE.posts[k].label,()=>{hireDirect('fire',k);teamKey='';renderTeam();}));list.append(r);}
- for(const h of S.helpers){const r=row('👷',h.name);
-  const sel=document.createElement('select');sel.id='mission-'+h.id;sel.setAttribute('aria-label','Mission de '+h.name);for(const m of missionsFor(S,h)){const o=document.createElement('option');o.value=m.id;o.textContent=m.icon+'  '+m.label;o.selected=m.id===h.loop;sel.append(o);}
-  sel.onchange=()=>{if(guest())room.send({t:'mission',id:h.id,loop:sel.value});assignMission(state,h.id,sel.value);teamKey='';renderTeam();};
-  r.append(sel,fireBtn('Renvoyer '+h.name+(h.paid?' (remboursé '+Math.round(h.paid*ENG.HIRE.refund)+' $)':''),()=>{hireDirect('fire','worker',h.id);teamKey='';renderTeam();}));list.append(r);}
- if(!list.children.length){const p=document.createElement('p');p.textContent='Personne pour l’instant : embauchez ci-dessous.';list.append(p);}
+let teamKey='';function renderTeam(){const S=state,kinds=['reception','shop','stage','worker'],can=p=>S.money>=p?1:0,aff=kinds.map(k=>can(ENG.hirePrice(S,k))+'/'+ENG.hireBlock(S,k)+ENG.hirePrice(S,k)).join();
+ const ups=S.helpers.flatMap(h=>['vit','auto'].map(w=>can(ENG.upgradePrice(S,w,h.id)??1e9))).join('');
+ const key=S.helpers.map(h=>h.id+h.loop+h.vit+h.auto+h.autoMode+missionsFor(S,h).length).join()+'|'+['reception','shop','stage'].map(k=>S.posts[k]?1:0).join()+'|'+aff+'|'+ups;if(key===teamKey)return;teamKey=key;const list=$('teamlist');list.textContent='';
+ const after=()=>{teamKey='';renderTeam();},up=(what,id,icon,label,level)=>({icon,label,level,price:ENG.upgradePrice(S,what,id),why:ENG.upgradeBlock(S,what,id),afford:S.money>=(ENG.upgradePrice(S,what,id)??1e9),onclick:()=>{if(hireDirect('upgrade',what,id))after();}});
+ for(const k of ['reception','shop','stage'])if(S.posts[k]){const r=TEAM.row('🤖',ENG.HIRE.posts[k].label,'Tient son poste toute la journée');r.append(TEAM.fireBtn('Renvoyer '+ENG.HIRE.posts[k].label,()=>{hireDirect('fire',k);after();}));list.append(r);}
+ for(const h of S.helpers){const r=TEAM.row('🤖',h.name);r.append(TEAM.badges(['⚡ Vitesse '+h.vit,'🧠 '+ENG.AUTO_NAMES[h.auto]+' (auto '+h.auto+')']));
+  r.append(TEAM.missionSelect(h.id,h.name,missionsFor(S,h),h.autoMode?'auto':h.loop,v=>{if(guest())room.send({t:'mission',id:h.id,loop:v});assignMission(state,h.id,v);after();}));
+  r.append(TEAM.upgradeBar([up('vit',h.id,'⚡','Vitesse',h.vit),{...up('auto',h.id,'🧠','Automatisation',h.auto),note:'choisit seul le poste où l’on manque de bras'}]),TEAM.fireBtn('Renvoyer '+h.name+(h.paid?' (remboursé '+Math.round(h.paid*ENG.HIRE.refund)+' $)':''),()=>{hireDirect('fire','worker',h.id);after();}));list.append(r);}
+ if(!list.children.length){const p=document.createElement('p');p.textContent='Personne pour l’instant : embauchez un robot de réception ci-dessous.';list.append(p);}
  const bar=$('hirebar');bar.textContent='';
- for(const k of kinds){const why=ENG.hireBlock(S,k),price=ENG.hirePrice(S,k),b=document.createElement('button');if(why==='déjà en poste')continue;b.type='button';b.className='hire';b.disabled=!!why||S.money<price;b.title=why||'';
-  b.textContent=`${k==='worker'?'👷 Employé':'🧑‍💼 '+ENG.HIRE.posts[k].label} · ${price.toLocaleString('fr-FR')} $`;if(why){const s=document.createElement('small');s.textContent=why;b.append(s);}b.onclick=()=>{if(hireDirect('hire',k)){teamKey='';renderTeam();}};bar.append(b);}}
+ for(const k of kinds){const why=ENG.hireBlock(S,k);if(why==='déjà en poste')continue;bar.append(TEAM.hireButton('🤖',k==='worker'?'Robot':ENG.HIRE.posts[k].label,ENG.hirePrice(S,k),why,S.money>=ENG.hirePrice(S,k),()=>{if(hireDirect('hire',k))after();}));}}
 $('team').addEventListener('click',()=>{$('teampanel').hidden=!$('teampanel').hidden;$('handspanel').hidden=$('reviewspanel').hidden=$('gestionpanel').hidden=true;scene.setShowMissions(!$('teampanel').hidden);teamKey='';renderTeam();});$('teamclose').addEventListener('click',()=>{$('teampanel').hidden=true;scene.setShowMissions(false);});
 // Hands panel: empty the stack in one tap, and choose which kinds of goods the player picks up while walking.
 const PICK_ICON={potato:'🥔',raw:'🥩',fries:'🍟',steak:'🍖',ph:'⚗️',towel:'🧖',paper:'🧻',dough:'🍞',bread:'🥖',ice:'🍦',drink:'🥤',cream:'🧴',gas:'🔥',souv:'🧲',chlor:'🧪',trash:'🗑️'};
