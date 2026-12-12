@@ -223,7 +223,8 @@ const popup=(s,text,x,z,kind='money')=>{s.popups.push({id:s.nextId++,text,x,z,t:
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const bodies=s=>[s.player,...s.guests];
 const anyBody=(s,pos,r=1.1)=>s.player&&(near(s.player,pos,r)||s.guests.some(g=>near(g,pos,r)));
-const crewAt=(s,loops,pos,r=1.3)=>s.helpers.some(h=>loops.includes(h.loop)&&!h.moving&&near(h,pos,r));
+// Someone of these crews stands there: they are working on the spot (marked for the workload).
+const crewAt=(s,loops,pos,r=1.3)=>{let ok=false;for(const h of s.helpers)if(loops.includes(h.loop)&&!h.moving&&near(h,pos,r)){ok=true;h.wk=true;}return ok;};
 // The player picks up only the kinds left switched on in their pick filter (all by default); staff take what their job needs.
 const takes=(a,item)=>a.role==='player'?a.pick?.[item]!==false:a.wants===item&&count(a,item)<(a.max??a.cap);
 export function setPick(s,item,on,a=s.player){a.pick??={};if(item==='all'||item==='none'){for(const k of PICKABLE)a.pick[k]=item==='all';}else if(PICKABLE.includes(item))a.pick[item]=!!on;}
@@ -308,13 +309,13 @@ export function assignMission(s,id,loop){const h=s.helpers.find(x=>x.id===id);if
 // The team. Staff are hired and let go of in the team panel, never on the floor, and they are all robots. Three posts are held by one robot each
 // (reception, shop till, stage); every other robot takes any mission (cleaning, the pool, the club, the garden…) and can be moved from one to another.
 // Each robot is upgraded on its own: speed (up to 8) and automation (2: it chooses by itself the job that needs hands).
-export const HIRE={posts:{reception:{label:'Robot de réception',price:70,flag:'receptionist'},shop:{label:'Robot d’épicerie',price:160,needs:'shop',flag:'shopkeeper',why:'ouvrez d’abord l’épicerie'},stage:{label:'Robot de scène',price:350,needs:'stage',flag:'animateur',why:'installez d’abord la scène'}},worker:{base:110,growth:1.3,max:14},refund:.4};
+export const HIRE={posts:{reception:{label:'Robot de réception',price:70,flag:'receptionist'},shop:{label:'Robot d’épicerie',price:160,needs:'shop',flag:'shopkeeper',why:'ouvrez d’abord l’épicerie'},stage:{label:'Robot de scène',price:350,needs:'stage',flag:'animateur',why:'installez d’abord la scène'}},worker:{base:110,growth:1.3},refund:.4};
 export const UPG={vit:{base:130,growth:1.5,max:8},auto:[600]};
 export const AUTO_NAMES=['','Programmé','Autonome'];
 export const hirePrice=(s,kind)=>HIRE.posts[kind]?.price??Math.round(HIRE.worker.base*HIRE.worker.growth**s.helpers.length);
 export function hireBlock(s,kind){const P=HIRE.posts[kind];
  if(P){if(s.posts[kind])return 'déjà en poste';return P.needs&&!s.unlocked[P.needs]?P.why:'';}
- if(kind!=='worker')return 'inconnu';if(!s.unlocked.receptionist)return 'embauchez d’abord un robot de réception';return s.helpers.length>=HIRE.worker.max?'équipe complète':'';}
+ if(kind!=='worker')return 'inconnu';if(!s.unlocked.receptionist)return 'embauchez d’abord un robot de réception';return '';}
 function hire(s,kind,loop){if(hireBlock(s,kind))return false;const price=hirePrice(s,kind);if(s.money<price)return false;
  const P=HIRE.posts[kind];if(P){s.money-=price;s.posts[kind]=true;(s.postPaid??={})[kind]=price;s.unlocked[P.flag]=true;popup(s,`🤖 ${P.label} en service`,s.player.x,s.player.z,'info');return true;}
  const l=loop&&loop!=='rest'&&MISSIONS.some(m=>m.id===loop&&(!m.needs||s.unlocked[m.needs]))?loop:mostNeeded(s);s.money-=price;const h=helper(s,l,'Robot '+(s.helpers.length+1));h.paid=price;s.helpers.push(h);s.unlocked.cleaner=true;popup(s,`🤖 → ${MISSIONS.find(m=>m.id===l).icon}`,h.x,h.z,'info');return true;}
@@ -352,7 +353,12 @@ function shopJob(s,h){const open=k=>shelfOpen(s,k)&&(k!=='bread'||s.unlocked.bak
  if(held){const mine=best.find(([,j])=>j.item===held);if(mine)return mine[1];return held==='dough'?{item:'dough',from:SOURCES.bread.spot,to:OVEN.inPad,need:1,avail:true}:{item:held,from:null,to:zoneOf(SHELVES[held]),need:1,avail:true};}
  best.sort((a,b)=>b[0]-a[0]);return best[0]?.[1]??null;}
 const dirtyPitch=(s,h)=>{let best=-1,bd=Infinity;s.pitches.forEach((p,i)=>{if(p.trash>0){const d=Math.hypot(PITCHES[i].x-h.x,PITCHES[i].z-h.z);if(d<bd){bd=d;best=i;}}});return best;};
-function stepHelper(s,h,dt){h.wants=null;h.max=h.cap;const L=h.loop;if(L==='rest'){h.moving=false;return;}
+// Workload: the share of the last minute a robot really worked (walked, carried, or did a job on the spot) rather than waiting around.
+export const LOAD_WINDOW=60;
+export const workload=h=>h.loop==='rest'||h.load==null?null:h.load;
+function stepHelper(s,h,dt){if(h.loop==='rest'){h.wants=null;h.moving=false;return;}const x=h.x,z=h.z,n=h.carry.length;stepHelperCore(s,h,dt);
+ const busy=h.moving||h.wk||Math.hypot(h.x-x,h.z-z)>1e-4||h.carry.length!==n,l=h.load??.5;h.wk=false;h.load=l+((busy?1:0)-l)*(1-Math.exp(-dt/LOAD_WINDOW));}
+function stepHelperCore(s,h,dt){h.wants=null;h.max=h.cap;const L=h.loop;if(L==='rest'){h.moving=false;return;}
  if(L==='clean'){const n=count(h,'trash'),i=dirtyPitch(s,h);
   if(n&&(n>=h.cap||i<0)){if(go(h,DUMP.spot,dt))act(s,h,dt);return;}
   if(i>=0){h.wants='trash';if(go(h,doorOf(i),dt))act(s,h,dt);return;}
@@ -404,7 +410,7 @@ function stepWork(s,dt){
   if(s.unlocked.tech){const w=who(bodies(s));if(w)A.filter=Math.max(0,A.filter-.2*w*dt);}
   A.lounge.forEach((st,i)=>{if(st===1&&(anyBody(s,LOUNGERS[i],1.3)||crewAt(s,['pool'],LOUNGERS[i],1.3))){A.lounge[i]=0;popup(s,'🧺 Serviette retirée',LOUNGERS[i][0],LOUNGERS[i][1],'info');}});
   for(const inc of A.incidents)if(inc.fix<REPAIR&&(anyBody(s,[inc.x,inc.z],1.6)||crewAt(s,['pool'],[inc.x,inc.z],1.6))){inc.fix+=dt;if(inc.fix>=REPAIR){s.rep=Math.min(5,s.rep+.03);s.today.fixed++;popup(s,'✅ Incident réglé',inc.x,inc.z,'info');}}}
- const mops=(anyBody(s,SANIT.mop)?1:0)+s.helpers.filter(h=>(h.loop==='sanit'||h.loop==='clean')&&!h.moving&&near(h,SANIT.mop,1.3)).length*.7;if(mops)s.sanit.dirt=Math.max(0,s.sanit.dirt-MOP*mops*dt);
+ const mopers=s.helpers.filter(h=>(h.loop==='sanit'||h.loop==='clean')&&!h.moving&&near(h,SANIT.mop,1.3));if(s.sanit.dirt>0)for(const h of mopers)h.wk=true;const mops=(anyBody(s,SANIT.mop)?1:0)+mopers.length*.7;if(mops)s.sanit.dirt=Math.max(0,s.sanit.dirt-MOP*mops*dt);
  s.pitches.forEach((p,i)=>{if(p.noisy&&(anyBody(s,doorOf(i),1.7)||crewAt(s,['fix'],doorOf(i),1.7))){p.noisy=false;s.today.fixed++;popup(s,'🤫 Chut !',PITCHES[i].x,PITCHES[i].z,'info');}});
  const ev=s.event;if(!ev)return;ev.t+=dt;let left=0;
  for(const sp of ev.spots){if(sp.fix>=REPAIR)continue;if(anyBody(s,[sp.x,sp.z],1.4)||crewAt(s,ev.kind==='ducks'?['fix','pool']:['fix'],[sp.x,sp.z],1.4)){sp.fix+=dt;if(sp.fix>=REPAIR){if(sp.pitch!=null)s.pitches[sp.pitch].down=false;popup(s,EVENTS[ev.kind].done,sp.x,sp.z,'info');}}if(sp.fix<REPAIR)left++;}

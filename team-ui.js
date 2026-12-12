@@ -29,3 +29,23 @@ export function robotMenu({x,y,title,sub,missions,current,onpick}){if(typeof doc
  document.body.append(m);const r=m.getBoundingClientRect();m.style.left=Math.max(8,Math.min(innerWidth-r.width-8,x-r.width/2))+'px';m.style.top=Math.max(8,Math.min(innerHeight-r.height-8,y+18))+'px';menuEl=m;
  const away=e=>{if(!m.contains(e.target))closeRobotMenu();},esc=e=>{if(e.key==='Escape')closeRobotMenu();};
  setTimeout(()=>{if(menuEl!==m)return;document.addEventListener('pointerdown',away,true);document.addEventListener('keydown',esc);menuOff=()=>{document.removeEventListener('pointerdown',away,true);document.removeEventListener('keydown',esc);};},0);}
+// Workload: how much of its time each robot really works (0..1, smoothed by the engine). Under a third it is wasted, over 85 % it is the
+// bottleneck. The bars are updated in place (every frame the panel is open) so the panel is not rebuilt as the figures drift.
+const LOAD_CSS=`.worker .load{grid-column:2;display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center;font-size:12px;font-weight:800;color:#44535c}
+.worker .load .track{height:9px;border-radius:5px;background:#e3e8eb;overflow:hidden}.worker .load .fill{display:block;height:100%;width:0;border-radius:5px;background:#9aa8b0;transition:width .4s}
+.worker .load.ok .fill{background:#2f9e4f}.worker .load.low .fill{background:#6aa6e8}.worker .load.high .fill{background:#e8903a}.worker .load.none .fill{background:#c9d3d8}
+.worker .load small{grid-column:2/4;font-weight:700;color:#6b7a84;font-size:11px}.loadsum{background:#f4f7f9;border-radius:10px;padding:8px 10px;margin:4px 0 8px;font-size:12.5px;font-weight:800;color:#26343f;display:grid;gap:2px}.loadsum small{font-weight:700;color:#6b7a84}`;
+let loadStyled=false;
+export const LOAD_LOW=.35,LOAD_HIGH=.85;
+export const loadLevel=l=>l==null?'none':l<LOAD_LOW?'low':l>LOAD_HIGH?'high':'ok';
+export const loadText=l=>l==null?'':`charge ${Math.round(l*100)} %`;
+const HINT={low:'sous-utilisé : changez sa mission ou renvoyez-le',ok:'bien utilisé',high:'saturé : ajoutez un robot ou montez sa vitesse',none:''};
+export function loadBar(id){if(!loadStyled&&typeof document!=='undefined'){loadStyled=true;const s=document.createElement('style');s.textContent=LOAD_CSS;document.head.append(s);}
+ const d=el('div','load none');d.dataset.load=id;d.append(el('span',null,'📊 Charge'));const tr=el('span','track');tr.append(el('i','fill'));d.append(tr,el('b',null,'—'),el('small',null,''));return d;}
+export function loadSummary(){style();const d=el('div','loadsum');d.dataset.loadsum='1';d.append(el('span',null,'📊 Charge de travail de l’équipe'),el('small',null,''));return d;}
+// list: [{id, load (0..1 or null), note}] — note says why there is no figure (paused, charging, measuring).
+export function updateLoads(root,list){if(!root)return;let sum=0,n=0,low=0,high=0;
+ for(const it of list){const d=root.querySelector(`[data-load="${it.id}"]`),lv=loadLevel(it.load);if(it.load!=null){sum+=it.load;n++;if(lv==='low')low++;if(lv==='high')high++;}if(!d)continue;
+  const cls='load '+lv;if(d.className!==cls)d.className=cls;d.querySelector('.fill').style.width=it.load==null?'0%':Math.round(it.load*100)+'%';d.querySelector('b').textContent=it.load==null?'—':Math.round(it.load*100)+' %';d.querySelector('small').textContent=it.load==null?it.note??'':HINT[lv];}
+ const s=root.querySelector('[data-loadsum]');if(!s)return;const t=s.querySelector('small');
+ t.textContent=n?`Moyenne ${Math.round(sum/n*100)} %`+(high?` · ${high} saturé${high>1?'s':''} : embauchez ou améliorez`:'')+(low?` · ${low} sous-utilisé${low>1?'s':''} : changez leur mission`:'')+(!high&&!low?' · l’équipe est bien employée':''):'Pas encore de mesure : laissez tourner quelques secondes.';}

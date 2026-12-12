@@ -321,7 +321,7 @@ if(h.cashAmt){s.safe+=h.cashAmt;h.cashAmt=0;h.carry=[];}putBack(s,h.carry);h.car
 // The team. Staff are hired and let go in the team panel, never on the floor, and they are all robots: a robot (carries goods) and a till robot
 // (one per open till). Each new one costs more than the last; each robot can then be upgraded on its own, in speed and in automation.
 // Letting one go gives back part of what it cost, upgrades included.
-export const HIRE={robot:{base:200,growth:1.22,max:12},cashier:[40,160],refund:.4};
+export const HIRE={robot:{base:200,growth:1.22},cashier:[40,160],refund:.4};
 export const UPG={vit:{base:150,growth:1.5,max:8},auto:[450,1400]};
 export const AUTO_NAMES=['','Programmé','Polyvalent','Autonome'];
 const robotsOf=s=>s.helpers,cashiersOn=s=>s.cashiers.filter(Boolean).length;
@@ -330,7 +330,7 @@ const robotMissions=s=>MISSIONS.filter(m=>!m.humans&&m.id!=='rest'&&(!m.needs||s
 // Why a kind of robot cannot be hired yet ('' when it can).
 export function hireBlock(s,kind){
  if(kind==='cashier')return REGISTERS.some((_,i)=>registerOpen(s,i)&&!s.cashiers[i])?'':'toutes les caisses ont un robot';
- if(kind==='robot'){if(!s.unlocked.field2)return 'achetez d’abord le champ +6';if(robotsOf(s).length>=HIRE.robot.max)return 'équipe de robots complète';return robotMissions(s).length?'':'aucune mission pour un robot';}
+ if(kind==='robot'){if(!s.unlocked.field2)return 'achetez d’abord le champ +6';return robotMissions(s).length?'':'aucune mission pour un robot';}
  return 'inconnu';}
 // What the next upgrade of a robot costs and why it is not possible ('' when it is): what = 'vit' | 'auto' (a carrying robot, by id) or 'cashier' (a till robot, by till index).
 export function upgradePrice(s,what,id){if(what==='cashier'){const c=s.cashiers[id];return c?Math.round(UPG.vit.base*.6*UPG.vit.growth**(c.vit??0)):null;}
@@ -369,7 +369,13 @@ function target(s,h){const st=LOOPS[h.loop][h.step],[kind,id]=st.go.split(':'),d
 // Among the open machines of one kind, feed the emptiest and empty the fullest (chosen once per step).
 function pickStation(s,base,kind){const ids=Object.keys(STATIONS).filter(id=>baseOf(id)===base&&stationOpen(s,id));
  const score=id=>kind==='in'?s.stations[id].in/stationCaps(s,id).inCap:-s.stations[id].out;return ids.sort((a,b)=>score(a)-score(b))[0]??base;}
-function stepHelper(s,h,dt){if(h.loop==='rest'){h.moving=false;return;}
+// Workload: the share of the last minute a robot really worked (walked, carried or handled goods) rather than waiting for a machine or an order.
+// A smoothed 0..1 value kept on the robot; paused and charging robots are left out. `workload` returns null when there is nothing to say yet.
+export const LOAD_WINDOW=60;
+export const workload=h=>h.loop==='rest'||h.charging||h.load==null?null:h.load;
+function stepHelper(s,h,dt){if(h.loop==='rest'){h.moving=false;return;}const x=h.x,z=h.z,n=h.carry.length,was=!!h.charging;stepHelperCore(s,h,dt);if(was||h.charging)return;
+ const busy=h.moving||Math.hypot(h.x-x,h.z-z)>1e-4||h.carry.length!==n,l=h.load??.5;h.load=l+((busy?1:0)-l)*(1-Math.exp(-dt/LOAD_WINDOW));}
+function stepHelperCore(s,h,dt){if(h.loop==='rest'){h.moving=false;return;}
  // Robots: the battery drains while they move; when low (and their hands are empty, or it is flat) they go and charge.
  if(h.robot){if(h.charging){if(move(h,DOCK,dt,.35)){h.batt=Math.min(h.battMax,h.batt+dt*h.battMax/CHARGE_TIME);if(h.batt>=h.battMax)h.charging=false;}return;}
   if(h.moving)h.batt=Math.max(0,h.batt-dt);if((h.batt<=.15*h.battMax&&!h.carry.length)||h.batt<=0){h.charging=true;h.step=0;h.idle=0;h.station=null;return;}}
