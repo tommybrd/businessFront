@@ -48,15 +48,15 @@ function renderGlobal(){const body=$('globalbody');body.textContent='';refreshRo
  const sum=el('div',null,'sum');for(const [k,v] of [['Compte du groupe',fmt(m)],['Fortune totale',fmt(W)],['Entreprises',`${n} sur ${COMPANIES.length}`]]){sum.append(el('span',k),el('b',v));}body.append(sum);
  const room=(()=>{try{return JSON.parse(sessionStorage.getItem('mf-room'));}catch{return null;}})();if(room?.code)body.append(el('p',`👥 Partie à plusieurs en cours (code ${room.code}) : elle reprend dès que vous retournez dans une entreprise.`,'lock'));
  const C=S.control;
- body.append(el('h3','📈 Historique'));body.append(C>=1?chart():el('div','🔒 Niveau 1 de la salle de contrôle : l’écran d’historique.','lock'));
+ if(C<CONTROL.length)body.append(el('p','🛠️ Améliorez la salle de contrôle (en bas) pour débloquer de nouveaux écrans.','lock'));
+ if(C>=1){body.append(el('h3','📈 Historique'));body.append(chart());}
  body.append(el('h3','🏢 Entreprises'));
  for(const r of rows){const c=COMPANIES.find(c=>c.id===r.id),d=el('div',null,'co');d.append(el('span',r.icon,'ico'),el('b',r.name),(()=>{const a=el('a','Entrer');a.href=c.href;return a;})());
-  d.append(el('small',!r.started?'Pas encore ouverte':C>=2?`${r.dayLabel} ${r.day??1}${r.revenue!=null?' · recettes '+fmt(r.revenue):''}${r.stars?' · '+r.stars.toFixed?.(1)+'★':''}`:`${r.dayLabel} ${r.day??1}`));body.append(d);}
- if(C<2)body.append(el('div','🔒 Niveau 2 : recettes et avancement de chaque entreprise.','lock'));
- body.append(el('h3','🔔 Alertes'));
- if(C>=3){const A=alerts(rows);if(!A.length)body.append(el('div','Tout va bien : rien ne demande votre visite.','alert ok'));for(const a of A)body.append(el('div',a.t,'alert'));}else body.append(el('div','🔒 Niveau 3 : les alertes.','lock'));
- body.append(el('h3','🔮 Prévisions'));
- if(C>=4){const F=forecast(rows,W);body.append(el('div',F.perDay?`Recettes de la dernière journée : ${fmt(F.perDay)} par jour pour l’ensemble du groupe.`:'Pas encore de journée terminée : les prévisions apparaîtront après la première.','alert ok'));if(F.next&&F.days)body.append(el('div',`🏁 Prochain palier ${fmt(F.next)} : environ ${F.days} jour${F.days>1?'s':''} à ce rythme.`,'alert ok'));}else body.append(el('div','🔒 Niveau 4 : les prévisions.','lock'));
+  const bits=!r.started?['Pas encore ouverte']:[`${r.dayLabel} ${r.day??1}`,r.revenue!=null?'recettes '+fmt(r.revenue):'dernière journée en cours',...(r.stars?[(+r.stars).toFixed(1)+'★']:[])];
+  if(C>=4&&r.started)bits.push(...(r.rep!=null?['réputation '+(+r.rep).toFixed(1)]:[]),`${r.bills} facture${r.bills>1?'s':''}${r.late?' (retard)':''}`,...(r.lost!=null?[`${r.lost} client${r.lost>1?'s':''} perdu${r.lost>1?'s':''}`]:[]));
+  d.append(el('small',bits.join(' · ')));body.append(d);}
+ if(C>=2){body.append(el('h3','🔔 Alertes'));const A=alerts(rows);if(!A.length)body.append(el('div','Tout va bien : rien ne demande votre visite.','alert ok'));for(const a of A)body.append(el('div',a.t,'alert'));}
+ if(C>=3){body.append(el('h3','🔮 Prévisions'));const F=forecast(rows,W);body.append(el('div',F.perDay?`Recettes de la dernière journée : ${fmt(F.perDay)} par jour pour l’ensemble du groupe.`:'Pas encore de journée terminée : les prévisions apparaîtront après la première.','alert ok'));if(F.next&&F.days)body.append(el('div',`🏁 Prochain palier ${fmt(F.next)} : environ ${F.days} jour${F.days>1?'s':''} à ce rythme.`,'alert ok'));}
  body.append(el('h3','🛠️ Salle de contrôle'));
  CONTROL.forEach((L,i)=>{const done=C>i,next=C===i,d=el('div',null,'lvl'+(done?' done':''));const t=el('div');t.append(el('b',`Niveau ${i+1} · ${L.name}`),el('small',L.desc));d.append(t);
   if(done)d.append(el('span','Installé'));else if(next){const b=el('button',fmt(controlCost(i)),'btn');b.disabled=(holdingMoney()??0)<controlCost(i);b.onclick=()=>{if(buyControl(S,spend)){save();renderGlobal();}};d.append(b);}else d.append(el('span','—'));body.append(d);});}

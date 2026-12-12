@@ -51,7 +51,7 @@ export function createHqScene(canvas,getState,getInfo){
    if(r.state==='build')for(let k=0;k<ROOM_W;k+=.6)box(g,.3,.06,.12,cx-ROOM_W/2+.3+k,.14,BACK+.5,k%1.2<.6?'#f2b233':'#26343f',false);
    scene.add(g);bakeGroup(g);rooms.push(g);});}
  // ---- Control console: more screens at each level ----
- const con=new THREE.Group();con.position.set(CONSOLE.x,0,CONSOLE.z);scene.add(con);let conLevel=-1;const coin=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.1,24),new THREE.MeshStandardMaterial({color:'#f4c542',emissive:'#f4c542',emissiveIntensity:.35,metalness:.6,roughness:.3}));coin.rotation.x=Math.PI/2;coin.position.y=2.35;coin.castShadow=true;
+ const con=new THREE.Group();con.position.set(CONSOLE.x,0,CONSOLE.z);scene.add(con);let conLevel=-1;const coin=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.1,24),new THREE.MeshStandardMaterial({color:'#f4c542',emissive:'#f4c542',emissiveIntensity:.35,metalness:.6,roughness:.3}));coin.geometry.rotateX(Math.PI/2);coin.position.y=2.35;coin.castShadow=true;
  const consoleSign=sign(4.2,1);consoleSign.position.set(0,3.4,0);scene.add(consoleSign);consoleSign.position.set(CONSOLE.x,3.5,CONSOLE.z);
  const conPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),new THREE.MeshStandardMaterial({color:'#2b6fd6',emissive:'#4a90e8',emissiveIntensity:.55,roughness:.5}));conPad.scale.set(1.9,1,1.9);conPad.position.set(CONSOLE.x,.05,CONSOLE.z);scene.add(conPad);
  function buildConsole(level){conLevel=level;while(con.children.length)con.remove(con.children[0]);const g=new THREE.Group();
@@ -62,7 +62,7 @@ export function createHqScene(canvas,getState,getInfo){
  const hero=new THREE.Group(),body=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.5,4,10),mat('#2b6fd6')),head=ball(hero,.24,0,1.12,0,'#f1c9a0');body.position.y=.55;body.castShadow=true;hero.add(body);box(hero,.1,.4,.06,0,.75,.27,'#d8342a',false);scene.add(hero);
  const sun0=new THREE.Vector3(8,22,10);let t=0,face=0,bob=0;
  function resize(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
-  const a=w/h,v=a<1?15:12;camera.top=v;camera.bottom=-v;camera.left=-v*a;camera.right=v*a;camera.updateProjectionMatrix();}
+  const a=w/h,v=a<1?16:13.5;camera.top=v;camera.bottom=-v;camera.left=-v*a;camera.right=v*a;camera.updateProjectionMatrix();}
  function update(dt){t+=dt;const S=getState(),I=getInfo();resize();if(roomKey(S)!==builtKey)build();if(S.control!==conLevel)buildConsole(S.control);
   roomsOf(S).forEach((r,i)=>{const sg=signs[i],pad=pads[i],d=doorOf(i),cx=ROOM_X[i];sg.position.set(cx,3.9,WALL-.2);pad.position.set(d.x,.1,d.z);
    const inf=I.rooms?.[r.id];
@@ -70,10 +70,10 @@ export function createHqScene(canvas,getState,getInfo){
    else if(r.state==='build'){sg.userData.set('🚧 '+r.company.name,`À fonder · ${r.cost.toLocaleString('fr-FR')} $`,{bg:'#a1792d'});pad.material.color.set('#f2b233');pad.material.emissive.set('#f2b233');}
    else{sg.userData.set('Terrain libre','Prochaine entreprise, bientôt',{bg:'#6b7a84'});pad.material.color.set('#9aa8b1');pad.material.emissive.set('#6b7a84');}
    pad.material.emissiveIntensity=.35+.25*Math.sin(t*3+i);});
-  consoleSign.userData.set('📊 Salle de contrôle',I.console??'Vue du groupe',{bg:'#2b6fd6'});conPad.material.emissiveIntensity=.4+.25*Math.sin(t*3);coin.rotation.z=t*1.6;coin.position.y=2.4+Math.sin(t*2)*.08;
+  consoleSign.userData.set('📊 Salle de contrôle',I.console??'Vue du groupe',{bg:'#2b6fd6'});conPad.material.emissiveIntensity=.4+.25*Math.sin(t*3);coin.rotation.y=t*1.6;coin.position.y=2.4+Math.sin(t*2)*.08;
   const p=S;let da=p.face-face;da=Math.atan2(Math.sin(da),Math.cos(da));face+=da*Math.min(1,dt*12);hero.rotation.y=face;
   const moving=I.moving;bob=moving?bob+dt*12:0;hero.position.set(p.x,Math.abs(Math.sin(bob))*.08,p.z);
   const cx=camera.userData.x??p.x,cz=camera.userData.z??p.z,nx=cx+(p.x-cx)*Math.min(1,dt*4),nz=cz+(p.z-cz)*Math.min(1,dt*4);camera.userData.x=nx;camera.userData.z=nz;
-  camera.position.set(nx+6,20,nz+15);camera.lookAt(nx,0,nz-1);sun.position.copy(sun0).add(new THREE.Vector3(nx,0,nz));sun.target.position.set(nx,0,nz);
+  camera.position.set(nx+6,20,nz+15);camera.lookAt(nx,0,nz-3.5);sun.position.copy(sun0).add(new THREE.Vector3(nx,0,nz));sun.target.position.set(nx,0,nz);
   renderer.render(scene,camera);}
  return {update,camera,three:scene,renderer};}
