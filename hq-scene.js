@@ -62,11 +62,11 @@ export function createHqScene(canvas,getState,getInfo){
  const RL=Array.from({length:SLOTS},()=>({last:null,rate:0,staff:[],guests:[],spawn:0,pg:null,propsFor:'',ups:[]}));
  const coinProto=emoji('🪙',.75),fx=[],pops=[];let coinKick=0;
  const beacons=Array.from({length:SLOTS},()=>{const e=emoji('🔥',1.5);e.visible=false;live.add(e);return e;});
- function popup(i,text,bg){let s=pops.pop();if(!s){s=sign(2.4,.62,256);live.add(s);}s.userData.set(text,'',{bg});s.visible=true;s.position.set(ROOM_X[i]+(Math.random()-.5)*1.6,4.9,WALL-.2);fx.push({k:'pop',s,t:0,life:2.2});}
+ function popup(i,text,bg){let s=pops.pop();if(!s){s=sign(2.4,.62,256);live.add(s);}s.userData.set(text,'',{bg});s.visible=true;s.position.set(ROOM_X[i]+(Math.random()-.5)*1.6,5.7,WALL-.2);fx.push({k:'pop',s,t:0,life:2.2});}
  function moneyFx(i,d){const f=Math.round(Math.abs(d)).toLocaleString('fr-FR');if(d>0){popup(i,'+'+f+' $','#2f9e4fee');const n=Math.min(6,1+Math.floor(Math.log10(d+1)*1.6));for(let k=0;k<n;k++){const s=new THREE.Sprite(coinProto.material);s.scale.set(.75,.75,1);s.renderOrder=22;s.visible=false;live.add(s);fx.push({k:'coin',s,t:-k*.13,life:1.7,x0:ROOM_X[i]+(Math.random()-.5)*2,z0:BACK+3+Math.random()*2});}}else popup(i,'−'+f+' $','#e8483aee');}
  function addPerson(i,robot){const cx=ROOM_X[i],id=roomsOf(getState())[i]?.id,g=mini(robot?ACC[id]??'#4a90e8':GUESTC[Math.floor(Math.random()*GUESTC.length)],robot);g.userData={ph:Math.random()*6,wait:0,path:[],robot,speed:robot?1.6:1.9+Math.random()*.6};
   if(robot){g.position.set(cx+(Math.random()-.5)*2*RX,0,Z0+Math.random()*(Z1-Z0));RL[i].staff.push(g);}
-  else{const sx=cx+(Math.random()-.5)*2.2;g.position.set(sx,0,WALL+2.6);g.userData.path=[{x:cx,z:WALL-.4},{x:cx+(Math.random()-.5)*2*RX,z:Z0+Math.random()*(Z1-Z0)*.8,wait:2+Math.random()*4},{x:cx,z:WALL-.4},{x:sx,z:WALL+3.2,end:1}];RL[i].guests.push(g);}live.add(g);return g;}
+  else{const sx=cx+(Math.random()-.5)*2.2;g.position.set(sx,0,WALL+2.6);g.userData.path=[{x:cx,z:WALL-.4},{x:cx+(Math.random()-.5)*2*RX,z:Z0+Math.random()*(Z1-Z0)*.8,wait:2+Math.random()*4},{x:cx,z:WALL-.4},{x:sx,z:WALL+3.2,end:1}];RL[i].guests.push(g);}g.scale.setScalar(1.35);live.add(g);return g;}
  const dropG=(L,g)=>{live.remove(g);const a=L.guests.indexOf(g);if(a>=0)L.guests.splice(a,1);const b=L.staff.indexOf(g);if(b>=0)L.staff.splice(b,1);};
  function clearRoom(i){const L=RL[i];for(const g of [...L.staff,...L.guests])live.remove(g);L.staff.length=L.guests.length=0;if(L.pg){live.remove(L.pg);L.pg=null;}L.propsFor='';L.ups=[];L.last=null;L.rate=0;beacons[i].visible=false;}
  function makeProps(i,r){const L=RL[i],cx=ROOM_X[i],pg=new THREE.Group();live.add(pg);L.pg=pg;const ups=[];
@@ -87,17 +87,17 @@ export function createHqScene(canvas,getState,getInfo){
    if(L.propsFor!==r.id)makeProps(i,r);
    if(Number.isFinite(inf.money)){if(L.last!=null){const d=inf.money-L.last;if(Math.abs(d)>=1)moneyFx(i,d);if(d>0)L.rate+=d/20;}L.last=inf.money;}L.rate*=Math.exp(-dt/20);
    const want=Math.min(6,inf.workers|0);while(L.staff.length<want)addPerson(i,true);while(L.staff.length>want)dropG(L,L.staff[L.staff.length-1]);
-   L.spawn+=dt*Math.min(.9,.1+L.rate/6);if(L.spawn>=1&&L.guests.length<8){L.spawn=0;addPerson(i,false);}
+   L.spawn+=dt*Math.min(1,.18+L.rate/4);if(L.spawn>=1&&L.guests.length<8){L.spawn=0;addPerson(i,false);}
    for(const g of [...L.staff,...L.guests]){const u=g.userData;if(u.wait>0){u.wait-=dt;g.position.y=0;continue;}
     if(!u.path.length){if(u.robot)u.path=[{x:cx+(Math.random()-.5)*2*RX,z:Z0+Math.random()*(Z1-Z0),wait:.8+Math.random()*2.5}];else{dropG(L,g);continue;}}
     const p=u.path[0],dx=p.x-g.position.x,dz=p.z-g.position.z,d=Math.hypot(dx,dz),st=u.speed*dt;
     if(d<=st){g.position.x=p.x;g.position.z=p.z;u.wait=p.wait||0;u.path.shift();if(p.end){dropG(L,g);continue;}}else{g.position.x+=dx/d*st;g.position.z+=dz/d*st;const a=Math.atan2(dx,dz);let da=a-g.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));g.rotation.y+=da*Math.min(1,dt*10);}
     g.position.y=Math.abs(Math.sin(t*9+u.ph))*.06;}
    for(const f of L.ups)f(t,inf);
-   const b=beacons[i],alert=inf.down?'🔥':inf.late?'⚠️':null;b.visible=!!alert;if(alert){b.position.set(cx+2.4,5.1,WALL-.2);const k=1.4+.25*Math.sin(t*7);b.scale.set(k,k,1);}});
+   const b=beacons[i],alert=inf.down?'🔥':inf.late?'⚠️':null;b.visible=!!alert;if(alert){b.position.set(cx+2.6,6,WALL-.2);const k=1.4+.25*Math.sin(t*7);b.scale.set(k,k,1);}});
   for(let k=fx.length-1;k>=0;k--){const e=fx[k];e.t+=dt;if(e.t<0)continue;const u=e.t/e.life;
    if(e.k==='coin'){e.s.visible=true;const x=e.x0+(CONSOLE.x-e.x0)*u,z=e.z0+(CONSOLE.z-e.z0)*u;e.s.position.set(x,1.8+.8*u+Math.sin(Math.PI*u)*3.2,z);if(u>=1){coinKick=1;live.remove(e.s);fx.splice(k,1);}}
-   else{e.s.position.y=4.9+u*1.5;e.s.material.opacity=u>.7?(1-u)/.3:1;if(u>=1){e.s.visible=false;e.s.material.opacity=1;pops.push(e.s);fx.splice(k,1);}}}
+   else{e.s.position.y=5.7+u*1.6;e.s.material.opacity=u>.7?(1-u)/.3:1;if(u>=1){e.s.visible=false;e.s.material.opacity=1;pops.push(e.s);fx.splice(k,1);}}}
   coinKick=Math.max(0,coinKick-dt*3);}
  
 // ---- Control console: more screens at each level ----
@@ -122,7 +122,7 @@ export function createHqScene(canvas,getState,getInfo){
  function resize(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
   const a=w/h,v=a<1?16:13.5;camera.top=v;camera.bottom=-v;camera.left=-v*a;camera.right=v*a;camera.updateProjectionMatrix();}
  function update(dt){t+=dt;const S=getState(),I=getInfo();resize();if(roomKey(S)!==builtKey)build();if(S.control!==conLevel)buildConsole(S.control);
-  roomsOf(S).forEach((r,i)=>{const sg=signs[i],pad=pads[i],d=doorOf(i),cx=ROOM_X[i];sg.position.set(cx,3.9,WALL-.2);pad.position.set(d.x,.1,d.z);
+  roomsOf(S).forEach((r,i)=>{const sg=signs[i],pad=pads[i],d=doorOf(i),cx=ROOM_X[i];sg.position.set(cx,4.7,WALL-.2);pad.position.set(d.x,.1,d.z);
    const inf=I.rooms?.[r.id];
    if(r.state==='open'){const rate=Math.round(RL[i].rate*60);sg.userData.set(r.company.icon+' '+r.company.name,(inf?.line??r.company.kind)+(inf?.workers?' · 🤖 '+inf.workers:'')+(rate>=1?' · +'+rate.toLocaleString('fr-FR')+' $/min':''),{bg:inf?.down?'#b3261e':inf?.late?'#a1792d':'#26343f'});pad.material.color.set('#2f9e4f');pad.material.emissive.set('#2f9e4f');}
    else if(r.state==='build'){sg.userData.set('🚧 '+r.company.name,`À fonder · ${r.cost.toLocaleString('fr-FR')} $`,{bg:'#a1792d'});pad.material.color.set('#f2b233');pad.material.emissive.set('#f2b233');}
