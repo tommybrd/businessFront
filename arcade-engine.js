@@ -526,8 +526,9 @@ function stepDay(s,dt){const was=isOpen(s);s.clock+=dt;s.report=Math.max(0,s.rep
  if(s.clock>=DAY){s.clock-=DAY;bankNight(s);s.lastDay={day:s.day,...s.today};s.report=10;s.day++;s.today=newDay();issueBills(s);popup(s,`☀️ Jour ${s.day}`,s.player.x,s.player.z,'info');}
  for(const b of s.bills)if(!b.late&&s.t>b.due){b.late=true;b.amount=Math.round(b.amount*LATE_FEE);s.rep=Math.max(0,s.rep-.3);popup(s,`🧾 Retard : ${b.label} +25 %`,DESK[0],DESK[1],'bad');}}
 export const machinesCount=s=>Object.keys(STATIONS).filter(id=>stationOpen(s,id)).length+Math.round(Object.values(LINE).reduce((n,l)=>n+lvl(s,l),0)/2)+openRegisters(s).length+kioskCount(s);
-function issueBills(s){const L=s.lastDay,list=[['Loyer',Math.round(15+.04*(L?.revenue??0))],['Électricité',4*machinesCount(s)],['Fournisseurs',Math.round(s.supply)]];s.supply=0;
- for(const [label,amount] of list)if(amount>0)s.bills.push({id:s.nextId++,label,amount,due:s.t+BILL_DELAY,late:false});}
+// Prices of electricity and supplies follow the contracts negotiated by the HQ's purchasing department (`s.proc`, written by holding.js).
+function issueBills(s){const L=s.lastDay,P=s.proc??{},list=[['Loyer',Math.round(15+.04*(L?.revenue??0)),null],['Électricité',Math.round(4*machinesCount(s)*(P.energy??1)),'energy'],['Fournisseurs',Math.round(s.supply*(P.goods??1)),'goods']];s.supply=0;
+ for(const [label,amount,cat] of list)if(amount>0)s.bills.push({id:s.nextId++,label,amount,cat,due:s.t+BILL_DELAY,late:false});}
 export const billsDue=s=>s.bills.reduce((t,b)=>t+b.amount,0);
 // Unforeseen events, once the restaurant runs: a machine breaks down, a delivery is late, or a hygiene inspection comes.
 function stepEvents(s,dt){const ev=s.event;
