@@ -1,6 +1,7 @@
 // The team panel pieces shared by BurgerFront and CampingFront, so both look and behave the same: a worker row (robot), its level buttons
 // (speed, automation), a fire button and the hire buttons. The games decide what a robot is and costs; this only draws and calls back.
 const CSS=`.worker .lv{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;margin:2px 0}.worker .lv .up{border:0;border-radius:9px;background:#e8f0fd;color:#1d4fa8;font:inherit;font-size:12.5px;font-weight:800;padding:6px 9px;cursor:pointer;text-align:left;line-height:1.25}.worker .lv .up small{display:block;font-weight:700;color:#5b6a73;font-size:10.5px}
+.worker .lv .up.bulk{background:#fff1d6;color:#8a5a00}.worker .lv .up.bulk:disabled{background:#eef2f4;color:#8a98a1}.teambulk{display:block;width:100%;margin:6px 0 8px;border:0;border-radius:11px;background:#fff1d6;color:#8a5a00;font:inherit;font-size:13.5px;font-weight:900;padding:10px 12px;cursor:pointer;text-align:left}.teambulk small{display:block;font-weight:700;color:#7a6a40;font-size:11.5px;margin-top:2px}.teambulk:disabled{background:#eef2f4;color:#8a98a1;cursor:not-allowed}
 .worker .lv .up:disabled{background:#eef2f4;color:#8a98a1;cursor:not-allowed}.worker .lv .up.max{background:#effaf1;color:#2f9e4f}.worker .badges{grid-column:2;display:flex;gap:6px;flex-wrap:wrap}.worker .badges i{font-style:normal;font-size:11.5px;font-weight:800;background:#eef2f4;border-radius:7px;padding:2px 7px;color:#44535c}`;
 let styled=false;const style=()=>{if(styled||typeof document==='undefined')return;styled=true;const s=document.createElement('style');s.textContent=CSS;document.head.append(s);};
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
@@ -8,11 +9,28 @@ export const money=n=>Math.round(n).toLocaleString('fr-FR')+' $';
 export function row(icon,title,sub){style();const r=el('div','worker');r.append(el('span','ico',icon),el('b',null,title));if(sub)r.append(el('small',null,sub));return r;}
 export function badges(list){const d=el('div','badges');for(const t of list)d.append(el('i',null,t));return d;}
 export function fireBtn(label,onclick){const b=el('button','fire','Renvoyer');b.type='button';b.title=label;b.setAttribute('aria-label',label);b.onclick=onclick;return b;}
-// items: {icon,label,level,max,price,why,afford,onclick,note}
+// ---- Buying several levels at once ----
+// priceAt(k) is the price of the k-th next level (0 = the very next one), null when there is none. levelPlan tells how many levels the money pays for.
+export function levelPlan(priceAt,money,limit=300){let n=0,total=0;for(;n<limit;n++){const p=priceAt(n);if(p==null||total+p>money)break;total+=p;}return {n,total};}
+// teamPlan spreads the money over several robots, always raising the lowest level first so that nobody is left behind.
+// robots: [{id,what,level,priceAt}] → {buys:[{id,what}...], total, levels}
+export function teamPlan(robots,money,limit=600){const st=robots.map(r=>({...r,k:0})),buys=[];let left=money,total=0;
+ for(let i=0;i<limit;i++){let best=null,bp=0;for(const r of st){const p=r.priceAt(r.k);if(p==null||p>left)continue;if(!best||r.level+r.k<best.level+best.k){best=r;bp=p;}}
+  if(!best)break;left-=bp;total+=bp;buys.push({id:best.id,what:best.what});best.k++;}return {buys,total};}
+export const maxSig=(robots,money)=>robots.map(r=>levelPlan(r.priceAt,money).n).join('.')+'/'+teamPlan(robots,money).buys.length;
+// The big button of the team panel: every robot's speed as high as the cash allows. apply(buys) performs the purchases one by one.
+export function teamUpgradeButton(robots,money,apply){style();if(robots.length<2)return null;const plan=teamPlan(robots,money);const b=el('button','teambulk');b.type='button';
+ b.textContent=plan.buys.length?`⚡ Vitesse de toute l’équipe : +${plan.buys.length} niveau${plan.buys.length>1?'x':''} · ${money_(plan.total)}`:'⚡ Vitesse de toute l’équipe : pas assez d’argent';
+ if(plan.buys.length){const per={};for(const x of plan.buys)per[x.id+x.what]=(per[x.id+x.what]??0)+1;b.append(el('small',null,'Répartit la caisse en montant d’abord les robots les plus lents ('+Object.keys(per).length+' robot'+(Object.keys(per).length>1?'s':'')+')'));}
+ b.disabled=!plan.buys.length;b.onclick=()=>apply(plan.buys);return b;}
+const money_=n=>Math.round(n).toLocaleString('fr-FR')+' $';
+// items: {icon,label,level,max,price,why,afford,onclick,note, and for the "Max" button: priceAt,money,onmax(n)}
 export function upgradeBar(items){style();const d=el('div','lv');for(const u of items){const b=el('button','up');b.type='button';
   if(u.price==null||u.why==='niveau maximum'){b.className='up max';b.disabled=true;b.textContent=`${u.icon} ${u.label} ${u.level} · max`;}
   else{b.disabled=!!u.why||!u.afford;b.textContent=`${u.icon} ${u.label} ${u.level} → ${u.level+1} · ${money(u.price)}`;if(u.note||u.why){const s=el('small',null,u.why||u.note);b.append(s);}b.title=u.why||u.note||'';b.onclick=u.onclick;}
-  d.append(b);}return d;}
+  d.append(b);
+  if(u.priceAt&&u.onmax&&u.price!=null&&!u.why){const pl=levelPlan(u.priceAt,u.money??0);if(pl.n>=2){const m=el('button','up bulk');m.type='button';m.textContent=`⏫ Max : +${pl.n} → ${u.level+pl.n} · ${money(pl.total)}`;m.title=`Monte ${u.label.toLowerCase()} de ${pl.n} niveaux d’un coup avec l’argent disponible`;m.onclick=()=>u.onmax(pl.n);d.append(m);}}}
+ return d;}
 export function hireButton(icon,label,price,why,afford,onclick){const b=el('button','hire');b.type='button';b.disabled=!!why||!afford;b.title=why||'';b.textContent=`${icon} ${label} · ${money(price)}`;if(why)b.append(el('small',null,why));b.onclick=onclick;return b;}
 export function missionSelect(id,name,missions,current,onchange){const sel=el('select');sel.id='mission-'+id;sel.setAttribute('aria-label','Mission de '+name);for(const m of missions){const o=el('option',null,m.icon+'  '+m.label);o.value=m.id;o.selected=m.id===current;sel.append(o);}sel.onchange=()=>onchange(sel.value);return sel;}
 // A small menu next to a robot the player tapped in the scene: pick its mission without opening the Team panel.
