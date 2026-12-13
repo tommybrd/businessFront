@@ -1,0 +1,25 @@
+import {SAVES,openElsewhere} from './holding.js';
+// Every business keeps running while you are anywhere on the site (at the HQ or in another business): the page you are on plays the others,
+// in real time, straight from their saves. Only one page per device does it (a small lock), a business that is open in another tab is left to
+// that tab, and incidents and bills wait for you (nothing gets worse while you are away; the robots do keep working).
+const KEYLOCK='flux-bg-lock-v1',STILL={x:0,z:0},ME=Math.random().toString(36).slice(2),STEP=.1,MAXCATCH=20;
+const waitBills=s=>{for(const b of s.bills??[])b.due=Math.max(b.due,s.t+60);};
+export const ENGINES={
+ arcade:{mod:()=>import('./arcade-engine.js'),load:(m,j)=>m.loadArcade(j),step:(m,s,dt)=>m.stepArcade(s,dt,STILL),guard:s=>{s.eventTimer=Math.max(s.eventTimer??0,60);if(s.event&&s.event.kind!=='inspection')s.event=null;waitBills(s);}},
+ camping:{mod:()=>import('./camping-engine.js'),load:(m,j)=>m.loadCamping(j),step:(m,s,dt)=>m.stepCamping(s,dt,STILL),guard:s=>{s.eventTimer=Math.max(s.eventTimer??0,60);waitBills(s);}},
+ saas:{mod:()=>import('./saas-engine.js'),load:(m,j)=>m.GAME.load(JSON.parse(j)),step:(m,s,dt)=>m.GAME.step(s,dt,STILL)},
+ tube:{mod:()=>import('./tube-engine.js'),load:(m,j)=>m.GAME.load(JSON.parse(j)),step:(m,s,dt)=>m.GAME.step(s,dt,STILL)}};
+const cache={},last={},mods={};let timer=0,current=null,busy=false;
+const read=k=>{try{return localStorage.getItem(k);}catch{return null;}};
+const lockOk=now=>{try{const l=JSON.parse(read(KEYLOCK)||'null');if(l&&l.by!==ME&&now-l.at<3000)return false;localStorage.setItem(KEYLOCK,JSON.stringify({by:ME,at:now}));return true;}catch{return false;}};
+// One round: plays `sec` seconds (default: the time since the last round, at most MAXCATCH) of every other business that exists and is not open elsewhere.
+export async function tickBackground(now=Date.now(),sec=null){if(busy)return [];busy=true;const ran=[];
+ try{if(!lockOk(now))return ran;
+  for(const id of Object.keys(ENGINES)){if(id===current||openElsewhere(id))continue;const raw=read(SAVES[id]);if(!raw)continue;
+   const dt=sec??Math.min(MAXCATCH,Math.max(0,(now-(last[id]??now))/1000));last[id]=now;if(dt<.2)continue;
+   try{const E=ENGINES[id],m=mods[id]??=await E.mod();let c=cache[id];if(!c||c.raw!==raw)c=cache[id]={raw,s:E.load(m,raw)};const s=c.s;
+    E.guard?.(s);for(let t=0,i=0;t<dt;t+=STEP,i++){E.step(m,s,Math.min(STEP,dt-t));if(i%10===9)E.guard?.(s);}E.guard?.(s);
+    const out=JSON.stringify(s);localStorage.setItem(SAVES[id],out);c.raw=out;ran.push(id);}catch{delete cache[id];}}}
+ finally{busy=false;}return ran;}
+export function startBackground(id=null){current=id;for(const k of Object.keys(last))delete last[k];clearInterval(timer);timer=setInterval(()=>tickBackground(),1000);
+ addEventListener('pagehide',()=>{clearInterval(timer);try{const l=JSON.parse(read(KEYLOCK)||'null');if(l?.by===ME)localStorage.removeItem(KEYLOCK);}catch{}});}

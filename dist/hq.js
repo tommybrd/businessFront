@@ -1,4 +1,5 @@
 import './mobile.js';
+import {startBackground} from './background.js';
 import {createHq,loadHq,KEY,moveHq,spotAt,roomsOf,arriveFrom,foundCompany,buyControl,controlCost,CONTROL,companyRows,alerts,forecast,isFounded} from './hq-engine.js';
 import {createHqScene} from './hq-scene.js';
 import {COMPANIES} from './companies.js';
@@ -92,4 +93,4 @@ let gAt=0,last=performance.now(),saveAt=0;
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;moving=moveHq(S,dt,input());updateSpot(dt);scene.update(dt);hud(now);if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
 addEventListener('pagehide',save);
 window.__hq={get state(){return S},scene,rows:()=>rows,found:id=>foundCompany(S,id,spend),open:openGlobal,openBank};
-requestAnimationFrame(frame);
+startBackground(null);requestAnimationFrame(frame);

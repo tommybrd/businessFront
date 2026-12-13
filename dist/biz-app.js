@@ -1,4 +1,5 @@
 import './mobile.js';
+import {startBackground} from './background.js';
 import {createBizScene} from './biz-scene.js';
 import {mountCompanies} from './companies.js';
 import {syncMoney,leave} from './holding.js';
@@ -97,4 +98,4 @@ export function startBiz(game,decor){
   armed=0;b.textContent=resetLabel();state=game.create();scene.reset();teamKey=upKey='';save();});
  addEventListener('pagehide',()=>{syncMoney(state,game.id);save();leave(game.id);});
  window.__biz={get state(){return state},scene,game,step:(dt,i)=>game.step(state,dt,i)};
- requestAnimationFrame(frame);}
+ startBackground(game.id);requestAnimationFrame(frame);}
