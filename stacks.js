@@ -6,7 +6,7 @@
 //       nd?(piles on the desk, 3) hd?(items per desk pile, 12) hf?(per floor pile, 20) cc?(floor columns, 4) dir?(-1|1 side of the overflow) axis?('x'|'z') fy?(floor height)}
 // events: [{get(S)→counter,from:[x,y,z],to:[x,y,z]|fn(S),color,w,h,d}] — an item flies each time the counter goes up.
 export function createStacks(a,cfgs0,events=[]){const {THREE,box,sign}=a,live=new THREE.Group();a.scene.add(live);
- const cfgs=cfgs0.map(c=>({nd:3,hd:12,hf:20,cc:4,dir:-1,axis:'x',fy:0,...c,w:c.w*1.55,h:c.h*1.6,d:c.d*1.55}));
+ const cfgs=cfgs0.map(c=>{const o={nd:3,hd:12,hf:20,cc:4,dir:-1,axis:'x',fy:0,...c,w:c.w*1.55,h:c.h*1.6,d:c.d*1.55};o.cc=Math.max(o.cc,Math.ceil(Math.sqrt(Math.max(0,o.max-o.nd*o.hd)/o.hf)));return o;});
  const DONE='#3fbf6a',fly=[],dummy=new THREE.Object3D(),col=new THREE.Color(),geo=new THREE.BoxGeometry(1,1,1);
  // Where the i-th item lives: first the piles on the desk, then the piles on the floor beside it.
  function pos(c,i,out=[0,0,0]){const sp=Math.max(c.w,c.d)+.1,deskN=c.nd*c.hd,jx=((i*37)%7-3)*.012,jz=((i*53)%5-2)*.012;
