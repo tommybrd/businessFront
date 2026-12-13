@@ -43,6 +43,10 @@ export function createHqScene(canvas,getState,getInfo){
    for(let i=0;i<5;i++)box(g,.1,.9,.1,cx-2.8+i*1.4,.5,BACK+5.6,'#f1e2c4',false);},
   build(g,cx,c){for(const [dx,dz] of [[-2.2,-5.5],[2.2,-5.5],[-2.2,-3],[2.2,-3]])cyl(g,.08,2.6,cx+dx,1.3,WALL+dz*.75,'#b0b8bd');box(g,4.6,.1,.1,cx,2.55,WALL-4.1,'#b0b8bd');box(g,4.6,.1,.1,cx,1.6,WALL-4.1,'#b0b8bd');
    box(g,1.1,.8,1.1,cx-1.6,.4,BACK+1.6,'#c79a5a');box(g,1,.7,1,cx-.3,.35,BACK+1.8,'#b88748');box(g,1.2,.6,.9,cx+1.7,.3,BACK+1.3,'#c79a5a');cyl(g,.35,.5,cx+1.4,.3,BACK+3,'#f2b233');cyl(g,.3,.5,cx+2.1,.3,BACK+3.4,'#f2b233');},
+  saas(g,cx){for(const dx of [-1.6,0,1.6]){box(g,1.2,.1,.9,cx+dx,.8,BACK+2.2,'#e6d2b8');box(g,.1,.8,.8,cx+dx-.5,.4,BACK+2.2,'#9d7f5a');box(g,.1,.8,.8,cx+dx+.5,.4,BACK+2.2,'#9d7f5a');box(g,.8,.55,.06,cx+dx,1.25,BACK+1.8,'#26343f');box(g,.7,.45,.02,cx+dx,1.25,BACK+1.83,'#4a90e8',false);}
+   for(let i=0;i<3;i++)box(g,.9,2.2,.8,cx-1.8+i*1.1,1.1,BACK+.8,'#3b4a55');for(let i=0;i<3;i++)cyl(g,.25,.3,cx+.2+i*.6,.15,BACK+4.2,'#8a5a3a');},
+  tube(g,cx){box(g,4.2,2.4,.1,cx,1.2,BACK+.5,'#6fc7a3');box(g,3.6,.05,2.4,cx,.04,BACK+2,'#f6efe4',false);box(g,.5,.35,.4,cx,1.2,BACK+3.9,'#26343f');for(const dx of [-.4,0,.4])box(g,.05,1,.05,cx+dx,.5,BACK+3.9,'#26343f',false);
+   for(const sx of [-2,2]){box(g,.05,1.6,.05,cx+sx,.8,BACK+2.8,'#9aa8b1');box(g,.6,.6,.1,cx+sx,1.7,BACK+2.8,'#fff4d6',false);}},
   plot(g,cx){for(let i=-3;i<=3;i++)box(g,.12,.9,.12,cx+i*.9,.45,WALL-.4,'#a1792d');box(g,5.4,.1,.1,cx,.8,WALL-.4,'#a1792d');box(g,5.4,.1,.1,cx,.4,WALL-.4,'#a1792d');}};
  function build(){const S=getState(),list=roomsOf(S);builtKey=roomKey(S);for(const g of rooms)scene.remove(g);rooms.length=0;
   list.forEach((r,i)=>{const g=new THREE.Group(),cx=ROOM_X[i];
