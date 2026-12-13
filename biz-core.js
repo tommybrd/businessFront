@@ -22,7 +22,7 @@ export function makeCrew(game){
  const missionsFor=(s,h)=>[...(h.auto>=3?[AUTO_MISSION]:[]),...game.missions.filter(m=>avail(s,m))];
  const hirePrice=s=>Math.round(HIRE.base*HIRE.growth**s.helpers.length);
  const hireBlock=s=>missionsOf(s).length?'':'aucun poste ouvert';
- function helper(s,loop,name){const [x,z]=game.dock;return {id:s.nextId++,robot:true,name,loop,vit:0,auto:1,autoMode:false,paid:0,x,z,heading:0,moving:false,at:loop,load:null,rethink:0};}
+ function helper(s,loop,name){const [x,z]=game.dock;return {id:s.nextId++,robot:true,name,loop,vit:0,auto:UPG.auto.length+1,autoMode:false,paid:0,x,z,heading:0,moving:false,at:loop,load:null,rethink:0};}
  function hire(s,loop){if(hireBlock(s))return false;const price=hirePrice(s);if(s.money<price)return false;const m=missionsOf(s);if(!m.some(x=>x.id===loop))loop=game.mostNeeded(s,null)??m[0].id;
   s.money-=price;const h=helper(s,loop,'Robot '+(s.helpers.length+1));h.paid=price;s.helpers.push(h);popup(s,'🤖 en service',h.x,h.z,'info');return true;}
  function fire(s,id){const i=s.helpers.findIndex(h=>h.id===id);if(i<0)return false;s.money+=Math.round(s.helpers[i].paid*HIRE.refund);s.helpers.splice(i,1);return true;}
@@ -39,13 +39,13 @@ export function makeCrew(game){
  function step(s,dt){const count={};
   for(const h of s.helpers){if(h.autoMode&&(h.rethink=(h.rethink??0)-dt)<=0){h.rethink=15;h.loop=game.mostNeeded(s,h)??h.loop;}
    if(h.loop==='rest'){h.moving=false;h.at=null;continue;}
-   let tgt=h.loop;if(h.auto>=2){const alt=game.mostNeeded(s,h);if(alt&&alt!==tgt&&game.backlog(s,alt)>0&&(game.backlog(s,tgt)<=0||game.pressure(s,tgt)*3<game.pressure(s,alt)))tgt=alt;}h.at=tgt;
+   let tgt=h.loop;h.at=tgt;
    const S=game.stations[tgt],i=count[tgt]=(count[tgt]??-1)+1,sx=S.x+((i%4)-1.5)*.95,sz=S.z+1.55+Math.floor(i/4)*.95,dx=sx-h.x,dz=sz-h.z,d=Math.hypot(dx,dz);
    if(d>.12){const st=Math.min(d,WALK*(1+.04*h.vit)*dt);h.x+=dx/d*st;h.z+=dz/d*st;h.heading=Math.atan2(dx,dz);h.moving=true;}else h.moving=false;
    const units=speedOf(h)*dt,used=d<=.4?game.work(s,tgt,units,h):0,busy=d<=.4?Math.min(1,used/units):.35,l=h.load??.5;h.load=l+(busy-l)*(1-Math.exp(-dt/LOAD_WINDOW));}}
  const workload=h=>h.loop==='rest'||h.load==null?null:h.load;
  // Saves from before a field existed get it.
- function fix(s){for(const h of s.helpers){h.vit=Math.max(0,Math.min(UPG.vit.max,h.vit|0));h.auto=Math.max(1,Math.min(UPG.auto.length+1,h.auto|0||1));h.paid=h.paid>0?h.paid:0;h.x=Number.isFinite(h.x)?h.x:game.dock[0];h.z=Number.isFinite(h.z)?h.z:game.dock[1];
+ function fix(s){for(const h of s.helpers){h.vit=Math.max(0,Math.min(UPG.vit.max,h.vit|0));h.auto=UPG.auto.length+1;h.paid=h.paid>0?h.paid:0;h.x=Number.isFinite(h.x)?h.x:game.dock[0];h.z=Number.isFinite(h.z)?h.z:game.dock[1];
    if(h.loop!=='rest'&&!game.missions.some(m=>m.id===h.loop))h.loop=game.missions[0].id;h.robot=true;h.at=h.loop;}return s;}
  return {missionsFor,hirePrice,hireBlock,hire,fire,upgradePrice,upgradeBlock,upgrade,assign,manage,step,workload,fix,AUTO_MISSION};}
 // The day: the clock runs, a new day starts after DAY seconds and `endDay` (the game's) closes the books and returns the report figures.
