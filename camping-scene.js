@@ -257,7 +257,7 @@ export function createCampingScene(canvas,getState){
  const INSPECT_PATH=[[3,4.6],[-6,4.6],[0,2],[8,-.4],[10,-14],[0,-8],[-6,-1.8],[3,4.6]];
  const campers=new Map(),helpers=new Map(),popups=new Map(),posts={};
  const POP={money:{bg:'#2f9e4fee',fg:'#fff'},card:{bg:'#2b6fd6ee',fg:'#fff'},info:{bg:'#26343fee',fg:'#fff'},bad:{bg:'#e8483aee',fg:'#fff'}};
- const player=person('#3aa0d8',{hat:'#1f6f9a'});let time=0,showMissions=false;
+ const player=person('#3aa0d8',{hat:'#1f6f9a'});let time=0,showMissions=false;const drones=new Map();
  const GUEST_LOOK=[['#f08a3c','#b85a14'],['#8e5fd0','#5d3aa0'],['#3cb878','#1f7a4a'],['#e2587a','#a8324e']],guests=new Map();let focus=null;
  const nameTag=g=>{const tag=sprite(1.9,.45);tag.position.set(0,2,0);g.add(tag);return tag;},hostTag=nameTag(player);hostTag.visible=false;
  const post=(key,color,hat,at,heading=0)=>{const g=robotModel(color);g.position.set(at[0],0,at[1]);g.rotation.y=heading;g.visible=false;posts[key]=g;};
@@ -281,6 +281,14 @@ export function createCampingScene(canvas,getState){
   for(const h of s.helpers){let g=helpers.get(h.id);if(!g){g=robotModel(JOB[h.loop]??JOB.fix);const tag=sprite(1.7,.45);tag.position.set(0,1.75,0);g.add(tag);g.userData.tag=tag;helpers.set(h.id,g);}
    animate(g,h,time);g.userData.accent.material=mat(JOB[h.loop]??JOB.fix);g.scale.setScalar(1+.03*(h.vit??0));g.userData.band2.visible=h.auto>=2;g.userData.tag.visible=showMissions||h.loop==='rest';pill(g.userData.tag,MISSIONS.find(m=>m.id===h.loop)?.icon??'',h.loop==='rest'?{bg:'#c9d3d8ee'}:{});stackOf(g.userData.back,h.carry,carryLayout(h.carry.length));}
   for(const [id,g] of helpers)if(!s.helpers.some(h=>h.id===id)){drop(g);helpers.delete(id);}
+  // Automatic equipment: a small drone per piece of equipment glides to where its job is, a light ring blinking while it rests.
+  for(const [k,a] of Object.entries(s.autoBots??{})){const L=s.equip?.[k]|0;let d=drones.get(k);if(!d){d=new THREE.Group();const b=new THREE.Mesh(geo.box,mat('#26343f'));b.scale.set(.5,.18,.5);d.add(b);
+    for(const [x,z] of [[-.32,-.32],[.32,-.32],[-.32,.32],[.32,.32]]){const r=new THREE.Mesh(geo.box,mat('#9aa8b1'));r.scale.set(.34,.02,.06);r.position.set(x,.13,z);d.add(r);d.userData.rotors=(d.userData.rotors??[]).concat(r);}
+    const lamp=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#38e07a',emissive:'#38e07a',emissiveIntensity:.8}));lamp.scale.set(.16,.06,.16);lamp.position.y=-.12;d.add(lamp);d.userData.lamp=lamp;
+    const back=new THREE.Group();back.position.y=-.3;d.add(back);d.userData.back=back;const tag=sprite(1.6,.42);tag.position.y=.75;d.add(tag);d.userData.tag=tag;d.position.set(a.x,2.2,a.z);scene.add(d);drones.set(k,d);}
+   d.visible=L>0;if(!L)continue;const f=Math.min(1,dt*5);d.position.x+=(a.x-d.position.x)*f;d.position.z+=(a.z-d.position.z)*f;d.position.y=(a.rest>0?2.6:1.7)+Math.sin(time*3+k.length)*.08;
+   d.userData.rotors.forEach((r,i)=>{r.rotation.y=time*30+i;});d.userData.lamp.material.emissive.set(a.rest>0?(Math.sin(time*6)>0?'#f2a33a':'#4a3000'):'#38e07a');
+   stackOf(d.userData.back,a.carry,carryLayout(a.carry.length));pill(d.userData.tag,`🏭 ${MISSIONS.find(m=>m.id===k)?.icon??''} niv. ${L}`,{bg:'#26343fdd',fg:'#fff',size:.42});}
   if(s.stars!==gateStars){gateStars=s.stars;gateSign(s.stars);}
   {const I=s.inspect,on=I.state==='on';inspector.visible=on;if(on){const f=Math.min(.999,1-I.t/INSPECT_LEN)*(INSPECT_PATH.length-1),i=Math.floor(f),a=INSPECT_PATH[i],b=INSPECT_PATH[i+1],u=f-i,x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u;
    animate(inspector,{x,z,heading:Math.atan2(b[0]-a[0],b[1]-a[1]),moving:true},time);pill(inspTag,I.why?`🧑‍⚕️ ${I.why}`:`🧑‍⚕️ ${Math.ceil(I.t)} s`,I.why?{bg:'#e8483aee',fg:'#fff'}:{bg:'#26343fee',fg:'#fff'});}}
