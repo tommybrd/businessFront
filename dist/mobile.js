@@ -19,7 +19,8 @@ button,select,a,label,summary{touch-action:manipulation;-webkit-tap-highlight-co
 @media(max-height:500px){
  .brand{display:none}.chip{font-size:15px!important;padding:4px 9px!important;border-radius:11px}.chip small{font-size:9px!important}
  .hud{top:max(6px,env(safe-area-inset-top))}
- #hint{top:max(8px,env(safe-area-inset-top))!important;bottom:auto!important;left:max(8px,env(safe-area-inset-left))!important;transform:none!important;text-align:left!important;font-size:12px!important;padding:6px 10px!important;max-width:max(190px,calc(100vw - 500px))!important}
+ #hint{bottom:max(54px,calc(env(safe-area-inset-bottom) + 54px))!important;font-size:12px!important;padding:5px 10px!important;max-width:min(calc(100vw - 24px),460px)!important}
+ body.biz #hint{top:max(8px,env(safe-area-inset-top))!important;bottom:auto!important;left:max(8px,env(safe-area-inset-left))!important;transform:none!important;text-align:left!important;max-width:max(190px,calc(100vw - 500px))!important}
  #dock{bottom:max(8px,env(safe-area-inset-bottom))}#dock button,#cobtn,#qgbtn{padding:7px 11px!important;font-size:13px!important;min-height:0}
  #reset{bottom:max(8px,env(safe-area-inset-bottom))}
  .panel,#teampanel,#copanel{bottom:max(52px,calc(env(safe-area-inset-bottom) + 52px))!important;top:max(54px,calc(env(safe-area-inset-top) + 54px));max-height:none!important;width:min(380px,calc(100vw - 24px))}

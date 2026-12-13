@@ -34,7 +34,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 @media(max-height:500px){.brand{display:none}.chip{font-size:15px;padding:4px 9px;border-radius:11px}.chip small{font-size:9px}.hud{top:max(6px,env(safe-area-inset-top))}#hint{bottom:max(56px,calc(env(safe-area-inset-bottom) + 56px));font-size:12.5px;padding:6px 10px;max-width:min(calc(100vw - 24px),460px)}#dock{bottom:max(8px,env(safe-area-inset-bottom))}#dock button{padding:8px 11px;font-size:13px}#reset{bottom:max(8px,env(safe-area-inset-bottom));padding:6px 8px}.panel{bottom:max(52px,calc(env(safe-area-inset-bottom) + 52px));top:max(54px,calc(env(safe-area-inset-top) + 54px));max-height:none;width:min(380px,calc(100vw - 24px))}#report{bottom:max(56px,calc(env(safe-area-inset-bottom) + 56px));padding:8px 14px}#report h2{font-size:16px;margin-bottom:4px}#report dl{font-size:12.5px;gap:2px 14px}}`;
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
 export function startBiz(game,decor){
- document.title=game.name+' — alpha';const st=el('style');st.textContent=CSS+`html,body{background:${game.bg}}`;document.head.append(st);
+ document.body.classList.add('biz');document.title=game.name+' — alpha';const st=el('style');st.textContent=CSS+`html,body{background:${game.bg}}`;document.head.append(st);
  const canvas=document.getElementById('arcade'),phone=matchMedia('(max-width:600px)'),$=id=>document.getElementById(id);
  const root=el('div');document.body.append(root);
  const fmt=v=>Math.round(v).toLocaleString('fr-FR');
