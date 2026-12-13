@@ -13,9 +13,9 @@ const has=k=>{try{return localStorage.getItem(k)!=null;}catch{return false;}};
 let S;try{S=loadHq(localStorage.getItem(KEY),has);}catch{S=createHq();}
 const from=new URLSearchParams(location.search).get('from');if(from&&arriveFrom(S,from)){S.visits++;history.replaceState?.(null,'',location.pathname);}
 let rows=[],rowsAt=-9,moving=false;
-const refreshRows=now=>{if(now-rowsAt>1500){rowsAt=now;rows=companyRows(S,peek);}};
+const refreshRows=now=>{if(now-rowsAt>900){rowsAt=now;rows=companyRows(S,peek);}};
 const line=r=>!r.started?'Pas encore ouverte':`${r.dayLabel} ${r.day??1}${r.stars?' · '+'★'.repeat(Math.max(0,Math.min(5,Math.round(r.stars)))):''}`;
-const scene=createHqScene($('hq'),()=>S,()=>({moving,console:'Fortune '+fmt(netWorth0),bank:'Épargne · crédit · bourse',rooms:Object.fromEntries(rows.map(r=>[r.id,{line:line(r)}]))}));
+const scene=createHqScene($('hq'),()=>S,()=>({moving,console:'Fortune '+fmt(netWorth0),bank:'Épargne · crédit · bourse',rooms:Object.fromEntries(rows.map(r=>[r.id,{line:line(r),started:r.started,money:r.money,workers:r.workers,down:r.down,late:r.late}]))}));
 let netWorth0=0;
 // Keyboard and touch joystick, as in the games.
 const keys=new Set(),stick={x:0,z:0,active:false,ox:0,oy:0,id:null};
