@@ -4,9 +4,10 @@
 // cfg: {id,x,y,z,w,h,d,color,cols?,max,count(S)→number,icon,label,sub?,out:[x,y,z]|fn(S), title?(S)→[title,sub]}
 // events: [{get(S)→counter,from:[x,y,z],to:[x,y,z]|fn(S),color,w,h,d}] — an item flies each time the counter goes up.
 export function createStacks(a,cfgs,events=[]){const {THREE,box,sign}=a,live=new THREE.Group();a.scene.add(live);
+ cfgs=cfgs.map(c=>({...c,w:c.w*1.55,h:c.h*1.6,d:c.d*1.55}));
  const DONE='#3fbf6a',fly=[];
  const stacks=cfgs.map(c=>{const items=[];for(let i=0;i<c.max;i++){const m=box(live,c.w,c.h,c.d,0,0,0,c.color,false);m.visible=false;items.push(m);}
-  const lab=sign(1.9,.5,256);lab.position.set(c.x,c.y+c.max*.0+1.05,c.z);live.add(lab);
+  const lab=sign(2.3,.6,256);lab.position.set(c.x,c.y+1.35,c.z);live.add(lab);
   const tray=box(live,(c.cols>1?c.w*2.2:c.w)+.14,.03,(c.cols>2?c.d*2.2:c.d)+.14,c.x,c.y-.015,c.z,'#cfd8dd',false);
   const sp=[0,1,2].map(()=>{const m=box(live,.07,.07,.07,0,0,0,'#fff4b0',false);m.visible=false;return m;});
   return {c,items,age:items.map(()=>9),n:0,lab,sp,tray,last:''};});
