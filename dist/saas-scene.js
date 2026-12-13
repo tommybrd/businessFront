@@ -41,24 +41,25 @@ export function saasDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,s
  const towerTop=St=>[-9.3,.45+Math.min(40,Math.floor(loc(St)/1.5))*.22,B.z0+.9];
  const stk=createStacks(a,[
   {id:'dev',x:S.dev.x-1.9,y:.91,z:S.dev.z-.62,w:.5,h:.07,d:.4,color:'#4a90e8',max:10,nd:1,hd:10,count:St=>St.devP/45*10,icon:'⌨️',sub:'fonctionnalité en cours',title:St=>[`⌨️ ${Math.round(St.devP/45*100)} %`,'fonctionnalité en cours'],out:St=>towerTop(St),staffed:staffed('dev')},
-  {id:'qualif',x:S.qualif.x-.4,y:.91,z:S.qualif.z-.75,w:.55,h:.05,d:.4,color:'#e86fa8',max:1000,nd:3,hd:12,hf:20,cc:4,dir:-1,count:St=>St.leads,icon:'📁',sub:'prospects à qualifier',out:St=>[S.demo.x-.4,1.0,S.demo.z-.75],staffed:staffed('qualif'),lx:-.6},
-  {id:'demo',x:S.demo.x-.4,y:.91,z:S.demo.z-.75,w:.55,h:.05,d:.4,color:'#b98af2',max:400,nd:3,hd:12,hf:20,cc:4,dir:-1,count:St=>St.ql,icon:'🎯',sub:'prospects qualifiés',out:St=>[S.sales.x-.4,1.0,S.sales.z-.75],staffed:staffed('demo'),lx:-.6},
-  {id:'sales',x:S.sales.x-.4,y:.91,z:S.sales.z-.75,w:.55,h:.05,d:.4,color:'#4fd08a',max:400,nd:3,hd:12,hf:20,cc:4,dir:-1,count:St=>St.dm,icon:'📝',sub:'contrats à conclure',out:St=>[S.sales.x+1.4,1.0,S.sales.z-.75],staffed:staffed('sales'),lx:-.6},
-  {id:'bugs',x:S.bugs.x-.4,y:.91,z:S.bugs.z-.75,w:.4,h:.04,d:.3,color:'#e8483a',max:400,nd:3,hd:12,hf:20,cc:4,dir:1,count:St=>St.bugs,icon:'🐞',sub:'bugs à corriger',out:St=>[S.bugs.x+1.5,1.0,S.bugs.z-.75],staffed:staffed('bugs'),lx:-.6},
-  {id:'support',x:S.support.x-.4,y:.91,z:S.support.z-.75,w:.45,h:.04,d:.34,color:'#f2a33a',max:600,nd:3,hd:12,hf:20,cc:4,dir:-1,count:St=>St.tickets/8,icon:'🎧',sub:'tickets en attente',out:St=>[S.support.x+1.5,1.0,S.support.z-.75],staffed:staffed('support'),lx:-.6},
+  {id:'qualif',x:S.qualif.x-.4,y:.91,z:S.qualif.z-.75,w:.55,h:.05,d:.4,color:'#e86fa8',max:170,nd:3,hd:12,hf:20,cc:4,dir:-1,count:St=>St.leads,icon:'📁',sub:'prospects à qualifier',out:St=>[S.demo.x-.4,1.0,S.demo.z-.75],staffed:staffed('qualif'),lx:-.6},
+  {id:'demo',x:S.demo.x-.4,y:.91,z:S.demo.z-.75,w:.55,h:.05,d:.4,color:'#b98af2',max:170,nd:3,hd:12,hf:20,cc:4,dir:1,count:St=>St.ql,icon:'🎯',sub:'prospects qualifiés',out:St=>[S.sales.x-.4,1.0,S.sales.z-.75],staffed:staffed('demo'),lx:-.6},
+  {id:'sales',x:S.sales.x-.4,y:.91,z:S.sales.z-.75,w:.55,h:.05,d:.4,color:'#4fd08a',max:170,nd:3,hd:12,hf:20,cc:4,dir:-1,count:St=>St.dm,icon:'📝',sub:'contrats à conclure',out:St=>[S.sales.x+1.4,1.0,S.sales.z-.75],staffed:staffed('sales'),lx:-.6},
+  {id:'bugs',x:S.bugs.x-.4,y:.91,z:S.bugs.z-.75,w:.4,h:.04,d:.3,color:'#e8483a',max:170,nd:3,hd:12,hf:20,cc:4,dir:1,count:St=>St.bugs,icon:'🐞',sub:'bugs à corriger',out:St=>[S.bugs.x+1.5,1.0,S.bugs.z-.75],staffed:staffed('bugs'),lx:-.6},
+  {id:'support',x:S.support.x-.4,y:.91,z:S.support.z-.75,w:.45,h:.04,d:.34,color:'#f2a33a',max:170,nd:3,hd:12,hf:20,cc:4,dir:-1,count:St=>St.tickets/8,icon:'🎧',sub:'tickets en attente',out:St=>[S.support.x+1.5,1.0,S.support.z-.75],staffed:staffed('support'),lx:-.6},
   {id:'ops',x:S.ops.x+2.7,y:.14,z:S.ops.z-.4,w:.25,h:.2,d:.25,color:'#4a90e8',max:20,nd:5,hd:4,axis:'z',count:St=>Math.ceil(20*Math.min(1,St.opsQ/outage(St).cap)),icon:'🖥️',sub:'requêtes',title:St=>{const o=outage(St);return [`🖥️ file ${o.queue}/${o.cap}`,St.down?'PANNE':'requêtes en attente'];},out:St=>[S.ops.x+.6,1.2,S.ops.z-.55],staffed:staffed('ops'),lx:.4,lz:-.2}],
   [{get:St=>St.features,from:[S.dev.x,1.05,S.dev.z-.9],to:towerTop,color:'#6fd0ff',w:.5,h:.2,d:.5}]);
  // ---- Sales automation: machines that work the funnel without robots; one cabinet per kind, more pips lit per level ----
- const MACH=[{k:'crm',x:-4.2,c:'#4aa3e8',icon:'🔎',name:'CRM',rate:L=>`qualifie ${(L*.75).toFixed(2)}/s`},{k:'bot',x:-1.4,c:'#b98af2',icon:'💬',name:'Chatbot',rate:L=>`démos ${(L*.24).toFixed(2)}/s`},
-  {k:'drip',x:1.4,c:'#f2a33a',icon:'📧',name:'Relances',rate:L=>`refroidissement −${Math.round(100-100/(1+.35*L))} %`},{k:'trial',x:4.2,c:'#4fd08a',icon:'🆓',name:'Essai gratuit',rate:L=>`conversion directe ${(L*.04).toFixed(2)}/s`}].map(m=>{
-  const mg=new THREE.Group();mg.visible=false;live.add(mg);const z=3.5;box(mg,1.5,1.3,.8,m.x,.65,z,'#34465a');glow(mg,1.15,.5,.02,m.x,.95,z+.42,m.c);box(mg,1.7,.08,.55,m.x,1.34,z,'#5b6a73',false);
-  const fo=[0,1,2].map(()=>box(mg,.3,.05,.22,m.x,1.42,z,'#e86fa8',false)),pips=[];for(let n=0;n<8;n++)pips.push(glow(mg,.12,.12,.03,m.x-.6+n*.17,.3,z+.42,m.c));
-  const sg=sign(2.4,.75);sg.position.set(m.x,2.35,z);mg.add(sg);return {...m,mg,fo,pips,sg,z};});
+ const MACH=[{k:'crm',z:-1.6,c:'#4aa3e8',icon:'🔎',name:'CRM',rate:L=>`qualifie ${(L*.75).toFixed(2)}/s`},{k:'bot',z:.1,c:'#b98af2',icon:'💬',name:'Chatbot',rate:L=>`démos ${(L*.24).toFixed(2)}/s`},
+  {k:'drip',z:1.8,c:'#f2a33a',icon:'📧',name:'Relances',rate:L=>`refroidissement −${Math.round(100-100/(1+.35*L))} %`},{k:'trial',z:3.5,c:'#4fd08a',icon:'🆓',name:'Essai gratuit',rate:L=>`conversion directe ${(L*.04).toFixed(2)}/s`}].map(m=>{
+  // Cabinets line the east wall, turned toward the room, away from where the robots stand.
+  const mg=new THREE.Group();mg.visible=false;mg.position.set(B.x1-.8,0,m.z);mg.rotation.y=-Math.PI/2;live.add(mg);box(mg,1.3,1.3,.8,0,.65,0,'#34465a');glow(mg,1,.5,.02,0,.95,.42,m.c);box(mg,1.5,.08,.55,0,1.34,0,'#5b6a73',false);
+  const fo=[0,1,2].map(()=>box(mg,.28,.05,.2,0,1.42,0,'#e86fa8',false)),pips=[];for(let n=0;n<8;n++)pips.push(glow(mg,.11,.11,.03,-.56+n*.16,.3,.42,m.c));
+  const sg=sign(2.4,.75);sg.position.set(0,2.35,0);mg.add(sg);return {...m,mg,fo,pips,sg};});
  let dts=0;
  return {colors:COLORS,dynamic(St,t){const o=outage(St),c=St.down?'#e8483a':'#38e07a';stk.update(St,t);
   for(const m of MACH){const L=St.levels[m.k]|0;m.mg.visible=L>0;if(!L)continue;m.sg.userData.set(`${m.icon} ${m.name} · niveau ${L}`,m.rate(L),{bg:m.c+'ee',fg:'#fff',subfg:'#f4f8fb'});
    m.pips.forEach((p,i)=>{p.visible=i<Math.min(8,L);p.material.emissive.set(Math.sin(t*3+i)>-.5?m.c:'#1b2a38');});
-   m.fo.forEach((f,i)=>{f.position.x=m.x-.7+(((t*(.4+.08*Math.min(L,8))+i/3)%1)*1.4);});}
+   m.fo.forEach((f,i)=>{f.position.x=-.62+(((t*(.4+.08*Math.min(L,8))+i/3)%1)*1.24);});}
   const want=Math.min(12,St.levels.servers);while(racks.length<want)addRack(racks.length+3);
   leds.forEach((l,i)=>{l.material.emissive.set(St.down||(Math.sin(t*5+i*1.7)>-.4)?c:'#10321c');});racks.forEach((ls,r)=>ls.forEach((l,i)=>{l.material.emissive.set(St.down||(Math.sin(t*4+i*1.3+r)>-.4)?c:'#10321c');}));
   rackSign.userData.set(St.down?`🔥 PANNE ${o.eta!=null?'~'+o.eta+' s':'bloquée'}`:`Charge ${Math.round(Math.min(1,o.load)*100)} %`,`file ${o.queue}/${o.cap}${St.down?' · cible < '+o.target:''}`,{bg:St.down?'#e8483aee':o.load>.75?'#f2a33aee':'#26343fdd'});

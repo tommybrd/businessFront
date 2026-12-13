@@ -40,7 +40,7 @@ export function makeCrew(game){
   for(const h of s.helpers){if(h.autoMode&&(h.rethink=(h.rethink??0)-dt)<=0){h.rethink=15;h.loop=game.mostNeeded(s,h)??h.loop;}
    if(h.loop==='rest'){h.moving=false;h.at=null;continue;}
    let tgt=h.loop;h.at=tgt;
-   const S=game.stations[tgt],i=count[tgt]=(count[tgt]??-1)+1,sx=S.x+((i%4)-1.5)*.95,sz=S.z+1.55+Math.floor(i/4)*.95,dx=sx-h.x,dz=sz-h.z,d=Math.hypot(dx,dz);
+   const S=game.stations[tgt],i=count[tgt]=(count[tgt]??-1)+1,sx=S.x+((i%6)-2.5)*.78,sz=S.z+1.5+Math.floor(i/6)*.8,dx=sx-h.x,dz=sz-h.z,d=Math.hypot(dx,dz);
    if(d>.12){const st=Math.min(d,WALK*(1+.04*h.vit)*dt);h.x+=dx/d*st;h.z+=dz/d*st;h.heading=Math.atan2(dx,dz);h.moving=true;}else h.moving=false;
    const units=speedOf(h)*dt,used=d<=.4?game.work(s,tgt,units,h):0,busy=d<=.4?Math.min(1,used/units):.35,l=h.load??.5;h.load=l+(busy-l)*(1-Math.exp(-dt/LOAD_WINDOW));}}
  const workload=h=>h.loop==='rest'||h.load==null?null:h.load;
