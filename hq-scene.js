@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
 import {zoom,initZoom} from './zoom.js';
-import {LOBBY,ROOM_X,ROOM_W,BACK,WALL,CONSOLE,BANK,BUY,SLOTS,doorOf,roomsOf,roomKey,CONTROL} from './hq-engine.js';
+import {LOBBY,ROOM_X,ROOM_W,BACK,WALL,CONSOLE,BANK,BUY,MA,SLOTS,doorOf,roomsOf,roomKey,CONTROL} from './hq-engine.js';
 
 // Low-poly view of the HQ: a lobby with a control console, and one room per business along the back wall. Nothing here decides anything.
 export function createHqScene(canvas,getState,getInfo){
@@ -126,6 +126,11 @@ export function createHqScene(canvas,getState,getInfo){
  const buyPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),new THREE.MeshStandardMaterial({color:'#f2a33a',emissive:'#f2a33a',emissiveIntensity:.5,roughness:.5}));buyPad.scale.set(1.6,1,1.6);buyPad.position.set(BUY.x,.05,BUY.z);scene.add(buyPad);
  const buyMat=new THREE.Mesh(new THREE.PlaneGeometry(4,3),new THREE.MeshStandardMaterial({color:'#dfe6ea',roughness:.9}));buyMat.rotation.x=-Math.PI/2;buyMat.position.set(BUY.x,.02,BUY.z-1);buyMat.receiveShadow=true;scene.add(buyMat);
  const sheets=[];for(let i=0;i<36;i++){const m=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#f6f8fa',roughness:.8}));m.scale.set(.55,.035,.4);const pile=i%3,lvl=Math.floor(i/3);m.position.set(BUY.x-1.4+pile*.75,1.03+lvl*.04,BUY.z-2.55);m.rotation.y=((i*37)%7-3)*.05;m.visible=false;scene.add(m);sheets.push(m);}
+ // ---- M&A counter, at the front of the hall: a low counter with a ticker screen and a bell, the pad in front of it ----
+ {const g=new THREE.Group(),bx=MA.x,bz=MA.z+1.25;box(g,3.6,.8,.7,bx,.4,bz,'#3b2f5c');box(g,3.8,.1,.9,bx,.85,bz,'#e8e2f4');box(g,.5,.25,.5,bx-1.3,1,bz,'#c9a227');scene.add(g);bakeGroup(g);}
+ const maScreen=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#12212b',emissive:'#7a5cd6',emissiveIntensity:.8}));maScreen.scale.set(1.6,.5,.05);maScreen.position.set(MA.x+.6,1.2,MA.z+1.1);maScreen.rotation.x=-.5;scene.add(maScreen);
+ const maSign=sign(4.4,1);maSign.position.set(MA.x,2.5,MA.z+1.6);maSign.scale.multiplyScalar(.8);scene.add(maSign);
+ const maPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),new THREE.MeshStandardMaterial({color:'#7a5cd6',emissive:'#7a5cd6',emissiveIntensity:.5,roughness:.5}));maPad.scale.set(1.3,1,1.3);maPad.position.set(MA.x,.05,MA.z);scene.add(maPad);
  // ---- The player ----
  const hero=new THREE.Group(),body=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.5,4,10),mat('#2b6fd6')),head=ball(hero,.24,0,1.12,0,'#f1c9a0');body.position.y=.55;body.castShadow=true;hero.add(body);box(hero,.1,.4,.06,0,.75,.27,'#d8342a',false);scene.add(hero);
  const sun0=new THREE.Vector3(8,22,10);let t=0,face=0,bob=0;
@@ -136,9 +141,10 @@ export function createHqScene(canvas,getState,getInfo){
    const inf=I.rooms?.[r.id];
    if(r.state==='open'){const rate=Math.round(RL[i].rate*60);sg.userData.set(r.company.icon+' '+r.company.name,(inf?.line??r.company.kind)+(inf?.workers?' · 🤖 '+inf.workers:'')+(rate>=1?' · +'+rate.toLocaleString('fr-FR')+' $/min':''),{bg:inf?.down?'#b3261e':inf?.late?'#a1792d':'#26343f'});pad.material.color.set('#2f9e4f');pad.material.emissive.set('#2f9e4f');}
    else if(r.state==='build'){sg.userData.set('🚧 '+r.company.name,`À fonder · ${r.cost.toLocaleString('fr-FR')} $`,{bg:'#a1792d'});pad.material.color.set('#f2b233');pad.material.emissive.set('#f2b233');}
-   else{sg.userData.set('Terrain libre','Prochaine entreprise, bientôt',{bg:'#6b7a84'});pad.material.color.set('#9aa8b1');pad.material.emissive.set('#6b7a84');}
+   else{sg.userData.set('🏗️ Bureau libre','Choisissez l’entreprise à ouvrir',{bg:'#6b7a84'});pad.material.color.set('#9aa8b1');pad.material.emissive.set('#6b7a84');}
    pad.material.emissiveIntensity=.35+.25*Math.sin(t*3+i);});
   life(dt,S,I,roomsOf(S));
+  maSign.userData.set('🤝 Fusions & acquisitions',I.ma??'Valeur · cession · bourse · rachats',{bg:'#5b3fb0'});maPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+2);maScreen.material.emissiveIntensity=.6+.3*Math.sin(t*7);
   consoleSign.userData.set('📊 Salle de contrôle',I.console??'Vue du groupe',{bg:'#2b6fd6'});conPad.material.emissiveIntensity=.4+.25*Math.sin(t*3);bankSign.userData.set('🏦 Banque du groupe',I.bank??'Épargne · crédit · bourse',{bg:'#2f7d4a'});{const B=I.buy??{line:'Factures · fournisseurs',n:0,late:0};buySign.userData.set('🧾 Direction des achats',B.line,{bg:B.late?'#b3261e':'#c2771c'});buyPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+2);sheets.forEach((m,i)=>{m.visible=i<Math.min(36,B.n*2);m.material.color.set(i<B.late*2?'#f3b2ad':'#f6f8fa');});}bankPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+1);coin.rotation.y=t*1.6;coin.position.y=2.4+Math.sin(t*2)*.08;coin.scale.setScalar(1+coinKick*.6);
   const p=S;let da=p.face-face;da=Math.atan2(Math.sin(da),Math.cos(da));face+=da*Math.min(1,dt*12);hero.rotation.y=face;
   const moving=I.moving;bob=moving?bob+dt*12:0;hero.position.set(p.x,Math.abs(Math.sin(bob))*.08,p.z);

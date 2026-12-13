@@ -1,12 +1,13 @@
 import './mobile.js';
 import {startBackground} from './background.js';
-import {createHq,loadHq,KEY,moveHq,spotAt,roomsOf,arriveFrom,foundCompany,buyControl,controlCost,CONTROL,companyRows,alerts,forecast,isFounded} from './hq-engine.js';
+import {createHq,loadHq,KEY,moveHq,spotAt,roomsOf,arriveFrom,foundCompany,closeCompany,choices,freeSlot,buyControl,controlCost,CONTROL,companyRows,alerts,forecast,isFounded} from './hq-engine.js';
 import {createHqScene} from './hq-scene.js';
 import {COMPANIES} from './companies.js';
 import {holdingMoney,spend,netWorth,history as groupHistory,heartbeat,accounts,bank,bankWorth} from './holding.js';
 import {mountBank} from './hq-bank.js';
 import {mountBuy} from './hq-buy.js';
-import {groupBills,purchasing} from './holding.js';
+import {groupBills,purchasing,maView} from './holding.js';
+import {mountMa} from './hq-ma.js';
 
 // Input, panels and local save of the HQ. The rules live in hq-engine.js, the drawing in hq-scene.js.
 const $=id=>document.getElementById(id),phone=matchMedia('(max-width:600px)'),fmt=v=>Math.round(v).toLocaleString('fr-FR')+' $';
@@ -20,8 +21,11 @@ const line=r=>!r.started?'Pas encore ouverte':`${r.dayLabel} ${r.day??1}${r.star
 // What the purchasing counter shows: bills waiting in the group, and how many are late.
 let buyAt=0,buyVal={line:'Factures · fournisseurs',n:0,late:0};
 function buyLine(){const now=performance.now();if(now-buyAt>2000){buyAt=now;try{const B=groupBills(),late=B.filter(b=>b.late).length;buyVal={line:B.length?`${B.length} facture${B.length>1?'s':''}${late?` · ${late} en retard`:''}`:'Aucune facture en attente',n:B.length,late};}catch{}}return buyVal;}
-const scene=createHqScene($('hq'),()=>S,()=>({moving,console:'Fortune '+fmt(netWorth0),bank:'Épargne · crédit · bourse',buy:buyLine(),rooms:Object.fromEntries(rows.map(r=>[r.id,{line:line(r),started:r.started,money:r.money,workers:r.workers,down:r.down,late:r.late}]))}));
+const scene=createHqScene($('hq'),()=>S,()=>({moving,console:'Fortune '+fmt(netWorth0),bank:'Épargne · crédit · bourse',buy:buyLine(),ma:maLine(),rooms:Object.fromEntries(rows.map(r=>[r.id,{line:line(r),started:r.started,money:r.money,workers:r.workers,down:r.down,late:r.late}]))}));
 let netWorth0=0;
+// What the M&A counter shows: the value of the group's businesses and the deals waiting.
+let maAt=0,maVal='Valeur · cession · bourse · rachats';
+function maLine(){const now=performance.now();if(now-maAt>3000){maAt=now;try{const V=maView(),w=Object.values(V.rows).reduce((t,r)=>t+r.value*r.owned,0);maVal=`Entreprises ${fmt(w)} · ${V.ma.deals.length} à racheter`;}catch{}}return maVal;}
 // Keyboard and touch joystick, as in the games.
 const keys=new Set(),stick={x:0,z:0,active:false,ox:0,oy:0,id:null};
 const DIRS={z:[0,-1],w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],q:[-1,0],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
@@ -38,12 +42,12 @@ let spot=null,hold=0;const HOLD=1.4;
 const roomOfSpot=sp=>sp?.kind==='door'?roomsOf(S)[sp.slot]:null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch{}}
 function enterRoom(r){S.at=r.id;save();location.href=r.company.href;}
-function act(){const r=roomOfSpot(spot);if(spot?.kind==='console'){openGlobal();return;}if(spot?.kind==='bank'){openBank();return;}if(spot?.kind==='buy'){openBuy();return;}if(!r)return;if(r.state==='open')enterRoom(r);else if(r.state==='build')openFound(r);}
+function act(){const r=roomOfSpot(spot);if(spot?.kind==='console'){openGlobal();return;}if(spot?.kind==='bank'){openBank();return;}if(spot?.kind==='buy'){openBuy();return;}if(spot?.kind==='ma'){openMa();return;}if(!r)return;if(r.state==='open')enterRoom(r);else openFound(r);}
 $('enter').addEventListener('click',act);
 function updateSpot(dt){const sp=spotAt(S),r=roomOfSpot(sp),b=$('enter'),was=spot;spot=sp;
- if(!sp||(r&&r.state==='plot')){b.hidden=true;hold=0;if(was&&!sp){if(!$('foundpanel').hidden)$('foundpanel').hidden=true;}return;}
- b.hidden=false;b.className=sp.kind==='console'||sp.kind==='bank'||sp.kind==='buy'?'console':r.state==='build'?'build':'';
- $('enterlabel').textContent=sp.kind==='console'?'📊 Voir la vue globale':sp.kind==='bank'?'🏦 Entrer à la banque':sp.kind==='buy'?'🧾 Ouvrir la direction des achats':r.state==='build'?`🚧 Fonder ${r.company.name} · ${r.cost.toLocaleString('fr-FR')} $`:`${r.company.icon} Entrer dans ${r.company.name}`;
+ if(!sp){b.hidden=true;hold=0;if(was){if(!$('foundpanel').hidden)$('foundpanel').hidden=true;}return;}
+ b.hidden=false;b.className=sp.kind!=='door'?'console':r.state==='plot'?'build':'';
+ $('enterlabel').textContent=sp.kind==='console'?'📊 Voir la vue globale':sp.kind==='bank'?'🏦 Entrer à la banque':sp.kind==='buy'?'🧾 Ouvrir la direction des achats':sp.kind==='ma'?'🤝 Fusions & acquisitions':r.state==='plot'?(choices(S).length?'🏗️ Ouvrir un bureau : choisir l’entreprise':'🏗️ Bureau libre'):`${r.company.icon} Entrer dans ${r.company.name}`;
  if(r?.state==='open'){hold+=dt;b.lastElementChild.style.width=Math.min(100,hold/HOLD*100)+'%';if(hold>=HOLD)enterRoom(r);}else{hold=0;b.lastElementChild.style.width='0';}}
 // ---- Global view: the console of the control room ----
 const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e;};
@@ -72,18 +76,27 @@ function openGlobal(){$('foundpanel').hidden=true;$('globalpanel').hidden=false;
 $('global').addEventListener('click',()=>{if($('globalpanel').hidden)openGlobal();else $('globalpanel').hidden=true;});$('globalclose').addEventListener('click',()=>$('globalpanel').hidden=true);
 // ---- Bank: transfers, savings and loan, market (bank panel) ----
 const bankUi=mountBank({panel:$('bankpanel'),tabs:$('banktabs'),body:$('bankbody'),onChange:()=>{hudAt=0;}});
-const openBank=tab=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;buyUi.close();bankUi.open(tab);};
+const openBank=tab=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;buyUi.close();maUi.close();bankUi.open(tab);};
 // ---- Purchasing: every bill of the group, suppliers and negotiation (purchasing panel) ----
 const buyUi=mountBuy({panel:$('buypanel'),tabs:$('buytabs'),body:$('buybody'),onChange:()=>{hudAt=0;}});
-const openBuy=tab=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();buyUi.open(tab);};
+const openBuy=tab=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();maUi?.close();buyUi.open(tab);};
+// ---- Mergers and acquisitions: value, sale, capital, stock market, competitors to buy (M&A panel); the offices change here ----
+const maUi=mountMa({panel:$('mapanel'),tabs:$('matabs'),body:$('mabody'),onChange:()=>{hudAt=0;rowsAt=-9;},ctx:{isFounded:id=>isFounded(S,id),freeSlot:()=>freeSlot(S),
+ adopt:id=>{if(foundCompany(S,id,()=>true)){save();flash(`🎉 ${COMPANIES.find(c=>c.id===id).name} rejoint le groupe : entrez par sa porte.`);}},
+ sold:(id,got)=>{closeCompany(S,id);save();rowsAt=-9;flash(`🤝 ${COMPANIES.find(c=>c.id===id).name} cédée : +${fmt(got)} au QG. Son bureau est libre.`);}}});
+const openMa=tab=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();buyUi.close();maUi.open(tab);};
+$('mabtn').addEventListener('click',()=>{if(maUi.isOpen)maUi.close();else openMa();});$('maclose').addEventListener('click',()=>maUi.close());
 $('buybtn').addEventListener('click',()=>{if(buyUi.isOpen)buyUi.close();else openBuy();});$('buyclose').addEventListener('click',()=>buyUi.close());
 $('bankbtn').addEventListener('click',()=>{if(bankUi.isOpen)bankUi.close();else openBank();});$('bankclose').addEventListener('click',()=>bankUi.close());
 // ---- Founding a business ----
-function openFound(r){$('globalpanel').hidden=true;const c=r.company,p=$('foundpanel'),b=$('foundbody');p.hidden=false;$('foundtitle').textContent=`🚧 Fonder ${c.name}`;b.textContent='';
- const m=holdingMoney()??0,ok=m>=r.cost;b.append(el('p',c.intro),el('p',`${c.icon} ${c.name} · ${c.kind}`));
- const sum=el('div',null,'sum');for(const [k,v] of [['Prix de fondation',fmt(r.cost)],['Trésorerie du QG',fmt(m)]])sum.append(el('span',k),el('b',v));b.append(sum);
- b.append(el('p','C’est la trésorerie du QG qui paie. Rapatriez les bénéfices de vos autres entreprises au QG (🏦 Banque → Virements) pour en fonder de nouvelles ; une fois fondée, envoyez-lui un capital de départ.'));
- const go=el('button',ok?`Fonder pour ${fmt(r.cost)}`:`Il manque ${fmt(r.cost-m)}`,'big');go.disabled=!ok;go.onclick=()=>{if(foundCompany(S,c.id,spend)){save();p.hidden=true;flash(`🎉 ${c.name} est fondée ! Entrez-y par sa porte.`);}else openFound(r);};b.append(go);}
+// A free office: the player chooses which business to open in it (or buys a competitor at the M&A counter).
+function openFound(r){$('globalpanel').hidden=true;const p=$('foundpanel'),b=$('foundbody');p.hidden=false;$('foundtitle').textContent=`🏗️ Bureau ${r.slot+1} : quelle entreprise ?`;b.textContent='';
+ const m=holdingMoney()??0,list=choices(S);const sum=el('div',null,'sum');sum.append(el('span','Trésorerie du QG'),el('b',fmt(m)));b.append(sum);
+ if(!list.length){b.append(el('p','Toutes les entreprises du catalogue ont déjà leur bureau. Cédez-en une au comptoir 🤝 Fusions & acquisitions pour libérer de la place.'));return;}
+ b.append(el('p','Choisissez l’entreprise à ouvrir dans ce bureau. C’est la trésorerie du QG qui paie la fondation ; vous pouvez aussi racheter un concurrent déjà lancé au comptoir 🤝 Fusions & acquisitions.'));
+ for(const c of list){const d=el('div',null,'co pick');d.append(el('span',c.icon,'ico'),el('b',`${c.name} · ${c.kind}`));const go=el('button',!c.cost?'Ouvrir · gratuit':m>=c.cost?`Fonder · ${fmt(c.cost)}`:`Il manque ${fmt(c.cost-m)}`,'btn');go.disabled=m<c.cost;
+  go.onclick=()=>{if(foundCompany(S,c.id,spend,r.slot)){save();p.hidden=true;flash(`🎉 ${c.name} s’installe dans le bureau ${r.slot+1} ! Entrez par sa porte.`);}else openFound(r);};d.append(go,el('small',c.intro));b.append(d);}
+ const deal=el('button','🛒 Voir les concurrents à racheter','big');deal.onclick=()=>openMa('buy');b.append(deal);}
 $('foundclose').addEventListener('click',()=>$('foundpanel').hidden=true);
 // ---- HUD ----
 let msg='',msgAt=0;const flash=t=>{msg=t;msgAt=performance.now();};
@@ -91,16 +104,16 @@ function hint(){if(msg&&performance.now()-msgAt<5000)return msg;const sp=spot,r=
  if(sp?.kind==='console')return 'La salle de contrôle : touchez le bouton pour voir tout le groupe.';
  if(sp?.kind==='bank')return 'La banque du groupe : virements vers les entreprises, épargne, crédit et bourse.';
  if(sp?.kind==='buy')return 'La direction des achats : toutes les factures du groupe, les fournisseurs et les économies.';
- if(r?.state==='plot')return 'Terrain libre : la prochaine entreprise du groupe viendra ici.';
- if(r?.state==='build')return `Chantier : fondez ${r.company.name} avec le compte du groupe.`;
+ if(sp?.kind==='ma')return 'Fusions & acquisitions : valeur des entreprises, cession, ouverture du capital, bourse et rachat de concurrents.';
+ if(r?.state==='plot')return choices(S).length?'Bureau libre : choisissez l’entreprise à y ouvrir.':'Bureau libre : toutes les entreprises du catalogue ont déjà le leur.';
  if(r)return `Restez sur la porte pour entrer chez ${r.company.name}.`;
  const founded=Object.keys(S.founded).length;if(founded<COMPANIES.length)return 'Marchez jusqu’à une porte pour entrer dans une entreprise, ou jusqu’au chantier pour en fonder une nouvelle.';
  return 'Chaque porte mène à une entreprise ; le bouton 🏛️ QG de chacune vous ramène ici. La banque est à gauche du hall, les achats à droite.';}
 let hudAt=0;function hud(now){if(now-hudAt<250)return;hudAt=now;refreshRows(now);netWorth0=netWorth();const m=holdingMoney()??0;$('money').textContent=fmt(m);$('worth').textContent=fmt(netWorth0);$('count').textContent=`${rows.length}/${COMPANIES.length}`;$('hint').textContent=hint();
- if(!$('globalpanel').hidden&&now-gAt>2500){gAt=now;renderGlobal();}if(bankUi.isOpen)bankUi.draw();if(buyUi.isOpen)buyUi.draw();if(now-beatAt>4000){beatAt=now;heartbeat();}}
+ if(!$('globalpanel').hidden&&now-gAt>2500){gAt=now;renderGlobal();}if(bankUi.isOpen)bankUi.draw();if(buyUi.isOpen)buyUi.draw();if(maUi.isOpen)maUi.draw();if(now-beatAt>4000){beatAt=now;heartbeat();}}
 let beatAt=0;
 let gAt=0,last=performance.now(),saveAt=0;
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;moving=moveHq(S,dt,input());updateSpot(dt);scene.update(dt);hud(now);if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
 addEventListener('pagehide',save);
-window.__hq={get state(){return S},scene,rows:()=>rows,found:id=>foundCompany(S,id,spend),open:openGlobal,openBank,openBuy};
+window.__hq={get state(){return S},scene,rows:()=>rows,found:(id,slot)=>foundCompany(S,id,spend,slot),open:openGlobal,openBank,openBuy,openMa};
 startBackground(null);requestAnimationFrame(frame);

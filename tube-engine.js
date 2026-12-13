@@ -66,7 +66,7 @@ export const {missionsFor,hirePrice,hireBlock,upgradePrice,upgradeBlock,assign:a
 function sim(s,dt){s.comments+=s.subs*.00008*COMMENT_WORK*(1+.5*b(s.modules.live))*dt;
  {const lost=s.comments*dt/(DAY*1.2);s.comments-=lost;s.ghost=(s.ghost??0)*Math.max(0,1-dt/GHOST_LIFE)+lost;}
  for(const [k,m] of Object.entries(MACHINES))if(L(s)[k]>0)work(s,m.loop,L(s)[k]*m.rate*dt);
- let views=0;for(const v of s.videos){views+=dayViews(s,v)/DAY*dt;v.age+=dt;}
+ let views=0;for(const v of s.videos){views+=dayViews(s,v)/DAY*dt;v.age+=dt;}views*=s.share??1;
  s.videos=s.videos.filter(v=>v.age<LIFE);let rev=views*rpm(s)/1000+(s.modules.merch?s.subs*.05/DAY*dt:0);const com=rev*.15*b(s.partners.agency);rev-=com;
  const gain=views*.012*loyalty(s)*(1+.3*b(s.modules.shorts));s.views+=views;s.subs+=gain;s.money+=rev;s.today.revenue+=rev;s.today.views+=views;s.today.subs+=gain;s.today.fees+=com;
  for(const k of Object.keys(FEES))if(s.partners[k]){const f=Math.min(Math.max(0,s.money),FEES[k]*(s.proc?.services??1)*dt/DAY);s.money-=f;s.today.fees+=f;}

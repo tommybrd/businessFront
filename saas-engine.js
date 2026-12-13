@@ -48,7 +48,7 @@ const loadMul=s=>.9**s.levels.infra*.92**s.levels.cdn*(1+.08*b(s.modules.api)+.1
 const opsGrowth=s=>s.users*.012*loadMul(s);
 const eff=s=>1+.15*s.levels.ci;
 export const conversion=s=>clamp(.2+.025*Math.min(s.features,24)+.08*b(s.modules.mobile)-.08*s.plan,.08,.8)*(s.down?.3:1);
-export const leadRate=s=>(.05+.02*s.features)*(1+.3*s.levels.mkt)*(1+.25*b(s.modules.api))*(1+.2*b(s.modules.market))*(s.partners.reseller?1.6:1)*(.6+.16*s.rep)*(s.boost>0?3:1)*(s.down?0:1);
+export const leadRate=s=>(.05+.02*s.features)*(1+.3*s.levels.mkt)*(1+.25*b(s.modules.api))*(1+.2*b(s.modules.market))*(s.partners.reseller?1.6:1)*(.6+.16*s.rep)*(s.boost>0?3:1)*(s.down?0:1)*(s.share??1);
 export const arpu=s=>PLANS[s.plan].arpu*(1+.2*b(s.modules.market))*(s.partners.integrator&&s.plan>=2?1.25:1);
 export const income=s=>s.down?0:s.users*arpu(s)/DAY;
 export const tierOf=s=>s.users>=800?3:s.users>=150?2:s.users>=30?1:0;
