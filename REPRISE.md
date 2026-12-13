@@ -10,6 +10,17 @@ Document de passation rédigé le 11 novembre 2026 pour reprendre le projet dans
 
 > **Équipe 100 % robots (12 décembre 2026).** Plus d'employés humains dans BurgerFront ni dans CampingFront : tout le personnel est un robot (`h.robot='robot'`) qui a ses propres niveaux : **vitesse** `vit` (0–8 : plus rapide, plus chargé, batterie plus grande) et **automatisation** `auto` (BurgerFront 1–3 : trajet seul → chaîne entière → « Autonome » qui choisit la chaîne où l'on manque ; CampingFront 1–2 : poste donné → « Autonome » qui change de poste toutes les 25 s). API moteur : `manage(s,'upgrade','vit'|'auto',id)` (+ `'cashier'` pour la vitesse d'un robot caisse dans BurgerFront), `upgradePrice`, `upgradeBlock`, `UPG`, `AUTO_NAMES`, mission `auto` (`AUTO_MISSION`, `h.autoMode`). Le niveau global « Robots » (`robotLvl`) est supprimé ; les anciennes sauvegardes sont converties dans `fill()` / chargement (ancien employé → robot automatisation 2 en BurgerFront, 1 en camping ; ancien robot → vitesse = ancien niveau). Panneau Équipe commun : `dist/team-ui.js`. Les robots grossissent avec la vitesse, une bande dorée = automatisation 2, cyan = 3.
 
+> **Industrialisation, achats, hors ligne (13 décembre 2026).**
+> - **Robots** : plus de niveau d'automatisation à acheter ; « 🧠 Autonome » est un choix gratuit dans la liste de missions (tous les jeux). Un robot à mission fixe reste à son poste.
+> - **SaaSFront** : entonnoir commercial en 3 étages (`qualif` → `demo` → `sales`, états `leads`/`ql`/`dm`), 40 % de prospects écartés, 70 % des démos aboutissent ; machines à niveaux sans limite (CRM, chatbot, relances, essai gratuit, groupe « Automatisation commerciale ») ; un prospect sans réponse refroidit et alimente `ghost`, qui baisse la satisfaction (×1/×2/×3 selon l'étage). Plus de plafond à 400.
+> - **TubeFront** : files de production extensibles (`qcap`, niveau `queue`), 5 machines (`MACHINES` : idées, studio, montage, planificateur, modération), commentaires perdus → `ghost` → fidélité.
+> - **BurgerFront** : tapis roulants par trajet (`BELT_LEGS`, `s.belts`, `s.beltBots`, panneau 🏭 Usine, `manage(s,'belt',leg)`). Un tapis est un acteur invisible qui exécute le trajet comme un robot mais sans marcher, par lots.
+> - **CampingFront** : équipements automatiques (`EQUIP`, `s.equip`, `s.autoBots`, panneau 🏭 Équipements, `manage(s,'equip',k)`) : drones qui font un métier par séries.
+> - **Piles** (`dist/stacks.js`) : au plus `max` objets dessinés, au-delà « 1 pile = N ». Machines SaaS/Tube alignées au mur est.
+> - **QG, Direction des achats** (`dist/procure.js`, `dist/hq-buy.js`, comptoir à droite du hall) : toutes les factures du groupe payées par la trésorerie du QG (à la main, ou automatiquement avec réserve minimale) ; fournisseurs par catégorie (marchandises, énergie, prestataires), remise de volume, négociation sans limite (plancher 50 %). Les moteurs lisent `s.proc` (écrit par `syncMoney` ou, pour une entreprise fermée, par `heartbeat`).
+> - **Hors ligne** : `dist/mf-sw.js` (modèle ; `publish.sh` y écrit la version et la liste des fichiers) enregistré par chaque page ; badge « 📴 Hors ligne ». L'ancien `sw.js` du prototype n'est plus utilisé.
+> - Tests : `scripts/arcade-bots/purchasing.mjs` et `factory.mjs` ajoutés à `npm test`.
+
 Le dépôt s'appelle `businessfront` sur GitHub et `market-front` dans `package.json`. Le jeu sur lequel on travaille est **Flux Arcade**.
 
 ## 1. En deux phrases

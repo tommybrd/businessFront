@@ -24,6 +24,11 @@ for page in ('index.html','arcade.html','camping.html','hq.html','saas.html','tu
     t=re.sub(r'<script type="importmap">.*?</script>','<script type="importmap">'+json.dumps({"imports":{"three":"./vendor/three.module.js",**{'./'+m:'./'+m+'?v='+ver for m in mods}}})+'</script>',t,count=1,flags=re.S)
     t=re.sub(r'src="\./((?:arcade|camping|hq|saas|tube)\.js)(?:\?v=\w+)?"',lambda m:'src="./'+m.group(1)+'?v='+ver+'"',t)
     open(p,'w',encoding='utf-8').write(t)
+# Offline mode: the service worker of this publication, with its version and every file of the site (modules with their version).
+tpl=open('dist/mf-sw.js',encoding='utf-8').read()
+assets=['./']+sorted('./'+os.path.basename(f) for f in glob.glob(wt+'/*') if os.path.isfile(f) and f.endswith(('.html','.css','.png','.webmanifest')))
+assets+=['./'+m+'?v='+ver for m in mods if m not in ('mf-sw.js','sw.js')]+sorted('./vendor/'+os.path.basename(f) for f in glob.glob(wt+'/vendor/*.js'))
+open(os.path.join(wt,'mf-sw.js'),'w',encoding='utf-8').write(tpl.replace("'__VERSION__'",json.dumps(ver)).replace('__ASSETS__',json.dumps(assets)))
 PY
 git -C "$WT" add -A
 git -C "$WT" -c user.name="Tommy Bourdin" -c user.email="$AE" commit -q -m "$MSG (site statique)" -m "Co-Authored-By: Claude <noreply@anthropic.com>" || echo "rien à publier sur gh-pages"

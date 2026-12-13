@@ -47,6 +47,7 @@
  <section id="buypanel" class="panel" hidden aria-label="Direction des achats"><header><b>🧾 Direction des achats</b><button id="buyclose" aria-label="Fermer">✕</button></header><div id="buytabs" class="tabs"></div><div id="buybody"></div></section>
  <section id="foundpanel" class="panel" hidden aria-label="Fonder une entreprise"><header><b id="foundtitle">🚧 Fonder une entreprise</b><button id="foundclose" aria-label="Fermer">✕</button></header><div id="foundbody"></div></section>
  <div id="stick" hidden><div id="knob"></div></div>
+ <script>/* Offline mode: installs the copy of the site (mf-sw.js) and shows a badge while offline. */(()=>{if(!('serviceWorker' in navigator)||!isSecureContext)return;addEventListener('load',()=>navigator.serviceWorker.register('./mf-sw.js').catch(()=>{}));const b=document.createElement('div');b.id='mfoff';b.textContent='📴 Hors ligne · la partie continue sur cet appareil';b.style.cssText='position:fixed;left:12px;bottom:max(58px,calc(env(safe-area-inset-bottom) + 58px));z-index:50;background:#26343fee;color:#fff;font:700 12.5px system-ui,sans-serif;padding:6px 12px;border-radius:999px;pointer-events:none';const u=()=>{b.hidden=navigator.onLine;};addEventListener('online',u);addEventListener('offline',u);u();document.body.append(b);})();</script>
  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script><script type="module" src="./hq.js"></script>
 </body>
 </html>
