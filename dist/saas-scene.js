@@ -1,6 +1,7 @@
 // Furniture of the SaaS office (fixed decor, drawn once by biz-scene.js): a desk per job, a server room, a sales wall.
 export const COLORS={dev:'#4a90e8',bugs:'#3fbf6a',support:'#f2a33a',ops:'#8e5fd0',sales:'#e86fa8'};
 import {outage,loc,tierOf,TIERS} from './saas-engine.js';
+import {createStacks} from './stacks.js';
 export function saasDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,sign,B}=a;
  const desk=(x,z,w=3)=>{box(g,w,.12,1.1,x,.85,z,'#c8a878');box(g,.1,.85,.9,x-w/2+.2,.42,z,'#8a6d47');box(g,.1,.85,.9,x+w/2-.2,.42,z,'#8a6d47');};
  const monitor=(x,z,c)=>{box(g,.9,.6,.06,x,1.45,z,'#26343f');glow(g,.82,.5,.02,x,1.45,z+.04,c);box(g,.1,.3,.1,x,1.1,z,'#5b6a73');};
@@ -32,7 +33,18 @@ export function saasDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,s
   box(gr,.36,.55,.3,x,.7,z+.65,'#5b6a73',false);ball(gr,.2,x,1.15,z+.65,'#f1c9a0');gr.visible=false;staff.push(gr);};
  [[-3,6.2],[3,6.2],[-8,6.2],[8.4,6.2]].forEach(([x,z],i)=>addStaff(x,z,PCOL[i%5]));
  const strip=glow(live,B.x1-B.x0+2,.03,.14,0,.05,B.z1+.9,'#f2c94c');strip.visible=false;
- return {colors:COLORS,dynamic(St,t){const o=outage(St),c=St.down?'#e8483a':'#38e07a';
+ // ---- Piles of work on the desks: folders to process, bug cards, support tickets, request packets at the servers, commits flying to the tower ----
+ const staffed=id=>St=>St.player.working===id||St.helpers.some(h=>h.at===id&&!h.moving&&h.loop!=='rest');
+ const towerTop=St=>[-9.3,.45+Math.min(40,Math.floor(loc(St)/1.5))*.22,B.z0+.9];
+ const stk=createStacks(a,[
+  {id:'dev',x:S.dev.x-1.9,y:.91,z:S.dev.z-.62,w:.5,h:.07,d:.4,color:'#4a90e8',max:10,count:St=>St.devP/45*10,icon:'⌨️',sub:'fonctionnalité en cours',title:St=>[`⌨️ ${Math.round(St.devP/45*100)} %`,'fonctionnalité en cours'],out:St=>towerTop(St),staffed:staffed('dev')},
+  {id:'sales',x:S.sales.x-1,y:.91,z:S.sales.z-.75,w:.55,h:.05,d:.4,color:'#e86fa8',max:24,count:St=>St.leads,icon:'📁',sub:'dossiers de prospects',out:St=>[S.sales.x+1.1,1.0,S.sales.z-.75],staffed:staffed('sales')},
+  {id:'bugs',x:S.bugs.x-1.2,y:.91,z:S.bugs.z-.75,w:.4,h:.04,d:.3,color:'#e8483a',max:24,count:St=>St.bugs,icon:'🐞',sub:'bugs à corriger',out:St=>[S.bugs.x+1.3,1.0,S.bugs.z-.75],staffed:staffed('bugs')},
+  {id:'support',x:S.support.x-1.2,y:.91,z:S.support.z-.75,w:.45,h:.04,d:.34,color:'#f2a33a',max:24,count:St=>St.tickets/8,icon:'🎧',sub:'tickets en attente',out:St=>[S.support.x+1.3,1.0,S.support.z-.75],staffed:staffed('support')},
+  {id:'ops',x:S.ops.x+2.7,y:.14,z:S.ops.z-1.1,w:.38,h:.3,d:.38,color:'#4a90e8',cols:4,max:24,count:St=>Math.ceil(24*Math.min(1,St.opsQ/outage(St).cap)),icon:'🖥️',sub:'requêtes',title:St=>{const o=outage(St);return [`🖥️ file ${o.queue}/${o.cap}`,St.down?'PANNE':'requêtes en attente'];},out:St=>[S.ops.x+.6,1.2,S.ops.z-.55],staffed:staffed('ops')}],
+  [{get:St=>St.features,from:[S.dev.x,1.05,S.dev.z-.9],to:towerTop,color:'#6fd0ff',w:.5,h:.2,d:.5}]);
+ let dts=0;
+ return {colors:COLORS,dynamic(St,t){const o=outage(St),c=St.down?'#e8483a':'#38e07a';stk.update(St,t);
   const want=Math.min(12,St.levels.servers);while(racks.length<want)addRack(racks.length+3);
   leds.forEach((l,i)=>{l.material.emissive.set(St.down||(Math.sin(t*5+i*1.7)>-.4)?c:'#10321c');});racks.forEach((ls,r)=>ls.forEach((l,i)=>{l.material.emissive.set(St.down||(Math.sin(t*4+i*1.3+r)>-.4)?c:'#10321c');}));
   rackSign.userData.set(St.down?`🔥 PANNE ${o.eta!=null?'~'+o.eta+' s':'bloquée'}`:`Charge ${Math.round(Math.min(1,o.load)*100)} %`,`file ${o.queue}/${o.cap}${St.down?' · cible < '+o.target:''}`,{bg:St.down?'#e8483aee':o.load>.75?'#f2a33aee':'#26343fdd'});

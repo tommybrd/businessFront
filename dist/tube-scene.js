@@ -1,6 +1,7 @@
 // Furniture of the YouTuber's studio (fixed decor, drawn once by biz-scene.js): idea wall, film set, editing desk, publishing desk, community corner.
 export const COLORS={idea:'#f2c542',film:'#e8483a',edit:'#4a90e8',thumb:'#3fbf6a',community:'#e86fa8'};
 import {TIERS,tierOf} from './tube-engine.js';
+import {createStacks} from './stacks.js';
 export function tubeDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,sign,B}=a;
  const desk=(x,z,w=3)=>{box(g,w,.12,1.1,x,.85,z,'#e6d2b8');box(g,.1,.85,.9,x-w/2+.2,.42,z,'#9d7f5a');box(g,.1,.85,.9,x+w/2-.2,.42,z,'#9d7f5a');};
  const monitor=(x,z,c,w=.9)=>{box(g,w,.6,.06,x,1.45,z,'#26343f');glow(g,w-.08,.5,.02,x,1.45,z+.04,c);box(g,.1,.3,.1,x,1.1,z,'#5b6a73');};
@@ -40,7 +41,16 @@ export function tubeDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,s
  const MODS={shorts:['📲',-8.2],live:['🔴',-7.1],merch:['👕',-6]},PARS={agency:['📈',1],editor:['🧑‍💻',2.1],studio:['🏬',3.2],brand:['🏷️',4.3]};
  // Subscribers' wall: a tile per power of two, so the room visibly fills up
  const tiles=[];const addTile=n=>{const x=-9.2+(n%12)*.55,y=.35+Math.floor(n/12)*.5;tiles.push(box(live,.4,.4,.05,x,y+.4,B.z0-1.32,['#e8483a','#f2c542','#4a90e8','#3fbf6a','#e86fa8'][n%5],false));};
- return {colors:COLORS,dynamic(St){const lvl=St.subs>=100000?3:St.subs>=10000?2:St.subs>=1000?1:0;if(lvl!==last){last=lvl;plaques.forEach((p,i)=>{p.material=p.material.clone();p.material.color.set(i<lvl?(i===2?GOLD:SILVER):'#7d8e99');});}
+ // ---- Piles of work: ideas on sticky notes, tapes to edit, finished cuts, comments to answer; each published video flies to the play-button wall ----
+ const staffed=id=>St=>St.player.working===id||St.helpers.some(h=>h.at===id&&!h.moving&&h.loop!=='rest');
+ const stk=createStacks(a,[
+  {id:'idea',x:S.idea.x-.8,y:.91,z:S.idea.z-.2,w:.32,h:.04,d:.32,color:'#f2c542',max:4,count:St=>St.ideas,icon:'💡',sub:'idées en réserve',out:[S.film.x,1.1,S.film.z],staffed:staffed('idea')},
+  {id:'film',x:S.film.x+2.9,y:.1,z:S.film.z+.4,w:.4,h:.13,d:.28,color:'#e8483a',cols:2,max:4,count:St=>St.raw,icon:'🎞️',sub:'rushs à monter',out:[S.edit.x,1.0,S.edit.z-.9],staffed:staffed('film')},
+  {id:'edit',x:S.edit.x-1.5,y:.91,z:S.edit.z-.75,w:.42,h:.07,d:.3,color:'#4a90e8',max:4,count:St=>St.cut,icon:'💾',sub:'montages à publier',out:[S.thumb.x,1.0,S.thumb.z-.9],staffed:staffed('edit')},
+  {id:'thumb',x:S.thumb.x+1.1,y:.91,z:S.thumb.z-.75,w:.42,h:.04,d:.3,color:'#3fbf6a',max:6,count:St=>0,icon:'▶️',sub:'',title:St=>['▶️ '+St.videos.length+' en ligne','publication'],out:null,staffed:staffed('thumb')},
+  {id:'community',x:S.community.x+2.0,y:.08,z:S.community.z-.6,w:.45,h:.05,d:.32,color:'#e86fa8',max:24,count:St=>St.comments,icon:'💬',sub:'commentaires',out:St=>[S.community.x+2.0,3.2,S.community.z-.6],staffed:staffed('community')}],
+  [{get:St=>St.published,from:[S.thumb.x,1.0,S.thumb.z-.9],to:[0,2.6,B.z0-1.3],color:'#f4c542',w:.6,h:.4,d:.08}]);
+ return {colors:COLORS,dynamic(St,t){stk.update(St,t);const lvl=St.subs>=100000?3:St.subs>=10000?2:St.subs>=1000?1:0;if(lvl!==last){last=lvl;plaques.forEach((p,i)=>{p.material=p.material.clone();p.material.color.set(i<lvl?(i===2?GOLD:SILVER):'#7d8e99');});}
   for(const [k,fn] of Object.entries(gear))if(St.levels[k]>0)put('g'+k,fn);
   for(const [k,[e,x]] of Object.entries(MODS))if(St.modules[k]&&!items['m'+k])put('m'+k,gr=>{const sp=emoji(e,.95);sp.position.set(x,1.5,B.z0-1.2);gr.add(sp);});
   for(const [k,[e,dx]] of Object.entries(PARS))if(St.partners[k]&&!items['p'+k])put('p'+k,gr=>{const sp=emoji(e,.95);sp.position.set(-9.2+(dx-1)*1.2,3.15,B.z1+.55);gr.add(sp);});
