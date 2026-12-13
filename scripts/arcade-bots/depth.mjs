@@ -67,6 +67,13 @@ console.log('— Entonnoir commercial : qualification, démos, closing, machines
   const d = S.diagnostics(full), ids = d.rows.map(r => r.id); assert(['qualif', 'demo', 'sales'].every(i => ids.includes(i)) && d.rows.find(r => r.id === 'qualif').note.includes('capacité'), 'le diagnostic détaille chaque étage de l’entonnoir (arrivées / capacité)');
   const up = S.GAME.upgrades(full).filter(x => x.group === 'Automatisation commerciale'); assert(up.length === 4 && up.every(x => x.price > 0), 'quatre machines d’automatisation à acheter, niveaux sans limite');
   const old = S.GAME.load({ money: 50, leads: 30, levels: { mkt: 2 } }); assert(old.ql === 0 && old.dm === 0 && old.levels.crm === 0, 'une ancienne sauvegarde est migrée vers l’entonnoir'); }
+console.log('— Cycle de vie : un prospect sans réponse est perdu et ternit l’image');
+{ const mk = () => { const s = S.createSaas(); s.users = 40; s.features = 8; s.rep = 4; s.levels.servers = 60; s.levels.helpdesk = 40; s.levels.qa = 40; s.money = 1e6; return s; };
+  const a = mk(); a.leads = 400; run(S.stepSaas, a, 200); assert(a.ghost > 10 && S.ghostPenalty(a) > 0 && a.rep < 4, `des prospects laissés sans réponse font baisser la satisfaction (${a.rep.toFixed(2)} ★, malus ${S.ghostPenalty(a).toFixed(2)})`);
+  const b = mk(); b.levels.crm = 30; b.levels.bot = 30; for (const l of ['sales', 'sales']) S.manage(b, 'hire', 'robot:' + l); run(S.stepSaas, b, 200); assert(S.ghostPenalty(b) < S.ghostPenalty(a), 'une équipe qui répond garde une meilleure image');
+  const c = mk(); c.ql = 200; c.dm = 200; const d0 = mk(); d0.leads = 400; run(S.stepSaas, c, 60); run(S.stepSaas, d0, 60); assert(c.ghost > d0.ghost, 'perdre un prospect avancé (démo faite, jamais conclu) coûte plus cher qu’un simple contact');
+  const e = mk(); e.leads = 400; run(S.stepSaas, e, 100); const g = e.ghost; e.leads = 0; e.ql = 0; e.dm = 0; e.features = 0; run(S.stepSaas, e, 400); assert(e.ghost < g * .2, 'l’image se rétablit avec le temps quand plus rien n’est perdu');
+  assert(S.diagnostics(a).summary[0][0] === 'Image commerciale', 'le diagnostic affiche l’image commerciale'); }
 console.log('— Zoom');
 { const mem = {}; globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } };
   const Z = await import('../../dist/zoom.js'); let seen = 0; Z.onZoom(() => seen++);
