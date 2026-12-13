@@ -130,28 +130,45 @@ export const UNLOCKS=[
  {id:'mobil',name:'Quartier des locatifs',price:900,pos:[-5.4,-17.8],after:'pool'},
  {id:'owners',name:'Parcelles à l’année',price:600,pos:[-3.4,-26.6],after:'mobil'}];
 // Levelled upgrades: bought again and again, each level dearer (price = base × growth^level).
-const nextPitch=kind=>s=>{const p=PITCHES.find(p=>p.kind===kind&&p.n===pitchCount(s,kind));return p?[p.x,p.z]:[0,0];};
+const nextPitch=kind=>s=>{const p=PITCHES.find(p=>p.kind===kind&&p.n===pitchCount(s,kind)),c=extraCell(s.xp?.length??0);return p?[p.x,p.z]:[c.x,c.z];};
 export const LEVELS=[
- {id:'tents',name:'Emplacement tente',after:null,base:35,growth:1.3,max:8,pos:nextPitch('tent'),tip:'Une tente de plus'},
- {id:'caravans',name:'Emplacement caravane',after:'caravan',base:120,growth:1.35,max:4,pos:nextPitch('caravan'),tip:'Une caravane de plus'},
- ...TIER_ORDER.map((id,i)=>({id:'t_'+id,name:TIERS[id].name,after:'mobil',base:TIERS[id].price,growth:1,max:8,show:s=>freeRental(s)>=0,pos:[-13.2+i*2.6,-14.4],tip:`${TIERS[id].night} $ la nuit`})),
- {id:'owners',name:'Parcelle à l’année',after:'owners',base:350,growth:1.4,max:4,pos:[-8.4,-26.6],tip:'Un propriétaire de plus'},
+ {id:'tents',name:'Emplacement tente',after:null,base:35,growth:1.3,pos:nextPitch('tent'),tip:'Une tente de plus'},
+ {id:'caravans',name:'Emplacement caravane',after:'caravan',base:120,growth:1.35,pos:nextPitch('caravan'),tip:'Une caravane de plus'},
+ ...TIER_ORDER.map((id,i)=>({id:'t_'+id,name:TIERS[id].name,after:'mobil',base:TIERS[id].price,growth:1,pos:[-13.2+i*2.6,-14.4],tip:`${TIERS[id].night} $ la nuit`})),
+ {id:'owners',name:'Parcelle à l’année',after:'owners',base:350,growth:1.4,pos:[-8.4,-26.6],tip:'Un propriétaire de plus'},
  {id:'sac',name:'Chariot',after:'cleaner',base:120,growth:1.6,pos:[12.8,3.4],tip:'+6 objets portés'},
  {id:'sanit',name:'Sanitaires',after:'cleaner',base:180,growth:1.6,max:5,pos:[12,-2.9],tip:'+1 cabine, se salissent moins'},
  {id:'pub',name:'Guide du campeur',after:'shop',base:200,growth:1.6,pos:[6.2,8],tip:'+20 % d’arrivées'},
  {id:'stock',name:'Réserve',after:'freezer',base:250,growth:1.7,pos:[14.8,4.5],tip:'+50 % de stock partout'},
  {id:'confort',name:'Étoile de plus',after:'caravan',base:350,growth:1.7,pos:[14.8,6.7],tip:'+10 % sur les tarifs'},
- {id:'transfo',name:'Transformateur',after:'caravan',base:250,growth:1.5,max:3,pos:[14.8,-1.4],tip:'+14 kW de puissance : moins de disjonctions'},
- {id:'solar',name:'Panneaux solaires',after:'transfo',base:400,growth:1.6,max:3,pos:[14.8,1.6],tip:'+7 kW de jour, facture d’électricité −15 %'},
- {id:'tank',name:'Réservoir du château d’eau',after:'borehole',base:300,growth:1.5,max:3,pos:[32.4,4.6],tip:'+50 % de réserve d’eau'},
+ {id:'transfo',name:'Transformateur',after:'caravan',base:250,growth:1.5,pos:[14.8,-1.4],tip:'+14 kW de puissance : moins de disjonctions'},
+ {id:'solar',name:'Panneaux solaires',after:'transfo',base:400,growth:1.6,pos:[14.8,1.6],tip:'+7 kW de jour, facture d’électricité −15 %'},
+ {id:'tank',name:'Réservoir du château d’eau',after:'borehole',base:300,growth:1.5,pos:[32.4,4.6],tip:'+50 % de réserve d’eau'},
  {id:'transats',name:'Transats',after:'pool',base:120,growth:1.4,max:3,pos:[15.2,-12.2],tip:'+2 transats au bord de l’eau'},
- {id:'heating',name:'Chauffage de l’eau',after:'tech',base:300,growth:1.6,max:2,pos:[32,-4.4],tip:'Eau plus chaude, facture plus lourde'}];
+ {id:'heating',name:'Chauffage de l’eau',after:'tech',base:300,growth:1.6,pos:[32,-4.4],tip:'Eau plus chaude, facture plus lourde'}];
 export const lvl=(s,id)=>s.levels[id]??0;
 export const levelPrice=(s,L)=>Math.round(L.base*L.growth**lvl(s,L.id));
 export const ownerCount=s=>s.unlocked.owners?2+lvl(s,'owners'):0;
 export const freeRental=s=>s.unlocked.mobil?s.rent.findIndex(r=>!r.tier):-1;
 export const pitchCount=(s,k)=>k==='owner'?ownerCount(s):k==='mobil'?(s.unlocked.mobil?s.rent.filter(r=>r.tier).length:0):!KINDS[k].needs||s.unlocked[KINDS[k].needs]?KINDS[k].start+lvl(s,KINDS[k].level):0;
 export const pitchOpen=(s,i)=>{const p=PITCHES[i];return p.kind==='mobil'?!!s.rent[p.n]?.tier:p.kind==='owner'?!!s.owners[p.n]?.on:p.n<pitchCount(s,p.kind);};
+// ---- Endless pitches ----
+// The first pitches are laid out by hand; every one after that takes the next cell of a grid that keeps growing to the west (tents, caravans,
+// rental homes and owner parcels share it). Which cell went to what is saved in `s.xp`, and the shared PITCHES list is rebuilt from it.
+const BASE_N=PITCHES.length,PRESET={tent:12,caravan:6,mobil:8,owner:6},WORLD0={...WORLD};
+export const extraCell=k=>({x:-16.5-4*Math.floor(k/4),z:.2-4*(k%4)});
+export function syncPitches(s){s.xp??=[];s.rent??=[];s.owners??=[];
+ while(s.owners.length<ownerCount(s))s.owners.push({on:false,mood:70,sublet:false,complained:false});
+ const want={tent:Math.max(0,pitchCount(s,'tent')-PRESET.tent),caravan:Math.max(0,pitchCount(s,'caravan')-PRESET.caravan),mobil:Math.max(0,s.rent.length-PRESET.mobil),owner:Math.max(0,s.owners.length-PRESET.owner)};
+ for(const kind of Object.keys(want))while(s.xp.filter(e=>e.kind===kind).length<want[kind])s.xp.push({kind});
+ if(PITCHES.length!==BASE_N+s.xp.length||s.xp.some((e,k)=>PITCHES[BASE_N+k]?.kind!==e.kind)){PITCHES.length=BASE_N;const seen={tent:0,caravan:0,mobil:0,owner:0};
+  s.xp.forEach((e,k)=>PITCHES.push({...extraCell(k),kind:e.kind,n:PRESET[e.kind]+seen[e.kind]++}));
+  RENTAL_PITCH.length=0;PITCHES.forEach((p,i)=>{if(p.kind==='mobil')RENTAL_PITCH.push(i);});
+  Object.assign(WORLD,WORLD0);if(s.xp.length)WORLD.minX=Math.min(WORLD0.minX,extraCell(s.xp.length-1).x-4,...s.xp.map((_,k)=>extraCell(k).x-4));}
+ s.pitches??=[];PITCHES.forEach((p,i)=>s.pitches[i]??={by:null,trash:0,noisy:false,down:false});s.pitches.length=PITCHES.length;}
+// A rental home bought or acquired with no free slot gets a new one.
+function ensureFreeRental(s){if(freeRental(s)<0){s.rent.push({tier:null,cond:100,broken:null,t:0,fixp:0});syncPitches(s);}return freeRental(s);}
+const ownerP=i=>PITCHES.find(p=>p.kind==='owner'&&p.n===i);
 export const openPitches=s=>PITCHES.reduce((n,p,i)=>n+(p.kind!=='owner'&&pitchOpen(s,i)?1:0),0);
 export const resaleValue=R=>Math.round(TIERS[R.tier].price*(.35+.4*R.cond/100)),renovateCost=R=>Math.round(TIERS[R.tier].price*.2*(100-R.cond)/100);
 export const occupied=s=>s.pitches.reduce((n,p)=>n+(p.by!=null?1:0),0);
@@ -205,7 +222,7 @@ function fill(s){s.guests=[];delete s.replica;s.pitches??=[];PITCHES.forEach((p,
  if(!s.rentFix){s.rentFix=true;if(s.unlocked.mobil)for(let n=0;n<2+lvl(s,'mobils')&&n<8;n++)s.rent[n]={tier:'confort',cond:100,broken:null,t:0,fixp:0};}
  s.water??={tank:1,leak:null,leakTimer:80,drought:0,ban:false,units:0};s.power??={kwh:0,load:0,cap:30,trip:0};
  s.club??={state:'idle',t:0,last:'',kids:[],ok:0};s.mach??={fryer:{in:0,out:0,timer:0,working:false},grill:{in:0,out:0,timer:0,working:false}};s.resto??={fries:0,steak:0};
- s.promo??=0;s.bookings??=[];s.booked??={};s.inspect??={state:'idle',day:0,t:0,bad:0,why:'',next:0};for(let d=1;d<=3;d++)planBookings(s,s.day+d);return s;}
+ syncPitches(s);s.promo??=0;s.bookings??=[];s.booked??={};s.inspect??={state:'idle',day:0,t:0,bad:0,why:'',next:0};for(let d=1;d<=3;d++)planBookings(s,s.day+d);return s;}
 
 // Tiles to show now: one-off unlocks whose prerequisite is bought, plus the next level of each levelled upgrade. What is
 // bought only ever grows, so the list is rebuilt when this signature changes. Callers must not modify the array.
@@ -285,8 +302,8 @@ function applyUnlock(s,id){s.player.cap=playerCap(s);s.player.speed=s.unlocked.c
  if(id==='tech'){s.aqua.ph=.5;s.aqua.filter=0;}
  if(id==='monitor'){const h=helper(s,'club','Animateur du club');s.helpers.push(h);}
  if(id==='owners')syncOwners(s);}
-function applyLevel(s,id){s.player.cap=playerCap(s);if(id==='sac')for(const h of s.helpers)h.cap=robotStats(s,h).cap;
- if(id.startsWith('t_')){const i=freeRental(s);if(i>=0)s.rent[i]={tier:id.slice(2),cond:100,broken:null,t:0,fixp:0};}
+function applyLevel(s,id){s.player.cap=playerCap(s);if(id==='tents'||id==='caravans')syncPitches(s);if(id==='sac')for(const h of s.helpers)h.cap=robotStats(s,h).cap;
+ if(id.startsWith('t_')){const i=ensureFreeRental(s);if(i>=0)s.rent[i]={tier:id.slice(2),cond:100,broken:null,t:0,fixp:0};}
  if(id==='owners')syncOwners(s);
  if(id==='guards'){const h=helper(s,'pool','Maître-nageur '+(lvl(s,'guards')+1));s.helpers.push(h);popup(s,'🏊 Un maître-nageur de plus',h.x,h.z,'info');}
  if(id==='equipe'){const loop=mostNeeded(s),h=helper(s,loop,'Saisonnier '+lvl(s,'equipe'));s.helpers.push(h);popup(s,`👷 → ${MISSIONS.find(m=>m.id===loop).icon}`,h.x,h.z,'info');}}
@@ -310,7 +327,7 @@ export function assignMission(s,id,loop){const h=s.helpers.find(x=>x.id===id);if
 // (reception, shop till, stage); every other robot takes any mission (cleaning, the pool, the club, the garden…) and can be moved from one to another.
 // Each robot is upgraded on its own: speed (up to 8) and automation (2: it chooses by itself the job that needs hands).
 export const HIRE={posts:{reception:{label:'Robot de réception',price:70,flag:'receptionist'},shop:{label:'Robot d’épicerie',price:160,needs:'shop',flag:'shopkeeper',why:'ouvrez d’abord l’épicerie'},stage:{label:'Robot de scène',price:350,needs:'stage',flag:'animateur',why:'installez d’abord la scène'}},worker:{base:110,growth:1.3},refund:.4};
-export const UPG={vit:{base:130,growth:1.5,max:8},auto:[600]};
+export const UPG={vit:{base:130,growth:1.5,max:Infinity},auto:[600]};
 export const AUTO_NAMES=['','Programmé','Autonome'];
 export const hirePrice=(s,kind)=>HIRE.posts[kind]?.price??Math.round(HIRE.worker.base*HIRE.worker.growth**s.helpers.length);
 export function hireBlock(s,kind){const P=HIRE.posts[kind];
@@ -457,7 +474,7 @@ function stepDay(s,dt){const h0=hourOf(s);s.clock+=dt;s.report=Math.max(0,s.repo
  for(const [k,def] of Object.entries(SOURCES)){if(!def.every||!sourceOpen(s,k))continue;const src=s.sources[k];if(src.n<sourceCap(s,k)){src.timer+=dt;if(src.timer>=def.every){src.timer=0;src.n++;s.supply+=SUPPLY[k];}}}
  if(s.unlocked.pool)s.pool.chlor=Math.max(0,s.pool.chlor-dt*(s.event?.kind==='ducks'?.012:.0008));}
 function issueBills(s){const L=s.lastDay,P=s.power,W=s.water,
- power=Math.round(P.kwh*.01*(1-.15*lvl(s,'solar'))),water=Math.round(W.units*(s.unlocked.borehole?8:40)*(W.drought>0?2:1)),
+ power=Math.round(P.kwh*.01*(.85**lvl(s,'solar'))),water=Math.round(W.units*(s.unlocked.borehole?8:40)*(W.drought>0?2:1)),
  list=[['Électricité',power],['Eau',water],['Taxe de séjour',Math.round(.06*(L?.revenue??0))],['Fournisseurs et éboueurs',Math.round(s.supply)]];s.supply=0;P.kwh=0;W.units=0;
  for(const [label,amount] of list)if(amount>0)s.bills.push({id:s.nextId++,label,amount,due:s.t+BILL_DELAY,late:false});}
 export const billsDue=s=>s.bills.reduce((t,b)=>t+b.amount,0);
@@ -728,17 +745,17 @@ function stepClub(s,dt){if(!s.unlocked.kidsclub||s.replica)return;const C=s.club
    if(good)popup(s,hunt?`🗺️ Chasse au trésor réussie ! ${C.kids.length} enfants ravis`:`🧒 Club : ${C.kids.length} enfant${C.kids.length>1?'s':''} ravi${C.kids.length>1?'s':''} (+${4*C.kids.length} $)`,CLUB.door[0],CLUB.door[1],'money');
    C.kids=[];C.state='idle';}}}
 // ---- Rentals and owners.
-function syncOwners(s){s.owners.forEach((o,i)=>{if(i<ownerCount(s)&&!o.on&&!o.left){o.on=true;o.mood=70;}});}
+function syncOwners(s){syncPitches(s);s.owners.forEach((o,i)=>{if(i<ownerCount(s)&&!o.on&&!o.left){o.on=true;o.mood=70;}});}
 // Every night: owners pay their lease (and the sublet share), a broken rental may appear, a loan costs interest, a tenant may leave.
 function stepRentalsDay(s){
- s.owners.forEach((o,i)=>{if(i>=ownerCount(s))return;if(!o.on){if(Math.random()<.5){o.on=true;o.left=false;o.mood=70;o.sublet=false;popup(s,'🏡 Un nouveau propriétaire s’installe',PITCHES[26+i].x,PITCHES[26+i].z,'info');}return;}
+ s.owners.forEach((o,i)=>{if(i>=ownerCount(s))return;if(!o.on){if(Math.random()<.5){o.on=true;o.left=false;o.mood=70;o.sublet=false;popup(s,'🏡 Un nouveau propriétaire s’installe',ownerP(i).x,ownerP(i).z,'info');}return;}
   const rent=Math.round(28*STAR_PRICE[s.stars-1]);s.money+=rent;s.today.revenue+=rent;
   if(o.sublet){const inc=Math.round(70*STAR_PRICE[s.stars-1]*.55*.4);s.money+=inc;s.today.revenue+=inc;o.mood=Math.max(0,o.mood-3);}
-  if(o.mood<=10){o.on=false;o.left=true;s.rep=Math.max(0,s.rep-.1);popup(s,'🏡 Un propriétaire résilie son bail',PITCHES[26+i].x,PITCHES[26+i].z,'bad');}});
+  if(o.mood<=10){o.on=false;o.left=true;s.rep=Math.max(0,s.rep-.1);popup(s,'🏡 Un propriétaire résilie son bail',ownerP(i).x,ownerP(i).z,'bad');}});
  for(const o of s.owners)if(o.left&&!o.on&&Math.random()<.3)o.left=false;
  for(const R of s.rent)if(R.tier&&!R.broken&&Math.random()<.01+(1-R.cond/100)*.5){R.broken=pick(BREAKS);R.t=0;R.fixp=0;}}
 function stepRentals(s,dt){if(s.replica)return;s.work=Math.max(0,s.work-dt);
- s.owners.forEach((o,i)=>{if(!o.on)return;const P=PITCHES[26+i];let drain=s.work>0?.15:0;
+ s.owners.forEach((o,i)=>{if(!o.on)return;const P=ownerP(i);let drain=s.work>0?.15:0;
   PITCHES.forEach((q,j)=>{if(s.pitches[j].noisy&&Math.hypot(q.x-P.x,q.z-P.z)<8)drain+=.8;});o.mood=clamp(o.mood+(drain?-drain*dt:dt*.03),0,100);
   if(o.mood<40&&!o.complained){o.complained=true;popup(s,'📣 Un propriétaire se plaint du bruit et des travaux',P.x,P.z,'bad');}if(o.mood>60)o.complained=false;});
  RENTAL_PITCH.forEach((pi,n)=>{const R=s.rent[n];if(!R.tier||!R.broken)return;R.t+=dt;
@@ -846,7 +863,7 @@ export function manage(s,a,k,n){const P=s.pricing;
  if(a==='restrict'){s.water.ban=!s.water.ban;popup(s,s.water.ban?'🚰 Restrictions d’eau : douches courtes':'🚰 Restrictions levées',s.player.x,s.player.z,'info');return true;}
  if(a==='sell'){const R=s.rent[n];if(!R?.tier||s.pitches[RENTAL_PITCH[n]].by!=null)return false;s.money+=resaleValue(R);popup(s,`💰 ${TIERS[R.tier].name} revendu`,s.player.x,s.player.z,'money');s.rent[n]={tier:null,cond:100,broken:null,t:0,fixp:0};return true;}
  if(a==='renovate'){const R=s.rent[n],c=R?.tier?renovateCost(R):0;if(!R?.tier||R.cond>=100||s.money<c)return false;s.money-=c;R.cond=100;R.broken=null;return true;}
- if(a==='buyused'){const i=freeRental(s),c=TIERS[k]?Math.round(TIERS[k].price*.6):0;if(i<0||!c||s.money<c)return false;s.money-=c;s.rent[i]={tier:k,cond:55,broken:null,t:0,fixp:0};return true;}
+ if(a==='buyused'){const i=ensureFreeRental(s),c=TIERS[k]?Math.round(TIERS[k].price*.6):0;if(i<0||!c||s.money<c)return false;s.money-=c;s.rent[i]={tier:k,cond:55,broken:null,t:0,fixp:0};return true;}
  if(a==='sublet'){const o=s.owners[n];if(!o?.on)return false;o.sublet=!o.sublet;return true;}
  if(a==='daypass'){const D=s.aqua.day;if(k==='price'&&Number.isFinite(n)){D.price=clamp(Math.round(n),2,25);return true;}if(k==='quota'&&Number.isFinite(n)){D.quota=clamp(Math.round(n/5)*5,0,40);return true;}return false;}
  if(a==='classify'){const I=s.inspect;if(I.state!=='idle'||s.day<I.next||s.money<INSPECT_FEE||starsReady(s)<=s.stars)return false;s.money-=INSPECT_FEE;I.state='asked';I.day=s.day;popup(s,'📋 Inspection demandée pour demain matin',DESK[0],DESK[1],'info');return true;}
@@ -871,7 +888,7 @@ function walk(s,p,input,dt,boxes){const len=Math.hypot(input.x,input.z);
  collide(p,boxes);}
 const STILL={x:0,z:0};
 // `input` moves the player; left out, the player keeps the last one given (a replica moves the host's character that way).
-export function stepCamping(s,dt,input){dt=Math.min(dt,.1);s.t+=dt;const p=s.player;if(input)p.input={x:input.x,z:input.z};const boxes=obstacles(s);
+export function stepCamping(s,dt,input){dt=Math.min(dt,.1);s.t+=dt;if(s.xp&&PITCHES.length!==BASE_N+s.xp.length)syncPitches(s);const p=s.player;if(input)p.input={x:input.x,z:input.z};const boxes=obstacles(s);
  walk(s,p,p.input??STILL,dt,boxes);interact(s,p,dt);playerExtras(s,p,dt);
  for(const g of s.guests){g.cap=p.cap;g.speed=p.speed;walk(s,g,g.input,dt,boxes);interact(s,g,dt);playerExtras(s,g,dt);}
  for(const h of s.helpers){if(h.autoMode&&(h.rethink=(h.rethink??0)-dt)<=0){h.rethink=25;const l=mostNeeded(s,h);if(l!==h.loop){putBack(s,h.carry);h.carry=[];h.loop=l;h.phase=null;h.idle=0;h.moving=false;}}stepHelper(s,h,dt);}

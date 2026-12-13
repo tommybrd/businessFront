@@ -49,8 +49,8 @@ assert(E.manage(s, 'hire', 'robot') && robots()[5].loop && E.missionsFor(s, robo
   assert(E.manage(s, 'upgrade', 'vit', h.id) && h.vit === 1 && h.cap > c0 && h.speed > v0 && h.battMax > b0 && s.money === m0 - pr, `vitesse 1 : plus rapide, plus chargé, batterie + (${pr} $)`);
   assert(E.upgradePrice(s, 'vit', h.id) > pr, 'chaque niveau de vitesse coûte plus cher');
   assert(robots()[1].speed === v0 && robots()[1].vit === 0, 'les autres robots ne changent pas : chaque robot a ses propres niveaux');
-  while (E.manage(s, 'upgrade', 'vit', h.id));
-  assert(h.vit === E.UPG.vit.max && E.upgradeBlock(s, 'vit', h.id) === 'niveau maximum' && !E.manage(s, 'upgrade', 'vit', h.id), `vitesse plafonnée au niveau ${E.UPG.vit.max}`);
+  const keep = s.money; s.money = 1e12; while (h.vit < 20) assert(E.manage(s, 'upgrade', 'vit', h.id), 'un niveau de vitesse de plus'); s.money = keep;
+  assert(h.vit === 20 && E.UPG.vit.max === Infinity && E.upgradeBlock(s, 'vit', h.id) === '' && Number.isFinite(h.speed) && h.speed > 3.6 * 3, `la vitesse n’a pas de plafond (niveau ${h.vit} : ${h.speed.toFixed(1)})`);
   const poor = s.money; s.money = 10; assert(!E.manage(s, 'upgrade', 'auto', h.id) && h.auto === 1 && s.money === 10, 'sans argent, pas d’amélioration'); s.money = poor;
   assert(!E.missionsFor(s, h).some(m => m.id === 'soda') && !E.missionsFor(s, h).some(m => m.id === 'auto'), 'automatisation 1 : trajets seuls');
   assert(!E.assignMission(s, h.id, 'soda') && !E.assignMission(s, h.id, 'auto'), 'une chaîne entière est refusée à l’automatisation 1');

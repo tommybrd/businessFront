@@ -44,9 +44,9 @@ assert(t3.plots.filter(p => p.zone === 3 && !p.tier).length === 4 && t3.plots.fi
   assert(E.sourceCap(g, 'chicken') > t0.cap && E.sourceCap(g, 'beans') > t0.beans, 'poulet et café : plus de stock à la livraison');
   assert(E.stationTime(g, 'nugget') < t0.nugget && E.stationTime(g, 'coffee') < t0.coffee && E.stationTime(g, 'saladbar') < t0.salad, 'les machines de la chaîne vont plus vite');
   assert(g.plots.filter(p => p.zone === 3 && E.plotOpen(g, p)).length === open0 + 2, 'la serre ouvre deux carrés de salade en plus');
-  assert(buy('serre') && g.plots.filter(p => p.zone === 3 && E.plotOpen(g, p)).length === open0 + 4 && !E.visibleUnlocks(g).some(u => u.id === 'serre'), 'deuxième niveau de serre : quatre carrés en plus, puis plus rien à acheter');
+  assert(buy('serre') && g.plots.filter(p => p.zone === 3 && E.plotOpen(g, p)).length === open0 + 4 && E.visibleUnlocks(g).some(u => u.id === 'serre'), 'deuxième niveau de serre : quatre carrés en plus, et la serre reste améliorable sans limite');
   for (let i = 0; i < 5; i++) buy('chickenFeed');
-  assert(E.lvl(g, 'chickenFeed') === 6 && !E.visibleUnlocks(g).some(u => u.id === 'chickenFeed'), 'six niveaux d’alimentation du poulet, pas un de plus');
+  assert(E.lvl(g, 'chickenFeed') === 6 && E.visibleUnlocks(g).some(u => u.id === 'chickenFeed'), 'six niveaux d’alimentation du poulet, et toujours un suivant (sans limite)');
   // The delivery really arrives faster: the same two minutes bring more chicken at level 6 than at level 0.
   const run = lvl => { const h = E.loadArcade({ schema: 1, player: {}, plots: [], money: 0, unlocked: Object.fromEntries(base2.map(id => [id, true])) }); h.eventTimer = 1e12; h.levels.chickenFeed = lvl; let got = 0, prev = 0; for (let t = 0; t < 60; t += .05) { E.stepArcade(h, .05, still); h.sources.chicken.n = Math.min(h.sources.chicken.n, 1e9); if (h.sources.chicken.n > prev) got += h.sources.chicken.n - prev; prev = h.sources.chicken.n; if (prev >= E.sourceCap(h, 'chicken')) { h.sources.chicken.n = 0; prev = 0; } } return got; };
   assert(run(6) > run(0) * 1.5, 'au niveau 6 le poulet arrive bien plus vite');
@@ -62,8 +62,8 @@ assert(t3.plots.filter(p => p.zone === 3 && !p.tier).length === 4 && t3.plots.fi
   const t1 = Object.fromEntries(Object.keys(LN).map(k => [k, [E.stationTime(g, k), E.stationCaps(g, k).outCap]]));
   const buy = id => { const u = E.visibleUnlocks(g).find(x => x.id === id); if (!u) return false; g.player.x = u.pos[0]; g.player.z = u.pos[1]; const b = E.lvl(g, id); for (let t = 0; t < 40 && E.lvl(g, id) === b; t += .05) E.stepArcade(g, .05, still); return E.lvl(g, id) === b + 1; };
   for (const [k, id] of Object.entries(LN)) { assert(buy(id), `${id} niveau 1 acheté`); assert(Math.abs(E.stationTime(g, k) / t1[k][0] - .8) < 1e-9 && E.stationCaps(g, k).outCap > t1[k][1], `${k} : cadence +25 %, capacité en hausse`); }
-  for (const id of Object.values(LN)) for (let i = 0; i < 9; i++) buy(id);
-  assert(Object.values(LN).every(id => E.lvl(g, id) === 8 && !E.visibleUnlocks(g).some(u => u.id === id)), 'huit niveaux par machine, pas un de plus');
+  for (const id of Object.values(LN)) for (let i = 0; i < 7; i++) buy(id);
+  assert(Object.values(LN).every(id => E.lvl(g, id) === 8 && E.visibleUnlocks(g).some(u => u.id === id)), 'huit niveaux par machine, et toujours un suivant (sans limite)');
   assert(Math.abs(E.stationTime(g, 'fryer') / t1.fryer[0] - 1 / 3) < 1e-9, 'niveau 8 = trois machines de débit');
   // An old save that owned the second and third fryer and the second grill.
   const old = E.createArcade(); old.unlocked.fryer2 = old.unlocked.fryer3 = old.unlocked.grill2 = true; old.stations.fryer2 = { in: 5, out: 7, timer: 0, working: false }; old.stations.grill2 = { in: 3, out: 0, timer: 0, working: false };

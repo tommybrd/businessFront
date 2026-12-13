@@ -33,7 +33,7 @@ const crew = (s, want = { clean: 1, sanit: 1, fix: 1, shop: 1, pool: 2, club: 1,
 { const s = E.createCamping(); s.money = 1e5;
   for (let g = 0; g < 80; g++) { crew(s); const u = E.visibleUnlocks(s).filter(u => !u.level)[0]; if (!u) break; s.player.x = u.pos[0]; s.player.z = u.pos[1]; for (let t = 0; t < 30 && !s.unlocked[u.id]; t += .05) E.stepCamping(s, .05, still); }
   assert(['receptionist', 'cleaner', 'shop', 'shopkeeper', 'bakery', 'souvenirs', 'owners', 'borehole', 'kidsclub', 'resto', 'paddling', 'slides', 'lazy', 'lagoon', 'tech', 'beachbar', 'spa', 'laundry', 'wifi', 'bikes', 'playground', 'sports', 'shuttle', 'caravan', 'pool', 'stage', 'animateur', 'mobil', 'garden'].every(k => s.unlocked[k]), 'toutes les tuiles s’achètent en marchant dessus');
-  for (const L of E.LEVELS) for (let i = 0; i < (({ t_eco: 2, t_confort: 2, t_premium: 1, t_lodge: 2, t_cabane: 1 })[L.id] ?? L.max ?? 2); i++) { const u = E.visibleUnlocks(s).find(u => u.id === L.id); if (!u) break; s.player.x = u.pos[0]; s.player.z = u.pos[1]; const before = E.lvl(s, L.id); for (let t = 0; t < 40 && E.lvl(s, L.id) === before; t += .05) E.stepCamping(s, .05, still); }
+  for (const L of E.LEVELS) for (let i = 0; i < (({ t_eco: 2, t_confort: 2, t_premium: 1, t_lodge: 2, t_cabane: 1, tents: 8, caravans: 4, owners: 4, transfo: 3, solar: 3, tank: 3, heating: 2 })[L.id] ?? L.max ?? 2); i++) { const u = E.visibleUnlocks(s).find(u => u.id === L.id); if (!u) break; s.player.x = u.pos[0]; s.player.z = u.pos[1]; const before = E.lvl(s, L.id); for (let t = 0; t < 40 && E.lvl(s, L.id) === before; t += .05) E.stepCamping(s, .05, still); }
   crew(s); for (let i = 0; i < 6; i++) E.manage(s, 'hire', 'worker');
   s.player.x = 1.6; s.player.z = 6.2; s.money = 2000; E.manage(s, 'daypass', 'quota', 20);
   const basinsUsed = new Set(), incSeen = new Set(), spaSeen = new Set(), visSeen = new Set(); let sunSeen = 0, barSeen = 0, towelSeen = 0, maxPh = 0, minChlor = 1, issues = 0, closedSeen = 0;
@@ -255,7 +255,7 @@ const crew = (s, want = { clean: 1, sanit: 1, fix: 1, shop: 1, pool: 2, club: 1,
   const c0 = h.cap, v0 = h.speed, pr = E.upgradePrice(s, 'vit', h.id), m0 = s.money;
   assert(E.manage(s, 'upgrade', 'vit', h.id) && h.vit === 1 && h.cap > c0 && h.speed > v0 && s.money === m0 - pr && k.vit === 0, `vitesse 1 : plus rapide et plus chargé (${pr} $), les autres robots ne changent pas`);
   assert(E.upgradePrice(s, 'vit', h.id) > pr, 'chaque niveau coûte plus cher');
-  while (E.manage(s, 'upgrade', 'vit', h.id)); assert(h.vit === E.UPG.vit.max && E.upgradeBlock(s, 'vit', h.id) === 'niveau maximum', `vitesse plafonnée au niveau ${E.UPG.vit.max}`);
+  { const keep = s.money; s.money = 1e12; while (h.vit < 20) assert(E.manage(s, 'upgrade', 'vit', h.id), 'un niveau de vitesse de plus'); s.money = keep; } assert(h.vit === 20 && E.UPG.vit.max === Infinity && E.upgradeBlock(s, 'vit', h.id) === '', `la vitesse n’a pas de plafond (niveau ${h.vit})`);
   assert(!E.missionsFor(s, h).some(m => m.id === 'auto') && !E.assignMission(s, h.id, 'auto'), 'automatisation 1 : pas de mode autonome');
   const poor = s.money; s.money = 5; assert(!E.manage(s, 'upgrade', 'auto', h.id) && h.auto === 1, 'sans argent, pas d’automatisation'); s.money = poor;
   assert(E.manage(s, 'upgrade', 'auto', h.id) && h.auto === 2 && E.upgradeBlock(s, 'auto', h.id) === 'niveau maximum' && E.missionsFor(s, h)[0].id === 'auto', 'automatisation 2 : le mode « Autonome » apparaît');

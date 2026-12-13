@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
-import {STATIONS,SHELVES,SOURCES,REGISTERS,KIOSKS,PICKUP,COWS,PASTURE,DOOR,PRODUCTS,registerOpen,stationTime,stationCaps,shelfCap,sourceCap,sourceOpen,shelfOpen,cowCount,kioskCount,hasTerminal,
+import {STATIONS,SHELVES,SOURCES,REGISTERS,KIOSKS,PICKUP,COWS,PASTURE,kioskAt,tableAt,pickupSpot,pickupCap,DOOR,PRODUCTS,registerOpen,stationTime,stationCaps,shelfCap,sourceCap,sourceOpen,shelfOpen,cowCount,kioskCount,hasTerminal,
  inZone,outZone,shelfZone,stationOpen,visibleUnlocks,MEGAPHONE,adsLevel,PATIENCE,MISSIONS,KIOSK_ORDER,TABLES,SINK,DESK,DOCK,DRIVE,hourOf,OPEN,billsDue,REPAIR,TECH_DELAY,SAFE,ATM,BUY_DELAY,plotOpen} from './arcade-engine.js';
 
 // Low-poly view of the arcade game: stacks, trays, shelves, cash and unlock tiles show the simulated counts.
@@ -100,7 +100,7 @@ export function createArcadeScene(canvas,getState){
  box(decorA,14.4,1,.9,6,.5,-3.2,'#5fd6b4');box(decorA,14.4,.08,.95,6,1.04,-3.2,'#eafaf4',false);
  box(decorA,6.8,.06,8.2,DOOR[0],.09,2,'#e2b26a',false);box(decorA,14,.04,2,2,.03,9.5,'#59646b',false);box(decorA,7.6,.05,5.6,1,.095,1.4,'#efd9a6',false);
  // Pickup line: floor marks in front of the left part of the counter and a "Retrait" sign.
- const pickup=new THREE.Group();scene.add(pickup);for(const [x,z] of PICKUP)for(const [w,d,dx,dz] of [[.56,.04,0,-.28],[.56,.04,0,.28],[.04,.56,-.28,0],[.04,.56,.28,0]])box(pickup,w,.015,d,x+dx,.1,z+dz,'#ffffff',false);const sign=textPlane('RETRAIT · bornes',3.2,.5,{bg:'#e8483a'});sign.position.set(1.9,.55,-2.74);pickup.add(sign);
+ const pickup=new THREE.Group();scene.add(pickup);let pickMarks=PICKUP.length;const addPickMark=([x,z])=>{for(const [w,d,dx,dz] of [[.56,.04,0,-.28],[.56,.04,0,.28],[.04,.56,-.28,0],[.04,.56,.28,0]])box(pickup,w,.015,d,x+dx,.1,z+dz,'#ffffff',false);};PICKUP.forEach(addPickMark);const sign=textPlane('RETRAIT · bornes',3.2,.5,{bg:'#e8483a'});sign.position.set(1.9,.55,-2.74);pickup.add(sign);
  // Potato field behind a wooden fence, open on the restaurant side; the lower part only exists once "Champ +6" is bought.
  const fence=(p,x1,z1,x2,z2)=>{const n=Math.max(1,Math.round(Math.hypot(x2-x1,z2-z1)/1.2));for(let i=0;i<=n;i++)box(p,.12,.7,.12,x1+(x2-x1)*i/n,.35,z1+(z2-z1)*i/n,'#c98a4a');for(const y of [.32,.58]){const r=box(p,Math.hypot(x2-x1,z2-z1),.07,.06,(x1+x2)/2,y,(z1+z2)/2,'#d89c5a');r.rotation.y=-Math.atan2(z2-z1,x2-x1);}};
  const FX0=-13.6,FX1=-8,fenceSmall=new THREE.Group(),fenceBig=new THREE.Group();scene.add(fenceSmall,fenceBig);
@@ -108,11 +108,11 @@ export function createArcadeScene(canvas,getState){
  for(const [g,zb] of [[fenceSmall,-3.15],[fenceBig,0]]){fence(g,FX0,-8.9,FX0,zb);fence(g,FX0,zb,FX1,zb);fence(g,FX1,zb,FX1,zb-1.5);}
  bakeGroup(decorA);bakeGroup(fenceSmall);bakeGroup(fenceBig);
  // Each plot: a soil bed with two ridges and four potato plants that grow back after harvest; ripe plants flower and show their potatoes.
- const plots=getState().plots.map(p=>{const g=new THREE.Group();g.position.set(p.x,0,p.z);scene.add(g);const soil=[box(g,1.42,.08,1.42,0,.04,0,'#7a4a2a',false),...[-.33,.33].map(dz=>box(g,1.3,.1,.44,0,.1,dz,'#9a6038',false))];
+ const plots=[],makePlot=p=>{const g=new THREE.Group();g.position.set(p.x,0,p.z);scene.add(g);const soil=[box(g,1.42,.08,1.42,0,.04,0,'#7a4a2a',false),...[-.33,.33].map(dz=>box(g,1.3,.1,.44,0,.1,dz,'#9a6038',false))];
   const plant=new THREE.Group(),flowers=new THREE.Group(),spuds=new THREE.Group();g.add(plant,spuds);
   for(const dz of [-.33,.33])for(const dx of [-.32,.32]){const b=new THREE.Group();b.position.set(dx,.15,dz);plant.add(b);ball(b,.2,0,.1,0,p.zone===3?'#7fd05a':'#3d8a36',.55);ball(b,.15,.09,.19,.05,p.zone===3?'#9be070':'#55a744',.6);ball(b,.14,-.08,.2,-.05,p.zone===3?'#8ad060':'#4b9a3e',.6);
    const f=ball(flowers,.05,dx+.02,.48,dz,'#fbf6e8');f.castShadow=false;const sp=new THREE.Mesh(p.zone===3?geo.sphere:potatoGeo,mat(p.zone===3?'#8ad060':'#c99a5e'));sp.position.set(dx+.17,.08,dz+.13);sp.scale.setScalar(p.zone===3?.13:.75);spuds.add(sp);}
-  plant.add(flowers);flowers.position.y=-.15;return {g,plant,flowers,spuds,soil,p};});
+  plant.add(flowers);flowers.position.y=-.15;return {g,plant,flowers,spuds,soil,p};};
  // Sprinklers between the plots once "Arrosage" is bought: rotating jets of droplets, and the soil turns darker (wet).
  const dropMat=new THREE.MeshBasicMaterial({color:'#3fa9f5',transparent:true,opacity:.9,depthWrite:false});
  const sprinklers=[[-11.6,-6.8,1],[-10,-5.2,1],[-11.6,-3.6,1],[-11.6,-2,2],[-10,-2,2]].map(([x,z,zone],k)=>{const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cyl(g,.06,.45,0,.22,0,'#8a959b');cyl(g,.11,.1,0,.48,0,'#3d454b');
@@ -126,7 +126,7 @@ export function createArcadeScene(canvas,getState){
   const head=new THREE.Group();head.position.set(.55,.8,0);body.add(head);box(head,.32,.3,.3,0,0,0,'#f6f3ee');box(head,.12,.16,.26,.18,-.06,0,'#f2b3b6');for(const z of [-.13,.13])box(head,.05,.12,.05,-.06,.2,z,'#e9e2cf');for(const z of [-.18,.18])box(head,.04,.1,.14,-.02,.08,z,'#2b2b2b');
   for(const [x,z] of [[-.33,-.17],[-.33,.17],[.33,-.17],[.33,.17]])box(g,.12,.4,.12,x,.2,z,'#e8e2d6');box(body,.04,.32,.04,-.5,.55,0,'#2b2b2b');
   const crate=new THREE.Group();crate.position.set(0,0,.62);g.add(crate);box(crate,.5,.12,.4,0,.06,0,'#b98a52');const b=item('beef');b.position.y=.12;crate.add(b);return {g,head,crate};}
- const cows=COWS.map(([x,z],i)=>{const c=cowModel();c.g.position.set(x,0,z);c.g.rotation.y=(i%2?1:-1)*.6;farm.add(c.g);return c;});
+ const cows=[],patch=(parent,x,z,w,color)=>{const m=box(parent,w,.03,w,x,.03,z,color,false);m.receiveShadow=true;return m;},makeCow=(x,z,i)=>{const c=cowModel();c.g.position.set(x,0,z);c.g.rotation.y=(i%2?1:-1)*.6;c.bx=x;farm.add(c.g);if(i>=COWS.length)patch(farm,x,z,1.9,'#8fc75a');return c;};
 
  // Fryer: steel cabinet with two oil vats, one basket each. A basket goes down into the oil while the simulation cooks a
  // potato in it; its fries turn from pale to golden as that batch progresses, the oil bubbles and steams, and the basket
@@ -213,12 +213,12 @@ export function createArcadeScene(canvas,getState){
   const serve=box(g,1.2,.04,1.2,R.serve[0],.12,R.serve[1],'#7fb7d9',false);padIcon(g,'🛎️',R.serve[0],R.serve[1],.15);
   const cash=new THREE.Group();cash.position.set(R.cash[0],.1,R.cash[1]);g.add(cash);box(cash,1.3,.04,1.3,0,.02,0,'#5cc46a',false);padIcon(cash,'💵',0,.05,.8);const pile=new THREE.Group();pile.position.y=.04;cash.add(pile);return {g,serve,term,pile};});
  // Self-order kiosks: tall totems with a screen; the screen lights up while a customer orders.
- const kiosks=KIOSKS.map(([x,z])=>{const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(g,.7,.12,.5,0,.06,0,'#3d454b');box(g,.55,1.7,.3,0,.9,0,'#f4f6f7');const scr=textPlane('Commandez ici',.46,.7,{bg:'#2b6fd6',font:'800 64px system-ui'});scr.position.set(0,1.25,.16);g.add(scr);box(g,.3,.05,.1,0,.6,.18,'#20262a');return {g,scr};});
+ const kiosks=[],makeKiosk=(x,z,extra)=>{const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);if(extra)patch(scene,x,z+.9,1.8,'#f6eac0');box(g,.7,.12,.5,0,.06,0,'#3d454b');box(g,.55,1.7,.3,0,.9,0,'#f4f6f7');const scr=textPlane('Commandez ici',.46,.7,{bg:'#2b6fd6',font:'800 64px system-ui'});scr.position.set(0,1.25,.16);g.add(scr);box(g,.3,.05,.1,0,.6,.18,'#20262a');return {g,scr};};
 
  // Terrace: tables with stools, a dirty tray on each table to clear, and the dish sink where trays go.
  const terrace=new THREE.Group();scene.add(terrace);
- const tables=TABLES.map(([x,z])=>{const g=new THREE.Group();g.position.set(x,0,z);terrace.add(g);cyl(g,.06,.7,0,.35,0,'#59646b');box(g,.9,.06,.9,0,.72,0,'#f4f1ea');for(const dz of [-.7,.7])cyl(g,.2,.45,0,.22,dz,'#e8483a');
-  const tray=item('tray');tray.position.y=.75;g.add(tray);const food=new THREE.Group();food.position.y=.75;g.add(food);return {tray,food};});
+ const tables=[],makeTable=(x,z,extra)=>{const g=new THREE.Group();g.position.set(x,0,z);terrace.add(g);if(extra)patch(terrace,x,z,2,'#f2c789');cyl(g,.06,.7,0,.35,0,'#59646b');box(g,.9,.06,.9,0,.72,0,'#f4f1ea');for(const dz of [-.7,.7])cyl(g,.2,.45,0,.22,dz,'#e8483a');
+  const tray=item('tray');tray.position.y=.75;g.add(tray);const food=new THREE.Group();food.position.y=.75;g.add(food);return {tray,food};};
  {const g=new THREE.Group();g.position.set(SINK[0],0,SINK[1]);terrace.add(g);box(g,1.2,.85,.8,0,.42,0,'#c9d1d6');box(g,.9,.06,.55,0,.86,0,'#7fb7d9',false);cyl(g,.03,.4,0,1.05,-.3,'#9aa4ab');box(g,.04,.04,.25,0,1.24,-.2,'#9aa4ab');
   const t=sprite(1.4,.4);t.position.set(0,1.8,0);g.add(t);pill(t,'🧽 Plonge');}
  const sinkPile=new THREE.Group();sinkPile.position.set(SINK[0],.9,SINK[1]);terrace.add(sinkPile);
@@ -286,8 +286,8 @@ export function createArcadeScene(canvas,getState){
   const wet=!!s.unlocked.water;
   for(const sp of sprinklers){sp.g.visible=wet&&(sp.zone===1||!!s.unlocked.field2);if(!sp.g.visible)continue;
    for(const d of sp.drops){const t=(d.userData.phase+time*.9)%1,a=sp.spin+time*1.8+(d.userData.lane?Math.PI:0)+t*.5,r=.15+t*1.25;d.position.set(Math.cos(a)*r,.5+1.6*t-1.75*t*t,Math.sin(a)*r);d.scale.setScalar(.075*(1-t*.35));}}
-  plots.forEach((v,i)=>{const p=s.plots[i],open=plotOpen(s,p);v.g.visible=open;if(!open)return;v.soil[0].material=mat(wet?'#5a361f':'#7a4a2a');v.soil[1].material=v.soil[2].material=mat(wet?'#74462a':'#9a6038');v.plant.scale.setScalar(.25+.75*p.grow);v.flowers.visible=v.spuds.visible=p.ripe;v.plant.rotation.z=p.ripe?Math.sin(time*2.4+i)*.05:0;});
-  farm.visible=!!s.unlocked.farm;const nc=cowCount(s);cows.forEach((c,i)=>{c.g.visible=i<nc;if(i>=nc)return;const st=s.cows[i];c.crate.visible=st.ready;c.head.rotation.z=-.25-Math.abs(Math.sin(time*.8+i))*.35;c.g.position.x=COWS[i][0]+Math.sin(time*.25+i*2)*.15;});
+  while(plots.length<s.plots.length)plots.push(makePlot(s.plots[plots.length]));plots.forEach((v,i)=>{const p=s.plots[i],open=!!p&&plotOpen(s,p);v.g.visible=open;if(!open)return;v.soil[0].material=mat(wet?'#5a361f':'#7a4a2a');v.soil[1].material=v.soil[2].material=mat(wet?'#74462a':'#9a6038');v.plant.scale.setScalar(.25+.75*p.grow);v.flowers.visible=v.spuds.visible=p.ripe;v.plant.rotation.z=p.ripe?Math.sin(time*2.4+i)*.05:0;});
+  farm.visible=!!s.unlocked.farm;const nc=cowCount(s);while(cows.length<s.cows.length)cows.push(makeCow(s.cows[cows.length].x,s.cows[cows.length].z,cows.length));cows.forEach((c,i)=>{c.g.visible=i<nc;if(i>=nc||!s.cows[i])return;const st=s.cows[i];c.crate.visible=st.ready;c.head.rotation.z=-.25-Math.abs(Math.sin(time*.8+i))*.35;c.g.position.x=c.bx+Math.sin(time*.25+i*2)*.15;});
   for(const [id,v] of Object.entries(stations)){const st=s.stations[id],open=stationOpen(s,id),cap=stationCaps(s,id);v.g.visible=open;if(!open)continue;stackOf(v.inStack,repeat(v.def.in,st.in),{cols:3,rows:3,step:.32,dstep:.32});stackOf(v.outStack,repeat(v.def.out,st.out),{cols:3,rows:3,step:.34,dstep:.32});
    v.work.visible=st.working;const p=st.timer/stationTime(s,id);if(v.g.userData.fx){const T=stationTime(s,id)*v.def.baskets;for(const f of v.g.userData.fx)f.T=T;animateFryer(v.g.userData.fx,st.baskets??[],dt);}else if(v.g.userData.anim){const [fx,fn]=v.g.userData.anim;fn(fx,st.working,p);}else if(v.b==='butcher')v.work.position.y=.8+(st.working?Math.abs(Math.sin(time*9))*.2:0);
    animPuffs(v.g.userData.broken,!!st.broken,1.6,.25);
@@ -297,8 +297,8 @@ export function createArcadeScene(canvas,getState){
   mega.visible=!!s.unlocked.megaphone;if(mega.visible){const ready=s.rushCool<=0;megaPad.material=mat(s.rush>0?'#e8483a':ready?'#f6c945':'#c9b98a');pill(megaTag,s.rush>0?`RUSH ${Math.ceil(s.rush)} s`:ready?'📣 Rush prêt':`Recharge ${Math.ceil(s.rushCool)} s`,s.rush>0?{bg:'#e8483aee',fg:'#fff'}:{});horn.scale.setScalar(s.rush>0?1+Math.abs(Math.sin(time*8))*.15:1);}
   const ads=adsLevel(s);board.visible=ads>0;panels.forEach((m,i)=>{m.visible=i<ads;if(m.userData.pole)m.userData.pole.visible=i<ads;});
   registers.forEach((r,i)=>{r.g.visible=registerOpen(s,i);r.term.visible=hasTerminal(s,i);r.serve.material=mat(s.cashiers[i]?'#b6a4e0':'#4f9be0');stackOf(r.pile,cashList(s.piles[i],36),{cols:2,rows:3,step:.5,dstep:.3});});
-  const nk=kioskCount(s);kiosks.forEach((k,i)=>{k.g.visible=i<nk;});pickup.visible=nk>0;
-  terrace.visible=!!s.unlocked.terrace;if(terrace.visible){tables.forEach((t,i)=>{const T=s.tables[i];t.tray.visible=T.dirty;const c=T.by&&s.customers.find(c=>c.id===T.by);stackOf(t.food,c&&c.phase==='eat'?PRODUCTS.flatMap(k=>repeat(k,c.got[k])):[],{cols:2,rows:2,step:.3,dstep:.3,max:6});});}
+  const nk=kioskCount(s);while(kiosks.length<nk){const [x,z]=kioskAt(s,kiosks.length);kiosks.push(makeKiosk(x,z,kiosks.length>=KIOSKS.length));}kiosks.forEach((k,i)=>{k.g.visible=i<nk;});while(pickMarks<pickupCap(s))addPickMark(pickupSpot(pickMarks++));pickup.visible=nk>0;
+  terrace.visible=!!s.unlocked.terrace;if(terrace.visible){while(tables.length<s.tables.length){const [x,z]=tableAt(s,tables.length);tables.push(makeTable(x,z,tables.length>=TABLES.length));}tables.forEach((t,i)=>{const T=s.tables[i];if(!T)return;t.tray.visible=T.dirty;const c=T.by&&s.customers.find(c=>c.id===T.by);stackOf(t.food,c&&c.phase==='eat'?PRODUCTS.flatMap(k=>repeat(k,c.got[k])):[],{cols:2,rows:2,step:.3,dstep:.3,max:6});});}
   const nb=s.bills.length,late=s.bills.some(b=>b.late);while(papers.children.length>nb)papers.remove(papers.children[papers.children.length-1]);while(papers.children.length<Math.min(nb,12)){const m=box(papers,.42,.012,.3,0,papers.children.length*.014,0,'#ffffff',false);m.rotation.y=(papers.children.length%3-1)*.15;}
   papers.children.forEach(m=>m.material=mat(late?'#ffd6d1':'#ffffff'));pill(deskTag,nb?`🧾 ${nb} facture${nb>1?'s':''} · ${billsDue(s)} $`:'🧾 Bureau · à jour',late?{bg:'#e8483aee',fg:'#fff'}:nb?{bg:'#f6b94aee'}:{});
   dock.visible=s.helpers.some(h=>h.robot);dockLamp.material=mat(s.helpers.some(h=>h.charging)?'#5fe0ff':'#4fbf5a');
