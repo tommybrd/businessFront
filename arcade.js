@@ -1,4 +1,5 @@
 import './mobile.js';
+import {startBackground} from './background.js';
 import {createArcade,stepArcade,loadArcade,visibleUnlocks,traffic,avgWait,PATIENCE,MISSIONS,missionsFor,assignMission,PICKABLE,setPick,emptyHands,guestOf,addGuest,removeGuest,guestInput,ITEMS,hourOf,isOpen,billsDue,wallet} from './arcade-engine.js';
 import {createArcadeScene} from './arcade-scene.js';
 import * as ENG from './arcade-engine.js';
@@ -77,4 +78,4 @@ $('multi').addEventListener('click',()=>{$('multipanel').hidden=!$('multipanel')
 for(const id of ['hands','team'])$(id).addEventListener('click',()=>$('multipanel').hidden=true);
 addEventListener('pagehide',()=>{syncMoney(state,'arcade');save();leave('arcade');});
 window.__arcade={get state(){return state},get net(){return room.net},room,scene,step:(dt,i)=>stepArcade(state,dt,i)};
-room.resume();requestAnimationFrame(frame);
+room.resume();startBackground('arcade');requestAnimationFrame(frame);

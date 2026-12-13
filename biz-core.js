@@ -4,7 +4,7 @@
 // automation level 1 "Programmé" / 2 "Polyvalent" / 3 "Autonome", 40 % refund, no limit on the team).
 export const DAY=90,WALK=3.4,PLAYER_SPEED=4.4,PLAYER_WORK=1.6,PAD=1.5,LOAD_WINDOW=60;
 export const HIRE={base:200,growth:1.22,refund:.4};
-export const UPG={vit:{base:150,growth:1.5,max:8},auto:[500,1500]};
+export const UPG={vit:{base:150,growth:1.5,max:Infinity},auto:[500,1500]};
 export const AUTO_NAMES=['','Programmé','Polyvalent','Autonome'];
 export const speedOf=h=>1+.3*h.vit;
 export const near=(a,b,r)=>Math.hypot(a.x-b[0],a.z-b[1])<=r;
