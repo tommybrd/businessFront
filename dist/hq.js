@@ -1,3 +1,4 @@
+import './mobile.js';
 import {createHq,loadHq,KEY,moveHq,spotAt,roomsOf,arriveFrom,foundCompany,buyControl,controlCost,CONTROL,companyRows,alerts,forecast,isFounded} from './hq-engine.js';
 import {createHqScene} from './hq-scene.js';
 import {COMPANIES} from './companies.js';

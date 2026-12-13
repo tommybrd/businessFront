@@ -1,3 +1,4 @@
+import './mobile.js';
 import {createArcade,stepArcade,loadArcade,visibleUnlocks,traffic,avgWait,PATIENCE,MISSIONS,missionsFor,assignMission,PICKABLE,setPick,emptyHands,guestOf,addGuest,removeGuest,guestInput,ITEMS,hourOf,isOpen,billsDue,wallet} from './arcade-engine.js';
 import {createArcadeScene} from './arcade-scene.js';
 import * as ENG from './arcade-engine.js';
