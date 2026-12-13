@@ -231,3 +231,9 @@ Mesuré ce jour-là (voir aussi les 30 idées ajoutées à la page d'idées, cat
 - La banque (épargne, crédit, actions, niveaux) est dans `dist/bank.js` (pur) et vit au QG ; l'horloge rattrape l'absence (≤ 12 nuits, 2 h de cours). Retirée de BurgerFront (la case `bank` devient « Fourgon blindé ») et du camping (prêt supprimé).
 - `syncMoney(s, id)` : migration à la première synchro (ancien compte commun réparti à parts égales QG + entreprises, banques et prêt des anciens jeux versés à la banque du groupe, drapeau `s.bankMoved`), `leave(id)` à la fermeture de page.
 - Testé en Node (`holding.mjs`, `hq.mjs`, `camping.mjs`) ; interface vérifiée seulement sur le site public.
+
+## SaaSFront et TubeFront (13/12/2026)
+- Deux nouvelles entreprises « de bureau » : `saas.html` (logiciel SaaS : coder, corriger, support, serveurs, ventes) et `tube.html` (chaîne YouTube : idées → tournage → montage → miniature/publication, communauté). Fondation au QG : 900 $ et 700 $ ; le QG a maintenant 4 pièces pleines (plus de terrain libre : agrandir `SLOTS`/`ROOM_X` dans `hq-engine.js` pour la suite).
+- Socle commun : `biz-core.js` (jour de 90 s, directeur qui travaille en se tenant sur un poste, équipe de robots : vitesse 0-8, automatisation 1 Programmé / 2 Polyvalent / 3 Autonome, jauge de charge, remboursement 40 %, aucune limite), `biz-scene.js` (pièce 3D générique + robots + textes flottants), `biz-app.js` (page entière : HUD, panneaux Équipe et Entreprise, rapport du jour, sauvegarde, robots cliquables). Chaque jeu = un moteur pur (`saas-engine.js`, `tube-engine.js`, objet `GAME`) + un décor (`saas-scene.js`, `tube-scene.js`) + 3 lignes (`saas.js`, `tube.js`).
+- Clés de sauvegarde `flux-saas-v1`, `flux-tube-v1` (dans `holding.js` `SAVES`). Test : `scripts/arcade-bots/desk.mjs`.
+- Pas encore fait : jeu à plusieurs pour ces deux entreprises (room.js), échanges avec les autres entreprises du groupe.

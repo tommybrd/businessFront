@@ -5,7 +5,7 @@
 import {newBank,fixBank,tick as bankTick,act as bankAct,upgrade as bankUpgrade,portfolio} from './bank.js';
 const KEY='marketfront-holding',VER=2;
 // Businesses, by id: the key of their save.
-export const SAVES={arcade:'flux-arcade-v1',camping:'flux-camping-v1'};
+export const SAVES={arcade:'flux-arcade-v1',camping:'flux-camping-v1',saas:'flux-saas-v1',tube:'flux-tube-v1'};
 const IDS=Object.keys(SAVES);
 const peek=k=>{try{return JSON.parse(localStorage.getItem(k));}catch{return null;}};
 const putSave=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o));}catch{}};

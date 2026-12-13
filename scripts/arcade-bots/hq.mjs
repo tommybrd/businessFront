@@ -8,11 +8,11 @@ const { COMPANIES } = await import('../../dist/companies.js');
 const assert = (c, m) => { if (!c) { console.error('ÉCHEC :', m); process.exit(1); } console.log('ok', m); };
 const peek = k => { try { return JSON.parse(store.get(k)); } catch { return null; } };
 
-// A new player: only the first business (free) is founded, the others are building sites, the rest empty plots.
+// A new player: only the first business (free) is founded, the others are building sites (and any slot without a business would be an empty plot).
 let s = H.createHq();
 assert(H.isFounded(s, 'arcade') && !H.isFounded(s, 'camping'), 'au départ seule la première entreprise (gratuite) existe');
 let R = H.roomsOf(s);
-assert(R.length === H.SLOTS && R[0].state === 'open' && R[1].state === 'build' && R[2].state === 'plot' && R[3].state === 'plot', 'plan : une pièce ouverte, un chantier, deux terrains libres');
+assert(R.length === H.SLOTS && R[0].state === 'open' && R.slice(1).every((r, i) => i + 1 >= COMPANIES.length ? r.state === 'plot' : r.state === 'build'), 'plan : une pièce ouverte, un chantier par entreprise à fonder, des terrains libres pour le reste');
 assert(R[1].cost === COMPANIES[1].cost && R[1].cost > 0, 'le chantier affiche le prix de fondation du camping');
 
 // Walking: the lobby and the rooms are walkable, the walls are not.
