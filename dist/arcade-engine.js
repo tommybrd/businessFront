@@ -284,6 +284,9 @@ const LOOPS={fries:[{go:'field',until:'full'},{go:'in:fryer'},{go:'out:fryer',ta
  nuggets:[{go:'chicken',take:'chicken',until:'full'},{go:'in:nugget'},{go:'out:nugget',take:'nuggets',until:'full'},{go:'shelf:nuggets'}],
  salad:[{go:'garden',until:'full'},{go:'in:saladbar'},{go:'out:saladbar',take:'salad',until:'full'},{go:'shelf:salad'}],
  coffee:[{go:'beans',take:'beans',until:'full'},{go:'in:coffee'},{go:'out:coffee',take:'coffee',until:'full'},{go:'shelf:coffee'}],
+ chickenRun:[{go:'chicken',take:'chicken',until:'full'},{go:'in:nugget'}],nuggetRun:[{go:'out:nugget',take:'nuggets',until:'full'},{go:'shelf:nuggets'}],
+ gardenRun:[{go:'garden',until:'full'},{go:'in:saladbar'}],saladRun:[{go:'out:saladbar',take:'salad',until:'full'},{go:'shelf:salad'}],
+ beansRun:[{go:'beans',take:'beans',until:'full'},{go:'in:coffee'}],coffeeRun:[{go:'out:coffee',take:'coffee',until:'full'},{go:'shelf:coffee'}],
  trays:[{go:'tables',until:'full'},{go:'sink'}],drive:[{go:'driveTake'},{go:'drive'}],cashRun:[{go:'tills'},{go:'safe'}]};
 const ROBOT_NAMES={robotPotato:'Robot récolte',robotFries:'Robot frites',robotMeat:'Robot viande',robotSteak:'Robot steaks',robotBurger:'Robot burgers',robotCups:'Robot gobelets',robotSoda:'Robot sodas',robotMilk:'Robot lait',robotIce:'Robot glaces'};
 function robot(s,id){const r=ROBOTS[id],h={...helper(s,r.loop),auto:1,vit:s.levels.robotLvl??0,name:ROBOT_NAMES[id],x:r.at[0],z:r.at[1]},st=robotStats(s,h);return {...h,...st,batt:st.battMax};}
@@ -305,6 +308,12 @@ export const MISSIONS=[
  {id:'dessert',label:'Chaîne glaces complète',icon:'🍼→🍦→🛒',humans:true,needs:'dessert'},
  {id:'milkRun',label:'Lait → machine à glaces',icon:'🍼→🍦',needs:'dessert'},
  {id:'iceRun',label:'Machine à glaces → étagère',icon:'🍦→🛒',needs:'dessert'},
+ {id:'chickenRun',label:'Poulet livré → friteuse à nuggets',icon:'🍗→🔥',needs:'nuggets'},
+ {id:'nuggetRun',label:'Friteuse à nuggets → étagère',icon:'🍗→🛒',needs:'nuggets'},
+ {id:'gardenRun',label:'Potager → bar à salades',icon:'🥬→🥗',needs:'salad'},
+ {id:'saladRun',label:'Bar à salades → étagère',icon:'🥗→🛒',needs:'salad'},
+ {id:'beansRun',label:'Grains → machine à café',icon:'🫘→☕',needs:'coffee'},
+ {id:'coffeeRun',label:'Machine à café → étagère',icon:'☕→🛒',needs:'coffee'},
  {id:'trays',label:'Débarrasser les tables → plonge',icon:'🍽️→🧽',needs:'terrace'},
  {id:'drive',label:'Étagères → drive',icon:'🛒→🚗',needs:'drive'},
  {id:'cashRun',label:'Caisses → coffre-fort',icon:'💵→🔐',humans:true,needs:'safe'},

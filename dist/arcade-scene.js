@@ -90,7 +90,7 @@ export function createArcadeScene(canvas,getState){
   // Levels show on the robot: a gold band for automation 2, a cyan one for 3; the bigger it is, the faster.
   const band2=box(body,.66,.05,.54,0,-.02,0,'#f4c542',false),band3=box(body,.48,.05,.42,0,.4,0,'#5fe0ff',false);band2.visible=band3.visible=false;g.userData={back,body,lamp,robot:true,band2,band3};scene.add(g);return g;}
  function animate(g,a,t){g.position.set(a.x,0,a.z);g.rotation.y=a.heading;g.userData.body.position.y=.62+(a.moving?Math.abs(Math.sin(t*12))*(g.userData.robot?.02:.07):0);if(g.userData.lamp)g.userData.lamp.visible=!a.moving||Math.sin(t*10)>0;}
- const chainColor=loop=>/cash/i.test(loop)?'#2f7d4f':/fries|potato/i.test(loop)?'#f0a830':/soda|cup/i.test(loop)?'#3a8ee0':/farm|beef|butcher/i.test(loop)?'#7a5a3a':/dessert|milk|ice/i.test(loop)?'#e86fa8':'#d8432f';
+ const chainColor=loop=>/cash/i.test(loop)?'#2f7d4f':/fries|potato/i.test(loop)?'#f0a830':/soda|cup/i.test(loop)?'#3a8ee0':/farm|beef|butcher/i.test(loop)?'#7a5a3a':/dessert|milk|ice/i.test(loop)?'#e86fa8':/salad|garden/i.test(loop)?'#4fae4f':/coffee|beans/i.test(loop)?'#6b4a2f':/nugget|chicken/i.test(loop)?'#e8c04a':'#d8432f';
 
  // Ground, restaurant floor, counter, field, kitchen.
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshStandardMaterial({color:'#a9db6e',roughness:.85}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);

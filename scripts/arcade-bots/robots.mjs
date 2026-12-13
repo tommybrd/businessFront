@@ -111,6 +111,17 @@ assert(t.helpers[1].cap === 5 + 2 * 3 + 4 && Math.abs(t.helpers[1].speed - 3.6 *
 // An old save (staff bought as tiles) keeps its team, as robots.
 const old = E.loadArcade({ schema: 1, player: {}, plots: [], money: 0, unlocked: { cashier: true, helper: true, robotPotato: true } });
 assert(old.cashiers[0] && old.helpers.length === 2 && old.helpers.every(h => h.robot) && old.helpers.some(h => h.auto === 2), 'une ancienne partie garde son personnel, en robots');
+// Nuggets, salad and coffee have one-leg missions too, so a level-1 robot can serve them (not only a whole chain at automation 2).
+{ const w = E.createArcade(); w.eventTimer = 1e12; w.money = 1e6; for (const id of ids) w.unlocked[id] = true; w.unlocked.field2 = true;
+  const legs = ['chickenRun', 'nuggetRun', 'gardenRun', 'saladRun', 'beansRun', 'coffeeRun'];
+  E.manage(w, 'hire', 'robot'); const r0 = w.helpers[0]; const offered = E.missionsFor(w, r0).map(m => m.id);
+  assert(r0.auto === 1 && legs.every(l => offered.includes(l)), 'un robot de niveau 1 se voit proposer les trajets poulet, nuggets, salade et café');
+  for (const l of legs) assert(E.assignMission(w, r0.id, l) && r0.loop === l, `mission ${l} acceptée`);
+  for (const [a, b, shelf] of [['chickenRun', 'nuggetRun', 'nuggets'], ['gardenRun', 'saladRun', 'salad'], ['beansRun', 'coffeeRun', 'coffee']]) {
+    const x = E.createArcade(); x.eventTimer = 1e12; x.money = 1e6; for (const id of ids) x.unlocked[id] = true; x.unlocked.field2 = true;
+    E.manage(x, 'hire', 'robot:' + a); E.manage(x, 'hire', 'robot:' + b); const before = x.shelves[shelf] ?? 0, st = { x: 0, z: 0 };
+    for (let t = 0; t < 240; t += .05) { for (const p of x.plots) if (p.zone === 3) p.ripe = true; E.stepArcade(x, .05, st); }
+    assert((x.stations[{ nuggets: 'nugget', salad: 'saladbar', coffee: 'coffee' }[shelf]].out ?? 0) + (x.shelves[shelf] ?? 0) > before || (x.shelves[shelf] ?? 0) > before, `deux robots (${a}, ${b}) alimentent l’étagère ${shelf}`); } }
 // Workload: a robot that keeps walking and carrying reads high; one that waits for goods that never come reads low; paused robots have no figure.
 { const w = E.createArcade(); w.eventTimer = 1e12; w.money = 1e6; w.unlocked.field2 = true; E.manage(w, 'hire', 'robot'); E.manage(w, 'hire', 'robot');
   const [busy, idle] = w.helpers; E.assignMission(w, busy.id, 'potato'); E.assignMission(w, idle.id, 'meatRun');
