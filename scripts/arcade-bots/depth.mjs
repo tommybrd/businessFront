@@ -43,6 +43,12 @@ console.log('— TubeFront');
   const d = T.GAME.diagnostics(s); assert(d.rows.length === 5 && d.list.length >= 1 && typeof d.headline === 'string', 'diagnostic de la chaîne et liste des vidéos');
   const back = T.GAME.load(JSON.parse(JSON.stringify(s))); assert(back.partners.agency && back.modules.merch && back.levels.cam === 20, 'sauvegarde complète');
   const old = T.GAME.load({ money: 80, levels: { cam: 3 } }); assert(old.modules && old.partners, 'ancienne sauvegarde migrée'); }
+console.log('— Zoom');
+{ const mem = {}; globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } };
+  const Z = await import('../../dist/zoom.js'); let seen = 0; Z.onZoom(() => seen++);
+  assert(Z.zoom() === 1, 'zoom par défaut : 100 %');
+  Z.setZoom(5); assert(Z.zoom() <= 3 && Z.zoom() > 2, 'zoom limité vers le haut'); Z.setZoom(.01); assert(Z.zoom() >= .5 && Z.zoom() < 1, 'zoom limité vers le bas');
+  Z.setZoom(1.5); assert(Z.zoom() === 1.5 && seen >= 3 && Object.values(mem).includes('1.5'), 'le niveau est annoncé aux scènes et mémorisé'); }
 console.log('— Achat « Max » (planification)');
 { const TEAM = await import('../../dist/team-ui.js');
   const at = (lv) => k => Math.round(150 * 1.5 ** (lv + k));

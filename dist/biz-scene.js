@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
+import {zoom,initZoom} from './zoom.js';
 import {PAD} from './biz-core.js';
 // Low-poly view of a desk business (SaaS, YouTuber): a room with one station per job, the director and the robots walking between them.
 // Nothing here decides anything. `decor(api)` (one per business) draws the fixed furniture and may return {colors:{stationId:'#hex'}, dynamic(S,t)}.
 export function createBizScene(canvas,game,getState,decor){
+ initZoom(canvas);
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(game.bg);
  const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-12,12,9,-9,.1,200),sun=new THREE.DirectionalLight('#fff4e0',2.5),small=matchMedia('(max-width:700px),(pointer:coarse)').matches;
  sun.castShadow=true;sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:1,far:80});sun.position.set(8,22,10);scene.add(sun,sun.target,new THREE.HemisphereLight('#ffffff','#9fb0bc',1.6));
@@ -42,7 +44,7 @@ export function createBizScene(canvas,game,getState,decor){
  const POP={money:'#2f9e4f',info:'#26343f',bad:'#e8483a'};
  let t=0,face=0,bob=0;
  function resize(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
-  const a=w/h,v=a<1?(B.x1-B.x0)/a*.78:(B.z1-B.z0)*(h<500?.94:1.05);camera.top=v;camera.bottom=-v;camera.left=-v*a;camera.right=v*a;camera.updateProjectionMatrix();}
+  const a=w/h,v=(a<1?(B.x1-B.x0)/a*.78:(B.z1-B.z0)*(h<500?.94:1.05))/zoom();camera.top=v;camera.bottom=-v;camera.left=-v*a;camera.right=v*a;camera.updateProjectionMatrix();}
  function update(dt){t+=dt;const S=getState();resize();
   // director
   const p=S.player;let da=p.heading-face;da=Math.atan2(Math.sin(da),Math.cos(da));face+=da*Math.min(1,dt*12);hero.rotation.y=face;bob=p.moving?bob+dt*12:0;hero.position.set(p.x,Math.abs(Math.sin(bob))*.08,p.z);
@@ -59,7 +61,7 @@ export function createBizScene(canvas,game,getState,decor){
   for(const q of S.popups){let sp=popups.get(q.id);if(!sp){sp=sign(2.6,.5);sp.userData.set(q.text,'',{bg:POP[q.kind]??POP.info});sp.material.depthTest=false;scene.add(sp);popups.set(q.id,sp);}sp.position.set(q.x,2.2+q.t*.9,q.z);sp.material.opacity=Math.max(0,1-Math.max(0,q.t-1.2)/.6);}
   for(const [id,sp] of popups)if(!S.popups.some(q=>q.id===id)){scene.remove(sp);popups.delete(id);}
   D0.dynamic?.(S,t);
-  camera.position.set(cxr+6,22,czr+16);camera.lookAt(cxr,0,czr-.5);sun.target.position.set(cxr,0,czr);
+  {const f=Math.max(0,Math.min(1,(zoom()-1)/.7)),k=Math.min(1,dt*4),tx=cxr+(S.player.x-cxr)*f,tz=czr+(S.player.z-czr)*f,ux=camera.userData.fx??tx,uz=camera.userData.fz??tz,fx=ux+(tx-ux)*k,fz=uz+(tz-uz)*k;camera.userData.fx=fx;camera.userData.fz=fz;camera.position.set(fx+6,22,fz+16);camera.lookAt(fx,0,fz-.5);sun.target.position.set(fx,0,fz);}
   renderer.render(scene,camera);}
  function pickHelper(cx,cy){const r=canvas.getBoundingClientRect(),v=new THREE.Vector3();let best=null,bd=48;for(const [id,g] of helpers){g.getWorldPosition(v);v.y+=.7;v.project(camera);const d=Math.hypot(r.left+(v.x+1)/2*r.width-cx,r.top+(1-v.y)/2*r.height-cy);if(d<bd){bd=d;best=id;}}return best;}
  return {update,camera,three:scene,renderer,pickHelper,setShowMissions(v){showMissions=!!v;},reset(){for(const g of helpers.values())drop(g);helpers.clear();for(const sp of popups.values())scene.remove(sp);popups.clear();}};}
