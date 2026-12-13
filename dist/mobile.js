@@ -8,6 +8,7 @@ button,select,a,label,summary{touch-action:manipulation;-webkit-tap-highlight-co
 #reset{left:max(12px,env(safe-area-inset-left))}#dock{right:max(12px,env(safe-area-inset-right))}
 .panel,#teampanel,#copanel{right:max(12px,env(safe-area-inset-right));max-height:calc(100dvh - 140px)}
 @media(pointer:coarse){#dock button,#cobtn,#qgbtn,.panel button,#teampanel button,#copanel button{min-height:42px}.panel select,#teampanel select,#copanel select{min-height:42px;font-size:16px}input,textarea{font-size:16px}}
+@media(pointer:coarse){#hint{bottom:max(76px,calc(env(safe-area-inset-bottom) + 76px))}#reset{bottom:max(64px,calc(env(safe-area-inset-bottom) + 64px))}}
 @media(max-width:900px){.brand{display:none}#hint{bottom:max(76px,calc(env(safe-area-inset-bottom) + 76px))!important}#reset{bottom:max(64px,calc(env(safe-area-inset-bottom) + 64px))}}
 @media(max-width:600px){
  .hud{left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right))}
