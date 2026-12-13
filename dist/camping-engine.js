@@ -347,6 +347,25 @@ function upgrade(s,what,id){if(upgradeBlock(s,what,id))return false;const price=
  popup(s,what==='vit'?`⚡ Vitesse ${h.vit}`:`🧠 Automatisation ${h.auto}`,h.x,h.z,'info');return true;}
 // A new robot takes the job with the fewest hands among those the campsite has, the busiest jobs first.
 function mostNeeded(s,self){const jobs=['sanit','clean',...(s.unlocked.shop?['shop']:[]),'fix',...(s.unlocked.pool?['pool']:[]),...(s.unlocked.resto?['resto']:[]),...(s.unlocked.garden?['garden']:[]),...(s.unlocked.kidsclub?['club']:[])],n=j=>s.helpers.filter(h=>h!==self&&h.loop===j).length;return jobs.slice().sort((a,b)=>n(a)-n(b))[0];}
+// ---- Automatic equipment: the industrial way to run a job without robots. Each piece of equipment is a small flying drone that does one
+// job (collecting rubbish, restocking the toilets or the shop, treating the pool, the kitchen, the gardens) through the same actions as a
+// robot, in short bursts: it works for a moment, then rests before the next round. Each level carries one more item and rests less; no limit.
+export const EQUIP={clean:{name:'Collecte automatique des déchets',icon:'🚛',base:260},sanit:{name:'Sanitaires automatiques',icon:'🧻',base:260},shop:{name:'Réassort automatique de l’épicerie',icon:'🛒',base:320},
+ pool:{name:'Station de traitement de la piscine',icon:'🧪',base:320},resto:{name:'Cuisine automatisée',icon:'🍳',base:420},garden:{name:'Arrosage et tonte automatiques',icon:'💧',base:300}};
+export const EQUIP_GROWTH=1.55;
+export const equipLevel=(s,k)=>s.equip?.[k]|0;
+export const equipAvailable=(s,k)=>{const m=MISSIONS.find(x=>x.id===k);return !!EQUIP[k]&&!!m&&(!m.needs||!!s.unlocked[m.needs]);};
+export const equipPrice=(s,k)=>Math.round(EQUIP[k].base*EQUIP_GROWTH**equipLevel(s,k));
+export const equipCap=L=>1+L,equipRest=L=>6/(1+.18*(L-1)),equipBurst=L=>1.2+.25*equipCap(L);
+// Share of the time a piece of equipment works (for the panel): a burst, then a rest.
+export const equipDuty=L=>L>0?equipBurst(L)/(equipBurst(L)+equipRest(L)):0;
+export function buyEquip(s,k){if(!equipAvailable(s,k))return false;const p=equipPrice(s,k);if(s.money<p)return false;s.money-=p;s.equip??={};s.equip[k]=equipLevel(s,k)+1;popup(s,`${EQUIP[k].icon} ${EQUIP[k].name} niv. ${s.equip[k]}`,s.player.x,s.player.z,'info');return true;}
+function stepAutoBots(s,dt){if(!s.equip)return;s.autoBots??={};
+ for(const k of Object.keys(EQUIP)){const L=equipLevel(s,k);if(!L||!equipAvailable(s,k))continue;
+  const a=s.autoBots[k]??={x:1.2,z:7.6,heading:0,carry:[],cool:0,moving:false,idle:0,wants:null,phase:null,ax:0,loop:k,t:0,rest:0,drone:true};a.cap=equipCap(L);a.speed=60;a.loop=k;
+  if(a.rest>0){a.rest-=dt;a.moving=false;continue;}a.t+=dt;stepHelperCore(s,a,dt);
+  // End of the burst once its hands are empty (or a little later at most, giving back what is left).
+  if(a.t>=equipBurst(L)&&(!a.carry.length||a.t>=equipBurst(L)+4)){if(a.carry.length){putBack(s,a.carry);a.carry=[];}a.phase=null;a.t=0;a.rest=equipRest(L);}}}
 function move(a,[x,z],dt,stop=.1){const dx=x-a.x,dz=z-a.z,d=Math.hypot(dx,dz);if(d<=stop){a.moving=false;return true;}const step=Math.min(d,a.speed*dt);a.x+=dx/d*step;a.z+=dz/d*step;a.heading=Math.atan2(dx,dz);a.moving=true;return d-step<=stop;}
 // Tidy walk: along the current lane to the main alley, up or down the alley, then along the lane of the destination.
 function route(a,[x,z],dt,stop=.1){const ax=a.ax??0;
@@ -852,7 +871,7 @@ function stepInspect(s,dt){const I=s.inspect;if(s.replica)return;
    else if(!I.why)popup(s,'📋 Inspection : rien de nouveau à classer',DESK[0],DESK[1],'info');
    else{s.rep=Math.max(0,s.rep-.2);popup(s,`📋 Inspection ratée : ${I.why}`,DESK[0],DESK[1],'bad');}}}}
 // ---- The director's choices (price, overbooking, promotion, inspection). Every player has the same rights.
-export function manage(s,a,k,n){const P=s.pricing;
+export function manage(s,a,k,n){const P=s.pricing;if(a==='equip')return buyEquip(s,k);
  if(a==='hire'&&typeof k==='string'){const [kind,loop]=k.split(':');return (kind==='worker'||!!HIRE.posts[kind])&&hire(s,kind,loop);}
  if(a==='fire'&&typeof k==='string'&&(k==='worker'||HIRE.posts[k]))return fire(s,k,Number(n));
  if(a==='upgrade'&&(k==='vit'||k==='auto')&&Number.isInteger(Number(n)))return upgrade(s,k,Number(n));
@@ -892,6 +911,7 @@ export function stepCamping(s,dt,input){dt=Math.min(dt,.1);s.t+=dt;if(s.xp&&PITC
  walk(s,p,p.input??STILL,dt,boxes);interact(s,p,dt);playerExtras(s,p,dt);
  for(const g of s.guests){g.cap=p.cap;g.speed=p.speed;walk(s,g,g.input,dt,boxes);interact(s,g,dt);playerExtras(s,g,dt);}
  for(const h of s.helpers){if(h.autoMode&&(h.rethink=(h.rethink??0)-dt)<=0){h.rethink=25;const l=mostNeeded(s,h);if(l!==h.loop){putBack(s,h.carry);h.carry=[];h.loop=l;h.phase=null;h.idle=0;h.moving=false;}}stepHelper(s,h,dt);}
+ stepAutoBots(s,dt);
  stepDay(s,dt);stepOven(s,dt);stepKitchen(s,dt);stepClub(s,dt);stepShuttle(s,dt);stepAqua(s,dt);stepRentals(s,dt);stepResources(s,dt);stepInspect(s,dt);stepWork(s,dt);stepEvents(s,dt);stepShow(s,dt);stepSpawn(s,dt);stepCampers(s,dt);
  if(s.popups.length){let old=false;for(const pp of s.popups){pp.t+=dt;if(pp.t>=1.6)old=true;}if(old)s.popups=s.popups.filter(pp=>pp.t<1.6);}}
 

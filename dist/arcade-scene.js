@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
 import {zoom,initZoom} from './zoom.js';
 import {STATIONS,SHELVES,SOURCES,REGISTERS,KIOSKS,PICKUP,COWS,PASTURE,kioskAt,tableAt,pickupSpot,pickupCap,DOOR,PRODUCTS,registerOpen,stationTime,stationCaps,shelfCap,sourceCap,sourceOpen,shelfOpen,cowCount,kioskCount,hasTerminal,
- inZone,outZone,shelfZone,stationOpen,visibleUnlocks,MEGAPHONE,adsLevel,PATIENCE,MISSIONS,KIOSK_ORDER,TABLES,SINK,DESK,DOCK,DRIVE,hourOf,OPEN,billsDue,REPAIR,TECH_DELAY,SAFE,ATM,BUY_DELAY,plotOpen} from './arcade-engine.js';
+ inZone,outZone,shelfZone,stationOpen,visibleUnlocks,MEGAPHONE,adsLevel,PATIENCE,MISSIONS,KIOSK_ORDER,TABLES,SINK,DESK,DOCK,DRIVE,hourOf,OPEN,billsDue,REPAIR,TECH_DELAY,SAFE,ATM,BUY_DELAY,plotOpen,BELT_LEGS,beltLevel,beltEnds,beltItem,beltAvailable} from './arcade-engine.js';
 
 // Low-poly view of the arcade game: stacks, trays, shelves, cash and unlock tiles show the simulated counts.
 export function createArcadeScene(canvas,getState){
@@ -268,6 +268,7 @@ export function createArcadeScene(canvas,getState){
   g.userData.draw=(paid,hold=0)=>{const key=paid+':'+Math.round(hold*16);if(key===last)return;last=key;const ctx=c.getContext('2d');ctx.clearRect(0,0,256,256);ctx.fillStyle=u.level?'#fff3c455':'#ffffff55';ctx.fillRect(14,14,228,228);ctx.fillStyle='#5fd06acc';const f=paid/u.price;ctx.fillRect(14,242-228*f,228,228*f);ctx.setLineDash([26,18]);ctx.lineWidth=10;ctx.strokeStyle=u.level?'#ffe08a':'#fff';ctx.strokeRect(14,14,228,228);
    ctx.fillStyle='#2b3a44';ctx.textAlign='center';ctx.font='800 32px system-ui';ctx.fillText(u.name,128,u.tip?72:92,220);ctx.font='900 54px system-ui';ctx.fillText(`${(u.price-paid).toLocaleString('fr-FR')} $`,128,u.tip?140:168,220);if(u.tip){ctx.font='700 22px system-ui';ctx.fillText(u.tip,128,196,220);}if(hold>0){ctx.setLineDash([]);ctx.fillStyle='#26343f';ctx.fillRect(30,204,196,34);ctx.fillStyle='#2b6fd6';ctx.fillRect(30,204,196*hold,34);ctx.fillStyle='#fff';ctx.font='800 21px system-ui';ctx.fillText('Restez pour acheter…',128,229,186);}map.needsUpdate=true;};return g;}
 
+ const belts=new Map();
  const customers=new Map(),helpers=new Map(),popups=new Map(),COLORS=['#e86a7a','#6a8ee8','#e8b86a','#8ad06a','#b06ae8','#6ad0c8'];
  const POP={money:{bg:'#2f9e4fee',fg:'#fff'},card:{bg:'#2b6fd6ee',fg:'#fff'},info:{bg:'#26343fee',fg:'#fff'},bad:{bg:'#e8483aee',fg:'#fff'}};
  const player=person('#3aa0d8',{hat:'#1f6f9a'}),cashiers=REGISTERS.map(()=>{const c=robotModel('#e46ab0');c.visible=false;return c;});let time=0,showMissions=false;
@@ -312,6 +313,13 @@ export function createArcadeScene(canvas,getState){
   atm.visible=!!s.unlocked.bank;if(atm.visible)pill(atmTag,'🚚 Fourgon');
   tubes.visible=!!s.unlocked.tubes;const seenCap=new Set();for(const c of s.capsules){seenCap.add(c.id);let m=capsules.get(c.id);if(!m){m=new THREE.Group();const b=new THREE.Mesh(geo.cap,mat('#f6c945'));b.scale.setScalar(.45);b.rotation.z=Math.PI/2;m.add(b);scene.add(m);capsules.set(c.id,m);}m.position.copy(at(paths[c.r],Math.min(1,c.t)));}
   for(const [id,m] of capsules)if(!seenCap.has(id)){drop(m);capsules.delete(id);}
+  // Conveyor belts: a dark strip on the floor from where a leg starts to where it ends, with goods sliding along it.
+  for(const leg of BELT_LEGS){const L=beltLevel(s,leg);let b=belts.get(leg);if(!L||!beltAvailable(s,leg)){if(b)b.g.visible=false;continue;}
+   const [A,B]=beltEnds(s,leg),k=A.join()+B.join();if(!b){b={g:new THREE.Group(),items:[],key:''};scene.add(b.g);const tag=sprite(1.5,.42);b.tag=tag;b.g.add(tag);belts.set(leg,b);}
+   b.g.visible=true;if(b.key!==k){b.key=k;while(b.g.children.length>1)b.g.remove(b.g.children[1]);const dx=B[0]-A[0],dz=B[1]-A[1],d=Math.max(.5,Math.hypot(dx,dz)),strip=new THREE.Group();strip.position.set((A[0]+B[0])/2,0,(A[1]+B[1])/2);strip.rotation.y=Math.atan2(dx,dz);b.g.add(strip);
+    box(strip,.5,.08,d,0,.06,0,'#3b4a55',false);box(strip,.06,.1,d,-.27,.07,0,'#f2c94c',false);box(strip,.06,.1,d,.27,.07,0,'#f2c94c',false);b.items=[];const kind=beltItem(leg);
+    for(let i=0;i<4;i++){const m=kind&&MODELS[kind]?item(kind):(()=>{const g=new THREE.Group();box(g,.22,.16,.22,0,.08,0,'#d9a066',false);return g;})();m.scale.setScalar(.7);strip.add(m);b.items.push(m);}b.len=d;b.tag.position.set((A[0]+B[0])/2,1.1,(A[1]+B[1])/2);}
+   const v=.6+.12*Math.min(L,10);b.items.forEach((m,i)=>{m.position.set(0,.12,(((time*v/b.len+i/4)%1)-.5)*b.len);});pill(b.tag,`🏭 Tapis niv. ${L}`,{bg:'#26343fdd',fg:'#fff',size:.42});}
   const insp=s.event?.kind==='inspection';inspector.visible=insp;if(insp){animate(inspector,{x:4.2,z:-.6,heading:Math.PI,moving:false},time);pill(inspTag,`🧑‍⚕️ ${Math.ceil(s.event.t)} s`,{bg:'#26343fee',fg:'#fff'});}
   const shown=visibleUnlocks(s);for(const u of shown){let g=tiles.get(u.key);if(!g){g=tile(u);tiles.set(u.key,g);}g.userData.draw(s.paid[u.key]??0,holdOf(s,u.key));}if(shown!==shownTiles){shownTiles=shown;const keys=new Set(shown.map(u=>u.key));for(const [k,g] of tiles)if(!keys.has(k)){drop(g);tiles.delete(k);}}
   const seen=new Set();for(const c of s.customers){seen.add(c.id);let g=customers.get(c.id);if(!g){g=person(COLORS[c.look%COLORS.length]);const b=sprite(1.8,.5);b.position.set(0,2.05,0);g.add(b);g.userData.bubble=b;customers.set(c.id,g);}

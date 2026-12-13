@@ -412,7 +412,7 @@ function fire(s,kind,id){
  if(kind==='cashier'){const c=s.cashiers[id];if(!c)return false;s.money+=Math.round((c.paid??0)*HIRE.refund);s.cashiers[id]=null;return true;}
  const i=s.helpers.findIndex(h=>h.id===id);if(i<0)return false;const h=s.helpers[i];if(h.cashAmt){s.safe+=h.cashAmt;h.cashAmt=0;h.carry=[];}putBack(s,h.carry);s.money+=Math.round((h.paid??0)*HIRE.refund);s.helpers.splice(i,1);return true;}
 // One entry point for the panel and for network guests: ('hire', 'robot'|'cashier' or 'robot:fries'), ('fire', 'helper'|'cashier', id), ('upgrade', 'vit'|'auto'|'cashier', id).
-export function manage(s,action,k,n){if(action==='hire'&&typeof k==='string'){const [kind,loop]=k.split(':');return ['robot','cashier'].includes(kind)&&hire(s,kind,loop);}
+export function manage(s,action,k,n){if(action==='belt')return buyBelt(s,k);if(action==='hire'&&typeof k==='string'){const [kind,loop]=k.split(':');return ['robot','cashier'].includes(kind)&&hire(s,kind,loop);}
  if(action==='fire'&&(k==='helper'||k==='cashier')&&Number.isInteger(n))return fire(s,k,n);
  if(action==='upgrade'&&['vit','auto','cashier'].includes(k)&&Number.isInteger(n))return upgrade(s,k,n);return false;}
 function helper(s,loop){const n=s.helpers.length+1,auto=UPG.auto.length+1,h={id:s.nextId++,role:'helper',robot:'robot',name:'Robot '+n,auto,vit:0,loop,step:0,x:-5,z:-9.8,heading:0,carry:[],cool:0,moving:false,idle:0,wants:null};const r=robotStats(s,h);return {...h,...r,batt:r.battMax,paid:0};}
@@ -464,6 +464,26 @@ function stepDriveTake(s,h,dt){h.wants=null;const k=PRODUCTS.find(k=>driveNeed(s
  if(!k){h.moving=false;h.idle+=dt;if(h.carry.length&&h.idle>1){h.step=1;h.idle=0;}return;}
  if(!move(h,shelfZone(SHELVES[k].pos),dt,.35))return;h.cool-=dt;if(h.cool>0)return;
  if(h.carry.length<h.cap){s.shelves[k]--;h.carry.push(k);h.cool=.15;h.idle=0;}else{h.step=1;h.idle=0;}}
+// ---- Conveyor belts: the industrial way to run a leg without robots. A belt runs one leg (source or machine output → machine input or
+// shelf) by itself, through the same actions as a robot but without walking: it loads up to `cap` items, sends them, then waits for the next
+// batch. Each level carries one more item and shortens the wait; no limit. Belts are bought in the 🏭 Usine panel.
+export const BELT_LEGS=['meatRun','steakRun','burgerRun','friesRun','cupRun','sodaRun','milkRun','iceRun','chickenRun','nuggetRun','saladRun','beansRun','coffeeRun','butcherRun'];
+export const BELT_BASE=250,BELT_GROWTH=1.55;
+export const beltLevel=(s,leg)=>s.belts?.[leg]|0;
+export const beltAvailable=(s,leg)=>{const m=MISSIONS.find(x=>x.id===leg);return BELT_LEGS.includes(leg)&&!!m&&(!m.needs||!!s.unlocked[m.needs]);};
+export const beltPrice=(s,leg)=>Math.round(BELT_BASE*BELT_GROWTH**beltLevel(s,leg));
+export const beltCap=L=>1+L,beltWait=L=>5/(1+.18*(L-1));
+// Items per second a belt of level L moves (for the panel): one batch per wait, plus the handling of its items.
+export const beltRate=L=>L>0?beltCap(L)/(beltWait(L)+beltCap(L)*.11*2):0;
+export function buyBelt(s,leg){if(!beltAvailable(s,leg))return false;const p=beltPrice(s,leg);if(wallet(s)<p)return false;spend(s,p);s.belts??={};s.belts[leg]=beltLevel(s,leg)+1;return true;}
+// Where a belt starts and ends (for the scene): the targets of its two steps.
+export const beltItem=leg=>LOOPS[leg]?.[0]?.take??null;
+export function beltEnds(s,leg){const a={x:0,z:0,loop:leg,step:0,station:null};const A=target(s,a);a.step=1;a.station=null;const B=target(s,a);return [A,B];}
+function stepBelts(s,dt){if(!s.belts)return;s.beltBots??={};
+ for(const leg of BELT_LEGS){const L=beltLevel(s,leg);if(!L||!beltAvailable(s,leg))continue;
+  const a=s.beltBots[leg]??={x:0,z:0,heading:0,carry:[],cool:0,moving:false,idle:0,wants:null,loop:leg,step:0,station:null,wait:0,sent:0};a.cap=beltCap(L);a.speed=1e4;a.loop=leg;
+  if(a.wait>0){a.wait-=dt;continue;}const was=a.step,n=a.carry.length;stepHelperCore(s,a,dt);if(a.carry.length<n&&a.step===1)a.sent+=n-a.carry.length;
+  if(was===1&&a.step===0){a.wait=beltWait(L);a.idle=0;}}}
 function move(a,[x,z],dt,stop=.1){const dx=x-a.x,dz=z-a.z,d=Math.hypot(dx,dz);if(d<=stop){a.moving=false;return true;}const step=Math.min(d,a.speed*dt);a.x+=dx/d*step;a.z+=dz/d*step;a.heading=Math.atan2(dx,dz);a.moving=true;return d-step<=stop;}
 
 // Customers: some order at a self-service kiosk (card only) then wait at the pickup line; the others queue at the
@@ -590,6 +610,7 @@ export function stepArcade(s,dt,input){dt=Math.min(dt,.1);s.t+=dt;const p=s.play
  walk(s,p,p.input??STILL,dt);interact(s,p,dt);playerExtras(s,p,dt);
  for(const g of s.guests){g.cap=p.cap;g.speed=p.speed;walk(s,g,g.input,dt);interact(s,g,dt);playerExtras(s,g,dt);}
  for(const h of s.helpers)stepHelper(s,h,dt);
+ stepBelts(s,dt);
  for(const pl of s.plots)if(!pl.ripe){pl.grow+=dt/growTime(s,pl);if(pl.grow>=1){pl.grow=1;pl.ripe=true;}}
  for(let i=0;i<cowCount(s);i++){const c=s.cows[i];if(!c.ready){c.grow+=dt/COW_TIME;if(c.grow>=1){c.grow=1;c.ready=true;}}}
  for(const [id,def] of Object.entries(STATIONS)){const st=s.stations[id],y=def.yield??1;if(st.broken){st.working=false;continue;}if(def.baskets){stepBaskets(s,id,st,dt);continue;}st.working=stationOpen(s,id)&&st.in>0&&st.out+y<=stationCaps(s,id).outCap;if(st.working){st.timer+=dt;if(st.timer>=stationTime(s,id)){st.timer=0;st.in--;st.out+=y;}}else st.timer=0;}
