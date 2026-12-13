@@ -179,9 +179,9 @@ export function createCampingScene(canvas,getState){
  function cabaneModel(){const g=new THREE.Group();cyl(g,.35,3,-.6,1.5,-.4,'#7a4a2a');cyl(g,.3,3,.8,1.5,-.4,'#7a4a2a');ball(g,1.7,0,3.4,-.4,'#3d8a36',.55);box(g,2.6,.15,2,0,2.3,0,'#c9a46a');box(g,1.8,1.1,1.4,0,2.95,-.1,'#d9a35a');box(g,2.1,.18,1.7,0,3.6,-.1,'#8a4a2a');const w=box(g,.4,.4,.04,0,3,.62,'#7fb7d9',false);w.userData.base='#7fb7d9';g.userData.glow=[w];box(g,.2,2.2,.1,1.3,1.1,.9,'#8a5a35');return g;}
  function ownerModel(){const g=new THREE.Group();box(g,3,1.4,1.7,0,.75,-.3,'#d9e3d0');box(g,3.3,.18,2,0,1.6,-.3,'#8a4a2a');box(g,.7,1.1,.04,-.8,.6,.57,'#6b4428',false);const w=box(g,.6,.5,.04,.6,.95,.57,'#7fb7d9',false);w.userData.base='#7fb7d9';g.userData.glow=[w];box(g,3.2,.04,.04,0,.35,1.4,'#c98a4a');for(const x of [-1.5,-.5,.5,1.5])box(g,.06,.5,.06,x,.25,1.4,'#c98a4a');for(const [x,c] of [[-1,'#ff4d6d'],[.2,'#f6c945'],[1.1,'#ff8fa3']])ball(g,.14,x,.2,1.2,c);return g;}
  function mobilModel(){const g=new THREE.Group();box(g,3,1.5,1.8,0,.8,-.3,'#d9a35a');box(g,3.3,.2,2.1,0,1.65,-.3,'#8a4a2a');box(g,.7,1.1,.04,-.8,.65,.62,'#6b4428',false);g.userData.glow=[];for(const x of [.3,1.05]){const w=box(g,.5,.5,.04,x,1,.62,'#7fb7d9',false);w.userData.base='#7fb7d9';g.userData.glow.push(w);}box(g,3.1,.08,.8,0,.1,.9,'#eadcb8',false);box(g,.7,.45,.7,1.1,.3,1.1,'#e8483a');return g;}
- const pitches=PITCHES.map((P,i)=>{const g=new THREE.Group();g.position.set(P.x,0,P.z);scene.add(g);const patch=box(g,3,.03,2.5,0,.03,0,P.kind==='tent'?'#9ccf63':'#e2d3a8',false);  let unit=new THREE.Group();g.add(unit);
+ const pitches=[],makePitch=(P,i)=>{const g=new THREE.Group();g.position.set(P.x,0,P.z);scene.add(g);const patch=box(g,3,.03,2.5,0,.03,0,P.kind==='tent'?'#9ccf63':'#e2d3a8',false);  let unit=new THREE.Group();g.add(unit);
   const trash=new THREE.Group();trash.position.set(.5,0,1.4);g.add(trash);const tag=sprite(1.5,.42);tag.position.set(0,2.4,.3);g.add(tag);
-  return {g,P,patch,unit,trash,tag,made:null};});
+  return {g,P,patch,unit,trash,tag,made:null};};
  // Event markers: where somebody must stand for a moment to sort it out.
  const markers=[0,1,2].map(()=>{const g=new THREE.Group();scene.add(g);box(g,1.3,.04,1.3,0,.06,0,'#e8483a',false);const t=sprite(1.8,.5);t.position.y=1.5;g.add(t);g.visible=false;return {g,t};});
 
@@ -284,7 +284,7 @@ export function createCampingScene(canvas,getState){
    animate(inspector,{x,z,heading:Math.atan2(b[0]-a[0],b[1]-a[1]),moving:true},time);pill(inspTag,I.why?`🧑‍⚕️ ${I.why}`:`🧑‍⚕️ ${Math.ceil(I.t)} s`,I.why?{bg:'#e8483aee',fg:'#fff'}:{bg:'#26343fee',fg:'#fff'});}}
   // Pitches.
   const byPitch=new Map();for(const c of s.campers)if(c.in)byPitch.set(c.pitch,c);
-  pitches.forEach((v,i)=>{const open=pitchOpen(s,i),P=s.pitches[i];v.g.visible=open;if(!open)return;const c=byPitch.get(i),kind=v.P.kind;
+  while(pitches.length>PITCHES.length)scene.remove(pitches.pop().g);pitches.forEach((v,i)=>{const P=PITCHES[i];if(v.P!==P){if(v.P.x===P.x&&v.P.z===P.z&&v.P.kind===P.kind)v.P=P;else{scene.remove(v.g);pitches[i]=makePitch(P,i);}}});while(pitches.length<PITCHES.length)pitches.push(makePitch(PITCHES[pitches.length],pitches.length));pitches.forEach((v,i)=>{const open=!!s.pitches[i]&&pitchOpen(s,i),P=s.pitches[i];v.g.visible=open;if(!open)return;const c=byPitch.get(i),kind=v.P.kind;
    if(kind==='mobil'||kind==='owner'){const R=kind==='mobil'?s.rent[v.P.n]:null,want=kind==='mobil'?R.tier:'owner';if(want!==v.made){v.g.remove(v.unit);v.unit=kind==='owner'?ownerModel():({eco:ecoModel,confort:mobilModel,premium:premiumModel,lodge:lodgeModel,cabane:cabaneModel})[want]();v.g.add(v.unit);v.made=want;}}
    if(kind!=='mobil'&&kind!=='owner'){const want=c?kind+c.look:null;if(want!==v.made){v.g.remove(v.unit);v.unit=!c?new THREE.Group():kind==='tent'?tentModel(CAMP[c.look%CAMP.length]):caravanModel(CAMP[c.look%CAMP.length]);v.g.add(v.unit);v.made=want;}
     v.unit.scale.y=P.down?.28:1;v.unit.rotation.z=P.down?.5:0;}
