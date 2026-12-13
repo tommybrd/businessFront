@@ -69,7 +69,7 @@ function sim(s,dt){s.comments+=s.subs*.00008*COMMENT_WORK*(1+.5*b(s.modules.live
  let views=0;for(const v of s.videos){views+=dayViews(s,v)/DAY*dt;v.age+=dt;}
  s.videos=s.videos.filter(v=>v.age<LIFE);let rev=views*rpm(s)/1000+(s.modules.merch?s.subs*.05/DAY*dt:0);const com=rev*.15*b(s.partners.agency);rev-=com;
  const gain=views*.012*loyalty(s)*(1+.3*b(s.modules.shorts));s.views+=views;s.subs+=gain;s.money+=rev;s.today.revenue+=rev;s.today.views+=views;s.today.subs+=gain;s.today.fees+=com;
- for(const k of Object.keys(FEES))if(s.partners[k]){const f=Math.min(Math.max(0,s.money),FEES[k]*dt/DAY);s.money-=f;s.today.fees+=f;}
+ for(const k of Object.keys(FEES))if(s.partners[k]){const f=Math.min(Math.max(0,s.money),FEES[k]*(s.proc?.services??1)*dt/DAY);s.money-=f;s.today.fees+=f;}
  if(s.trend){s.trend.t-=dt;if(s.trend.t<=0)s.trend=null;}}
 function endDay(s){if(s.partners.brand&&s.subs>=1500&&s.today.videos>0){const fee=Math.round(60+.01*s.subs);s.money+=fee;s.today.revenue+=fee;s.today.sponsors+=fee;popup(s,`🏷️ Contrat de marque : +${fee} $`,0,0,'money');}const T=s.today,r={fees:Math.round(T.fees),revenue:Math.round(T.revenue),views:Math.round(T.views),subs:Math.round(T.subs),videos:T.videos,sponsors:T.sponsors,total:Math.round(s.subs)};s.today={revenue:0,views:0,subs:0,videos:0,sponsors:0,fees:0};
  if(!s.trend&&Math.random()<.55){const t=TRENDS[Math.floor(Math.random()*TRENDS.length)];s.trend={name:t.name,mult:t.mult,t:DAY*1.5};popup(s,`📈 Tendance : ${t.name} (×${t.mult})`,0,0,'money');}return r;}

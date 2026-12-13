@@ -475,8 +475,8 @@ function stepDay(s,dt){const h0=hourOf(s);s.clock+=dt;s.report=Math.max(0,s.repo
  if(s.unlocked.pool)s.pool.chlor=Math.max(0,s.pool.chlor-dt*(s.event?.kind==='ducks'?.012:.0008));}
 function issueBills(s){const L=s.lastDay,P=s.power,W=s.water,
  power=Math.round(P.kwh*.01*(.85**lvl(s,'solar'))),water=Math.round(W.units*(s.unlocked.borehole?8:40)*(W.drought>0?2:1)),
- list=[['Électricité',power],['Eau',water],['Taxe de séjour',Math.round(.06*(L?.revenue??0))],['Fournisseurs et éboueurs',Math.round(s.supply)]];s.supply=0;P.kwh=0;W.units=0;
- for(const [label,amount] of list)if(amount>0)s.bills.push({id:s.nextId++,label,amount,due:s.t+BILL_DELAY,late:false});}
+ Q=s.proc??{},list=[['Électricité',Math.round(power*(Q.energy??1)),'energy'],['Eau',Math.round(water*(Q.energy??1)),'energy'],['Taxe de séjour',Math.round(.06*(L?.revenue??0)),null],['Fournisseurs et éboueurs',Math.round(s.supply*(Q.goods??1)),'goods']];s.supply=0;P.kwh=0;W.units=0;
+ for(const [label,amount,cat] of list)if(amount>0)s.bills.push({id:s.nextId++,label,amount,cat,due:s.t+BILL_DELAY,late:false});}
 export const billsDue=s=>s.bills.reduce((t,b)=>t+b.amount,0);
 
 // Every day is an "episode" of the holiday sitcom, titled after what happened in it.

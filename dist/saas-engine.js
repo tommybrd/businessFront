@@ -87,7 +87,7 @@ function sim(s,dt){const L=s.levels,users=s.users,M=s.modules,P=s.partners;
  const waiting=Math.min(s.tickets/TICKET_WORK,15),churn=(.015+.003*Math.min(s.bugs,25)+.008*waiting+(s.down?.08:0))*(1-.25*b(M.analytics)),lost=Math.min(s.users,users*churn/DAY*dt);s.users-=lost;s.today.churned+=lost;
  const target=clamp(5-ghostPenalty(s)-.12*Math.min(s.bugs,15)-.1*waiting-(s.down?1.5:0)+.05*Math.min(s.features,10),.5,5);s.rep+=(target-s.rep)*Math.min(1,dt/30);
  const inc=income(s),com=inc*(COMMISSION.reseller*b(P.reseller)+COMMISSION.integrator*b(P.integrator));s.money+=inc-com;s.today.revenue+=inc-com;s.today.fees+=com;
- for(const k of Object.keys(FEES))if(P[k]){const f=Math.min(Math.max(0,s.money),FEES[k]*dt/DAY);s.money-=f;s.today.fees+=f;}
+ for(const k of Object.keys(FEES))if(P[k]){const f=Math.min(Math.max(0,s.money),FEES[k]*(s.proc?.services??1)*dt/DAY);s.money-=f;s.today.fees+=f;}
  s.boost=Math.max(0,s.boost-dt);s.eventTimer-=dt;if(s.eventTimer<=0){s.eventTimer=DAY*(2+Math.random()*2);s.boost=25;popup(s,'📣 Un influenceur vous cite : afflux de prospects !',0,0,'money');}}
 // How long an outage lasts: the queue of requests must fall under half of the capacity; only the director or a robot on the servers empties it.
 export const drain=s=>{let u=0;for(const h of s.helpers)if(h.at==='ops'&&!h.moving&&h.loop!=='rest'&&!h.charging)u+=speedOf(h);if(s.player.working==='ops')u+=PLAYER_WORK;return u;};
