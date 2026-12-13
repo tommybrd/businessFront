@@ -1,4 +1,5 @@
-import {SAVES,openElsewhere} from './holding.js';
+import {openElsewhere} from './holding.js';
+import {kindOf,keyOf,knownIds} from './instances.js';
 // Every business keeps running while you are anywhere on the site (at the HQ or in another business): the page you are on plays the others,
 // in real time, straight from their saves. Only one page per device does it (a small lock), a business that is open in another tab is left to
 // that tab, and incidents and bills wait for you (nothing gets worse while you are away; the robots do keep working).
@@ -15,11 +16,11 @@ const lockOk=now=>{try{const l=JSON.parse(read(KEYLOCK)||'null');if(l&&l.by!==ME
 // One round: plays `sec` seconds (default: the time since the last round, at most MAXCATCH) of every other business that exists and is not open elsewhere.
 export async function tickBackground(now=Date.now(),sec=null){if(busy)return [];busy=true;const ran=[];
  try{if(!lockOk(now))return ran;
-  for(const id of Object.keys(ENGINES)){if(id===current||openElsewhere(id))continue;const raw=read(SAVES[id]);if(!raw)continue;
+  for(const id of knownIds()){const E=ENGINES[kindOf(id)],K=keyOf(id);if(!E||id===current||openElsewhere(id))continue;const raw=read(K);if(!raw)continue;
    const dt=sec??Math.min(MAXCATCH,Math.max(0,(now-(last[id]??now))/1000));last[id]=now;if(dt<.2)continue;
-   try{const E=ENGINES[id],m=mods[id]??=await E.mod();let c=cache[id];if(!c||c.raw!==raw)c=cache[id]={raw,s:E.load(m,raw)};const s=c.s;
+   try{const m=mods[kindOf(id)]??=await E.mod();let c=cache[id];if(!c||c.raw!==raw)c=cache[id]={raw,s:E.load(m,raw)};const s=c.s;
     E.guard?.(s);for(let t=0,i=0;t<dt;t+=STEP,i++){E.step(m,s,Math.min(STEP,dt-t));if(i%10===9)E.guard?.(s);}E.guard?.(s);
-    const out=JSON.stringify(s);if(read(SAVES[id])==null){delete cache[id];continue;}localStorage.setItem(SAVES[id],out);c.raw=out;ran.push(id);}catch{delete cache[id];}}}
+    const out=JSON.stringify(s);if(read(K)==null){delete cache[id];continue;}localStorage.setItem(K,out);c.raw=out;ran.push(id);}catch{delete cache[id];}}}
  finally{busy=false;}return ran;}
 export function startBackground(id=null){current=id;for(const k of Object.keys(last))delete last[k];clearInterval(timer);timer=setInterval(()=>tickBackground(),1000);
  addEventListener('pagehide',()=>{clearInterval(timer);try{const l=JSON.parse(read(KEYLOCK)||'null');if(l?.by===ME)localStorage.removeItem(KEYLOCK);}catch{}});}

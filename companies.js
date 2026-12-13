@@ -1,6 +1,7 @@
 // "Entreprises" menu shared by the games: one card per business, with where the player stands in each one (read from its
 // local save, read-only; `cost` is what founding it from the HQ costs, 0 for the first business). Each business is its own page with its own save; this only links them. Adding a business is one line.
 import {holdingMoney,groupReport} from './holding.js';
+import {kindOf,keyOf,knownIds,hrefOf,labelOf} from './instances.js';
 export const COMPANIES=[
  {id:'arcade',name:'BurgerFront',icon:'🍔',kind:'Restaurant-ferme',href:'./arcade.html',key:'flux-arcade-v1',cost:0,floor:'#f0a43a',intro:'Cultivez, grillez, servez : un restaurant de burgers sans fin.'},
  {id:'camping',name:'CampingFront',icon:'🌴',kind:'Camping du Paradis ★★★',href:'./camping.html',key:'flux-camping-v1',cost:500,floor:'#8fd16a',day:'Épisode',intro:'Soleil, ragots et karaoké : dirigez un camping de vacances, façon sitcom.'},
@@ -14,7 +15,7 @@ const CSS=`#cobtn,#qgbtn{border:0;border-radius:12px;background:#ffffffe8;paddin
 #qgbtn{text-decoration:none;display:inline-block}
 @media(max-width:600px){#qgbtn{font-size:14px;padding:10px 10px;white-space:nowrap}#cobtn{font-size:14px;padding:10px 10px;white-space:nowrap}#copanel{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px)}}`;
 // What the other save says, in a few words (a business never opened has no save).
-function summary(c){try{const raw=localStorage.getItem(c.key);if(!raw)return 'Pas encore ouverte · gratuite';const o=JSON.parse(raw);if(typeof o?.money!=='number')return 'Partie en cours';return `${c.day??'Jour'} ${o.day??1} · ${Math.floor(o.money).toLocaleString('fr-FR')} $`;}catch{return 'Partie en cours';}}
+function summary(c,id=c.id){try{const raw=localStorage.getItem(keyOf(id));if(!raw)return 'Pas encore ouverte · gratuite';const o=JSON.parse(raw);if(typeof o?.money!=='number')return 'Partie en cours';return `${c.day??'Jour'} ${o.day??1} · ${Math.floor(o.money).toLocaleString('fr-FR')} $`;}catch{return 'Partie en cours';}}
 export function mountCompanies(currentId,dock,session=()=>null){
  const st=document.createElement('style');st.textContent=CSS;document.head.append(st);
  const qg=document.createElement('a');qg.id='qgbtn';qg.href='./hq.html?from='+currentId;qg.title='Retourner au QG du groupe';qg.setAttribute('aria-label','Retour au QG');qg.textContent=matchMedia('(max-width:600px)').matches?'🏛️':'🏛️ QG';dock.prepend(qg);
@@ -30,8 +31,10 @@ export function mountCompanies(currentId,dock,session=()=>null){
   l2.textContent=G.syn.menu>1?`🍔→🌴 Le menu BurgerFront au restaurant du camping : repas vendus ${pc(G.syn.menu)}.`:'🍔→🌴 Dès le 3ᵉ jour de BurgerFront, son menu s’affiche au restaurant du camping (repas mieux vendus).';
   ex.append(t,l1,l2);panel.append(ex);
   const code=session();if(code){const m=document.createElement('p');m.textContent=`👥 Partie à plusieurs en cours (code ${code}) : vous pouvez passer d’une entreprise à l’autre, les autres joueurs aussi. La partie vous suit.`;m.style.fontWeight='800';panel.append(m);}
-  for(const c of COMPANIES){const here=c.id===currentId,a=document.createElement(here?'div':'a');a.className='cocard'+(here?' here':'');if(!here)a.href=c.href;
-   const ico=document.createElement('span');ico.className='ico';ico.textContent=c.icon;const n=document.createElement('b');n.textContent=c.name+' · '+c.kind;const s=document.createElement('small');s.textContent=c.intro;const go=document.createElement('span');go.className='go';go.textContent=here?'Vous êtes ici':summary(c)+' → Y aller';a.append(ico,n,s,go);panel.append(a);}};
+  // Every business of the group (several of the same kind are listed one by one), in the order of the catalogue.
+  const list=knownIds().sort((a,b)=>COMPANIES.findIndex(c=>c.id===kindOf(a))-COMPANIES.findIndex(c=>c.id===kindOf(b)));
+  for(const id of list){const c=COMPANIES.find(c=>c.id===kindOf(id));if(!c)continue;const here=id===currentId,a=document.createElement(here?'div':'a');a.className='cocard'+(here?' here':'');if(!here)a.href=hrefOf(c.href,id);
+   const ico=document.createElement('span');ico.className='ico';ico.textContent=c.icon;const n=document.createElement('b');n.textContent=labelOf(id)+' · '+c.kind;const s=document.createElement('small');s.textContent=c.intro;const go=document.createElement('span');go.className='go';go.textContent=here?'Vous êtes ici':summary(c,id)+' → Y aller';a.append(ico,n,s,go);panel.append(a);}};
  btn.addEventListener('click',()=>{panel.hidden=!panel.hidden;if(!panel.hidden){render();for(const id of ['handspanel','teampanel','bankpanel','multipanel','reviewspanel','gestionpanel'])document.getElementById(id)&&(document.getElementById(id).hidden=true);}});
  for(const id of ['multi','bankbtn','hands','team','reviews','gestion'])document.getElementById(id)?.addEventListener('click',()=>panel.hidden=true);
  return {close:()=>panel.hidden=true};}

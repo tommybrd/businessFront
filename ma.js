@@ -8,6 +8,7 @@
 //  - Acquisitions: competitors to buy. Their customers join the business of the same kind (more demand, without limit), their cash
 //    comes with them; when the group has no business of that kind yet, the competitor becomes it, in a free office.
 //  - The M&A desk has three lines of levels, without limit: analysts (better bids), network (more deals), lawyers (shorter audits).
+import {kindOf} from './instances.js';
 export const SECTORS={
  arcade:{label:'Restauration',margin:.35,mult:14,names:['Burger du Port','Snack Gourmand','Grill Express','Le Bun d’Or','Frites & Co','Le Comptoir à Burgers']},
  camping:{label:'Hôtellerie de plein air',margin:.4,mult:16,names:['Camping Les Pins','Domaine des Dunes','Camping du Lac','Les Flots Bleus','Camping de la Forêt','Le Petit Paradis']},
@@ -38,7 +39,7 @@ export function recordDay(m,id,o){if(!o?.lastDay||!Number.isFinite(o.lastDay.rev
  if(D.length&&D[D.length-1][0]===day)return false;D.push([day,Math.max(0,Math.round(o.lastDay.revenue))]);if(D.length>7)D.splice(0,D.length-7);return true;}
 const avg=a=>a.length?a.reduce((t,x)=>t+x,0)/a.length:0;
 // `o` is the save of the business (null when it was never opened), `floor` what it is worth on paper (its founding price).
-export function valuation(m,id,o,floor=0){const S=SECTORS[id]??{margin:.4,mult:15,label:'Entreprise'};
+export function valuation(m,id,o,floor=0){const S=SECTORS[kindOf(id)]??{margin:.4,mult:15,label:'Entreprise'};
  if(!o)return {value:Math.round(floor),floor:Math.round(floor),cash:0,robots:0,debts:0,goodwill:0,revenue:0,growth:0,rep:1,mult:S.mult,margin:S.margin,empty:true};
  const cash=Math.max(0,o.money||0)+Math.max(0,o.safe||0)+(Array.isArray(o.piles)?o.piles.reduce((a,b)=>a+(b>0?b:0),0):0);
  const robots=.5*(Array.isArray(o.helpers)?o.helpers.reduce((t,h)=>t+(h.paid>0?h.paid:0),0):0);
@@ -98,9 +99,10 @@ export function refreshDeals(m,now=Date.now(),sizeOf=()=>200,rand=Math.random){m
   const price=Math.round((cash+S.margin*rev*S.mult*q)*(1-dealDiscount(m)));
   m.deals.push({id:m.seq++,kind,name:S.names[Math.floor(rand()*S.names.length)],rev,cash,clients,q:Math.round(q*100)/100,price,until:now+DEAL_EVERY*2000,tag:q>1.15?'Pépite':q<.9?'En difficulté':'Solide'});}
  return true;}
-// Buying a deal: its customers join the group's business of that kind (`share`, added up, without limit). Returns the deal, or null.
-export function buyDeal(m,dealId,pay){const i=m.deals.findIndex(d=>d.id===dealId);if(i<0)return null;const d=m.deals[i];if(!pay(d.price))return null;m.deals.splice(i,1);
- m.share[d.kind]=Math.round(((m.share[d.kind]??0)+d.clients)*100)/100;m.done.unshift({what:'buy',id:d.kind,name:d.name,price:d.price,at:Date.now()});m.done.length=Math.min(m.done.length,12);return d;}
+// Buying a deal: its customers join `target`, a business of that kind (merged into one the group has, or the competitor kept as a new
+// business of the group), as `share`, added up without limit. Returns the deal, or null.
+export function buyDeal(m,dealId,pay,target){const i=m.deals.findIndex(d=>d.id===dealId);if(i<0)return null;const d=m.deals[i];target??=d.kind;if(kindOf(target)!==d.kind||!pay(d.price))return null;m.deals.splice(i,1);d.target=target;
+ m.share[target]=Math.round(((m.share[target]??0)+d.clients)*100)/100;m.done.unshift({what:'buy',id:d.kind,name:d.name,price:d.price,at:Date.now()});m.done.length=Math.min(m.done.length,12);return d;}
 // Demand multiplier of a business: 1 + the customers of every competitor it absorbed.
 export const demandOf=(m,id)=>1+(m.share?.[id]??0);
 export function deskUp(m,k,pay){if(!DESK[k])return false;if(!pay(deskCost(m,k)))return false;m.level[k]=(m.level[k]|0)+1;return true;}

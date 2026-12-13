@@ -1,8 +1,9 @@
 import './mobile.js';
 import {startBackground} from './background.js';
-import {createHq,loadHq,KEY,moveHq,spotAt,roomsOf,arriveFrom,foundCompany,closeCompany,choices,freeSlot,buyControl,controlCost,CONTROL,companyRows,alerts,forecast,isFounded} from './hq-engine.js';
+import {createHq,loadHq,KEY,moveHq,spotAt,roomsOf,arriveFrom,foundCompany,closeCompany,choices,freeSlot,nextId,expandHq,expandCost,slotsOf,buyControl,controlCost,CONTROL,companyRows,alerts,forecast,isFounded} from './hq-engine.js';
 import {createHqScene} from './hq-scene.js';
 import {COMPANIES} from './companies.js';
+import {hrefOf,kindOf,labelOf} from './instances.js';
 import {holdingMoney,spend,netWorth,history as groupHistory,heartbeat,accounts,bank,bankWorth} from './holding.js';
 import {mountBank} from './hq-bank.js';
 import {mountBuy} from './hq-buy.js';
@@ -41,13 +42,13 @@ function input(){let x=stick.x,z=stick.z;for(const k of keys){x+=DIRS[k][0];z+=D
 let spot=null,hold=0;const HOLD=1.4;
 const roomOfSpot=sp=>sp?.kind==='door'?roomsOf(S)[sp.slot]:null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch{}}
-function enterRoom(r){S.at=r.id;save();location.href=r.company.href;}
-function act(){const r=roomOfSpot(spot);if(spot?.kind==='console'){openGlobal();return;}if(spot?.kind==='bank'){openBank();return;}if(spot?.kind==='buy'){openBuy();return;}if(spot?.kind==='ma'){openMa();return;}if(!r)return;if(r.state==='open')enterRoom(r);else openFound(r);}
+function enterRoom(r){S.at=r.id;save();location.href=hrefOf(r.company.href,r.id);}
+function act(){const r=roomOfSpot(spot);if(spot?.kind==='console'){openGlobal();return;}if(spot?.kind==='bank'){openBank();return;}if(spot?.kind==='buy'){openBuy();return;}if(spot?.kind==='ma'){openMa();return;}if(spot?.kind==='expand'){openExpand();return;}if(!r)return;if(r.state==='open')enterRoom(r);else openFound(r);}
 $('enter').addEventListener('click',act);
 function updateSpot(dt){const sp=spotAt(S),r=roomOfSpot(sp),b=$('enter'),was=spot;spot=sp;
  if(!sp){b.hidden=true;hold=0;if(was){if(!$('foundpanel').hidden)$('foundpanel').hidden=true;}return;}
- b.hidden=false;b.className=sp.kind!=='door'?'console':r.state==='plot'?'build':'';
- $('enterlabel').textContent=sp.kind==='console'?'📊 Voir la vue globale':sp.kind==='bank'?'🏦 Entrer à la banque':sp.kind==='buy'?'🧾 Ouvrir la direction des achats':sp.kind==='ma'?'🤝 Fusions & acquisitions':r.state==='plot'?(choices(S).length?'🏗️ Ouvrir un bureau : choisir l’entreprise':'🏗️ Bureau libre'):`${r.company.icon} Entrer dans ${r.company.name}`;
+ b.hidden=false;b.className=sp.kind==='expand'?'build':sp.kind!=='door'?'console':r.state==='plot'?'build':'';
+ $('enterlabel').textContent=sp.kind==='console'?'📊 Voir la vue globale':sp.kind==='bank'?'🏦 Entrer à la banque':sp.kind==='buy'?'🧾 Ouvrir la direction des achats':sp.kind==='ma'?'🤝 Fusions & acquisitions':sp.kind==='expand'?`🏗️ Construire un bureau · ${fmt(expandCost(S))}`:r.state==='plot'?'🏗️ Ouvrir un bureau : choisir l’entreprise':`${r.company.icon} Entrer dans ${r.name}`;
  if(r?.state==='open'){hold+=dt;b.lastElementChild.style.width=Math.min(100,hold/HOLD*100)+'%';if(hold>=HOLD)enterRoom(r);}else{hold=0;b.lastElementChild.style.width='0';}}
 // ---- Global view: the console of the control room ----
 const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e;};
@@ -57,13 +58,13 @@ function chart(){const H=groupHistory();if(H.length<2)return el('p','Les points 
  for(const [col,w,ix] of [['#9aa8b1',1.5,1],['#2b6fd6',2.5,2]]){const pl=document.createElementNS(ns,'polyline');pl.setAttribute('points',H.map((p,i)=>X(i)+','+Y(p[ix])).join(' '));pl.setAttribute('fill','none');pl.setAttribute('stroke',col);pl.setAttribute('stroke-width',w);pl.setAttribute('stroke-linejoin','round');svg.append(pl);}
  const wrap=el('div');const cap=el('p',`Fortune du groupe (bleu) et compte (gris) · de ${fmt(mn)} à ${fmt(mx)} sur ${Math.max(1,Math.round((H[H.length-1][0]-H[0][0])/60000))} min`);wrap.append(svg,cap);return wrap;}
 function renderGlobal(){const body=$('globalbody');body.textContent='';refreshRows(performance.now());const W=netWorth(),m=holdingMoney()??0,n=rows.length;
- const sum=el('div',null,'sum');const A=accounts(),inCo=Object.values(A).reduce((t,a)=>t+a.money,0);for(const [k,v] of [['Trésorerie du QG',fmt(m)],['Caisses des entreprises',fmt(inCo)],['Valeur des entreprises (part du groupe)',fmt(Object.values(maView().rows).reduce((t,r)=>t+r.value*r.owned,0))],['Banque (épargne + actions − crédit)',fmt(bankWorth({bank:bank()}))],['Fortune totale',fmt(W)],['Entreprises',`${n} sur ${COMPANIES.length}`]]){sum.append(el('span',k),el('b',v));}body.append(sum);
+ const sum=el('div',null,'sum');const A=accounts(),inCo=Object.values(A).reduce((t,a)=>t+a.money,0);for(const [k,v] of [['Trésorerie du QG',fmt(m)],['Caisses des entreprises',fmt(inCo)],['Valeur des entreprises (part du groupe)',fmt(Object.values(maView().rows).reduce((t,r)=>t+r.value*r.owned,0))],['Banque (épargne + actions − crédit)',fmt(bankWorth({bank:bank()}))],['Fortune totale',fmt(W)],['Entreprises',`${n} · ${slotsOf(S)} bureaux`]]){sum.append(el('span',k),el('b',v));}body.append(sum);
  const room=(()=>{try{return JSON.parse(sessionStorage.getItem('mf-room'));}catch{return null;}})();if(room?.code)body.append(el('p',`👥 Partie à plusieurs en cours (code ${room.code}) : elle reprend dès que vous retournez dans une entreprise.`,'lock'));
  const C=S.control;
  if(C<CONTROL.length)body.append(el('p','🛠️ Améliorez la salle de contrôle (en bas) pour débloquer de nouveaux écrans.','lock'));
  if(C>=1){body.append(el('h3','📈 Historique'));body.append(chart());}
  body.append(el('h3','🏢 Entreprises'));
- for(const r of rows){const c=COMPANIES.find(c=>c.id===r.id),d=el('div',null,'co');d.append(el('span',r.icon,'ico'),el('b',r.name),(()=>{const a=el('a','Entrer');a.href=c.href;return a;})());
+ for(const r of rows){const c=COMPANIES.find(c=>c.id===r.kind),d=el('div',null,'co');d.append(el('span',r.icon,'ico'),el('b',r.name),(()=>{const a=el('a','Entrer');a.href=hrefOf(c.href,r.id);return a;})());
   const bits=!r.started?['Pas encore ouverte']:[`${r.dayLabel} ${r.day??1}`,r.revenue!=null?'recettes '+fmt(r.revenue):'dernière journée en cours',...(r.stars?[(+r.stars).toFixed(1)+'★']:[])];
   if(C>=4&&r.started)bits.push(...(r.rep!=null?['réputation '+(+r.rep).toFixed(1)]:[]),`${r.bills} facture${r.bills>1?'s':''}${r.late?' (retard)':''}`,...(r.lost!=null?[`${r.lost} client${r.lost>1?'s':''} perdu${r.lost>1?'s':''}`]:[]));
   d.append(el('small',bits.join(' · ')));body.append(d);}
@@ -82,8 +83,9 @@ const buyUi=mountBuy({panel:$('buypanel'),tabs:$('buytabs'),body:$('buybody'),on
 const openBuy=tab=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();maUi?.close();buyUi.open(tab);};
 // ---- Mergers and acquisitions: value, sale, capital, stock market, competitors to buy (M&A panel); the offices change here ----
 const maUi=mountMa({panel:$('mapanel'),tabs:$('matabs'),body:$('mabody'),onChange:()=>{hudAt=0;rowsAt=-9;},ctx:{isFounded:id=>isFounded(S,id),freeSlot:()=>freeSlot(S),
- adopt:id=>{if(foundCompany(S,id,()=>true)){save();flash(`🎉 ${COMPANIES.find(c=>c.id===id).name} rejoint le groupe : entrez par sa porte.`);}},
- sold:(id,got)=>{closeCompany(S,id);save();rowsAt=-9;flash(`🤝 ${COMPANIES.find(c=>c.id===id).name} cédée : +${fmt(got)} au QG. Son bureau est libre.`);}}});
+ nextId:kind=>nextId(S,kind),nameOf:id=>labelOf(id,S.names),
+ adopt:(kind,name)=>{const id=foundCompany(S,kind,()=>true,freeSlot(S),name);if(id){save();flash(`🎉 ${labelOf(id,S.names)} rejoint le groupe : entrez par sa porte.`);}return id;},
+ sold:(id,got)=>{const n=labelOf(id,S.names);closeCompany(S,id);save();rowsAt=-9;flash(`🤝 ${n} cédée : +${fmt(got)} au QG. Son bureau est libre.`);}}});
 const openMa=tab=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();buyUi.close();maUi.open(tab);};
 $('mabtn').addEventListener('click',()=>{if(maUi.isOpen)maUi.close();else openMa();});$('maclose').addEventListener('click',()=>maUi.close());
 $('buybtn').addEventListener('click',()=>{if(buyUi.isOpen)buyUi.close();else openBuy();});$('buyclose').addEventListener('click',()=>buyUi.close());
@@ -92,11 +94,15 @@ $('bankbtn').addEventListener('click',()=>{if(bankUi.isOpen)bankUi.close();else 
 // A free office: the player chooses which business to open in it (or buys a competitor at the M&A counter).
 function openFound(r){$('globalpanel').hidden=true;const p=$('foundpanel'),b=$('foundbody');p.hidden=false;$('foundtitle').textContent=`🏗️ Bureau ${r.slot+1} : quelle entreprise ?`;b.textContent='';
  const m=holdingMoney()??0,list=choices(S);const sum=el('div',null,'sum');sum.append(el('span','Trésorerie du QG'),el('b',fmt(m)));b.append(sum);
- if(!list.length){b.append(el('p','Toutes les entreprises du catalogue ont déjà leur bureau. Cédez-en une au comptoir 🤝 Fusions & acquisitions pour libérer de la place.'));return;}
- b.append(el('p','Choisissez l’entreprise à ouvrir dans ce bureau. C’est la trésorerie du QG qui paie la fondation ; vous pouvez aussi racheter un concurrent déjà lancé au comptoir 🤝 Fusions & acquisitions.'));
- for(const c of list){const d=el('div',null,'co pick');d.append(el('span',c.icon,'ico'),el('b',`${c.name} · ${c.kind}`));const go=el('button',!c.cost?'Ouvrir · gratuit':m>=c.cost?`Fonder · ${fmt(c.cost)}`:`Il manque ${fmt(c.cost-m)}`,'btn');go.disabled=m<c.cost;
-  go.onclick=()=>{if(foundCompany(S,c.id,spend,r.slot)){save();p.hidden=true;flash(`🎉 ${c.name} s’installe dans le bureau ${r.slot+1} ! Entrez par sa porte.`);}else openFound(r);};d.append(go,el('small',c.intro));b.append(d);}
+ b.append(el('p','Choisissez l’entreprise à ouvrir dans ce bureau, même un métier que le groupe a déjà (un deuxième camping, un troisième restaurant…) : chacune a sa propre partie et sa propre caisse. La première de chaque métier coûte son prix de fondation, les suivantes un peu plus. Vous pouvez aussi racheter un concurrent déjà lancé au comptoir 🤝 Fusions & acquisitions.'));
+ for(const c of list){const d=el('div',null,'co pick'),name=labelOf(c.next,S.names),price=c.price;d.append(el('span',c.icon,'ico'),el('b',`${name} · ${c.kind}`));const go=el('button',!price?'Ouvrir · gratuit':m>=price?`Fonder · ${fmt(price)}`:`Il manque ${fmt(price-m)}`,'btn');go.disabled=m<price;
+  go.onclick=()=>{const id=foundCompany(S,c.id,spend,r.slot);if(id){save();p.hidden=true;flash(`🎉 ${labelOf(id,S.names)} s’installe dans le bureau ${r.slot+1} ! Entrez par sa porte.`);}else openFound(r);};d.append(go,el('small',c.count?`Le groupe en a déjà ${c.count}. ${c.intro}`:c.intro));b.append(d);}
  const deal=el('button','🛒 Voir les concurrents à racheter','big');deal.onclick=()=>openMa('buy');b.append(deal);}
+// The building site at the end of the hall: one more office, without limit, each a little dearer.
+function openExpand(){$('globalpanel').hidden=true;const p=$('foundpanel'),b=$('foundbody');p.hidden=false;$('foundtitle').textContent='🏗️ Agrandir le QG';b.textContent='';
+ const m=holdingMoney()??0,cost=expandCost(S);const sum=el('div',null,'sum');for(const [k,v] of [['Bureaux',String(slotsOf(S))],['Prix du prochain bureau',fmt(cost)],['Trésorerie du QG',fmt(m)]])sum.append(el('span',k),el('b',v));b.append(sum);
+ b.append(el('p','Un bureau de plus au bout du hall, pour une entreprise de plus. Pas de limite : chaque bureau coûte un peu plus cher que le précédent.'));
+ const go=el('button',m>=cost?`Construire · ${fmt(cost)}`:`Il manque ${fmt(cost-m)}`,'big');go.disabled=m<cost;go.onclick=()=>{if(expandHq(S,spend)){save();p.hidden=true;flash(`🏗️ Bureau ${slotsOf(S)} construit : choisissez son entreprise.`);}else openExpand();};b.append(go);}
 $('foundclose').addEventListener('click',()=>$('foundpanel').hidden=true);
 // ---- HUD ----
 let msg='',msgAt=0;const flash=t=>{msg=t;msgAt=performance.now();};
@@ -105,15 +111,16 @@ function hint(){if(msg&&performance.now()-msgAt<5000)return msg;const sp=spot,r=
  if(sp?.kind==='bank')return 'La banque du groupe : virements vers les entreprises, épargne, crédit et bourse.';
  if(sp?.kind==='buy')return 'La direction des achats : toutes les factures du groupe, les fournisseurs et les économies.';
  if(sp?.kind==='ma')return 'Fusions & acquisitions : valeur des entreprises, cession, ouverture du capital, bourse et rachat de concurrents.';
- if(r?.state==='plot')return choices(S).length?'Bureau libre : choisissez l’entreprise à y ouvrir.':'Bureau libre : toutes les entreprises du catalogue ont déjà le leur.';
- if(r)return `Restez sur la porte pour entrer chez ${r.company.name}.`;
- const founded=Object.keys(S.founded).length;if(founded<COMPANIES.length)return 'Marchez jusqu’à une porte pour entrer dans une entreprise, ou jusqu’au chantier pour en fonder une nouvelle.';
+ if(sp?.kind==='expand')return 'Le chantier du QG : construisez un bureau de plus, sans limite.';
+ if(r?.state==='plot')return 'Bureau libre : choisissez l’entreprise à y ouvrir (même un métier que vous avez déjà).';
+ if(r)return `Restez sur la porte pour entrer chez ${r.name}.`;
+ if(S.rooms.includes(null))return 'Marchez jusqu’à une porte pour entrer dans une entreprise, ou jusqu’au chantier pour en fonder une nouvelle.';
  return 'Chaque porte mène à une entreprise ; le bouton 🏛️ QG de chacune vous ramène ici. La banque est à gauche du hall, les achats à droite.';}
-let hudAt=0;function hud(now){if(now-hudAt<250)return;hudAt=now;refreshRows(now);netWorth0=netWorth();const m=holdingMoney()??0;$('money').textContent=fmt(m);$('worth').textContent=fmt(netWorth0);$('count').textContent=`${rows.length}/${COMPANIES.length}`;$('hint').textContent=hint();
+let hudAt=0;function hud(now){if(now-hudAt<250)return;hudAt=now;refreshRows(now);netWorth0=netWorth();const m=holdingMoney()??0;$('money').textContent=fmt(m);$('worth').textContent=fmt(netWorth0);$('count').textContent=`${rows.length}/${slotsOf(S)}`;$('hint').textContent=hint();
  if(!$('globalpanel').hidden&&now-gAt>2500){gAt=now;renderGlobal();}if(bankUi.isOpen)bankUi.draw();if(buyUi.isOpen)buyUi.draw();if(maUi.isOpen)maUi.draw();if(now-beatAt>4000){beatAt=now;heartbeat();}}
 let beatAt=0;
 let gAt=0,last=performance.now(),saveAt=0;
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;moving=moveHq(S,dt,input());updateSpot(dt);scene.update(dt);hud(now);if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
 addEventListener('pagehide',save);
-window.__hq={get state(){return S},scene,rows:()=>rows,found:(id,slot)=>foundCompany(S,id,spend,slot),open:openGlobal,openBank,openBuy,openMa};
+window.__hq={get state(){return S},scene,rows:()=>rows,found:(kind,slot)=>foundCompany(S,kind,spend,slot),expand:()=>expandHq(S,spend),open:openGlobal,openBank,openBuy,openMa};
 startBackground(null);requestAnimationFrame(frame);
