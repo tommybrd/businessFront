@@ -50,10 +50,13 @@ function hint(){const s=state,p=me(),u=visibleUnlocks(s),queue=s.campers.some(c=
 // Team panel: hire and let go of robots, upgrade each one's speed and automation and give each a mission (same pieces as BurgerFront, see team-ui.js).
 // Rebuilt only when the team, the choices, the levels or what is affordable change.
 const hireDirect=(a,k,n)=>{if(guest())room.send({t:'manage',a,k,n});return ENG.manage(state,a,k,n);};
+const vitAt=(what,level)=>what==='vit'?k=>Math.round(ENG.UPG.vit.base*ENG.UPG.vit.growth**(level+k)):null;
+const speedRobots=S=>S.helpers.map(h=>({id:h.id,what:'vit',level:h.vit,priceAt:vitAt('vit',h.vit)}));
 let teamKey='';function renderTeam(){const S=state,kinds=['reception','shop','stage','worker'],can=p=>S.money>=p?1:0,aff=kinds.map(k=>can(ENG.hirePrice(S,k))+'/'+ENG.hireBlock(S,k)+ENG.hirePrice(S,k)).join();
  const ups=S.helpers.flatMap(h=>['vit','auto'].map(w=>can(ENG.upgradePrice(S,w,h.id)??1e9))).join('');
- const key=S.helpers.map(h=>h.id+h.loop+h.vit+h.auto+h.autoMode+missionsFor(S,h).length).join()+'|'+['reception','shop','stage'].map(k=>S.posts[k]?1:0).join()+'|'+aff+'|'+ups;if(key===teamKey)return;teamKey=key;const list=$('teamlist');list.textContent='';if(S.helpers.length)list.append(TEAM.loadSummary());
- const after=()=>{teamKey='';renderTeam();},up=(what,id,icon,label,level)=>({icon,label,level,price:ENG.upgradePrice(S,what,id),why:ENG.upgradeBlock(S,what,id),afford:S.money>=(ENG.upgradePrice(S,what,id)??1e9),onclick:()=>{if(hireDirect('upgrade',what,id))after();}});
+ const key=S.helpers.map(h=>h.id+h.loop+h.vit+h.auto+h.autoMode+missionsFor(S,h).length).join()+'|'+['reception','shop','stage'].map(k=>S.posts[k]?1:0).join()+'|'+aff+'|'+ups+'|'+TEAM.maxSig(speedRobots(S),S.money);if(key===teamKey)return;teamKey=key;const list=$('teamlist');list.textContent='';if(S.helpers.length)list.append(TEAM.loadSummary());
+ const bulk=TEAM.teamUpgradeButton(speedRobots(S),S.money,buys=>{for(const b of buys)if(!hireDirect('upgrade',b.what,b.id))break;teamKey='';renderTeam();});if(bulk)list.append(bulk);
+ const after=()=>{teamKey='';renderTeam();},up=(what,id,icon,label,level)=>({icon,label,level,price:ENG.upgradePrice(S,what,id),why:ENG.upgradeBlock(S,what,id),afford:S.money>=(ENG.upgradePrice(S,what,id)??1e9),money:S.money,priceAt:vitAt(what,level),onmax:n=>{for(let i=0;i<n;i++)if(!hireDirect('upgrade',what,id))break;after();},onclick:()=>{if(hireDirect('upgrade',what,id))after();}});
  for(const k of ['reception','shop','stage'])if(S.posts[k]){const r=TEAM.row('🤖',ENG.HIRE.posts[k].label,'Tient son poste toute la journée');r.append(TEAM.fireBtn('Renvoyer '+ENG.HIRE.posts[k].label,()=>{hireDirect('fire',k);after();}));list.append(r);}
  for(const h of S.helpers){const r=TEAM.row('🤖',h.name);r.append(TEAM.badges(['⚡ Vitesse '+h.vit,'🧠 '+ENG.AUTO_NAMES[h.auto]+' (auto '+h.auto+')']));r.append(TEAM.loadBar(h.id));
   r.append(TEAM.missionSelect(h.id,h.name,missionsFor(S,h),h.autoMode?'auto':h.loop,v=>{if(guest())room.send({t:'mission',id:h.id,loop:v});assignMission(state,h.id,v);after();}));

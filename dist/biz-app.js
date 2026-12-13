@@ -3,7 +3,7 @@ import {startBackground} from './background.js';
 import {createBizScene} from './biz-scene.js';
 import {mountCompanies} from './companies.js';
 import {syncMoney,leave} from './holding.js';
-import {AUTO_NAMES} from './biz-core.js';
+import {AUTO_NAMES,UPG} from './biz-core.js';
 import * as TEAM from './team-ui.js';
 // The page of a desk business (SaaS, YouTuber): HUD, the director's controls, the "Équipe" and company panels, the day report and the local save.
 // Everything business-specific comes from `game` (its engine's GAME object) and `decor` (its scene's furniture).
@@ -26,7 +26,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #hirebar{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:2px solid #e3e8eb}#hirebar .hire{border:0;border-radius:11px;background:#2f9e4f;color:#fff;font:inherit;font-size:14.5px;font-weight:800;padding:10px 12px;cursor:pointer;text-align:left}#hirebar .hire:disabled{background:#9db8a5;cursor:not-allowed}#hirebar .hire small{display:block;font-weight:700;opacity:.85}
 .grow{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid #e3e8eb;font-size:13.5px}.grow b{font-size:14px}.grow small{display:block;color:#6b7a84;font-weight:700}
 .grow button{border:0;background:#2b6fd6;color:#fff;border-radius:9px;padding:8px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}.grow button:disabled{background:#eef2f4;color:#8a98a1;cursor:not-allowed}.grow.max button{background:#effaf1;color:#2f9e4f}
-.grp{margin:14px 0 2px;font-size:12px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;color:#6b7a84}.grow .stop{margin-top:6px;background:#fbe3e0;color:#a1281c}.grow.owned b{color:#2f9e4f}
+.grp{margin:14px 0 2px;font-size:12px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;color:#6b7a84}.grow .stop{margin-top:6px;background:#fbe3e0;color:#a1281c}.grow .maxbuy{margin-top:6px;background:#fff1d6;color:#8a5a00}.grow.owned b{color:#2f9e4f}
 .dgh{padding:10px 12px;border-radius:12px;font-weight:800;font-size:14px;margin:4px 0 8px}.dgh.ok{background:#effaf1;color:#2a7d44}.dgh.bad{background:#fbe3e0;color:#a1281c}.dgh.warn{background:#fff3dc;color:#8a5a00}
 .dr{padding:8px 0;border-top:1px solid #e3e8eb;font-size:13px}.dr .top{display:flex;justify-content:space-between;gap:8px;font-weight:800}.dr small{display:block;color:#5b6a73;font-weight:600;margin-top:3px;line-height:1.35}.dr .who{font-size:11px;font-weight:800;color:#6b7a84}
 .dbar{height:7px;border-radius:4px;background:#e3e8eb;margin-top:4px;overflow:hidden}.dbar i{display:block;height:100%;border-radius:4px;background:#4fbf5a}.dr.warn .dbar i{background:#f0a830}.dr.bad .dbar i{background:#e8483a}
@@ -68,10 +68,13 @@ export function startBiz(game,decor){
   const id=scene.pickHelper(e.clientX,e.clientY),h=id==null?null:state.helpers.find(h=>h.id===id);if(!h)return;const l=game.workload(h);
   TEAM.robotMenu({x:e.clientX,y:e.clientY,title:h.name,sub:'🧠 '+AUTO_NAMES[h.auto]+(l!=null?' · '+TEAM.loadText(l):''),missions:game.crew.missionsFor(state,h),current:h.autoMode?'auto':h.loop,onpick:v=>{game.crew.assign(state,h.id,v);teamKey='';if(!$('teampanel').hidden)renderTeam();}});});
  // ---- Team panel ----
+ const vitAt=(what,level)=>what==='vit'?k=>Math.round(UPG.vit.base*UPG.vit.growth**(level+k)):null;
+ const speedRobots=S=>S.helpers.map(h=>({id:h.id,what:'vit',level:h.vit,priceAt:vitAt('vit',h.vit)}));
  let teamKey='';function renderTeam(){const S=state,C=game.crew,can=p=>S.money>=p?1:0,price=C.hirePrice(S);
-  const key=S.helpers.map(h=>h.id+h.loop+h.vit+h.auto+h.autoMode).join()+'|'+can(price)+'/'+price+C.hireBlock(S)+'|'+S.helpers.map(h=>['vit','auto'].map(w=>can(C.upgradePrice(S,w,h.id)??1e9)).join('')).join(),list=$('teamlist');if(key===teamKey)return;teamKey=key;list.textContent='';
-  const after=()=>{teamKey='';renderTeam();},up=(what,id,icon,label,level,note)=>({icon,label,level,price:C.upgradePrice(S,what,id),why:C.upgradeBlock(S,what,id),afford:S.money>=(C.upgradePrice(S,what,id)??1e9),note,onclick:()=>{if(C.upgrade(S,what,id))after();}});
+  const key=S.helpers.map(h=>h.id+h.loop+h.vit+h.auto+h.autoMode).join()+'|'+can(price)+'/'+price+C.hireBlock(S)+'|'+S.helpers.map(h=>['vit','auto'].map(w=>can(C.upgradePrice(S,w,h.id)??1e9)).join('')).join()+'|'+TEAM.maxSig(speedRobots(S),S.money),list=$('teamlist');if(key===teamKey)return;teamKey=key;list.textContent='';
+  const after=()=>{teamKey='';renderTeam();},up=(what,id,icon,label,level,note)=>({icon,label,level,price:C.upgradePrice(S,what,id),why:C.upgradeBlock(S,what,id),afford:S.money>=(C.upgradePrice(S,what,id)??1e9),note,money:S.money,priceAt:vitAt(what,level),onmax:n=>{for(let i=0;i<n;i++)if(!C.upgrade(S,what,id))break;after();},onclick:()=>{if(C.upgrade(S,what,id))after();}});
   if(S.helpers.length)list.append(TEAM.loadSummary());
+  {const bulk=TEAM.teamUpgradeButton(speedRobots(S),S.money,buys=>{for(const b of buys)if(!C.upgrade(S,b.what,b.id))break;after();});if(bulk)list.append(bulk);}
   for(const h of S.helpers){const r=TEAM.row('🤖',h.name);r.append(TEAM.badges(['⚡ Vitesse '+h.vit,'🧠 '+AUTO_NAMES[h.auto]+' (auto '+h.auto+')']),TEAM.loadBar(h.id),
    TEAM.missionSelect(h.id,h.name,C.missionsFor(S,h),h.autoMode?'auto':h.loop,v=>{C.assign(S,h.id,v);after();}),
    TEAM.upgradeBar([up('vit',h.id,'⚡','Vitesse',h.vit),up('auto',h.id,'🧠','Automatisation',h.auto,h.auto===1?'aide le poste le plus chargé':'choisit seul son poste')]),
@@ -80,11 +83,12 @@ export function startBiz(game,decor){
   const bar=$('hirebar');bar.textContent='';bar.append(TEAM.hireButton('🤖','Robot',price,C.hireBlock(S),S.money>=price,()=>{if(C.hire(S,null))after();}));}
  const loads=()=>TEAM.updateLoads($('teamlist'),state.helpers.map(h=>({id:h.id,load:game.workload(h),note:h.loop==='rest'?'💤 en pause':'mesure en cours…'})));
  // ---- Company panel: the business's levels ----
- let upKey='';function renderUp(){const S=state,list=game.upgrades(S),key=JSON.stringify(list.map(u=>[u.id,u.level,u.name,u.afford,u.owned]));if(key===upKey)return;upKey=key;const box=$('uplist');box.textContent='';let group=null;
+ let upKey='';function renderUp(){const S=state,list=game.upgrades(S),key=JSON.stringify(list.map(u=>[u.id,u.level,u.name,u.afford,u.owned,u.priceAt?TEAM.levelPlan(u.priceAt,S.money).n:0]));if(key===upKey)return;upKey=key;const box=$('uplist');box.textContent='';let group=null;
   for(const u of list){if(u.group&&u.group!==group){group=u.group;box.append(el('div','grp',group));}
    const d=el('div','grow'+(u.price==null?' max':'')+(u.owned?' owned':'')),tx=el('div');tx.append(el('b',null,`${u.icon} ${u.name}`),el('small',null,u.desc+(u.max>1?` · niveau ${u.level}/${u.max}`:u.max==null?` · niveau ${u.level}`:'')));
    if(u.max>1||u.max==null){const bar=el('div','lvbar'),i=el('i');i.style.width=(u.max?u.level/u.max*100:Math.min(100,u.level*10))+'%';bar.append(i);tx.append(bar);}
    const col=el('div');const b=el('button',null,u.price==null?(u.why||'Max'):(u.priceLabel||fmt(u.price)+' $'));b.type='button';b.disabled=u.price==null||!u.afford;b.onclick=()=>{if(game.buy(S,u.id)){upKey='';renderUp();}};col.append(b);
+   if(u.priceAt){const pl=TEAM.levelPlan(u.priceAt,S.money);if(pl.n>=2){const m=el('button','maxbuy',`⏫ Max +${pl.n} · ${fmt(pl.total)} $`);m.type='button';m.onclick=()=>{let k=0;while(k<pl.n&&game.buy(S,u.id))k++;upKey='';renderUp();};col.append(m);}}
    if(u.cancel){const c=el('button','stop','Résilier');c.type='button';c.onclick=()=>{if(game.buy(S,u.cancel)){upKey='';renderUp();}};col.append(c);}
    d.append(tx,col);box.append(d);}}
  // ---- Diagnostic panel: the stages of the business, their queues, who works there and the bottleneck ----

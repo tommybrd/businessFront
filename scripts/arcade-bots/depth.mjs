@@ -43,4 +43,15 @@ console.log('— TubeFront');
   const d = T.GAME.diagnostics(s); assert(d.rows.length === 5 && d.list.length >= 1 && typeof d.headline === 'string', 'diagnostic de la chaîne et liste des vidéos');
   const back = T.GAME.load(JSON.parse(JSON.stringify(s))); assert(back.partners.agency && back.modules.merch && back.levels.cam === 20, 'sauvegarde complète');
   const old = T.GAME.load({ money: 80, levels: { cam: 3 } }); assert(old.modules && old.partners, 'ancienne sauvegarde migrée'); }
+console.log('— Achat « Max » (planification)');
+{ const TEAM = await import('../../dist/team-ui.js');
+  const at = (lv) => k => Math.round(150 * 1.5 ** (lv + k));
+  const pl = TEAM.levelPlan(at(0), 1000); let sum = 0, n = 0; while (sum + at(0)(n) <= 1000) sum += at(0)(n++);
+  assert(pl.n === n && pl.total === sum && pl.n >= 3, `l’argent paie ${pl.n} niveaux d’un coup, pas un de plus`);
+  assert(TEAM.levelPlan(at(0), 10).n === 0 && TEAM.levelPlan(k => k < 2 ? 5 : null, 1e9).n === 2, 'rien sans argent ; s’arrête à la fin des niveaux');
+  const robots = [{ id: 1, what: 'vit', level: 0, priceAt: at(0) }, { id: 2, what: 'vit', level: 5, priceAt: at(5) }, { id: 3, what: 'vit', level: 0, priceAt: at(0) }];
+  const tp = TEAM.teamPlan(robots, 3000), per = {}; for (const b of tp.buys) per[b.id] = (per[b.id] ?? 0) + 1;
+  assert(tp.total <= 3000 && tp.buys.length >= 4 && Math.abs((per[1] ?? 0) - (per[3] ?? 0)) <= 1, 'l’équipe : on monte d’abord les plus lents, sans dépasser la caisse');
+  const s = S.createSaas(); s.money = 1e5; const lp = TEAM.levelPlan(S.upgrades(s).find(u => u.id === 'servers').priceAt, s.money); const m0 = s.money; for (let i = 0; i < lp.n; i++) S.buy(s, 'servers');
+  assert(lp.n >= 5 && Math.round(m0 - s.money) === lp.total && s.levels.servers === lp.n, 'le Max d’une amélioration d’entreprise coûte exactement le total annoncé'); }
 console.log('\ndepth : tout est bon');
