@@ -65,7 +65,7 @@ console.log('\n— SaaSFront : règles');
   const q = S.createSaas(); q.money = 1e6; q.bugs = 6; S.manage(q, 'hire', 'robot:bugs'); run(S, S.stepSaas, q, 120); assert(q.bugs < 1, `un robot qualité corrige les bugs (${q.bugs.toFixed(1)} restants)`);
   const sp = S.createSaas(); sp.money = 1e6; sp.users = 20; sp.tickets = 80; S.manage(sp, 'hire', 'robot:support'); run(S, S.stepSaas, sp, 40); assert(sp.tickets < 80, 'un robot au support fait baisser les tickets');
   // Sales turn leads into customers; more features convert better.
-  const sa = S.createSaas(); sa.money = 1e6; sa.leads = 30; const u0 = sa.users; S.manage(sa, 'hire', 'robot:sales'); run(S, S.stepSaas, sa, 80); assert(sa.users > u0 + 1.5 && sa.leads < 30, `des prospects deviennent clients (${u0} → ${sa.users.toFixed(1)})`);
+  const sa = S.createSaas(); sa.money = 1e6; sa.leads = 30; const u0 = sa.users; for (const l of ['qualif', 'demo', 'sales']) S.manage(sa, 'hire', 'robot:' + l); run(S, S.stepSaas, sa, 80); assert(sa.users > u0 + 1.5 && sa.leads < 30, `des prospects deviennent clients (${u0} → ${sa.users.toFixed(1)})`);
   const c0 = S.conversion(S.createSaas()), many = S.createSaas(); many.features = 20; assert(S.conversion(many) > c0, 'plus de fonctionnalités : meilleure conversion');
   const pl = S.createSaas(); pl.features = 10; const cc = S.conversion(pl); pl.plan = 2; assert(S.conversion(pl) < cc && S.income({ ...pl, users: 10 }) > S.income({ ...pl, plan: 0, users: 10 }), 'une offre plus chère convertit moins mais rapporte plus par client');
   // Outage: servers overloaded, no revenue, customers leave; an ops robot brings them back.

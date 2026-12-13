@@ -7,7 +7,7 @@ const S = await import('../../dist/saas-engine.js'), T = await import('../../dis
 const assert = (c, m) => { if (!c) { console.error('ÉCHEC :', m); process.exit(1); } console.log('ok', m); };
 const sv = (k, s) => store.set(k, JSON.stringify(s)), ld = k => JSON.parse(store.get(k));
 // Four businesses with a bit of staff.
-const sa = S.GAME.create(); sa.money = 1e5; S.manage(sa, 'hire', 'robot:dev'); S.manage(sa, 'hire', 'robot:sales'); sa.player.x = 0; sa.player.z = 0; sv(H.SAVES.saas, sa);
+const sa = S.GAME.create(); sa.money = 1e5; S.manage(sa, 'hire', 'robot:dev'); S.manage(sa, 'hire', 'robot:qualif'); S.manage(sa, 'hire', 'robot:demo'); S.manage(sa, 'hire', 'robot:sales'); sa.player.x = 0; sa.player.z = 0; sv(H.SAVES.saas, sa);
 const tu = T.GAME.create(); tu.money = 1e5; for (const l of ['idea', 'film', 'edit', 'thumb']) T.manage(tu, 'hire', 'robot:' + l); sv(H.SAVES.tube, tu);
 const ar = A.createArcade(); ar.money = 500; ar.bills = [{ id: 1, label: 'x', amount: 50, due: ar.t + 5, late: false }]; sv(H.SAVES.arcade, ar);
 const ca = C.createCamping(); sv(H.SAVES.camping, ca);

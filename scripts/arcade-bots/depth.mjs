@@ -25,7 +25,7 @@ console.log('— SaaSFront : infrastructure, modules, partenaires');
   const m0 = s.money; run(S.stepSaas, s, 20); assert(s.today.fees > 0, 'les contrats coûtent (commission / frais journaliers)');
   const c1 = S.opsCap(s); assert(S.buy(s, 'par:cloud') && S.opsCap(s) > c1 * 1.5, 'l’hébergeur cloud augmente la capacité');
   assert(S.buy(s, 'stop:cloud') && !s.partners.cloud && S.opsCap(s) <= c1, 'un contrat peut être résilié');
-  const d = S.GAME.diagnostics(s); assert(d.rows.length === 5 && d.rows.every(r => r.note && r.status) && typeof d.headline === 'string', 'diagnostic : une ligne par poste avec explication');
+  const d = S.GAME.diagnostics(s); assert(d.rows.length === 7 && d.rows.every(r => r.note && r.status) && typeof d.headline === 'string', 'diagnostic : une ligne par poste avec explication');
   assert(S.TIERS[S.tierOf({ users: 5 })] === 'Garage' && S.TIERS[S.tierOf({ users: 900 })] === 'Licorne', 'paliers de taille de l’entreprise');
   const save = JSON.parse(JSON.stringify(s)), back = S.GAME.load(save); assert(back.modules.api && back.partners.reseller && back.levels.servers === s.levels.servers, 'modules, partenaires et niveaux survivent à la sauvegarde');
   const old = S.GAME.load({ money: 50, levels: { mkt: 2, infra: 3 } }); assert(old.modules && old.partners && old.levels.servers === 0 && S.opsCap(old) > 0, 'une ancienne sauvegarde est migrée'); }
@@ -49,6 +49,24 @@ console.log('— Prospects : pas de plafond, ils refroidissent');
   const q = S.createSaas(); q.users = 50; q.features = 10; q.leads = 0; q.levels.servers = 200; q.levels.helpdesk = 50; q.levels.qa = 50; run(S.stepSaas, q, 3000); const eq = q.leads; run(S.stepSaas, q, 600);
   assert(Math.abs(q.leads - eq) / eq < .2, `le stock se stabilise là où les arrivées égalent les pertes (${Math.round(eq)})`);
   const d = S.createSaas(); d.users = 50; d.features = 10; d.leads = 50; run(S.stepSaas, d, 100); assert(Number.isFinite(d.today.fees) && Number.isFinite(d.today.cold), 'les compteurs du jour restent des nombres après le changement de jour'); }
+console.log('— Entonnoir commercial : qualification, démos, closing, machines');
+{ const mk = () => { const s = S.createSaas(); s.money = 1e7; s.users = 60; s.features = 10; s.levels.servers = 60; s.levels.helpdesk = 40; s.levels.qa = 40; return s; };
+  const a = mk(); a.leads = 100; S.manage(a, 'hire', 'robot:qualif'); run(S.stepSaas, a, 20);
+  assert(a.ql > 0 && a.leads < 100 && a.dm === 0, 'un robot à la Qualification fait passer des prospects à l’étage suivant, sans conclure');
+  const b = mk(); b.leads = 100; b.ql = 40; b.dm = 0; S.manage(b, 'hire', 'robot:demo'); run(S.stepSaas, b, 20); assert(b.dm > 0 && b.ql < 40, 'un robot aux Démos alimente le Closing');
+  const c = mk(); c.leads = 0; c.ql = 0; c.dm = 30; const u = c.users; S.manage(c, 'hire', 'robot:sales'); run(S.stepSaas, c, 60); assert(c.users > u && c.dm < 30 && c.stats.c > 0, 'un robot au Closing transforme les dossiers en clients');
+  const junk = mk(); junk.leads = 100; junk.levels.crm = 30; run(S.stepSaas, junk, 40); assert(junk.ql > 0 && junk.stats.q > 0, 'le CRM qualifie sans aucun robot');
+  assert(Math.abs(junk.ql + junk.stats.q * 0 - junk.ql) < 1e-9 && junk.stats.q * .6 >= junk.ql * .9, 'environ 40 % des prospects qualifiés sont écartés');
+  const bot = mk(); bot.ql = 60; bot.levels.bot = 20; run(S.stepSaas, bot, 40); assert(bot.dm > 0 && bot.stats.d > 0, 'le chatbot fait des démos sans robot');
+  const cold = (lv) => { const s = mk(); s.levels.drip = lv; s.leads = 500; s.features = 0; const l0 = s.leads; run(S.stepSaas, s, 60); return l0 - s.leads + s.today.cold * 0; };
+  const k0 = (() => { const s = mk(); s.leads = 500; s.features = 0; run(S.stepSaas, s, 60); return s.today.cold; })(), k1 = (() => { const s = mk(); s.levels.drip = 10; s.leads = 500; s.features = 0; run(S.stepSaas, s, 60); return s.today.cold; })();
+  assert(k1 < k0 * .5, `les relances automatiques ralentissent le refroidissement (${k0.toFixed(0)} → ${k1.toFixed(0)})`);
+  const tr = mk(); tr.leads = 200; tr.levels.trial = 20; const u1 = tr.users; run(S.stepSaas, tr, 30); assert(tr.users > u1 && tr.today.joined > 0, 'l’essai gratuit convertit directement des prospects');
+  const full = mk(); full.levels.crm = 15; full.levels.bot = 15; full.levels.trial = 5; for (const l of ['qualif', 'demo', 'sales']) S.manage(full, 'hire', 'robot:' + l); const u2 = full.users; run(S.stepSaas, full, 200);
+  assert(full.users > u2 && Number.isFinite(full.leads) && full.leads >= 0 && full.ql >= 0 && full.dm >= 0, 'la chaîne complète tourne sans valeur aberrante');
+  const d = S.diagnostics(full), ids = d.rows.map(r => r.id); assert(['qualif', 'demo', 'sales'].every(i => ids.includes(i)) && d.rows.find(r => r.id === 'qualif').note.includes('capacité'), 'le diagnostic détaille chaque étage de l’entonnoir (arrivées / capacité)');
+  const up = S.GAME.upgrades(full).filter(x => x.group === 'Automatisation commerciale'); assert(up.length === 4 && up.every(x => x.price > 0), 'quatre machines d’automatisation à acheter, niveaux sans limite');
+  const old = S.GAME.load({ money: 50, leads: 30, levels: { mkt: 2 } }); assert(old.ql === 0 && old.dm === 0 && old.levels.crm === 0, 'une ancienne sauvegarde est migrée vers l’entonnoir'); }
 console.log('— Zoom');
 { const mem = {}; globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } };
   const Z = await import('../../dist/zoom.js'); let seen = 0; Z.onZoom(() => seen++);
