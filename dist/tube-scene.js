@@ -1,6 +1,6 @@
 // Furniture of the YouTuber's studio (fixed decor, drawn once by biz-scene.js): idea wall, film set, editing desk, publishing desk, community corner.
 export const COLORS={idea:'#f2c542',film:'#e8483a',edit:'#4a90e8',thumb:'#3fbf6a',community:'#e86fa8'};
-import {TIERS,tierOf} from './tube-engine.js';
+import {TIERS,tierOf,MACHINES,qcap} from './tube-engine.js';
 import {createStacks} from './stacks.js';
 export function tubeDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,sign,B}=a;
  const desk=(x,z,w=3)=>{box(g,w,.12,1.1,x,.85,z,'#e6d2b8');box(g,.1,.85,.9,x-w/2+.2,.42,z,'#9d7f5a');box(g,.1,.85,.9,x+w/2-.2,.42,z,'#9d7f5a');};
@@ -50,10 +50,19 @@ export function tubeDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,s
   {id:'thumb',x:S.thumb.x+1.1,y:.91,z:S.thumb.z-.75,w:.42,h:.04,d:.3,color:'#3fbf6a',max:6,nd:1,hd:6,count:St=>0,icon:'▶️',sub:'',title:St=>['▶️ '+St.videos.length+' en ligne','publication'],out:null,staffed:staffed('thumb')},
   {id:'community',x:S.community.x+2.0,y:.08,z:S.community.z-.6,w:.45,h:.05,d:.32,color:'#e86fa8',max:200,nd:3,hd:12,hf:20,cc:3,dir:1,fy:0,count:St=>St.comments,icon:'💬',sub:'commentaires',out:St=>[S.community.x+2.0,3.2,S.community.z-.6],staffed:staffed('community')}],
   [{get:St=>St.published,from:[S.thumb.x,1.0,S.thumb.z-.9],to:[0,2.6,B.z0-1.3],color:'#f4c542',w:.6,h:.4,d:.08}]);
- return {colors:COLORS,dynamic(St,t){stk.update(St,t);const lvl=St.subs>=100000?3:St.subs>=10000?2:St.subs>=1000?1:0;if(lvl!==last){last=lvl;plaques.forEach((p,i)=>{p.material=p.material.clone();p.material.color.set(i<lvl?(i===2?GOLD:SILVER):'#7d8e99');});}
+ // ---- Production automation: cabinets along the east wall, one per machine, more lit pips per level; tapes slide on top while they work ----
+ const MACH=[{k:'mIdea',z:-4.6,c:'#f2c542',icon:'🧠',name:'IA d’idées',loop:'idea'},{k:'mFilm',z:-2.9,c:'#e8483a',icon:'🎥',name:'Studio robotisé',loop:'film'},{k:'mEdit',z:-1.2,c:'#4a90e8',icon:'🎞️',name:'Rendu auto',loop:'edit'},
+  {k:'mPub',z:.5,c:'#3fbf6a',icon:'📅',name:'Planificateur',loop:'thumb'},{k:'mMod',z:2.2,c:'#e86fa8',icon:'🛡️',name:'Modération',loop:'community'}].map(m=>{
+  const mg=new THREE.Group();mg.visible=false;mg.position.set(B.x1-.8,0,m.z);mg.rotation.y=-Math.PI/2;live.add(mg);box(mg,1.3,1.3,.8,0,.65,0,'#34465a');glow(mg,1,.5,.02,0,.95,.42,m.c);box(mg,1.5,.08,.55,0,1.34,0,'#5b6a73',false);
+  const fo=[0,1,2].map(()=>box(mg,.28,.05,.2,0,1.42,0,m.c,false)),pips=[];for(let n=0;n<8;n++)pips.push(glow(mg,.11,.11,.03,-.56+n*.16,.3,.42,m.c));
+  const sg=sign(2.4,.75);sg.position.set(0,2.35,0);mg.add(sg);return {...m,mg,fo,pips,sg};});
+ return {colors:COLORS,dynamic(St,t){stk.update(St,t);
+  for(const m of MACH){const L=St.levels[m.k]|0;m.mg.visible=L>0;if(!L)continue;m.sg.userData.set(`${m.icon} ${m.name} · niveau ${L}`,`${(L*MACHINES[m.k].rate).toFixed(1)} unités/s`,{bg:m.c+'ee',fg:m.c==='#f2c542'?'#26343f':'#fff',subfg:'#f4f8fb'});
+   m.pips.forEach((p,i)=>{p.visible=i<Math.min(8,L);p.material.emissive.set(Math.sin(t*3+i)>-.5?m.c:'#1b2a38');});
+   m.fo.forEach((f,i)=>{f.position.x=-.62+(((t*(.4+.08*Math.min(L,8))+i/3)%1)*1.24);});}const lvl=St.subs>=100000?3:St.subs>=10000?2:St.subs>=1000?1:0;if(lvl!==last){last=lvl;plaques.forEach((p,i)=>{p.material=p.material.clone();p.material.color.set(i<lvl?(i===2?GOLD:SILVER):'#7d8e99');});}
   for(const [k,fn] of Object.entries(gear))if(St.levels[k]>0)put('g'+k,fn);
   for(const [k,[e,x]] of Object.entries(MODS))if(St.modules[k]&&!items['m'+k])put('m'+k,gr=>{const sp=emoji(e,.95);sp.position.set(x,1.5,B.z0-1.2);gr.add(sp);});
   for(const [k,[e,dx]] of Object.entries(PARS))if(St.partners[k]&&!items['p'+k])put('p'+k,gr=>{const sp=emoji(e,.95);sp.position.set(-9.2+(dx-1)*1.2,3.15,B.z1+.55);gr.add(sp);});
   const n=Math.min(36,Math.floor(Math.log2(Math.max(1,St.subs/10))*3));while(tiles.length<n)addTile(tiles.length);
   const tr=tierOf(St);banner.userData.set(`${TIERS[tr]} · ${Math.floor(St.subs).toLocaleString('fr-FR')} abonnés`,`${St.published} vidéos · ${Object.keys(St.partners).length} partenaire(s)`,{bg:TIERC[tr]+'ee',fg:tr===3?'#26343f':'#fff',subfg:tr===3?'#4a3b00':'#fde8e6'});
-  tally.userData.set(`▶️ ${St.videos.length} en ligne`,`${St.cut} montage(s) attendent`,{bg:St.cut>=4?'#e8483aee':'#26343fdd'});}};}
+  tally.userData.set(`▶️ ${St.videos.length} en ligne`,`${St.cut}/${qcap(St)} montage(s) attendent`,{bg:St.cut>=qcap(St)?'#e8483aee':'#26343fdd'});}};}

@@ -74,6 +74,17 @@ console.log('— Cycle de vie : un prospect sans réponse est perdu et ternit l�
   const c = mk(); c.ql = 200; c.dm = 200; const d0 = mk(); d0.leads = 400; run(S.stepSaas, c, 60); run(S.stepSaas, d0, 60); assert(c.ghost > d0.ghost, 'perdre un prospect avancé (démo faite, jamais conclu) coûte plus cher qu’un simple contact');
   const e = mk(); e.leads = 400; run(S.stepSaas, e, 100); const g = e.ghost; e.leads = 0; e.ql = 0; e.dm = 0; e.features = 0; run(S.stepSaas, e, 400); assert(e.ghost < g * .2, 'l’image se rétablit avec le temps quand plus rien n’est perdu');
   assert(S.diagnostics(a).summary[0][0] === 'Image commerciale', 'le diagnostic affiche l’image commerciale'); }
+console.log('— TubeFront : automatisation de la production');
+{ const mk = () => { const s = T.createTube(); s.money = 1e9; s.subs = 500; return s; };
+  const a = mk(); for (const k of ['mIdea', 'mFilm', 'mEdit', 'mPub']) for (let i = 0; i < 4; i++) T.buy(a, k); run(T.stepTube, a, 400); assert(a.published >= 4, `les machines produisent des vidéos sans aucun robot (${a.published} publiées)`);
+  const none = mk(); run(T.stepTube, none, 400); assert(none.published === 0, 'sans machine ni robot, rien ne se publie');
+  const q = mk(); const c0 = T.qcap(q); T.buy(q, 'queue'); T.buy(q, 'queue'); assert(T.qcap(q) === c0 + 4, 'la file de production agrandit chaque file (+2 par niveau)');
+  q.levels.queue = 5; q.levels.mIdea = 10; run(T.stepTube, q, 200); assert(q.ideas > 4 && q.ideas <= T.qcap(q), `une grande file permet d’accumuler plus de 4 idées (${q.ideas}/${T.qcap(q)})`);
+  const m = mk(); m.subs = 3000; m.comments = 300; m.levels.mMod = 20; run(T.stepTube, m, 100); const n = mk(); n.subs = 3000; n.comments = 300; run(T.stepTube, n, 100); assert(m.comments < n.comments && m.ghost < n.ghost, 'la modération automatique répond aux commentaires et limite les pertes');
+  const g = mk(); g.subs = 5000; run(T.stepTube, g, 300); assert(g.ghost > 0 && T.ghostPenalty(g) > 0 && T.loyalty(g) < 1.05 && T.loyalty(g) >= .5, `des commentaires sans réponse se perdent et ternissent la fidélité (${Math.round(T.loyalty(g) * 100)} %)`);
+  const d = T.diagnostics(a); assert(d.rows.every(r => r.note) && d.rows[0].value.includes('/min'), 'le diagnostic donne la cadence de chaque poste');
+  const up = T.GAME.upgrades(a).filter(x => x.group === 'Automatisation de la production'); assert(up.length === 6 && up.every(x => x.price > 0), 'six options d’automatisation, niveaux sans limite');
+  const old = T.GAME.load({ money: 50, levels: { cam: 2 } }); assert(old.levels.queue === 0 && old.levels.mMod === 0 && old.ghost === 0, 'une ancienne sauvegarde est migrée'); }
 console.log('— Zoom');
 { const mem = {}; globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } };
   const Z = await import('../../dist/zoom.js'); let seen = 0; Z.onZoom(() => seen++);
