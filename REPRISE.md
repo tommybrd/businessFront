@@ -31,6 +31,13 @@ Document de passation rédigé le 11 novembre 2026 pour reprendre le projet dans
 >   - Niveaux du comptoir sans limite : analystes, réseau, avocats.
 > - Tests : `scripts/arcade-bots/ma.mjs`.
 
+> **Plusieurs entreprises du même métier (14 décembre 2026).**
+> - **Identifiants** : une entreprise est une *instance* d'un métier, gérée par `dist/instances.js`. La 1ʳᵉ s'appelle `camping`, les suivantes `camping2`, `camping3`… Sauvegardes : `flux-camping-v1` pour la 1ʳᵉ (les anciennes parties restent intactes), puis `flux-camping-v1-2`… La page joue l'instance de son adresse (`camping.html?i=camping2`) via `pageId`/`keyOf`. Noms : `labelOf` (« CampingFront 2 », ou le nom d'un concurrent gardé, rangé dans `names` de la sauvegarde du QG).
+> - Tout ce qui était par métier est maintenant par instance : `holding.js` (`ids()` = `knownIds()`), arrière-plan, menu 🏢, banque, achats (la remise de volume compte chaque instance : `multOf` accepte un compte), comptoir F&A (valeur, cession, bourse). Le multijoueur reste limité à la 1ʳᵉ instance de BurgerFront et de CampingFront : le bouton 👥 est caché dans les autres.
+> - **QG** : `foundCompany(s,kind,…)` renvoie l'id créé. La 2ᵉ instance d'un métier coûte `max(prix,400)×1,6^n` (`foundCost`). Le hall s'allonge : `s.slots` bureaux, puis un chantier « 🏗️ Agrandir le QG » au bout (`expandHq`, `expandCost`), sans limite. La scène est construite à partir de `roomX(i)` et `lobbyOf(s)`.
+> - **Rachats** : un concurrent peut être fusionné dans l'entreprise de son métier qu'on choisit (`maBuyDeal(id, cible)`), ou gardé à part sous son nom, dans un bureau libre.
+> - Tests : `scripts/arcade-bots/instances.mjs`.
+
 Le dépôt s'appelle `businessfront` sur GitHub et `market-front` dans `package.json`. Le jeu sur lequel on travaille est **Flux Arcade**.
 
 ## 1. En deux phrases
