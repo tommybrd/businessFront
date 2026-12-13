@@ -43,6 +43,12 @@ console.log('— TubeFront');
   const d = T.GAME.diagnostics(s); assert(d.rows.length === 5 && d.list.length >= 1 && typeof d.headline === 'string', 'diagnostic de la chaîne et liste des vidéos');
   const back = T.GAME.load(JSON.parse(JSON.stringify(s))); assert(back.partners.agency && back.modules.merch && back.levels.cam === 20, 'sauvegarde complète');
   const old = T.GAME.load({ money: 80, levels: { cam: 3 } }); assert(old.modules && old.partners, 'ancienne sauvegarde migrée'); }
+console.log('— Prospects : pas de plafond, ils refroidissent');
+{ const s = S.createSaas(); s.users = 50; s.features = 10; s.leads = 2000; const l0 = s.leads;
+  run(S.stepSaas, s, 60); assert(s.leads > 400 && s.leads < l0 && s.today.cold > 0, 'plus de plafond à 400 : 2 000 prospects restent, et refroidissent peu à peu');
+  const q = S.createSaas(); q.users = 50; q.features = 10; q.leads = 0; q.levels.servers = 200; q.levels.helpdesk = 50; q.levels.qa = 50; run(S.stepSaas, q, 3000); const eq = q.leads; run(S.stepSaas, q, 600);
+  assert(Math.abs(q.leads - eq) / eq < .2, `le stock se stabilise là où les arrivées égalent les pertes (${Math.round(eq)})`);
+  const d = S.createSaas(); d.users = 50; d.features = 10; d.leads = 50; run(S.stepSaas, d, 100); assert(Number.isFinite(d.today.fees) && Number.isFinite(d.today.cold), 'les compteurs du jour restent des nombres après le changement de jour'); }
 console.log('— Zoom');
 { const mem = {}; globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } };
   const Z = await import('../../dist/zoom.js'); let seen = 0; Z.onZoom(() => seen++);
