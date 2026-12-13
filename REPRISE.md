@@ -21,6 +21,16 @@ Document de passation rédigé le 11 novembre 2026 pour reprendre le projet dans
 > - **Hors ligne** : `dist/mf-sw.js` (modèle ; `publish.sh` y écrit la version et la liste des fichiers) enregistré par chaque page ; badge « 📴 Hors ligne ». L'ancien `sw.js` du prototype n'est plus utilisé.
 > - Tests : `scripts/arcade-bots/purchasing.mjs` et `factory.mjs` ajoutés à `npm test`.
 
+> **Fusions & acquisitions et bureaux libres (13 décembre 2026).**
+> - **Bureaux** : `hq-engine.js` garde `s.rooms[i]` (entreprise du bureau i, `null` = libre). Dans un bureau libre, le joueur choisit l'entreprise à ouvrir (`choices`, `foundCompany(s,id,spend,slot)`) ; une entreprise cédée libère son bureau (`closeCompany`). Les anciennes parties gardent leur disposition (`fixRooms`).
+> - **Comptoir 🤝 Fusions & acquisitions** (devant, au centre du hall ; `dist/ma.js` pour les règles, `dist/hq-ma.js` pour le panneau, fonctions `ma*` dans `holding.js`, état `h.ma`) :
+>   - **Valorisation** = trésorerie + 50 % du prix des robots + fonds de commerce (marge × recettes moyennes des 3 derniers jours × multiple du secteur, corrigé par la croissance et la réputation) − factures impayées, avec un plancher. La **Fortune** du groupe compte maintenant cette valeur × la part détenue.
+>   - **Cession** : audit, puis offres valables 10 min ; accepter archive la sauvegarde (`marketfront-archive`, 3 dernières) et la supprime. C'est impossible si l'entreprise est ouverte dans un autre onglet.
+>   - **Capital** : jusqu'à 49 % vendus à des investisseurs privés (avec décote) ou en **bourse** (seuil de 15 000 $ de valeur, 1 000 actions, cours qui revient vers la valeur). Rachat possible ; tout racheter retire l'entreprise de la cote.
+>   - **Rachats de concurrents** : leur clientèle s'ajoute (`s.share`, lue par les 4 moteurs : affluence, arrivées, prospects, vues), et leur trésorerie est versée. Pour un métier absent du groupe, le concurrent devient l'entreprise, dans un bureau libre.
+>   - Niveaux du comptoir sans limite : analystes, réseau, avocats.
+> - Tests : `scripts/arcade-bots/ma.mjs`.
+
 Le dépôt s'appelle `businessfront` sur GitHub et `market-front` dans `package.json`. Le jeu sur lequel on travaille est **Flux Arcade**.
 
 ## 1. En deux phrases
