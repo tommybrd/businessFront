@@ -42,7 +42,7 @@ export function createBizScene(canvas,game,getState,decor){
  const POP={money:'#2f9e4f',info:'#26343f',bad:'#e8483a'};
  let t=0,face=0,bob=0;
  function resize(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
-  const a=w/h,v=a<1?(B.x1-B.x0)/a*.62:(B.z1-B.z0)*1.05;camera.top=v;camera.bottom=-v;camera.left=-v*a;camera.right=v*a;camera.updateProjectionMatrix();}
+  const a=w/h,v=a<1?(B.x1-B.x0)/a*.78:(B.z1-B.z0)*1.05;camera.top=v;camera.bottom=-v;camera.left=-v*a;camera.right=v*a;camera.updateProjectionMatrix();}
  function update(dt){t+=dt;const S=getState();resize();
   // director
   const p=S.player;let da=p.heading-face;da=Math.atan2(Math.sin(da),Math.cos(da));face+=da*Math.min(1,dt*12);hero.rotation.y=face;bob=p.moving?bob+dt*12:0;hero.position.set(p.x,Math.abs(Math.sin(bob))*.08,p.z);

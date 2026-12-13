@@ -1,3 +1,4 @@
+import './mobile.js';
 import {createCamping,stepCamping,loadCamping,manage,seasonOf,SEASONS,nightPrice,powerLoad,powerCap,tankCap,TIERS,TIER_ORDER,RENTAL_PITCH,renovateCost,resaleValue,freeRental,ownerCount,BASINS,BASIN_ORDER,guardedBasins,guardCount,waterIssue,WATER_TEXT,barCap,loungeCount,priceMul,demandMul,forecast,KINDS,pitchCount,STAR_RULES,STAR_NAMES,starsReady,INSPECT_FEE,INSPECT_LEN,visibleUnlocks,avgMood,traffic,MISSIONS,missionsFor,assignMission,PICKABLE,setPick,emptyHands,guestOf,addGuest,removeGuest,guestInput,ITEMS,hourOf,isDay,billsDue,occupied,openPitches,starsOf,SHOWS,PATIENCE} from './camping-engine.js';
 import {createCampingScene} from './camping-scene.js';
 import * as ENG from './camping-engine.js';
