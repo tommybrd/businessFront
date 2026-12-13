@@ -216,7 +216,7 @@ function fill(s){s.guests=[];delete s.replica;s.pitches??=[];PITCHES.forEach((p,
  s.today??=newDay();s.lastDay??=null;s.report??=0;s.bills??=[];s.supply??=0;s.deskCool??=0;s.event??=null;s.eventTimer??=70;s.show??={day:0,state:'idle',t:0,kind:0};s.spawnTimer??=3;
  s.posts??={};s.reviews??=[];s.popups??=[];
  // The team is robots only: an old employee becomes a robot (automation 1, speed 0) on the same mission.
- {let n=0;for(const h of s.helpers){n++;if(h.auto==null){h.robot='robot';h.auto=1;h.vit=0;h.name='Robot '+n;}h.vit??=0;h.auto=Math.max(1,Math.min(UPG.auto.length+1,h.auto));Object.assign(h,robotStats(s,h));h.paid??=0;}}
+ {let n=0;for(const h of s.helpers){n++;if(h.auto==null){h.robot='robot';h.auto=1;h.vit=0;h.name='Robot '+n;}h.vit??=0;h.auto=UPG.auto.length+1;Object.assign(h,robotStats(s,h));h.paid??=0;}}
  s.stars??=1;s.pricing??={};for(const [k,v] of Object.entries({tent:1,caravan:1,mobil:1,low:1,high:1,overbook:0}))s.pricing[k]??=v;s.svc??={machines:[0,0,0],bikes:BIKES,paddles:PADDLES,shuttle:{state:'idle',t:0,last:'',load:[]}};s.aqua??={};{const A=s.aqua;for(const [k,v] of Object.entries({ph:.5,filter:0,temp:.5,incidents:[],lounge:[],bar:{drink:0,ice:0},spa:{towels:6,sessions:[]},day:{price:DAYPASS.price,quota:DAYPASS.quota,count:0,day:0},ctrl:{t:0,day:0,why:''},visitors:[],occ:{},incTimer:40,visT:0,towelDay:0}))A[k]??=v;LOUNGERS.forEach((l,i)=>A.lounge[i]??=0);}
  s.rent??=Array.from({length:8},()=>({tier:null,cond:100,broken:null,t:0,fixp:0}));s.owners??=Array.from({length:6},()=>({on:false,mood:70,sublet:false,complained:false}));s.debt??=0;s.work??=0;
  if(!s.rentFix){s.rentFix=true;if(s.unlocked.mobil)for(let n=0;n<2+lvl(s,'mobils')&&n<8;n++)s.rent[n]={tier:'confort',cond:100,broken:null,t:0,fixp:0};}
@@ -339,7 +339,7 @@ function hire(s,kind,loop){if(hireBlock(s,kind))return false;const price=hirePri
 function fire(s,kind,id){
  if(HIRE.posts[kind]){if(!s.posts[kind])return false;s.money+=Math.round((s.postPaid?.[kind]??0)*HIRE.refund);s.posts[kind]=false;return true;}
  const i=s.helpers.findIndex(h=>h.id===id);if(i<0)return false;const h=s.helpers[i];putBack(s,h.carry);s.money+=Math.round((h.paid??0)*HIRE.refund);s.helpers.splice(i,1);return true;}
-function helper(s,loop,name){const h={id:s.nextId++,role:'helper',robot:'robot',auto:1,vit:0,name,loop,x:1.2,z:7.6,heading:0,carry:[],cool:0,moving:false,idle:0,wants:null,phase:null,ax:(Math.random()-.5)*1.2,paid:0};return Object.assign(h,robotStats(s,h));}
+function helper(s,loop,name){const h={id:s.nextId++,role:'helper',robot:'robot',auto:UPG.auto.length+1,vit:0,name,loop,x:1.2,z:7.6,heading:0,carry:[],cool:0,moving:false,idle:0,wants:null,phase:null,ax:(Math.random()-.5)*1.2,paid:0};return Object.assign(h,robotStats(s,h));}
 // What the next upgrade of a robot costs (null at the top) and why it is not possible ('' when it is): what = 'vit' | 'auto'.
 export function upgradePrice(s,what,id){const h=s.helpers.find(x=>x.id===id);if(!h)return null;if(what==='vit')return h.vit>=UPG.vit.max?null:Math.round(UPG.vit.base*UPG.vit.growth**h.vit);if(what==='auto')return UPG.auto[h.auto-1]??null;return null;}
 export function upgradeBlock(s,what,id){if(!s.helpers.some(x=>x.id===id)||!['vit','auto'].includes(what))return 'inconnu';return upgradePrice(s,what,id)==null?'niveau maximum':'';}

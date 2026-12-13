@@ -48,7 +48,7 @@ export function startBiz(game,decor){
  <div class="hud" id="hud"><div class="chip money" title="Caisse de cette entreprise (l’argent du groupe est au QG)"><small>Caisse</small><b id="money">0 $</b></div><div class="chip" title="Une journée dure 90 secondes"><small id="daylabel">Jour 1</small><div class="gauge"><i id="daygauge"></i></div></div></div>
  <div id="hint" hidden></div><button id="reset">↺ Recommencer</button><div id="report" hidden aria-live="polite"></div>
  <div id="dock"><button id="up">${game.upgradesTitle.split(' ')[0]} ${game.upgradesTitle.split(' ').slice(1).join(' ')}</button>${game.diagnostics?'<button id="diag">📊 Diagnostic</button>':''}<button id="team">🤖 Équipe</button></div>
- <section id="teampanel" class="panel" hidden aria-label="Mon équipe"><header><b>🤖 Mon équipe</b><button id="teamclose" aria-label="Fermer">✕</button></header><p>Pas de limite d’effectif. 📊 La barre de charge montre la part du temps où chaque robot travaille vraiment : en dessous de 35 % il est sous-utilisé, au-dessus de 85 % il est saturé. 🧠 L’automatisation : niveau 2, il aide le poste le plus chargé quand le sien est vide ; niveau 3, il choisit seul son poste. Vous pouvez aussi toucher un robot dans la scène.</p><div id="teamlist"></div><div id="hirebar"></div></section>
+ <section id="teampanel" class="panel" hidden aria-label="Mon équipe"><header><b>🤖 Mon équipe</b><button id="teamclose" aria-label="Fermer">✕</button></header><p>Pas de limite d’effectif. 📊 La barre de charge montre la part du temps où chaque robot travaille vraiment : en dessous de 35 % il est sous-utilisé, au-dessus de 85 % il est saturé. 🧠 Dans la liste de missions, « Autonome » laisse le robot choisir seul le poste où l’on manque de bras (gratuit, pour tous les robots). Vous pouvez aussi toucher un robot dans la scène.</p><div id="teamlist"></div><div id="hirebar"></div></section>
  <section id="uppanel" class="panel" hidden aria-label="${game.upgradesTitle}"><header><b>${game.upgradesTitle}</b><button id="upclose" aria-label="Fermer">✕</button></header><p>${game.upgradesHelp}</p><div id="uplist"></div></section>
  <section id="diagpanel" class="panel" hidden aria-label="Diagnostic"><header><b>📊 Diagnostic : où ça coince ?</b><button id="diagclose" aria-label="Fermer">✕</button></header><div id="diagbody"></div></section>
  <div id="stick" hidden><div id="knob"></div></div>`;
@@ -66,18 +66,18 @@ export function startBiz(game,decor){
  // A short tap on a robot opens its mission menu.
  canvas.addEventListener('pointerup',e=>{if(!tap||tap.id!==e.pointerId)return;const q=tap;tap=null;if(Math.hypot(e.clientX-q.x,e.clientY-q.y)>10||performance.now()-q.t>500)return;
   const id=scene.pickHelper(e.clientX,e.clientY),h=id==null?null:state.helpers.find(h=>h.id===id);if(!h)return;const l=game.workload(h);
-  TEAM.robotMenu({x:e.clientX,y:e.clientY,title:h.name,sub:'🧠 '+AUTO_NAMES[h.auto]+(l!=null?' · '+TEAM.loadText(l):''),missions:game.crew.missionsFor(state,h),current:h.autoMode?'auto':h.loop,onpick:v=>{game.crew.assign(state,h.id,v);teamKey='';if(!$('teampanel').hidden)renderTeam();}});});
+  TEAM.robotMenu({x:e.clientX,y:e.clientY,title:h.name,sub:(l!=null?TEAM.loadText(l):''),missions:game.crew.missionsFor(state,h),current:h.autoMode?'auto':h.loop,onpick:v=>{game.crew.assign(state,h.id,v);teamKey='';if(!$('teampanel').hidden)renderTeam();}});});
  // ---- Team panel ----
  const vitAt=(what,level)=>what==='vit'?k=>Math.round(UPG.vit.base*UPG.vit.growth**(level+k)):null;
  const speedRobots=S=>S.helpers.map(h=>({id:h.id,what:'vit',level:h.vit,priceAt:vitAt('vit',h.vit)}));
  let teamKey='';function renderTeam(){const S=state,C=game.crew,can=p=>S.money>=p?1:0,price=C.hirePrice(S);
-  const key=S.helpers.map(h=>h.id+h.loop+h.vit+h.auto+h.autoMode).join()+'|'+can(price)+'/'+price+C.hireBlock(S)+'|'+S.helpers.map(h=>['vit','auto'].map(w=>can(C.upgradePrice(S,w,h.id)??1e9)).join('')).join()+'|'+TEAM.maxSig(speedRobots(S),S.money),list=$('teamlist');if(key===teamKey)return;teamKey=key;list.textContent='';
+  const key=S.helpers.map(h=>h.id+h.loop+h.vit+h.autoMode).join()+'|'+can(price)+'/'+price+C.hireBlock(S)+'|'+S.helpers.map(h=>can(C.upgradePrice(S,'vit',h.id)??1e9)).join('')+'|'+TEAM.maxSig(speedRobots(S),S.money),list=$('teamlist');if(key===teamKey)return;teamKey=key;list.textContent='';
   const after=()=>{teamKey='';renderTeam();},up=(what,id,icon,label,level,note)=>({icon,label,level,price:C.upgradePrice(S,what,id),why:C.upgradeBlock(S,what,id),afford:S.money>=(C.upgradePrice(S,what,id)??1e9),note,money:S.money,priceAt:vitAt(what,level),onmax:n=>{for(let i=0;i<n;i++)if(!C.upgrade(S,what,id))break;after();},onclick:()=>{if(C.upgrade(S,what,id))after();}});
   if(S.helpers.length)list.append(TEAM.loadSummary());
   {const bulk=TEAM.teamUpgradeButton(speedRobots(S),S.money,buys=>{for(const b of buys)if(!C.upgrade(S,b.what,b.id))break;after();});if(bulk)list.append(bulk);}
-  for(const h of S.helpers){const r=TEAM.row('🤖',h.name);r.append(TEAM.badges(['⚡ Vitesse '+h.vit,'🧠 '+AUTO_NAMES[h.auto]+' (auto '+h.auto+')']),TEAM.loadBar(h.id),
+  for(const h of S.helpers){const r=TEAM.row('🤖',h.name);r.append(TEAM.badges(['⚡ Vitesse '+h.vit]),TEAM.loadBar(h.id),
    TEAM.missionSelect(h.id,h.name,C.missionsFor(S,h),h.autoMode?'auto':h.loop,v=>{C.assign(S,h.id,v);after();}),
-   TEAM.upgradeBar([up('vit',h.id,'⚡','Vitesse',h.vit),up('auto',h.id,'🧠','Automatisation',h.auto,h.auto===1?'aide le poste le plus chargé':'choisit seul son poste')]),
+   TEAM.upgradeBar([up('vit',h.id,'⚡','Vitesse',h.vit)]),
    TEAM.fireBtn('Renvoyer '+h.name+(h.paid?' (remboursé '+fmt(h.paid*.4)+' $)':''),()=>{C.fire(S,h.id);after();}));list.append(r);}
   if(!list.children.length){const p=el('p',null,'Personne pour l’instant : embauchez un robot ci-dessous.');list.append(p);}
   const bar=$('hirebar');bar.textContent='';bar.append(TEAM.hireButton('🤖','Robot',price,C.hireBlock(S),S.money>=price,()=>{if(C.hire(S,null))after();}));}

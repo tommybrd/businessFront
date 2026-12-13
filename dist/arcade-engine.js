@@ -221,7 +221,7 @@ function fill(s){s.guests=[];delete s.replica;if(!s.plots.some(p=>p.zone===3))fo
  // The team is robots only: an old human becomes a robot of automation 2 (it ran whole chains), an old robot keeps its leg and takes the level of the former global "Robots" upgrade.
  const oldVit=Math.min(UPG.vit.max,s.levels.robotLvl??0);delete s.levels.robotLvl;let n=0;
  for(const h of s.helpers){n++;if(h.auto==null){const human=!h.robot;h.auto=human?(MISSIONS.find(m=>m.id===h.loop)?.humans?2:1):1;h.vit=human?0:oldVit;if(human){h.robot='robot';h.name='Robot '+n;}}
-  h.vit??=0;h.auto=Math.max(1,Math.min(UPG.auto.length+1,h.auto));const r=robotStats(s,h);h.cap=r.cap;h.speed=r.speed;h.battMax=r.battMax;h.batt??=r.battMax;h.paid??=0;}
+  h.vit??=0;h.auto=UPG.auto.length+1;const r=robotStats(s,h);h.cap=r.cap;h.speed=r.speed;h.battMax=r.battMax;h.batt??=r.battMax;h.paid??=0;}
  for(const c of s.cashiers)if(c)c.vit??=0;
  return s;}
 
@@ -338,7 +338,7 @@ const LOOPS={fries:[{go:'field',until:'full'},{go:'in:fryer'},{go:'out:fryer',ta
  beansRun:[{go:'beans',take:'beans',until:'full'},{go:'in:coffee'}],coffeeRun:[{go:'out:coffee',take:'coffee',until:'full'},{go:'shelf:coffee'}],
  trays:[{go:'tables',until:'full'},{go:'sink'}],drive:[{go:'driveTake'},{go:'drive'}],cashRun:[{go:'tills'},{go:'safe'}]};
 const ROBOT_NAMES={robotPotato:'Robot récolte',robotFries:'Robot frites',robotMeat:'Robot viande',robotSteak:'Robot steaks',robotBurger:'Robot burgers',robotCups:'Robot gobelets',robotSoda:'Robot sodas',robotMilk:'Robot lait',robotIce:'Robot glaces'};
-function robot(s,id){const r=ROBOTS[id],h={...helper(s,r.loop),auto:1,vit:s.levels.robotLvl??0,name:ROBOT_NAMES[id],x:r.at[0],z:r.at[1]},st=robotStats(s,h);return {...h,...st,batt:st.battMax};}
+function robot(s,id){const r=ROBOTS[id],h={...helper(s,r.loop),auto:UPG.auto.length+1,vit:s.levels.robotLvl??0,name:ROBOT_NAMES[id],x:r.at[0],z:r.at[1]},st=robotStats(s,h);return {...h,...st,batt:st.battMax};}
 // Missions the player can give: a robot of automation 2 can run a whole chain, any robot one leg; automation 3 adds "autonomous"; anyone can be put on pause.
 export const MISSIONS=[
  {id:'fries',label:'Chaîne frites complète',icon:'🥔→🍟→🛒',humans:true,needs:null},
@@ -415,7 +415,7 @@ function fire(s,kind,id){
 export function manage(s,action,k,n){if(action==='hire'&&typeof k==='string'){const [kind,loop]=k.split(':');return ['robot','cashier'].includes(kind)&&hire(s,kind,loop);}
  if(action==='fire'&&(k==='helper'||k==='cashier')&&Number.isInteger(n))return fire(s,k,n);
  if(action==='upgrade'&&['vit','auto','cashier'].includes(k)&&Number.isInteger(n))return upgrade(s,k,n);return false;}
-function helper(s,loop){const n=s.helpers.length+1,auto=MISSIONS.find(m=>m.id===loop)?.humans?2:1,h={id:s.nextId++,role:'helper',robot:'robot',name:'Robot '+n,auto,vit:0,loop,step:0,x:-5,z:-9.8,heading:0,carry:[],cool:0,moving:false,idle:0,wants:null};const r=robotStats(s,h);return {...h,...r,batt:r.battMax,paid:0};}
+function helper(s,loop){const n=s.helpers.length+1,auto=UPG.auto.length+1,h={id:s.nextId++,role:'helper',robot:'robot',name:'Robot '+n,auto,vit:0,loop,step:0,x:-5,z:-9.8,heading:0,carry:[],cool:0,moving:false,idle:0,wants:null};const r=robotStats(s,h);return {...h,...r,batt:r.battMax,paid:0};}
 function target(s,h){const st=LOOPS[h.loop][h.step],[kind,id]=st.go.split(':'),dist=p=>Math.hypot(p.x-h.x,p.z-h.z);
  if(kind==='garden'){let ripe=null,best=Infinity;for(const p of s.plots)if(p.zone===3&&p.ripe&&s.unlocked.salad){const d=dist(p);if(d<best){best=d;ripe=p;}}return ripe?[ripe.x,ripe.z]:[-12,-13.9];}
  if(kind==='field'){let ripe=null,best=Infinity;for(const p of s.plots)if(p.ripe&&(p.zone===1||s.unlocked.field2)&&p.zone!==3){const d=dist(p);if(d<best){best=d;ripe=p;}}return ripe?[ripe.x,ripe.z]:[-10.8,-5.2];}

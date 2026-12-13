@@ -29,7 +29,7 @@ const end=e=>{if(e.pointerId!==stick.id)return;stick.active=false;stick.x=stick.
 let tap=null;canvas.addEventListener('pointerdown',e=>{tap={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};});
 canvas.addEventListener('pointerup',e=>{if(!tap||tap.id!==e.pointerId)return;const q=tap;tap=null;if(Math.hypot(e.clientX-q.x,e.clientY-q.y)>10||performance.now()-q.t>500)return;
  const id=scene.pickHelper(e.clientX,e.clientY),h=id==null?null:state.helpers.find(h=>h.id===id);if(!h)return;
- TEAM.robotMenu({x:e.clientX,y:e.clientY,title:h.name,sub:'🧠 '+ENG.AUTO_NAMES[h.auto]+(ENG.workload(h)!=null?' · '+TEAM.loadText(ENG.workload(h)):''),missions:missionsFor(state,h),current:h.autoMode?'auto':h.loop,onpick:v=>{if(guest())room.send({t:'mission',id:h.id,loop:v});assignMission(state,h.id,v);teamKey='';if(!$('teampanel').hidden)renderTeam();}});});
+ TEAM.robotMenu({x:e.clientX,y:e.clientY,title:h.name,sub:(ENG.workload(h)!=null?TEAM.loadText(ENG.workload(h)):''),missions:missionsFor(state,h),current:h.autoMode?'auto':h.loop,onpick:v=>{if(guest())room.send({t:'mission',id:h.id,loop:v});assignMission(state,h.id,v);teamKey='';if(!$('teampanel').hidden)renderTeam();}});});
 // Screen directions turned into ground directions: the camera looks down from the front, turned by atan(6/15) to the right.
 const YAW=Math.atan2(6,15),CY=Math.cos(YAW),SY=Math.sin(YAW);
 function input(){let x=stick.x,z=stick.z;for(const k of keys){x+=DIRS[k][0];z+=DIRS[k][1];}return {x:x*CY+z*SY,z:-x*SY+z*CY};}
@@ -39,14 +39,14 @@ const hireDirect=(a,k,n)=>{if(guest())room.send({t:'manage',a,k,n});return ENG.m
 const vitAt=(what,level)=>what==='vit'?k=>Math.round(ENG.UPG.vit.base*ENG.UPG.vit.growth**(level+k)):what==='cashier'?k=>Math.round(ENG.UPG.vit.base*.6*ENG.UPG.vit.growth**(level+k)):null;
 const speedRobots=S=>[...S.helpers.map(h=>({id:h.id,what:'vit',level:h.vit,priceAt:vitAt('vit',h.vit)})),...S.cashiers.map((c,i)=>c?{id:i,what:'cashier',level:c.vit??0,priceAt:vitAt('cashier',c.vit??0)}:null).filter(Boolean)];
 let teamKey='';function renderTeam(){const S=state,kinds=['robot','cashier'],can=p=>S.money>=p?1:0,aff=kinds.map(k=>can(ENG.hirePrice(S,k))+'/'+ENG.hirePrice(S,k)+ENG.hireBlock(S,k)).join();
- const ups=[...S.helpers.flatMap(h=>['vit','auto'].map(w=>can(ENG.upgradePrice(S,w,h.id)??1e9))),...S.cashiers.map((c,i)=>c?can(ENG.upgradePrice(S,'cashier',i)):'-')].join('');
+ const ups=[...S.helpers.map(h=>can(ENG.upgradePrice(S,'vit',h.id)??1e9)),...S.cashiers.map((c,i)=>c?can(ENG.upgradePrice(S,'cashier',i)):'-')].join('');
  const key=S.helpers.map(h=>h.id+h.loop+h.vit+h.auto+h.autoMode+missionsFor(S,h).length).join()+'|'+S.cashiers.map(c=>c?c.vit+1:0).join()+'|'+aff+'|'+ups+'|'+TEAM.maxSig(speedRobots(S),S.money);if(key===teamKey)return;teamKey=key;const list=$('teamlist');list.textContent='';if(S.helpers.length)list.append(TEAM.loadSummary());
  const bulk=TEAM.teamUpgradeButton(speedRobots(S),S.money,buys=>{for(const b of buys)if(!hireDirect('upgrade',b.what,b.id))break;teamKey='';renderTeam();});if(bulk)list.append(bulk);
  const after=()=>{teamKey='';renderTeam();},up=(what,id,icon,label,level)=>({icon,label,level,price:ENG.upgradePrice(S,what,id),why:ENG.upgradeBlock(S,what,id),afford:S.money>=(ENG.upgradePrice(S,what,id)??1e9),money:S.money,priceAt:vitAt(what,level),onmax:n=>{for(let i=0;i<n;i++)if(!hireDirect('upgrade',what,id))break;after();},onclick:()=>{if(hireDirect('upgrade',what,id))after();}});
  S.cashiers.forEach((c,i)=>{if(!c)return;const r=TEAM.row('🤖','Robot caisse · caisse '+(i+1),'Tient la caisse en permanence');r.append(TEAM.badges(['⚡ Vitesse '+(c.vit??0)]),TEAM.upgradeBar([up('cashier',i,'⚡','Vitesse',c.vit??0)]),TEAM.fireBtn('Renvoyer le robot de la caisse '+(i+1)+(c.paid?' (remboursé '+Math.round(c.paid*ENG.HIRE.refund)+' $)':''),()=>{hireDirect('fire','cashier',i);after();}));list.append(r);});
- for(const h of S.helpers){const r=TEAM.row('🤖',h.name);r.append(TEAM.badges(['⚡ Vitesse '+h.vit,'🧠 '+ENG.AUTO_NAMES[h.auto]+' (auto '+h.auto+')']));r.append(TEAM.loadBar(h.id));
+ for(const h of S.helpers){const r=TEAM.row('🤖',h.name);r.append(TEAM.badges(['⚡ Vitesse '+h.vit]));r.append(TEAM.loadBar(h.id));
   r.append(TEAM.missionSelect(h.id,h.name,missionsFor(S,h),h.autoMode?'auto':h.loop,v=>{if(guest())room.send({t:'mission',id:h.id,loop:v});assignMission(state,h.id,v);after();}));
-  r.append(TEAM.upgradeBar([up('vit',h.id,'⚡','Vitesse',h.vit),{...up('auto',h.id,'🧠','Automatisation',h.auto),note:h.auto===1?'une chaîne entière':'choisit seul la chaîne'}]),TEAM.fireBtn('Renvoyer '+h.name+(h.paid?' (remboursé '+Math.round(h.paid*ENG.HIRE.refund)+' $)':''),()=>{hireDirect('fire','helper',h.id);after();}));list.append(r);}
+  r.append(TEAM.upgradeBar([up('vit',h.id,'⚡','Vitesse',h.vit)]),TEAM.fireBtn('Renvoyer '+h.name+(h.paid?' (remboursé '+Math.round(h.paid*ENG.HIRE.refund)+' $)':''),()=>{hireDirect('fire','helper',h.id);after();}));list.append(r);}
  if(!list.children.length){const p=document.createElement('p');p.textContent='Personne pour l’instant : embauchez un robot ci-dessous.';list.append(p);}
  const bar=$('hirebar');bar.textContent='';
  for(const [k,icon,label] of [['robot','🤖','Robot'],['cashier','🤖','Robot caisse']])bar.append(TEAM.hireButton(icon,label,ENG.hirePrice(S,k),ENG.hireBlock(S,k),S.money>=ENG.hirePrice(S,k),()=>{if(hireDirect('hire',k))after();}));}

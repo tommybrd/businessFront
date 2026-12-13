@@ -37,7 +37,7 @@ s.eventTimer = 1e12; s.money = 50000;
 assert(s.helpers.length === 0, 'une grosse partie sans personnel');
 // Robots: each costs more, a chain cannot be asked at hire (legs only), they start at the dock with speed 0 and automation 1.
 const p1 = E.hirePrice(s, 'robot');
-assert(E.manage(s, 'hire', 'robot:cupRun') && s.helpers.length === 1 && s.helpers[0].robot && s.helpers[0].loop === 'cupRun' && s.helpers[0].vit === 0 && s.helpers[0].auto === 1 && s.unlocked.helper, 'un robot embauché sur un trajet, vitesse 0, automatisation 1');
+assert(E.manage(s, 'hire', 'robot:cupRun') && s.helpers.length === 1 && s.helpers[0].robot && s.helpers[0].loop === 'cupRun' && s.helpers[0].vit === 0 && s.helpers[0].auto === E.UPG.auto.length + 1 && s.unlocked.helper, 'un robot embauché sur un trajet, vitesse 0, déjà autonome');
 assert(E.hirePrice(s, 'robot') > p1, `le robot suivant coûte plus cher (${p1} $ puis ${E.hirePrice(s, 'robot')} $)`);
 assert(E.manage(s, 'hire', 'robot:soda') && s.helpers[1].loop !== 'soda' && E.missionsFor(s, s.helpers[1]).some(m => m.id === s.helpers[1].loop), 'on ne peut pas embaucher un robot directement sur une chaîne entière');
 for (const leg of ['sodaRun', 'milkRun', 'iceRun']) assert(E.manage(s, 'hire', 'robot:' + leg), `robot embauché sur ${leg}`);
@@ -51,14 +51,9 @@ assert(E.manage(s, 'hire', 'robot') && robots()[5].loop && E.missionsFor(s, robo
   assert(robots()[1].speed === v0 && robots()[1].vit === 0, 'les autres robots ne changent pas : chaque robot a ses propres niveaux');
   const keep = s.money; s.money = 1e12; while (h.vit < 20) assert(E.manage(s, 'upgrade', 'vit', h.id), 'un niveau de vitesse de plus'); s.money = keep;
   assert(h.vit === 20 && E.UPG.vit.max === Infinity && E.upgradeBlock(s, 'vit', h.id) === '' && Number.isFinite(h.speed) && h.speed > 3.6 * 3, `la vitesse n’a pas de plafond (niveau ${h.vit} : ${h.speed.toFixed(1)})`);
-  const poor = s.money; s.money = 10; assert(!E.manage(s, 'upgrade', 'auto', h.id) && h.auto === 1 && s.money === 10, 'sans argent, pas d’amélioration'); s.money = poor;
-  assert(!E.missionsFor(s, h).some(m => m.id === 'soda') && !E.missionsFor(s, h).some(m => m.id === 'auto'), 'automatisation 1 : trajets seuls');
-  assert(!E.assignMission(s, h.id, 'soda') && !E.assignMission(s, h.id, 'auto'), 'une chaîne entière est refusée à l’automatisation 1');
-  assert(E.manage(s, 'upgrade', 'auto', h.id) && h.auto === 2, 'automatisation 2');
-  const m = E.missionsFor(s, h).map(x => x.id); assert(m.includes('soda') && m.includes('dessert') && !m.includes('auto'), 'automatisation 2 : chaînes entières, pas encore autonome');
+  assert(h.auto === E.UPG.auto.length + 1 && !E.manage(s, 'upgrade', 'auto', h.id) && E.upgradePrice(s, 'auto', h.id) === null, 'plus de niveau d’automatisation à acheter : tous les robots sont autonomes d’office');
+  const m = E.missionsFor(s, h).map(x => x.id); assert(m[0] === 'auto' && m.includes('soda') && m.includes('dessert'), '« Autonome » est un simple choix en tête de la liste, avec les chaînes entières');
   assert(E.assignMission(s, h.id, 'soda') && h.loop === 'soda' && !h.autoMode, 'une chaîne entière confiée');
-  assert(E.manage(s, 'upgrade', 'auto', h.id) && h.auto === 3 && E.upgradeBlock(s, 'auto', h.id) === 'niveau maximum', 'automatisation 3 (dernier niveau)');
-  assert(E.missionsFor(s, h)[0].id === 'auto', 'automatisation 3 : « Autonome » en tête de liste');
   assert(E.assignMission(s, h.id, 'auto') && h.autoMode && E.missionsFor(s, h).some(x => x.id === h.loop && x.humans), 'autonome : le robot choisit seul une chaîne');
   assert(E.assignMission(s, h.id, 'fries') && !h.autoMode, 'on peut reprendre la main sur un robot autonome'); }
 // Autonomous robot: it moves to the chain that is short of goods.
@@ -92,7 +87,7 @@ assert(robots().length >= 40 && E.hireBlock(s, 'robot') === '' && E.HIRE.robot.m
 s.cashiers[0] = null; s.cashiers[1] = null; assert(E.manage(s, 'hire', 'cashier') && E.manage(s, 'hire', 'cashier') && s.cashiers[0] && s.cashiers[1] && !E.manage(s, 'hire', 'cashier'), 'deux caisses, deux robots caisse');
 // Save / load keeps the team and its levels.
 robots()[1].vit = 3; robots()[1].auto = 2; const t = E.loadArcade(JSON.parse(JSON.stringify(s)));
-assert(t.helpers.length === s.helpers.length && t.helpers[1].vit === 3 && t.helpers[1].auto === 2 && t.cashiers.filter(Boolean).length === 2, 'save/load garde l’équipe et ses niveaux');
+assert(t.helpers.length === s.helpers.length && t.helpers[1].vit === 3 && t.helpers[1].auto === E.UPG.auto.length + 1 && t.cashiers.filter(Boolean).length === 2, 'save/load garde l’équipe et ses niveaux');
 assert(t.helpers[1].cap === 5 + 2 * 3 + 4 && Math.abs(t.helpers[1].speed - 3.6 * 1.36) < 1e-9, 'capacité et vitesse suivent le niveau de vitesse');
 
 // Old teams become robots. A human becomes a robot of automation 2 (it ran whole chains); an old robot keeps its leg and takes the level of the former global "Robots" upgrade.
@@ -102,20 +97,20 @@ assert(t.helpers[1].cap === 5 + 2 * 3 + 4 && Math.abs(t.helpers[1].speed - 3.6 *
   const bot = { id: 9002, role: 'helper', robot: 'robot', name: 'Robot 2', loop: 'cupRun', step: 0, x: 0, z: 0, heading: 0, carry: [], cap: 9, speed: 4.4, cool: 0, moving: false, idle: 0, wants: null, batt: 50, battMax: 75, paid: 200 };
   sv.helpers = [human, bot]; sv.levels = { ...(sv.levels ?? {}), robotLvl: 2 }; sv.nextId = 9100;
   const o = E.loadArcade(sv), [a, b] = o.helpers;
-  assert(a.robot && a.auto === 2 && a.vit === 0 && /^Robot/.test(a.name) && a.loop === 'burger' && a.paid === 100, 'un ancien employé devient un robot d’automatisation 2 sur sa chaîne');
-  assert(b.robot && b.auto === 1 && b.vit === 2 && b.cap === 5 + 4 + 4 && b.loop === 'cupRun', 'un ancien robot garde son trajet et reçoit le niveau de vitesse de l’ancien niveau « Robots »');
+  assert(a.robot && a.auto === E.UPG.auto.length + 1 && a.vit === 0 && /^Robot/.test(a.name) && a.loop === 'burger' && a.paid === 100, 'un ancien employé devient un robot (autonome d’office) sur sa chaîne');
+  assert(b.robot && b.vit === 2 && b.cap === 5 + 4 + 4 && b.loop === 'cupRun', 'un ancien robot garde son trajet et reçoit le niveau de vitesse de l’ancien niveau « Robots »');
   assert(o.levels.robotLvl === undefined && !o.helpers.some(h => h.robot !== 'robot' && !h.robot), 'plus de niveau global « Robots » ni d’humains');
   const again = E.loadArcade(JSON.parse(JSON.stringify(o)));
-  assert(again.helpers[0].auto === 2 && again.helpers[1].vit === 2, 'relire la partie convertie ne change plus rien');
+  assert(again.helpers[0].auto === E.UPG.auto.length + 1 && again.helpers[1].vit === 2, 'relire la partie convertie ne change plus rien');
   for (let t = 0; t < 30; t += .05) E.stepArcade(o, .05, still); assert(true, 'la partie convertie tourne'); }
 // An old save (staff bought as tiles) keeps its team, as robots.
 const old = E.loadArcade({ schema: 1, player: {}, plots: [], money: 0, unlocked: { cashier: true, helper: true, robotPotato: true } });
-assert(old.cashiers[0] && old.helpers.length === 2 && old.helpers.every(h => h.robot) && old.helpers.some(h => h.auto === 2), 'une ancienne partie garde son personnel, en robots');
+assert(old.cashiers[0] && old.helpers.length === 2 && old.helpers.every(h => h.robot) && old.helpers.every(h => h.auto === E.UPG.auto.length + 1), 'une ancienne partie garde son personnel, en robots');
 // Nuggets, salad and coffee have one-leg missions too, so a level-1 robot can serve them (not only a whole chain at automation 2).
 { const w = E.createArcade(); w.eventTimer = 1e12; w.money = 1e6; for (const id of ids) w.unlocked[id] = true; w.unlocked.field2 = true;
   const legs = ['chickenRun', 'nuggetRun', 'gardenRun', 'saladRun', 'beansRun', 'coffeeRun'];
   E.manage(w, 'hire', 'robot'); const r0 = w.helpers[0]; const offered = E.missionsFor(w, r0).map(m => m.id);
-  assert(r0.auto === 1 && legs.every(l => offered.includes(l)), 'un robot de niveau 1 se voit proposer les trajets poulet, nuggets, salade et café');
+  assert(legs.every(l => offered.includes(l)), 'un robot se voit proposer les trajets poulet, nuggets, salade et café');
   for (const l of legs) assert(E.assignMission(w, r0.id, l) && r0.loop === l, `mission ${l} acceptée`);
   for (const [a, b, shelf] of [['chickenRun', 'nuggetRun', 'nuggets'], ['gardenRun', 'saladRun', 'salad'], ['beansRun', 'coffeeRun', 'coffee']]) {
     const x = E.createArcade(); x.eventTimer = 1e12; x.money = 1e6; for (const id of ids) x.unlocked[id] = true; x.unlocked.field2 = true;

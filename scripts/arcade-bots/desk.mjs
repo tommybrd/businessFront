@@ -23,14 +23,14 @@ for (const [name, E, step] of [['SaaSFront', S, S.stepSaas], ['TubeFront', T, T.
   step(s, 100, { x: 1, z: 1 }); assert(s.player.x <= E.BOUNDS.x1 && s.player.z <= E.BOUNDS.z1, 'il reste dans la pièce');
   // Crew: no limit, growing prices, refund 40 %, levels.
   const w = E.GAME.create(); w.money = 1e12; const p0 = E.hirePrice(w);
-  assert(E.manage(w, 'hire', 'robot') && w.helpers.length === 1 && E.hirePrice(w) > p0 && w.helpers[0].vit === 0 && w.helpers[0].auto === 1 && w.helpers[0].robot, 'un robot coûte plus cher que le précédent et démarre au niveau 0 / automatisation 1');
+  assert(E.manage(w, 'hire', 'robot') && w.helpers.length === 1 && E.hirePrice(w) > p0 && w.helpers[0].vit === 0 && w.helpers[0].auto === 3 && w.helpers[0].robot, 'un robot coûte plus cher que le précédent et démarre au niveau 0, déjà autonome');
   for (let i = 0; i < 40; i++) E.manage(w, 'hire', 'robot'); assert(w.helpers.length === 41 && E.hireBlock(w) === '', 'pas de limite d’effectif');
   const h = w.helpers[0], m0 = w.money, up = E.upgradePrice(w, 'vit', h.id);
   assert(E.manage(w, 'upgrade', 'vit', h.id) && h.vit === 1 && w.money === m0 - up && E.upgradePrice(w, 'vit', h.id) > up, `vitesse niveau 1 pour ${up} $, le niveau suivant coûte plus cher`);
-  assert(E.manage(w, 'upgrade', 'auto', h.id) && h.auto === 2 && E.manage(w, 'upgrade', 'auto', h.id) && h.auto === 3 && !E.manage(w, 'upgrade', 'auto', h.id) && E.upgradeBlock(w, 'auto', h.id) === 'niveau maximum', 'automatisation 1 → 2 → 3, puis plus rien à acheter');
+  assert(!E.manage(w, 'upgrade', 'auto', h.id) && E.upgradeBlock(w, 'auto', h.id) === 'niveau maximum', 'plus d’automatisation à acheter : le mode autonome est un simple choix');
   assert(!E.manage(w, 'upgrade', 'vit', 99999) && !E.manage(w, 'hire', 'humain') && !E.manage(w, 'fire', 'helper', 99999) && !E.manage(w, 'wat'), 'demandes invalides ignorées');
   const ids = E.GAME.crew.missionsFor(w, h).map(x => x.id), l2 = E.GAME.crew.missionsFor(w, w.helpers[1]).map(x => x.id);
-  assert(ids[0] === 'auto' && !l2.includes('auto'), 'le choix « Autonome » n’est offert qu’au niveau 3');
+  assert(ids[0] === 'auto' && l2[0] === 'auto', 'le choix « Autonome » est offert à tous les robots, en tête de liste');
   for (let i = 0; i < 20; i++) assert(E.manage(w, 'upgrade', 'vit', h.id), 'vitesse du robot sans limite'); assert(h.vit >= 20 && C.UPG.vit.max === Infinity, 'vingt niveaux de vitesse et plus');
   const m1 = w.money, paid = h.paid; assert(E.manage(w, 'fire', 'helper', h.id) && Math.round(w.money - m1) === Math.round(paid * C.HIRE.refund) && w.helpers.length === 40, 'renvoyer rembourse 40 % (améliorations comprises)');
   const first = w.helpers[0].id; assert(E.GAME.crew.assign(w, first, 'rest') && E.workload(w.helpers[0]) === null && !E.GAME.crew.assign(w, first, 'inconnue'), 'pause : pas de charge ; mission inconnue refusée');
@@ -72,10 +72,10 @@ console.log('\n— SaaSFront : règles');
   const d = S.createSaas(); d.money = 1e6; d.users = 50; d.opsQ = S.opsCap(d) + 5; run(S, S.stepSaas, d, 1); assert(d.down && S.income(d) === 0, 'serveurs saturés : panne, plus de revenu');
   S.manage(d, 'hire', 'robot:ops'); run(S, S.stepSaas, d, 120); assert(!d.down, 'un robot aux serveurs rétablit le service');
   const noRobot = S.createSaas(); noRobot.users = 500; run(S, S.stepSaas, noRobot, 90); assert(noRobot.down && noRobot.users < 500, 'sans surveillance, une grosse base de clients finit par tomber en panne et perd des clients');
-  // Polyvalent robots help where it is needed.
-  const po = S.createSaas(); po.money = 1e6; po.users = 80; po.tickets = 200; S.manage(po, 'hire', 'robot:bugs'); const r = po.helpers[0]; S.GAME.crew.assign(po, r.id, 'bugs'); r.auto = 2; run(S, S.stepSaas, po, 25);
-  assert(r.loop === 'bugs' && r.at === 'support', `un robot polyvalent dont le poste est calme aide le support (poste ${r.loop}, travaille à ${r.at})`);
-  const au = S.createSaas(); au.money = 1e6; au.users = 80; au.tickets = 300; S.manage(au, 'hire', 'robot:dev'); const ar = au.helpers[0]; ar.auto = 3; S.GAME.crew.assign(au, ar.id, 'auto'); run(S, S.stepSaas, au, 20); assert(ar.autoMode && ar.loop === 'support', `un robot autonome choisit le poste qui manque (${ar.loop})`);
+  // A robot on a fixed mission stays on it, even when it is calm; only « Autonome » moves it.
+  const po = S.createSaas(); po.money = 1e6; po.users = 80; po.tickets = 200; S.manage(po, 'hire', 'robot:bugs'); const r = po.helpers[0]; S.GAME.crew.assign(po, r.id, 'bugs'); run(S, S.stepSaas, po, 25);
+  assert(r.loop === 'bugs' && r.at === 'bugs' && !r.autoMode, `un robot à mission fixe reste à son poste (poste ${r.loop}, travaille à ${r.at})`);
+  const au = S.createSaas(); au.money = 1e6; au.users = 80; au.tickets = 300; S.manage(au, 'hire', 'robot:dev'); const ar = au.helpers[0]; S.GAME.crew.assign(au, ar.id, 'auto'); run(S, S.stepSaas, au, 20); assert(ar.autoMode && ar.loop === 'support', `un robot autonome choisit le poste qui manque (${ar.loop})`);
   // Long run with every lever: nothing goes negative or infinite.
   const lr = S.createSaas(); lr.money = 1e9; for (const k of Object.keys(S.LEVELS)) while (S.buy(lr, k)); for (let i = 0; i < 25; i++) S.manage(lr, 'hire', 'robot'); lr.plan = 3; run(S, S.stepSaas, lr, 1800);
   assert(['users', 'bugs', 'tickets', 'opsQ', 'leads', 'money', 'rep'].every(k => Number.isFinite(lr[k]) && lr[k] >= 0) && lr.rep <= 5, 'une longue partie à fond : aucun compteur négatif ni infini'); }
