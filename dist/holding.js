@@ -4,6 +4,7 @@
 // what is waiting for it (a transfer made while it was open), the daily rule, and the first-time conversion of old saves.
 import {newBank,fixBank,tick as bankTick,act as bankAct,upgrade as bankUpgrade,portfolio} from './bank.js';
 import {fixBuy,procFor,catOfBill,sign as signSup,negotiate as negBuy} from './procure.js';
+import * as MA from './ma.js';
 const KEY='marketfront-holding',VER=2;
 // Businesses, by id: the key of their save.
 export const SAVES={arcade:'flux-arcade-v1',camping:'flux-camping-v1',saas:'flux-saas-v1',tube:'flux-tube-v1'};
@@ -17,7 +18,7 @@ const write=o=>{try{localStorage.setItem(KEY,JSON.stringify(o));}catch{}};
 function load(){let h=raw();
  if(!h){h={v:VER,money:0,pend:{},rules:{},seen:{},log:[],hist:[]};}
  else if(h.v!==VER){const ids=IDS.filter(id=>peek(SAVES[id])),share=Math.floor(h.money/(ids.length+1));h.v=VER;for(const id of ids){const o=peek(SAVES[id]);o.money=share;putSave(SAVES[id],o);}h.money=h.money-share*ids.length;h.log=[[Date.now(),'*',0,'Ancien compte commun réparti à parts égales entre le QG et chaque entreprise']];}
- h.pend??={};h.rules??={};h.seen??={};h.log??=[];h.hist??=[];h.bank=fixBank(h.bank);h.buy=fixBuy(h.buy);h.payq??={};return h;}
+ h.pend??={};h.rules??={};h.seen??={};h.log??=[];h.hist??=[];h.bank=fixBank(h.bank);h.buy=fixBuy(h.buy);h.payq??={};h.ma=MA.fixMa(h.ma);return h;}
 const hq=()=>{const old=raw()&&raw().v!==VER,h=load();if(old)write(h);return h;};
 const note=(h,id,amount,why)=>{h.log.push([Date.now(),id,Math.round(amount),why]);if(h.log.length>40)h.log.shift();};
 export const holdingMoney=()=>raw()?hq().money:null;
@@ -26,10 +27,10 @@ export function spend(n){const h=hq();if(!(n>=0)||h.money<n)return false;h.money
 // ---- Net worth: the HQ treasury, the bank, and what each business keeps (cash, tills, safe), all read-only ----
 export function wealthOf(o){if(!o||typeof o!=='object')return 0;let w=(o.money>0?o.money:0)+(o.safe>0?o.safe:0)+(Array.isArray(o.piles)?o.piles.reduce((a,b)=>a+(b>0?b:0),0):0);return Math.round(w);}
 export function bankWorth(h){const b=h.bank;return Math.round(b.savings+portfolio(b)-b.debt);}
-export function netWorth(){const h=hq();let w=h.money+bankWorth(h);for(const id of IDS)w+=wealthOf(peek(SAVES[id]));return Math.round(w);}
+export function netWorth(){const h=hq();return Math.round(h.money+bankWorth(h)+companiesWorth(h));}
 // History of the group for the HQ chart: [time, HQ treasury, net worth], one point every half minute (kept to 240 points).
 export const history=()=>{const h=raw();return Array.isArray(h?.hist)?h.hist:[];};
-function sample(h,now){const H=h.hist,last=H[H.length-1];if(!last||now-last[0]>=30000){let w=h.money+bankWorth(h);for(const id of IDS)w+=wealthOf(peek(SAVES[id]));H.push([now,Math.round(h.money),Math.round(w)]);if(H.length>240)H.splice(0,H.length-240);}}
+function sample(h,now){const H=h.hist,last=H[H.length-1];if(!last||now-last[0]>=30000){const w=h.money+bankWorth(h)+companiesWorth(h);H.push([now,Math.round(h.money),Math.round(w)]);if(H.length>240)H.splice(0,H.length-240);}}
 // ---- Exchanges between the businesses, read from the saves (never written): a well-rated camping sends holidaymakers to the burger
 // restaurant, and the burger restaurant's name on the camping's menu lifts what a meal sells for. Both fade in with the other business's progress.
 export function groupReport(){const a=peek(SAVES.arcade),c=peek(SAVES.camping);
@@ -56,6 +57,7 @@ export function syncMoney(s,id){if(!s||s.replica||!Number.isFinite(s.money)||!SA
  if(prev!=null&&s.day>prev&&sw>0){const amt=Math.min(Math.floor(s.money),Math.floor((s.lastDay?.revenue??0)*sw));if(amt>0){s.money-=amt;h.money+=amt;note(h,id,-amt,`Versement du jour (${Math.round(sw*100)} % des recettes)`);moved=true;}}
  // Purchasing: the prices negotiated by the HQ, the bills it was asked to pay, and its automatic payment rule.
  s.proc=procFor(h.buy,id,exists);if(applyPay(h,id,s))moved=true;
+ s.share=MA.demandOf(h.ma,id);MA.recordDay(h.ma,id,s);
  const r=h.seen[id]??={};r.at=now;r.open=true;r.day=s.day;r.money=Math.round(s.money);
  const out=bankTick(h.bank,now);if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,'Nuit à la banque');sample(h,now);write(h);return moved;}
 // The page of a game is closing: the HQ may write straight into its save from now on.
@@ -82,7 +84,7 @@ export function bank(){const h=hq();bankTick(h.bank);write(h);return h.bank;}
 export function bankDo(action,arg,n){const h=hq();bankTick(h.bank);const ok=bankAct(h,action,arg,n,groupRevenue());if(ok)write(h);return ok;}
 export function bankLevel(kind){const h=hq();const ok=bankUpgrade(h,kind);if(ok)write(h);return ok;}
 // Run by the HQ page every few seconds: the bank's clock and the history of the group.
-export function heartbeat(){{const h=hq();for(const id of IDS)if(!openElsewhere(id))closedPurchasing(h,id);write(h);}const h=hq(),now=Date.now(),out=bankTick(h.bank,now);if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,'Nuit à la banque');sample(h,now);write(h);}
+export function heartbeat(){{const h=hq();for(const id of IDS)if(!openElsewhere(id))closedPurchasing(h,id);maTick(h);write(h);}const h=hq(),now=Date.now(),out=bankTick(h.bank,now);if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,'Nuit à la banque');sample(h,now);write(h);}
 // ---- Purchasing department: every bill of the group in one place, paid by the HQ treasury; suppliers and negotiation (rules in procure.js) ----
 const exists=id=>!!peek(SAVES[id]);
 const BILLERS=['arcade','camping'];
@@ -96,7 +98,8 @@ function applyPay(h,id,o){if(!Array.isArray(o.bills))return false;let n=0,sum=0;
  if(h.buy.auto[id])for(const bl of o.bills.slice())if(h.money-bl.amount>=h.buy.reserve&&payIn(h,o,bl)){n++;sum+=bl.amount;}
  if(n)note(h,id,-sum,`🧾 ${n} facture${n>1?'s':''} payée${n>1?'s':''} par le QG`);return n>0;}
 // A closed business: the HQ writes its prices and pays its bills straight in its save.
-function closedPurchasing(h,id){const k=SAVES[id],o=peek(k);if(!o)return;let dirty=false;const pr=procFor(h.buy,id,exists);
+function closedPurchasing(h,id){const k=SAVES[id],o=peek(k);if(!o)return;let dirty=false;const pr=procFor(h.buy,id,exists);MA.recordDay(h.ma,id,o);
+ const sh=MA.demandOf(h.ma,id);if((o.share??1)!==sh){o.share=sh;dirty=true;}
  if(JSON.stringify(o.proc??null)!==JSON.stringify(pr)){o.proc=pr;dirty=true;}if(applyPay(h,id,o))dirty=true;if(dirty)putSave(k,o);}
 export function purchasing(){const h=hq();return {...h.buy,money:h.money};}
 // All the bills waiting in the group: [{id (business), bid, label, amount, late, left (seconds before the deadline), cat}]
@@ -115,3 +118,34 @@ export function setReserve(v){const h=hq();h.buy.reserve=Math.max(0,Math.round(+
 export function signSupplier(c,sid){const h=hq(),ok=signSup(h.buy,c,sid,n=>{if(h.money<n)return false;h.money-=n;return true;});if(ok){note(h,'*',0,'🤝 Nouveau fournisseur signé');for(const id of IDS)if(!openElsewhere(id))closedPurchasing(h,id);write(h);}return ok;}
 export function negotiateMore(){const h=hq(),ok=negBuy(h.buy,n=>{if(h.money<n)return false;h.money-=n;return true;});if(ok){for(const id of IDS)if(!openElsewhere(id))closedPurchasing(h,id);write(h);}return ok;}
 export const procNow=id=>procFor(hq().buy,id,exists);
+// ---- Mergers and acquisitions (rules in ma.js): what each business is worth, selling it, opening its capital, the stock market, buying competitors ----
+// Which businesses the HQ founded (its own save, read-only here) and what each is worth on paper before it ever opened.
+const HQKEY='marketfront-hq-v1',FLOOR={arcade:300,camping:500,saas:900,tube:700};
+const founded=()=>{const o=peek(HQKEY);return o&&typeof o.founded==='object'?o.founded:{};};
+const ownedIds=()=>{const f=founded();return IDS.filter(id=>id in f||exists(id));};
+const valOf=(h,id)=>MA.valuation(h.ma,id,peek(SAVES[id]),FLOOR[id]??0);
+function companiesWorth(h){let w=0;for(const id of ownedIds())w+=valOf(h,id).value*MA.owned(h.ma,id);return w;}
+function maTick(h,now=Date.now()){const fair={};for(const id of Object.keys(h.ma.list))fair[id]=valOf(h,id).value/MA.SHARES;MA.tickMarket(h.ma,now,fair);
+ MA.refreshDeals(h.ma,now,kind=>peek(SAVES[kind])?.lastDay?.revenue??(peek(SAVES[kind])?200:150));}
+const maPay=h=>n=>{if(!(n>=0)||h.money<n)return false;h.money-=n;return true;};
+// Everything the M&A panel shows.
+export function maView(){const h=hq();maTick(h);const now=Date.now(),rows={};
+ for(const id of ownedIds()){const v=valOf(h,id);rows[id]={...v,owned:MA.owned(h.ma,id),out:h.ma.out[id]??0,list:h.ma.list[id]??null,sale:h.ma.sale[id]??null,bids:MA.saleBids(h.ma,id,v.value,now),room:MA.room(h.ma,id),open:openElsewhere(id),demand:MA.demandOf(h.ma,id),days:h.ma.days[id]??[]};}
+ write(h);return {money:h.money,rows,ma:h.ma,now};}
+export const valueOf=id=>valOf(hq(),id);
+export function maSale(id,on){const h=hq();const ok=on?MA.startSale(h.ma,id):MA.cancelSale(h.ma,id);if(ok)write(h);return ok;}
+// Accepting a bid: the money comes to the HQ, the save of the business is archived (the 3 last sales are kept) and removed. A business open in another tab cannot be sold.
+export function maAccept(id,bidId){if(openElsewhere(id))return null;const h=hq(),got=MA.acceptBid(h.ma,id,bidId);if(got==null)return null;h.money+=got;
+ try{const arch=JSON.parse(localStorage.getItem('marketfront-archive')||'[]').filter(Boolean);arch.unshift({id,at:Date.now(),got,save:localStorage.getItem(SAVES[id])});localStorage.setItem('marketfront-archive',JSON.stringify(arch.slice(0,3)));}catch{}
+ try{localStorage.removeItem(SAVES[id]);}catch{}delete h.pend[id];delete h.rules[id];delete h.payq[id];delete h.seen[id];if(h.buy.auto)delete h.buy.auto[id];
+ note(h,'*',got,`🤝 ${id} cédée`);write(h);return got;}
+export function maStake(id,frac){const h=hq(),got=MA.sellStake(h.ma,id,frac,valOf(h,id).value);if(!got)return 0;h.money+=got;note(h,'*',got,`🤝 ${Math.round(frac*100)} % de ${id} vendus à des investisseurs`);write(h);return got;}
+export function maBuyBack(id,frac){const h=hq(),ok=MA.buyBack(h.ma,id,frac,valOf(h,id).value,maPay(h));if(ok){note(h,'*',0,`🤝 Parts de ${id} rachetées`);write(h);}return ok;}
+export function maIpo(id,frac){const h=hq(),got=MA.ipo(h.ma,id,frac,valOf(h,id));if(!got)return 0;h.money+=got;note(h,'*',got,`🔔 Introduction en bourse de ${id}`);write(h);return got;}
+export function maSellShares(id,n){const h=hq();maTick(h);const got=MA.sellShares(h.ma,id,n);if(!got)return 0;h.money+=got;write(h);return got;}
+export function maBuyShares(id,n){const h=hq();maTick(h);const ok=MA.buyShares(h.ma,id,n,maPay(h));if(ok)write(h);return ok;}
+// Buying a competitor. Its cash goes to the business of that kind (straight into its save when it is closed, on its next visit otherwise).
+export function maBuyDeal(dealId){const h=hq(),d=MA.buyDeal(h.ma,dealId,maPay(h));if(!d)return null;const k=SAVES[d.kind],o=peek(k);
+ if(o&&!openElsewhere(d.kind)){o.money=(o.money||0)+d.cash;o.share=MA.demandOf(h.ma,d.kind);putSave(k,o);}else h.pend[d.kind]=(h.pend[d.kind]??0)+d.cash;
+ note(h,d.kind,d.cash,`🤝 Rachat de ${d.name} (trésorerie reprise)`);write(h);return d;}
+export function maDesk(k){const h=hq(),ok=MA.deskUp(h.ma,k,maPay(h));if(ok)write(h);return ok;}

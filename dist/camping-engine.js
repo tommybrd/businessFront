@@ -199,7 +199,7 @@ const playerCap=s=>6+6*lvl(s,'sac'),helperCap=s=>6+2*lvl(s,'sac');
 const robotStats=(s,h)=>{const v=h?.vit??0;return {cap:helperCap(s)+v,speed:3.2*(1+.12*v)};};
 // Arrivals: reputation and the camper's guide bring people in, between late morning and the evening.
 export const PATIENCE=50,CHECKIN=1.5;
-export const traffic=s=>(.5+.15*s.rep)*(1+.2*lvl(s,'pub'));
+export const traffic=s=>(.5+.15*s.rep)*(1+.2*lvl(s,'pub'))*(s.share??1);
 const arrivalHours=s=>{const h=hourOf(s);return h>=11.5&&h<20.5;};
 export const avgMood=s=>{const l=s.campers.filter(c=>c.in);return l.length?l.reduce((t,c)=>t+c.mood,0)/l.length:null;};
 

@@ -101,7 +101,8 @@ assert(bankLevel('rate') && bank().level.rate === 1 && holdingMoney() === 900 &&
 store.clear(); save('marketfront-holding', { v: 2, money: 100, pend: {}, rules: {}, seen: {}, log: [], hist: [], bank: { savings: 50, debt: 20, stocks: { frit: { price: 20, owned: 2, paid: 30 } } } });
 save(AK, { money: 70, safe: 40, piles: [10, 0], day: 1 }); save(CK, { money: 30, day: 1 });
 assert(wealthOf({ money: 50, safe: 100, piles: [20, 30] }) === 200 && wealthOf(null) === 0 && wealthOf({}) === 0, 'richesse d’une entreprise : caisse, caisses enregistreuses, coffre');
-assert(netWorth() === 100 + (50 + 40 - 20) + (70 + 40 + 10) + 30, `fortune = trésorerie + banque + entreprises (${netWorth()} $)`);
+{ const { valueOf } = await import('../../dist/holding.js'); const va = valueOf('arcade').value, vc = valueOf('camping').value;
+ assert(va >= 70 + 40 + 10 && vc >= 30 && netWorth() === 100 + (50 + 40 - 20) + va + vc, `fortune = trésorerie + banque + valeur des entreprises (${netWorth()} $)`); }
 heartbeat(); assert(history().length === 1 && history()[0][1] === 100 && history()[0][2] === netWorth(), 'un point d’historique : trésorerie et fortune');
 heartbeat(); assert(history().length === 1, 'pas plus d’un point toutes les 30 secondes');
 const hh = JSON.parse(store.get('marketfront-holding')); hh.hist = Array.from({ length: 300 }, (_, i) => [Date.now() - (300 - i) * 40000, i, i]); store.set('marketfront-holding', JSON.stringify(hh)); heartbeat(); assert(history().length <= 240, 'l’historique garde au plus 240 points');

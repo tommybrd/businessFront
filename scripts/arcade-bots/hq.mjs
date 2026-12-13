@@ -12,8 +12,8 @@ const peek = k => { try { return JSON.parse(store.get(k)); } catch { return null
 let s = H.createHq();
 assert(H.isFounded(s, 'arcade') && !H.isFounded(s, 'camping'), 'au départ seule la première entreprise (gratuite) existe');
 let R = H.roomsOf(s);
-assert(R.length === H.SLOTS && R[0].state === 'open' && R.slice(1).every((r, i) => i + 1 >= COMPANIES.length ? r.state === 'plot' : r.state === 'build'), 'plan : une pièce ouverte, un chantier par entreprise à fonder, des terrains libres pour le reste');
-assert(R[1].cost === COMPANIES[1].cost && R[1].cost > 0, 'le chantier affiche le prix de fondation du camping');
+assert(R.length === H.SLOTS && R[0].state === 'open' && R.slice(1).every(r => r.state === 'plot'), 'plan : un bureau ouvert, les autres sont libres');
+assert(H.choices(s).map(c => c.id).join() === COMPANIES.slice(1).map(c => c.id).join(), 'dans un bureau libre, on choisit parmi les entreprises pas encore ouvertes');
 
 // Walking: the lobby and the rooms are walkable, the walls are not.
 assert(H.walkable(0, 6) && H.walkable(H.ROOM_X[0], -10) && !H.walkable(0, -10), 'on marche dans le hall et dans les pièces, pas à travers les murs');
@@ -23,7 +23,8 @@ s.x = 0; s.z = -6; for (let i = 0; i < 100; i++) H.moveHq(s, .05, { x: 0, z: -1 
 // Doors: standing on the pad of room 0 is "door 0"; the console is another spot.
 const d0 = H.doorOf(0); s.x = d0.x; s.z = d0.z; assert(H.spotAt(s)?.kind === 'door' && H.spotAt(s).slot === 0, 'sur le palier de la pièce 1 : la porte de la pièce 1');
 s.x = H.CONSOLE.x; s.z = H.CONSOLE.z; assert(H.spotAt(s)?.kind === 'console', 'sur la console : la salle de contrôle');
-s.x = 0; s.z = 8; assert(H.spotAt(s) === null, 'ailleurs : rien');
+s.x = 5; s.z = 8; assert(H.spotAt(s) === null, 'ailleurs : rien');
+s.x = H.MA.x; s.z = H.MA.z; assert(H.spotAt(s)?.kind === 'ma' && H.walkable(H.MA.x, H.MA.z), 'devant le comptoir : fusions et acquisitions');
 assert(H.arriveFrom(s, 'arcade') && Math.abs(s.x - H.ROOM_X[0]) < .01 && H.spotAt(s) === null, 'en revenant d’une entreprise, on se tient devant sa porte (pas dessus)');
 assert(!H.arriveFrom(s, 'inconnue'), 'une entreprise inconnue ne déplace personne');
 
@@ -32,7 +33,8 @@ store.set('marketfront-holding', JSON.stringify({ v: 2, money: 300, pend: {}, ru
 assert(holdingMoney() === 300, 'la trésorerie du QG vaut 300 $');
 assert(!H.foundCompany(s, 'camping', spend) && !H.isFounded(s, 'camping') && holdingMoney() === 300, 'fonder sans assez d’argent échoue et ne débite rien');
 store.set('marketfront-holding', JSON.stringify({ v: 2, money: 600, pend: {}, rules: {}, seen: {}, log: [], hist: [] }));
-assert(H.foundCompany(s, 'camping', spend) && H.isFounded(s, 'camping') && holdingMoney() === 600 - COMPANIES[1].cost, 'fonder le camping débite la trésorerie du QG');
+assert(H.foundCompany(s, 'camping', spend, 3) && H.isFounded(s, 'camping') && holdingMoney() === 600 - COMPANIES[1].cost && H.roomsOf(s)[3].id === 'camping', 'fonder le camping dans le bureau choisi (le 4ᵉ) débite la trésorerie du QG');
+assert(!H.foundCompany(s, 'saas', () => true, 0), 'un bureau déjà occupé ne reçoit pas une autre entreprise');
 assert(!H.foundCompany(s, 'camping', spend) && holdingMoney() === 600 - COMPANIES[1].cost, 'on ne fonde pas deux fois la même entreprise');
 assert(!H.foundCompany(s, 'hotel', spend), 'une entreprise qui n’existe pas ne se fonde pas');
 store.set('flux-arcade-v1', JSON.stringify({ money: 300, day: 4, rep: 3 })); const g = { money: 300, day: 4 }; syncMoney(g, 'arcade'); assert(g.money === 300 && holdingMoney() === 600 - COMPANIES[1].cost, 'la caisse d’une entreprise n’est pas touchée par les dépenses du QG');
