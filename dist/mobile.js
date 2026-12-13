@@ -2,6 +2,7 @@
 // (100vh is taller than what Safari really shows), phone-sized touch targets, no double-tap zoom, and a compact layout for a phone held sideways.
 const CSS=`
 html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{overscroll-behavior:none;-webkit-touch-callout:none}
+#dock button,#cobtn,#qgbtn,.panel button,#teampanel button,#copanel button{box-sizing:border-box}
 button,select,a,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .panel,#teampanel,#copanel{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .hud{right:max(12px,env(safe-area-inset-right))}.brand{left:max(12px,env(safe-area-inset-left))}
