@@ -4,17 +4,19 @@ import {createArcade,stepArcade,loadArcade,visibleUnlocks,traffic,avgWait,PATIEN
 import {createArcadeScene} from './arcade-scene.js';
 import * as ENG from './arcade-engine.js';
 import {createRoom} from './room.js';
+import {pageId,keyOf,labelOf} from './instances.js';
 import {mountCompanies} from './companies.js';
 import * as TEAM from './team-ui.js';
 import {syncMoney,leave} from './holding.js';
 
 // Input (keyboard + touch joystick), HUD and local save of the arcade alpha.
-const KEY='flux-arcade-v1',$=id=>document.getElementById(id),phone=matchMedia('(max-width:600px)');
+// The instance of arcade this page plays (camping.html?i=camping2 for a second one); network play is for the first instance of each kind.
+const ID=pageId('arcade'),KEY=keyOf(ID),FIRST=ID==='arcade',$=id=>document.getElementById(id),phone=matchMedia('(max-width:600px)');
 let state;try{state=loadArcade(localStorage.getItem(KEY));}catch{state=createArcade();}
 const scene=createArcadeScene($('arcade'),()=>state);
 // Network play (see room.js): everybody is in the same game and may go from one business to the other; same rights for all.
 const room=createRoom({game:'arcade',E:ENG,get:()=>state,set:v=>{state=v;},scene,input:()=>input(),save:()=>save(),phone,refresh:()=>{teamKey='';renderPicks();for(const id of ['teampanel'])$(id).hidden=true;scene.setShowMissions(false);}});
-mountCompanies('arcade',$('dock'),()=>room.code);
+mountCompanies(ID,$('dock'),()=>room.code);
 const guest=()=>room.guest(),me=()=>room.me();
 // What this player does with their hands: done here at once, and sent to the host when the game is theirs.
 const doEmpty=()=>{if(guest())room.send({t:'empty'});emptyHands(state,me());},doPick=(k,on)=>{if(guest())room.send({t:'pick',k,on});setPick(state,k,on,me());};
@@ -70,7 +72,7 @@ let last=performance.now(),saveAt=0,hudAt=0,holdAt=0;
 const save=()=>{if(guest())return;try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}};
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
  // A guest moves its own character and lets the copy of the host's game run on between two refreshes.
- room.frame(dt,now);if(now-holdAt>500){holdAt=now;syncMoney(state,'arcade');}
+ room.frame(dt,now);if(now-holdAt>500){holdAt=now;syncMoney(state,ID);}
  scene.update(dt);
  if(now-hudAt>150){hudAt=now;$('money').textContent=Math.floor(state.money).toLocaleString('fr-FR')+' $';$('cashwait').textContent=Math.round(state.piles.reduce((a,b)=>a+b,0)).toLocaleString('fr-FR')+' $';$('served').textContent=state.served;$('traffic').textContent='×'+traffic(state).toFixed(1)+(state.rush>0?' 🔥':'');$('rep').textContent='★ '+state.rep.toFixed(1);const w=avgWait(state),f=Math.min(1,w/PATIENCE);$('wait').textContent=Math.round(w)+' s'+(phone.matches?'':' / '+PATIENCE+' s');$('gauge').style.width=(f*100)+'%';$('gauge').style.background=f<.4?'#4fbf5a':f<.7?'#f0a830':'#e8483a';$('lost').textContent=state.lost+(state.lost>1?' partis':' parti');$('hint').textContent=hint();$('hint').hidden=!$('hint').textContent;$('team').hidden=false;hud2();$('safewait').textContent=state.unlocked.safe?` · 🔐 ${Math.round(state.safe).toLocaleString('fr-FR')} $`:'';if(room.net)room.renderMulti();if(!$('beltpanel').hidden)renderBelts();if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();TEAM.updateLoads($('teamlist'),state.helpers.map(h=>({id:h.id,load:ENG.workload(h),note:h.loop==='rest'?'💤 en pause':h.charging?'🔋 en charge':'mesure en cours…'})));}}
  if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
@@ -86,6 +88,6 @@ const resetLabel=()=>phone.matches?'↺':'↺ Recommencer';$('reset').textConten
 let armed=0;$('reset').addEventListener('click',()=>{const b=$('reset');if(performance.now()-armed>3000){armed=performance.now();b.textContent=phone.matches?'Encore ?':'Touchez encore pour recommencer';setTimeout(()=>{if(performance.now()-armed>=2900){armed=0;b.textContent=resetLabel();}},3000);return;}armed=0;b.textContent=resetLabel();if(room.net){room.reset();return;}state=createArcade();scene.reset();try{localStorage.removeItem(KEY);}catch{}});
 $('multi').addEventListener('click',()=>{$('multipanel').hidden=!$('multipanel').hidden;$('teampanel').hidden=$('handspanel').hidden=true;scene.setShowMissions(false);});$('multiclose').addEventListener('click',()=>$('multipanel').hidden=true);
 for(const id of ['hands','team'])$(id).addEventListener('click',()=>$('multipanel').hidden=true);
-addEventListener('pagehide',()=>{syncMoney(state,'arcade');save();leave('arcade');});
+addEventListener('pagehide',()=>{syncMoney(state,ID);save();leave(ID);});
 window.__arcade={get state(){return state},get net(){return room.net},room,scene,step:(dt,i)=>stepArcade(state,dt,i)};
-room.resume();startBackground('arcade');requestAnimationFrame(frame);
+if(FIRST)room.resume();else{$('multi').hidden=true;}startBackground(ID);if(!FIRST){document.title=labelOf(ID)+' — MarketFront';const b=document.querySelector('.brand');if(b)b.firstChild.textContent=labelOf(ID).toUpperCase();}requestAnimationFrame(frame);

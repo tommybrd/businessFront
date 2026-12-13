@@ -4,17 +4,19 @@ import {createCamping,stepCamping,loadCamping,manage,seasonOf,SEASONS,nightPrice
 import {createCampingScene} from './camping-scene.js';
 import * as ENG from './camping-engine.js';
 import {createRoom} from './room.js';
+import {pageId,keyOf,labelOf} from './instances.js';
 import {mountCompanies} from './companies.js';
 import * as TEAM from './team-ui.js';
 import {syncMoney,leave} from './holding.js';
 
 // Input (keyboard + touch joystick), HUD and local save of the campsite.
-const KEY='flux-camping-v1',$=id=>document.getElementById(id),phone=matchMedia('(max-width:600px)');
+// The instance of camping this page plays (camping.html?i=camping2 for a second one); network play is for the first instance of each kind.
+const ID=pageId('camping'),KEY=keyOf(ID),FIRST=ID==='camping',$=id=>document.getElementById(id),phone=matchMedia('(max-width:600px)');
 let state;try{state=loadCamping(localStorage.getItem(KEY));}catch{state=createCamping();}
 const scene=createCampingScene($('arcade'),()=>state);
 // Network play (see room.js): everybody is in the same game and may go from one business to the other; same rights for all.
 const room=createRoom({game:'camping',E:ENG,get:()=>state,set:v=>{state=v;},scene,input:()=>input(),save:()=>save(),phone,refresh:()=>{teamKey=reviewKey='';renderPicks();for(const id of ['reviewspanel','teampanel'])$(id).hidden=true;scene.setShowMissions(false);}});
-mountCompanies('camping',$('dock'),()=>room.code);
+mountCompanies(ID,$('dock'),()=>room.code);
 const guest=()=>room.guest(),me=()=>room.me();
 const doEmpty=()=>{if(guest())room.send({t:'empty'});emptyHands(state,me());},doPick=(k,on)=>{if(guest())room.send({t:'pick',k,on});setPick(state,k,on,me());};
 const keys=new Set(),stick={x:0,z:0,active:false,ox:0,oy:0,id:null};
@@ -135,7 +137,7 @@ let last=performance.now(),saveAt=0,hudAt=0,holdAt=0;
 const save=()=>{if(guest())return;try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}};
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
  // A guest moves its own character and lets the copy of the host's game run on between two refreshes.
- room.frame(dt,now);if(now-holdAt>500){holdAt=now;syncMoney(state,'camping');}
+ room.frame(dt,now);if(now-holdAt>500){holdAt=now;syncMoney(state,ID);}
  scene.update(dt);
  if(now-hudAt>150){hudAt=now;const s=state;$('money').textContent=Math.floor(s.money).toLocaleString('fr-FR')+' $';$('cashwait').textContent=Math.round(s.piles[0]+s.piles[1]).toLocaleString('fr-FR')+' $';$('pitches').textContent=occupied(s)+'/'+openPitches(s);
   $('traffic').textContent='×'+traffic(s).toFixed(1);$('rep').textContent='★ '+s.rep.toFixed(1);const m=avgMood(s);$('mood').textContent=m==null?'—':Math.round(m)+' %';const f=m==null?0:m/100;$('gauge').style.width=(f*100)+'%';$('gauge').style.background=f>.6?'#4fbf5a':f>.35?'#f0a830':'#e8483a';
@@ -153,6 +155,6 @@ const resetLabel=()=>phone.matches?'↺':'↺ Recommencer';$('reset').textConten
 let armed=0;$('reset').addEventListener('click',()=>{const b=$('reset');if(performance.now()-armed>3000){armed=performance.now();b.textContent=phone.matches?'Encore ?':'Touchez encore pour recommencer';setTimeout(()=>{if(performance.now()-armed>=2900){armed=0;b.textContent=resetLabel();}},3000);return;}armed=0;b.textContent=resetLabel();if(room.net){room.reset();return;}state=createCamping();scene.reset();try{localStorage.removeItem(KEY);}catch{}});
 $('multi').addEventListener('click',()=>{$('multipanel').hidden=!$('multipanel').hidden;$('teampanel').hidden=$('handspanel').hidden=$('reviewspanel').hidden=true;scene.setShowMissions(false);});$('multiclose').addEventListener('click',()=>$('multipanel').hidden=true);
 for(const id of ['gestion','reviews','hands','team'])$(id).addEventListener('click',()=>$('multipanel').hidden=true);
-addEventListener('pagehide',()=>{syncMoney(state,'camping');save();leave('camping');});
+addEventListener('pagehide',()=>{syncMoney(state,ID);save();leave(ID);});
 window.__camping={get state(){return state},get net(){return room.net},room,scene,step:(dt,i)=>stepCamping(state,dt,i)};
-room.resume();startBackground('camping');requestAnimationFrame(frame);
+if(FIRST)room.resume();else{$('multi').hidden=true;}startBackground(ID);if(!FIRST){document.title=labelOf(ID)+' — MarketFront';const b=document.querySelector('.brand');if(b)b.firstChild.textContent=labelOf(ID).toUpperCase();}requestAnimationFrame(frame);

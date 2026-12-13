@@ -1,7 +1,7 @@
 // The bank panel of the HQ: transfers between the HQ treasury and each business, the group's savings and loan, the market, and the bank's levels.
 // Everything is read from and written to holding.js; nothing here knows the rules of a business.
 import {accounts,transfer,setSweep,ledger,holdingMoney,bank,bankDo,bankLevel,groupRevenue,bankWorth} from './holding.js';
-import {COMPANIES} from './companies.js';
+import {kindOf,labelOf,iconOf,validId} from './instances.js';
 import {listed,rate,loanLimit,portfolio,levelCost,LEVELS,LOAN_RATE,STOCK_EVERY} from './bank.js';
 const fmt=v=>Math.round(v).toLocaleString('fr-FR')+' $';
 const el=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
@@ -18,7 +18,7 @@ export function mountBank({panel,tabs,body,onChange}){let tab='transfers',key=''
   if(tab==='transfers'){
    body.append(sum([['Trésorerie du QG',fmt(h)],['Dans les entreprises',fmt(Object.values(A).reduce((t,a)=>t+a.money,0))]]));
    body.append(el('p',null,'Chaque entreprise a sa propre caisse. Envoyez-lui de l’argent pour investir, ou rapatriez ses bénéfices au QG, qui paie la banque, la fondation de nouvelles entreprises et les améliorations du QG.'));
-   for(const c of COMPANIES){const a=A[c.id];if(!a?.exists){const d=el('div','xfer');d.append(el('b',null,`${c.icon} ${c.name}`),el('small',null,'Pas encore ouverte : envoyez-lui un capital de départ, il l’attendra.'));const r=el('div','btns');for(const v of [100,500])r.append(btn('→ '+fmt(v),()=>transfer(c.id,v),h>=v));d.append(r);body.append(d);continue;}
+   for(const id of Object.keys(A)){const a=A[id],c={id,icon:iconOf(id),name:labelOf(id)};if(!a?.exists){const d=el('div','xfer');d.append(el('b',null,`${c.icon} ${c.name}`),el('small',null,'Pas encore ouverte : envoyez-lui un capital de départ, il l’attendra.'));const r=el('div','btns');for(const v of [100,500])r.append(btn('→ '+fmt(v),()=>transfer(c.id,v),h>=v));d.append(r);body.append(d);continue;}
     const d=el('div','xfer');d.append(el('b',null,`${c.icon} ${c.name} · caisse ${fmt(a.money)}`));
     const extra=[];if(a.pend)extra.push((a.pend>0?'+':'−')+fmt(Math.abs(a.pend))+' en route');if(a.tills+a.safe>0)extra.push(`${fmt(a.tills)} en caisses, ${fmt(a.safe)} au coffre`);if(extra.length)d.append(el('small',null,extra.join(' · ')));
     const r1=el('div','btns');r1.append(el('span','lab','Envoyer'));for(const v of [100,500,1000])r1.append(btn(fmt(v),()=>transfer(c.id,v),h>=v));r1.append(btn('Tout',()=>transfer(c.id,Math.floor(h)),h>=1));
@@ -26,7 +26,7 @@ export function mountBank({panel,tabs,body,onChange}){let tab='transfers',key=''
     const rule=el('label','rule','Versement automatique chaque jour : ');const sel=el('select');for(const p of [0,.25,.5,.75,1]){const o=el('option',null,p?`${Math.round(p*100)} % des recettes`:'aucun');o.value=p;o.selected=Math.abs(a.sweep-p)<.001;sel.append(o);}sel.onchange=()=>{setSweep(c.id,+sel.value);again();};rule.append(sel);
     d.append(r1,r2,rule);body.append(d);}
    const L=ledger().slice(0,8);body.append(el('h3',null,'📒 Derniers mouvements'));if(!L.length)body.append(el('p',null,'Rien pour l’instant.'));
-   for(const [t,id,amt,why] of L){const c=COMPANIES.find(c=>c.id===id),name=c?c.icon+' '+c.name:id==='bank'?'🏦 Banque':'🏛️ QG',d=el('div','mv');d.append(el('span',null,`${new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${name} · ${why}`),el('b',amt>0?'up':amt<0?'down':'',amt?(amt>0?'+':'−')+fmt(Math.abs(amt)):''));body.append(d);}
+   for(const [t,id,amt,why] of L){const name=validId(id)?iconOf(id)+' '+labelOf(id):id==='bank'?'🏦 Banque':'🏛️ QG',d=el('div','mv');d.append(el('span',null,`${new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${name} · ${why}`),el('b',amt>0?'up':amt<0?'down':'',amt?(amt>0?'+':'−')+fmt(Math.abs(amt)):''));body.append(d);}
   }
   else if(tab==='savings'){const lim=loanLimit(b,groupRevenue());
    body.append(sum([['Trésorerie du QG',fmt(h)],[`Épargne (+${(rate(b)*100).toFixed(1).replace('.',',')} %/nuit)`,fmt(b.savings)],['Actions',fmt(portfolio(b))],[`Crédit (${LOAN_RATE*100} %/nuit)`,fmt(b.debt)],['Valeur nette de la banque',fmt(bankWorth({bank:b}))]]));

@@ -19,7 +19,7 @@ export function fixBuy(b){b=b&&typeof b==='object'?b:newBuy();const d=newBuy();b
  b.neg=Math.max(0,b.neg|0);b.auto=b.auto&&typeof b.auto==='object'?b.auto:{};b.reserve=Math.max(0,+b.reserve||0);b.saved=+b.saved||0;b.paid=b.paid|0;b.spent=b.spent&&typeof b.spent==='object'?b.spent:{};return b;}
 export const supplierOf=(b,c)=>SUPPLIERS[c].find(x=>x.id===b.sup[c])??SUPPLIERS[c][0];
 // The multiplier of one category, given which businesses exist (`has(id)`).
-export function multOf(b,c,has=()=>true){const s=supplierOf(b,c),n=CATS[c].covers.filter(has).length,big=s.id==='central'||s.id==='group';
+export function multOf(b,c,has=()=>true){const s=supplierOf(b,c),n=CATS[c].covers.reduce((t,k)=>t+(+has(k)||0),0),big=s.id==='central'||s.id==='group';
  const vol=s.setup>0?Math.max(0,n-1)*VOLUME*(big?2:1):0;return Math.max(FLOOR,s.mult*(1-vol)*NEG_STEP**b.neg);}
 export const mults=(b,has)=>Object.fromEntries(Object.keys(CATS).map(c=>[c,+multOf(b,c,has).toFixed(4)]));
 // The categories a business pays bills in (its `proc` multipliers, as the engine reads them).

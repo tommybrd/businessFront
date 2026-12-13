@@ -13,7 +13,7 @@ let s = H.createHq();
 assert(H.isFounded(s, 'arcade') && !H.isFounded(s, 'camping'), 'au départ seule la première entreprise (gratuite) existe');
 let R = H.roomsOf(s);
 assert(R.length === H.SLOTS && R[0].state === 'open' && R.slice(1).every(r => r.state === 'plot'), 'plan : un bureau ouvert, les autres sont libres');
-assert(H.choices(s).map(c => c.id).join() === COMPANIES.slice(1).map(c => c.id).join(), 'dans un bureau libre, on choisit parmi les entreprises pas encore ouvertes');
+assert(H.choices(s).map(c => c.id).join() === COMPANIES.map(c => c.id).join() && H.choices(s)[0].next === 'arcade2' && H.choices(s)[0].price > 0 && H.choices(s)[1].price === COMPANIES[1].cost, 'dans un bureau libre, on choisit n’importe quel métier : un 2ᵉ restaurant coûte plus cher, le 1ᵉʳ camping son prix de fondation');
 
 // Walking: the lobby and the rooms are walkable, the walls are not.
 assert(H.walkable(0, 6) && H.walkable(H.ROOM_X[0], -10) && !H.walkable(0, -10), 'on marche dans le hall et dans les pièces, pas à travers les murs');
@@ -35,7 +35,7 @@ assert(!H.foundCompany(s, 'camping', spend) && !H.isFounded(s, 'camping') && hol
 store.set('marketfront-holding', JSON.stringify({ v: 2, money: 600, pend: {}, rules: {}, seen: {}, log: [], hist: [] }));
 assert(H.foundCompany(s, 'camping', spend, 3) && H.isFounded(s, 'camping') && holdingMoney() === 600 - COMPANIES[1].cost && H.roomsOf(s)[3].id === 'camping', 'fonder le camping dans le bureau choisi (le 4ᵉ) débite la trésorerie du QG');
 assert(!H.foundCompany(s, 'saas', () => true, 0), 'un bureau déjà occupé ne reçoit pas une autre entreprise');
-assert(!H.foundCompany(s, 'camping', spend) && holdingMoney() === 600 - COMPANIES[1].cost, 'on ne fonde pas deux fois la même entreprise');
+assert(!H.foundCompany(s, 'camping', spend) && holdingMoney() === 600 - COMPANIES[1].cost && !H.isFounded(s, 'camping2'), 'un deuxième camping coûte plus cher : sans assez d’argent, rien ne se passe');
 assert(!H.foundCompany(s, 'hotel', spend), 'une entreprise qui n’existe pas ne se fonde pas');
 store.set('flux-arcade-v1', JSON.stringify({ money: 300, day: 4, rep: 3 })); const g = { money: 300, day: 4 }; syncMoney(g, 'arcade'); assert(g.money === 300 && holdingMoney() === 600 - COMPANIES[1].cost, 'la caisse d’une entreprise n’est pas touchée par les dépenses du QG');
 
