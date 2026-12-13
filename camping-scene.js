@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
+import {zoom,initZoom} from './zoom.js';
 import {PITCHES,KINDS,GARDEN,doorOf,RECEPTION,SHOP,SHELVES,SOURCES,SANIT,DUMP,POOL,STAGE,ELEC,DESK,GATE,ROAD_Z,ROAD_END,visibleUnlocks,pitchOpen,sourceOpen,shelfOpen,shelfCap,sourceCap,sanitCap,cabins,dumpCap,hourOf,OPEN,PATIENCE,MISSIONS,billsDue,REPAIR,EVENTS,SHOWS,shelfZone,zoneOf,RACK_KINDS,OVEN,ovenCap,ITEMS,BUY_DELAY,INSPECT_LEN,LOISIRS,SHUTTLE_SLOTS,BIKES,PADDLES,BASINS,BASIN_ORDER,TECH,SPA,BAR,LIFE_CHAIR,LOUNGERS,loungeCount,guardedBasins,waterIssue,WATER_TEXT,INCIDENTS,barCap,TIERS,BOREHOLE,tankCap,powerLoad,powerCap,CLUB,RESTO,MACH} from './camping-engine.js';
 
 // Low-poly view of the campsite: pitches with their tents and caravans, the toilet block, the shop, the pool and the stage show
 // what the simulation holds. Nothing here decides anything.
 export function createCampingScene(canvas,getState){
+ initZoom(canvas);
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor('#9fd46a');
  const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-12,12,9,-9,.1,200),sun=new THREE.DirectionalLight('#fff4e0',2.6);const small=matchMedia('(max-width:700px),(pointer:coarse)').matches;sun.castShadow=true;sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,far:120});sun.shadow.normalBias=.03;const hemi=new THREE.HemisphereLight('#ffffff','#7a9a5a',2.1);scene.add(sun,sun.target,hemi);
  const mats=new Map(),mat=c=>{if(!mats.has(c))mats.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.85}));return mats.get(c);};
@@ -363,6 +365,6 @@ export function createCampingScene(canvas,getState){
   // Camera follows this screen's player from the front-top, like a tabletop diorama.
   const px=me.x,pz=me.z,cx=camera.userData.x??px,cz=camera.userData.z??pz,nx=cx+(px-cx)*Math.min(1,dt*4),nz=cz+(pz-cz)*Math.min(1,dt*4);camera.userData.x=nx;camera.userData.z=nz;camera.position.set(nx+6,20,nz+15);camera.lookAt(nx,0,nz-1);sun.position.set(nx-10,30,nz+12);sun.target.position.set(nx,0,nz);}
  const TYPESICON=c=>({hiker:'🎒',family:'👨‍👩‍👧',youth:'🎸',retired:'🧓',couple:'💑',beaufrere:'🧔',mamie:'👵'})[c.type]??'⛺';
- function resize(){const r=canvas.getBoundingClientRect(),aspect=r.width/Math.max(1,r.height),half=aspect<1?(r.width<500?8.6:10):(r.height<500?6.6:8.5);camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();renderer.setSize(r.width,r.height,false);}
+ function resize(){const r=canvas.getBoundingClientRect(),aspect=r.width/Math.max(1,r.height),half=(aspect<1?(r.width<500?8.6:10):(r.height<500?6.6:8.5))/zoom();camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();renderer.setSize(r.width,r.height,false);}
  const ro=new ResizeObserver(resize);ro.observe(canvas);resize();
  return {three:scene,camera,setShowMissions(v){showMissions=!!v;},pickHelper(cx,cy){const r=canvas.getBoundingClientRect(),v=new THREE.Vector3();let best=null,bd=48;for(const [id,g] of helpers){g.getWorldPosition(v);v.y+=.7;v.project(camera);const d=Math.hypot(r.left+(v.x+1)/2*r.width-cx,r.top+(1-v.y)/2*r.height-cy);if(d<bd){bd=d;best=id;}}return best;},setFocus(id){focus=id??null;},update(dt){sync(dt);renderer.render(scene,camera);},reset(){for(const m of [campers,helpers,popups,tiles,guests])for(const [id,g] of m){drop(g);m.delete(id);}shownTiles=null;for(const v of pitches){v.made=null;}}};}

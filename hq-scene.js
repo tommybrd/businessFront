@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
+import {zoom,initZoom} from './zoom.js';
 import {LOBBY,ROOM_X,ROOM_W,BACK,WALL,CONSOLE,BANK,SLOTS,doorOf,roomsOf,roomKey,CONTROL} from './hq-engine.js';
 
 // Low-poly view of the HQ: a lobby with a control console, and one room per business along the back wall. Nothing here decides anything.
 export function createHqScene(canvas,getState,getInfo){
+ initZoom(canvas);
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor('#b7c9d6');
  const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-12,12,9,-9,.1,200),sun=new THREE.DirectionalLight('#fff4e0',2.4),small=matchMedia('(max-width:700px),(pointer:coarse)').matches;
  sun.castShadow=true;sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:90});scene.add(sun,sun.target,new THREE.HemisphereLight('#ffffff','#8fa3b0',1.5));
@@ -120,7 +122,7 @@ export function createHqScene(canvas,getState,getInfo){
  const hero=new THREE.Group(),body=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.5,4,10),mat('#2b6fd6')),head=ball(hero,.24,0,1.12,0,'#f1c9a0');body.position.y=.55;body.castShadow=true;hero.add(body);box(hero,.1,.4,.06,0,.75,.27,'#d8342a',false);scene.add(hero);
  const sun0=new THREE.Vector3(8,22,10);let t=0,face=0,bob=0;
  function resize(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
-  const a=w/h,v=a<1?16:13.5;camera.top=v;camera.bottom=-v;camera.left=-v*a;camera.right=v*a;camera.updateProjectionMatrix();}
+  const a=w/h,v=(a<1?16:13.5)/zoom();camera.top=v;camera.bottom=-v;camera.left=-v*a;camera.right=v*a;camera.updateProjectionMatrix();}
  function update(dt){t+=dt;const S=getState(),I=getInfo();resize();if(roomKey(S)!==builtKey)build();if(S.control!==conLevel)buildConsole(S.control);
   roomsOf(S).forEach((r,i)=>{const sg=signs[i],pad=pads[i],d=doorOf(i),cx=ROOM_X[i];sg.position.set(cx,4.7,WALL-.2);pad.position.set(d.x,.1,d.z);
    const inf=I.rooms?.[r.id];
