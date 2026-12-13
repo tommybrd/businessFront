@@ -26,6 +26,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #hirebar{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:2px solid #e3e8eb}#hirebar .hire{border:0;border-radius:11px;background:#2f9e4f;color:#fff;font:inherit;font-size:14.5px;font-weight:800;padding:10px 12px;cursor:pointer;text-align:left}#hirebar .hire:disabled{background:#9db8a5;cursor:not-allowed}#hirebar .hire small{display:block;font-weight:700;opacity:.85}
 .grow{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid #e3e8eb;font-size:13.5px}.grow b{font-size:14px}.grow small{display:block;color:#6b7a84;font-weight:700}
 .grow button{border:0;background:#2b6fd6;color:#fff;border-radius:9px;padding:8px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}.grow button:disabled{background:#eef2f4;color:#8a98a1;cursor:not-allowed}.grow.max button{background:#effaf1;color:#2f9e4f}
+.grp{margin:14px 0 2px;font-size:12px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;color:#6b7a84}.grow .stop{margin-top:6px;background:#fbe3e0;color:#a1281c}.grow.owned b{color:#2f9e4f}
+.dgh{padding:10px 12px;border-radius:12px;font-weight:800;font-size:14px;margin:4px 0 8px}.dgh.ok{background:#effaf1;color:#2a7d44}.dgh.bad{background:#fbe3e0;color:#a1281c}.dgh.warn{background:#fff3dc;color:#8a5a00}
+.dr{padding:8px 0;border-top:1px solid #e3e8eb;font-size:13px}.dr .top{display:flex;justify-content:space-between;gap:8px;font-weight:800}.dr small{display:block;color:#5b6a73;font-weight:600;margin-top:3px;line-height:1.35}.dr .who{font-size:11px;font-weight:800;color:#6b7a84}
+.dbar{height:7px;border-radius:4px;background:#e3e8eb;margin-top:4px;overflow:hidden}.dbar i{display:block;height:100%;border-radius:4px;background:#4fbf5a}.dr.warn .dbar i{background:#f0a830}.dr.bad .dbar i{background:#e8483a}
+.dsum{display:grid;grid-template-columns:auto auto;gap:3px 14px;font-size:13px;margin:6px 0}.dsum dt{color:#6b7a84;font-weight:700}.dsum dd{margin:0;font-weight:900;text-align:right}
 .lvbar{height:6px;border-radius:3px;background:#e3e8eb;margin-top:4px;overflow:hidden}.lvbar i{display:block;height:100%;background:#2b6fd6;border-radius:3px}
 #report{position:fixed;left:50%;bottom:max(76px,calc(env(safe-area-inset-bottom) + 76px));transform:translateX(-50%);z-index:6;max-width:calc(100vw - 24px);box-sizing:border-box;background:#fffffff5;color:#26343f;border-radius:18px;box-shadow:0 10px 36px #0005;padding:14px 20px;text-align:center}
 #report h2{margin:0 0 8px;font-size:20px}#report dl{display:grid;grid-template-columns:auto auto;gap:4px 18px;margin:0;text-align:left;font-size:14px}#report dt{color:#6b7a84;font-weight:700}#report dd{margin:0;font-weight:900;text-align:right}
@@ -42,9 +47,10 @@ export function startBiz(game,decor){
  root.innerHTML=`<div class="brand">${game.name.toUpperCase()}<small>${game.tagline} · alpha · ZQSD / doigt</small></div>
  <div class="hud" id="hud"><div class="chip money" title="Caisse de cette entreprise (l’argent du groupe est au QG)"><small>Caisse</small><b id="money">0 $</b></div><div class="chip" title="Une journée dure 90 secondes"><small id="daylabel">Jour 1</small><div class="gauge"><i id="daygauge"></i></div></div></div>
  <div id="hint" hidden></div><button id="reset">↺ Recommencer</button><div id="report" hidden aria-live="polite"></div>
- <div id="dock"><button id="up">${game.upgradesTitle.split(' ')[0]} ${game.upgradesTitle.split(' ').slice(1).join(' ')}</button><button id="team">🤖 Équipe</button></div>
+ <div id="dock"><button id="up">${game.upgradesTitle.split(' ')[0]} ${game.upgradesTitle.split(' ').slice(1).join(' ')}</button>${game.diagnostics?'<button id="diag">📊 Diagnostic</button>':''}<button id="team">🤖 Équipe</button></div>
  <section id="teampanel" class="panel" hidden aria-label="Mon équipe"><header><b>🤖 Mon équipe</b><button id="teamclose" aria-label="Fermer">✕</button></header><p>Pas de limite d’effectif. 📊 La barre de charge montre la part du temps où chaque robot travaille vraiment : en dessous de 35 % il est sous-utilisé, au-dessus de 85 % il est saturé. 🧠 L’automatisation : niveau 2, il aide le poste le plus chargé quand le sien est vide ; niveau 3, il choisit seul son poste. Vous pouvez aussi toucher un robot dans la scène.</p><div id="teamlist"></div><div id="hirebar"></div></section>
  <section id="uppanel" class="panel" hidden aria-label="${game.upgradesTitle}"><header><b>${game.upgradesTitle}</b><button id="upclose" aria-label="Fermer">✕</button></header><p>${game.upgradesHelp}</p><div id="uplist"></div></section>
+ <section id="diagpanel" class="panel" hidden aria-label="Diagnostic"><header><b>📊 Diagnostic : où ça coince ?</b><button id="diagclose" aria-label="Fermer">✕</button></header><div id="diagbody"></div></section>
  <div id="stick" hidden><div id="knob"></div></div>`;
  let state;try{const raw=localStorage.getItem(game.key);state=raw?game.load(JSON.parse(raw)):game.create();}catch{state=game.create();}
  const scene=createBizScene(canvas,game,()=>state,decor);
@@ -74,23 +80,34 @@ export function startBiz(game,decor){
   const bar=$('hirebar');bar.textContent='';bar.append(TEAM.hireButton('🤖','Robot',price,C.hireBlock(S),S.money>=price,()=>{if(C.hire(S,null))after();}));}
  const loads=()=>TEAM.updateLoads($('teamlist'),state.helpers.map(h=>({id:h.id,load:game.workload(h),note:h.loop==='rest'?'💤 en pause':'mesure en cours…'})));
  // ---- Company panel: the business's levels ----
- let upKey='';function renderUp(){const S=state,list=game.upgrades(S),key=JSON.stringify(list.map(u=>[u.id,u.level,u.name,u.afford]));if(key===upKey)return;upKey=key;const box=$('uplist');box.textContent='';
-  for(const u of list){const d=el('div','grow'+(u.price==null?' max':'')),t=el('div');t.append(el('b',null,`${u.icon} ${u.name}`),el('small',null,u.desc+(u.max?` · niveau ${u.level}/${u.max}`:'')));const bar=el('div','lvbar'),i=el('i');i.style.width=(u.max?u.level/u.max*100:0)+'%';bar.append(i);t.append(bar);
-   const b=el('button',null,u.price==null?'Max':fmt(u.price)+' $');b.type='button';b.disabled=u.price==null||!u.afford;b.onclick=()=>{if(game.buy(S,u.id)){upKey='';renderUp();}};d.append(t,b);box.append(d);}}
- const panels=['teampanel','uppanel'],closeAll=except=>{for(const id of panels)if(id!==except)$(id).hidden=true;scene.setShowMissions(!$('teampanel').hidden);};
+ let upKey='';function renderUp(){const S=state,list=game.upgrades(S),key=JSON.stringify(list.map(u=>[u.id,u.level,u.name,u.afford,u.owned]));if(key===upKey)return;upKey=key;const box=$('uplist');box.textContent='';let group=null;
+  for(const u of list){if(u.group&&u.group!==group){group=u.group;box.append(el('div','grp',group));}
+   const d=el('div','grow'+(u.price==null?' max':'')+(u.owned?' owned':'')),tx=el('div');tx.append(el('b',null,`${u.icon} ${u.name}`),el('small',null,u.desc+(u.max>1?` · niveau ${u.level}/${u.max}`:u.max==null?` · niveau ${u.level}`:'')));
+   if(u.max>1||u.max==null){const bar=el('div','lvbar'),i=el('i');i.style.width=(u.max?u.level/u.max*100:Math.min(100,u.level*10))+'%';bar.append(i);tx.append(bar);}
+   const col=el('div');const b=el('button',null,u.price==null?(u.why||'Max'):(u.priceLabel||fmt(u.price)+' $'));b.type='button';b.disabled=u.price==null||!u.afford;b.onclick=()=>{if(game.buy(S,u.id)){upKey='';renderUp();}};col.append(b);
+   if(u.cancel){const c=el('button','stop','Résilier');c.type='button';c.onclick=()=>{if(game.buy(S,u.cancel)){upKey='';renderUp();}};col.append(c);}
+   d.append(tx,col);box.append(d);}}
+ // ---- Diagnostic panel: the stages of the business, their queues, who works there and the bottleneck ----
+ function renderDiag(){if(!game.diagnostics)return;const D=game.diagnostics(state),box=$('diagbody');box.textContent='';const worst=D.rows.some(r=>r.status==='bad')?'bad':D.rows.some(r=>r.status==='warn')?'warn':'ok';
+  box.append(el('div','dgh '+worst,D.headline));const dl=el('dl','dsum');for(const [k,v] of D.summary??[])dl.append(el('dt',null,k),el('dd',null,String(v)));box.append(dl);
+  for(const r of D.rows){const d=el('div','dr '+r.status),top=el('div','top');top.append(el('span',null,`${r.icon} ${r.label}`),el('span',null,r.value));d.append(top);if(r.ratio!=null){const bar=el('div','dbar'),i=el('i');i.style.width=Math.min(100,Math.round(r.ratio*100))+'%';bar.append(i);d.append(bar);}
+   d.append(el('div','who',r.staff?`🤖 ${r.staff} au poste`:'⚠️ personne au poste'),el('small',null,r.note));box.append(d);}
+  if(D.list?.length){box.append(el('div','grp',D.listTitle??'Liste'));for(const r of D.list){const d=el('div','dr'),top=el('div','top');top.append(el('span',null,r.label),el('span',null,r.value));d.append(top,el('small',null,r.note));box.append(d);}}}
+ const panels=['teampanel','uppanel','diagpanel'],closeAll=except=>{for(const id of panels)if(id!==except)$(id).hidden=true;scene.setShowMissions(!$('teampanel').hidden);};
  $('team').addEventListener('click',()=>{const p=$('teampanel');closeAll('teampanel');p.hidden=!p.hidden;scene.setShowMissions(!p.hidden);teamKey='';renderTeam();loads();});$('teamclose').addEventListener('click',()=>{$('teampanel').hidden=true;scene.setShowMissions(false);});
+ if(game.diagnostics){$('diag').addEventListener('click',()=>{const p=$('diagpanel');closeAll('diagpanel');p.hidden=!p.hidden;if(!p.hidden)renderDiag();});$('diagclose').addEventListener('click',()=>$('diagpanel').hidden=true);}
  $('up').addEventListener('click',()=>{const p=$('uppanel');closeAll('uppanel');p.hidden=!p.hidden;upKey='';if(!p.hidden)renderUp();});$('upclose').addEventListener('click',()=>$('uppanel').hidden=true);
  // ---- HUD, day report, save ----
  let chips=null,reportKey='';
  function hud(){const s=state;$('money').textContent=fmt(s.money)+' $';$('daylabel').textContent=`${game.dayLabel} ${s.day}`;$('daygauge').style.width=(s.clock/90*100)+'%';
   const list=game.hud(s);if(!chips){chips=new Map();for(const c of list){const d=el('div','chip');d.title=c.title??'';d.append(el('small',null,c.label),el('b',null,''));$('hud').append(d);chips.set(c.id,d);}}
-  for(const c of list){const d=chips.get(c.id);if(d){d.querySelector('b').textContent=c.value;d.title=c.title??'';}}
+  for(const c of list){const d=chips.get(c.id);if(d){d.querySelector('b').textContent=c.value;d.querySelector('small').textContent=c.label;d.title=c.title??'';}}
   const h=game.hint(s);$('hint').textContent=h;$('hint').hidden=!h;
   const r=$('report'),L=s.lastDay,show=s.report>0&&L;r.hidden=!show;if(show){const key=JSON.stringify(L);if(key!==reportKey){reportKey=key;r.textContent='';r.append(el('h2',null,`${game.dayLabel} ${s.day-1} terminé`));const dl=el('dl');for(const [k,v] of game.reportLines(s)){dl.append(el('dt',null,k),el('dd',null,String(v)));}r.append(dl);}}}
  const save=()=>{try{localStorage.setItem(game.key,JSON.stringify(state));}catch{}};
  let last=performance.now(),saveAt=0,hudAt=0,holdAt=0;
  function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;game.step(state,dt,input());if(now-holdAt>500){holdAt=now;syncMoney(state,game.id);}scene.update(dt);
-  if(now-hudAt>150){hudAt=now;hud();if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();loads();}if(!$('uppanel').hidden)renderUp();}
+  if(now-hudAt>150){hudAt=now;hud();if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();loads();}if(!$('uppanel').hidden)renderUp();if(!$('diagpanel').hidden)renderDiag();}
   if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
  // Two taps to restart (no browser dialog, which embedded pages cannot show).
  const resetLabel=()=>phone.matches?'↺':'↺ Recommencer';$('reset').textContent=resetLabel();let armed=0;

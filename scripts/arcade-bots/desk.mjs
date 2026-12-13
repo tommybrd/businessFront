@@ -17,7 +17,7 @@ for (const [name, E, step] of [['SaaSFront', S, S.stepSaas], ['TubeFront', T, T.
   console.log('\n— ' + name);
   const s = E.GAME.create();
   assert(s.money > 0 && s.day === 1 && s.helpers.length === 0 && E.GAME.missions.some(m => m.id === 'rest') && Object.keys(E.GAME.stations).length >= 5, 'une nouvelle partie : un peu de caisse, aucun robot, cinq postes');
-  assert(E.GAME.hud(s).length === 4 && E.GAME.hint(s).length > 0 && E.GAME.upgrades(s).length >= 6, 'les compteurs, le conseil et les améliorations existent');
+  assert(E.GAME.hud(s).length === 5 && E.GAME.hint(s).length > 0 && E.GAME.upgrades(s).length >= 12 && typeof E.GAME.diagnostics(s).headline === "string", 'les compteurs, le conseil et les améliorations existent');
   // The director walks and is kept inside the room.
   s.player.x = 0; s.player.z = 0; step(s, 1, { x: 1, z: 0 }); assert(s.player.x > 3 && s.player.moving, 'le directeur marche');
   step(s, 100, { x: 1, z: 1 }); assert(s.player.x <= E.BOUNDS.x1 && s.player.z <= E.BOUNDS.z1, 'il reste dans la pièce');
@@ -31,19 +31,21 @@ for (const [name, E, step] of [['SaaSFront', S, S.stepSaas], ['TubeFront', T, T.
   assert(!E.manage(w, 'upgrade', 'vit', 99999) && !E.manage(w, 'hire', 'humain') && !E.manage(w, 'fire', 'helper', 99999) && !E.manage(w, 'wat'), 'demandes invalides ignorées');
   const ids = E.GAME.crew.missionsFor(w, h).map(x => x.id), l2 = E.GAME.crew.missionsFor(w, w.helpers[1]).map(x => x.id);
   assert(ids[0] === 'auto' && !l2.includes('auto'), 'le choix « Autonome » n’est offert qu’au niveau 3');
-  while (h.vit < C.UPG.vit.max) E.manage(w, 'upgrade', 'vit', h.id); assert(!E.manage(w, 'upgrade', 'vit', h.id), 'huit niveaux de vitesse, pas un de plus');
+  for (let i = 0; i < 20; i++) assert(E.manage(w, 'upgrade', 'vit', h.id), 'vitesse du robot sans limite'); assert(h.vit >= 20 && C.UPG.vit.max === Infinity, 'vingt niveaux de vitesse et plus');
   const m1 = w.money, paid = h.paid; assert(E.manage(w, 'fire', 'helper', h.id) && Math.round(w.money - m1) === Math.round(paid * C.HIRE.refund) && w.helpers.length === 40, 'renvoyer rembourse 40 % (améliorations comprises)');
   const first = w.helpers[0].id; assert(E.GAME.crew.assign(w, first, 'rest') && E.workload(w.helpers[0]) === null && !E.GAME.crew.assign(w, first, 'inconnue'), 'pause : pas de charge ; mission inconnue refusée');
   // Upgrades.
   const u = E.GAME.create(); u.money = 1e6; const first0 = E.GAME.upgrades(u)[0];
   assert(E.GAME.buy(u, first0.id) && u.money === 1e6 - first0.price, `première amélioration (${first0.name}) payée ${first0.price} $`);
-  for (const x of E.GAME.upgrades(u)) while (E.GAME.buy(u, x.id)); assert(E.GAME.upgrades(u).every(x => x.price === null && x.why === 'niveau maximum'), 'toutes les améliorations ont un maximum');
+  u.money = 1e12; for (const x of E.GAME.upgrades(u)) for (let i = 0; i < 15; i++) if (!E.GAME.buy(u, x.id)) break;
+  assert(E.GAME.upgrades(u).filter(x => x.max == null).every(x => x.price > 0 && x.level >= 15), 'les niveaux d’infrastructure et de matériel n’ont pas de maximum');
+  assert(E.GAME.upgrades(u).filter(x => x.max != null).every(x => x.price === null), 'modules, partenaires et offres : achetés une fois');
   assert(!E.GAME.buy(E.GAME.create(), first0.id) && !E.GAME.buy(u, 'inconnue'), 'sans argent ou amélioration inconnue : refusé');
   // Save / load.
   const raw = JSON.parse(JSON.stringify(w)), back = E.GAME.load(raw);
   assert(back.helpers.length === w.helpers.length && back.money === w.money && back.helpers[3].vit === w.helpers[3].vit, 'save/load garde la partie et l’équipe');
   const junk = E.GAME.load({ money: 'x', helpers: [{ id: 1, loop: 'nope', vit: 99, auto: 9, x: NaN }], levels: { cam: 99, mkt: -4 }, subs: NaN, users: NaN, videos: [{ age: 'x' }], player: { x: 3 } });
-  assert(Number.isFinite(junk.money) && junk.helpers[0].vit === C.UPG.vit.max && junk.helpers[0].auto === 3 && E.GAME.missions.some(x => x.id === junk.helpers[0].loop) && Number.isFinite(junk.helpers[0].x), 'une sauvegarde abîmée est réparée');
+  assert(Number.isFinite(junk.money) && junk.helpers[0].vit === 99 && junk.helpers[0].auto === 3 && E.GAME.missions.some(x => x.id === junk.helpers[0].loop) && Number.isFinite(junk.helpers[0].x), 'une sauvegarde abîmée est réparée');
   const sane = E.GAME.load(JSON.parse(JSON.stringify(E.GAME.create()))); run(E, step, sane, 30); assert(true, 'la partie rechargée tourne');
   // Workload gauge: a robot with nothing to do reads low, one that always has work reads high.
   const wl = E.GAME.create(); wl.money = 1e9; run(E, step, wl, 1);

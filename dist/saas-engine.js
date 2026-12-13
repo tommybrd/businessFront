@@ -1,7 +1,7 @@
 // SaaSFront — a software company. The director codes features, fixes bugs, answers support, keeps the servers up and turns leads into paying
 // customers; robots take over each station. Customers pay every day; bugs, a busy support desk and downtime make them leave; features bring
 // leads and a better conversion. Pure JSON state (see biz-core.js for the crew, the clock and the director).
-import {DAY,makeCrew,movePlayer,playerWork,tickClock,stepPopups,popup,clamp,cost,AUTO_NAMES,UPG,HIRE,speedOf} from './biz-core.js';
+import {DAY,makeCrew,movePlayer,playerWork,tickClock,stepPopups,popup,clamp,cost,AUTO_NAMES,UPG,HIRE,speedOf,PLAYER_WORK} from './biz-core.js';
 export {DAY,AUTO_NAMES,UPG,HIRE,speedOf};
 export const KEY='flux-saas-v1';
 export const MISSIONS=[
@@ -12,19 +12,39 @@ export const STATIONS={dev:{x:-6.5,z:-3.2,label:'Développement',icon:'⌨️'},
 export const BOUNDS={x0:-10.5,x1:10.5,z0:-7.2,z1:7.2},DOCK=[0,5.2];
 export const PLANS=[{name:'Starter',arpu:3.5},{name:'Pro',arpu:7.5},{name:'Business',arpu:15},{name:'Enterprise',arpu:32}],PLAN_COST=[300,900,2500];
 const FEATURE_WORK=45,BUG_WORK=14,LEAD_WORK=10,TICKET_WORK=8;
-export const LEVELS={mkt:{name:'Marketing',icon:'📣',desc:'+30 % de prospects par niveau',base:120,growth:1.5,max:8},
- ci:{name:'Intégration continue',icon:'⚙️',desc:'Code et corrections +15 % plus efficaces',base:150,growth:1.5,max:8},
- helpdesk:{name:'Aide en ligne et chatbot',icon:'💬',desc:'−12 % de tickets de support par niveau (cumulés)',base:140,growth:1.5,max:8},
- infra:{name:'Infrastructure',icon:'🖥️',desc:'−10 % de charge serveur et plus de marge avant la panne',base:160,growth:1.5,max:8},
- qa:{name:'Tests automatiques',icon:'🧪',desc:'−15 % de bugs créés par niveau (cumulés)',base:150,growth:1.5,max:8}};
+export const LEVELS={mkt:{name:'Marketing',icon:'📣',desc:'+30 % de prospects par niveau',base:120,growth:1.5},
+ ci:{name:'Intégration continue',icon:'⚙️',desc:'Code et corrections +15 % plus efficaces',base:150,growth:1.5},
+ helpdesk:{name:'Aide en ligne et chatbot',icon:'💬',desc:'−12 % de tickets de support par niveau (cumulés)',base:140,growth:1.5},
+ servers:{name:'Serveurs',icon:'🗄️',desc:'+20 de capacité par niveau : un rack de plus dans la salle des serveurs',base:140,growth:1.45},
+ infra:{name:'Optimisation serveur',icon:'🖥️',desc:'−10 % de charge par niveau (cumulés) et +8 de capacité',base:160,growth:1.5},
+ cdn:{name:'Cache et CDN',icon:'🌐',desc:'−8 % de charge serveur par niveau (cumulés)',base:170,growth:1.5},
+ qa:{name:'Tests automatiques',icon:'🧪',desc:'−15 % de bugs créés par niveau (cumulés)',base:150,growth:1.5}};
+// Product modules (bought once): they widen the software (more code = more bugs) and bring one big advantage each.
+export const MODULES={api:{name:'API publique',icon:'🔌',price:600,loc:6,desc:'+25 % de prospects (les développeurs vous trouvent) ; +8 % de charge serveur'},
+ mobile:{name:'Application mobile',icon:'📱',price:900,loc:9,desc:'+8 points de conversion des prospects'},
+ ai:{name:'Assistant IA',icon:'🤖',price:1600,loc:12,desc:'−40 % de tickets de support ; +15 % de charge serveur'},
+ analytics:{name:'Tableau de bord analytique',icon:'📊',price:1200,loc:7,desc:'−25 % de départs de clients'},
+ market:{name:'Marketplace d’extensions',icon:'🧩',price:2800,loc:14,desc:'+20 % de revenu par client et +20 % de prospects'}};
+// Partners: a contract to sign (set-up fee) that pays off every day but costs a commission or a daily fee, and that you can cancel.
+export const PARTNERS={reseller:{name:'Revendeur partenaire',icon:'🤝',setup:400,fee:'12 % des recettes',desc:'×1,6 de prospects : il vend votre logiciel contre une commission'},
+ cloud:{name:'Hébergeur cloud (CDN, autoscaling)',icon:'☁️',setup:800,fee:'18 $ par jour',desc:'+60 % de capacité serveur et −20 % de charge'},
+ integrator:{name:'Intégrateur d’entreprises',icon:'🏭',setup:1500,fee:'10 % des recettes',desc:'+25 % de revenu par client dès l’offre Business'},
+ outsource:{name:'Support externalisé',icon:'🎧',setup:500,fee:'22 $ par jour',desc:'Traite la moitié des tickets sans vous'}};
+const FEES={cloud:18,outsource:22},COMMISSION={reseller:.12,integrator:.1},b=x=>x?1:0;
 export function createSaas(){return {schema:1,money:100,day:1,clock:0,report:0,t:0,player:{x:0,z:5.2,heading:0,moving:false,working:null},helpers:[],nextId:1,popups:[],
- users:3,leads:4,devP:0,features:0,bugs:0,tickets:0,opsQ:0,rep:3,down:false,plan:0,boost:0,eventTimer:DAY*2,levels:{mkt:0,ci:0,helpdesk:0,infra:0,qa:0},
- lastDay:null,today:{revenue:0,joined:0,churned:0,shipped:0,down:0}};}
-export const opsCap=s=>30+15*s.levels.infra;
+ users:3,leads:4,devP:0,features:0,bugs:0,tickets:0,opsQ:0,rep:3,down:false,plan:0,boost:0,eventTimer:DAY*2,levels:{mkt:0,ci:0,helpdesk:0,servers:0,infra:0,cdn:0,qa:0},modules:{},partners:{},downFor:0,
+ lastDay:null,today:{revenue:0,joined:0,churned:0,shipped:0,down:0,fees:0}};}
+export const loc=s=>+(2+1.1*s.features+Object.keys(MODULES).reduce((n,k)=>n+(s.modules[k]?MODULES[k].loc:0),0)).toFixed(1);
+export const opsCap=s=>Math.round((30+20*s.levels.servers+8*s.levels.infra)*(s.partners.cloud?1.6:1));
+const loadMul=s=>.9**s.levels.infra*.92**s.levels.cdn*(1+.08*b(s.modules.api)+.15*b(s.modules.ai))*(s.partners.cloud?.8:1);
+const opsGrowth=s=>s.users*.012*loadMul(s);
 const eff=s=>1+.15*s.levels.ci;
-export const conversion=s=>clamp(.2+.025*Math.min(s.features,24)-.08*s.plan,.08,.8)*(s.down?.3:1);
-export const leadRate=s=>(.05+.02*s.features)*(1+.3*s.levels.mkt)*(.6+.16*s.rep)*(s.boost>0?3:1)*(s.down?0:1);
-export const income=s=>s.down?0:s.users*PLANS[s.plan].arpu/DAY;
+export const conversion=s=>clamp(.2+.025*Math.min(s.features,24)+.08*b(s.modules.mobile)-.08*s.plan,.08,.8)*(s.down?.3:1);
+export const leadRate=s=>(.05+.02*s.features)*(1+.3*s.levels.mkt)*(1+.25*b(s.modules.api))*(1+.2*b(s.modules.market))*(s.partners.reseller?1.6:1)*(.6+.16*s.rep)*(s.boost>0?3:1)*(s.down?0:1);
+export const arpu=s=>PLANS[s.plan].arpu*(1+.2*b(s.modules.market))*(s.partners.integrator&&s.plan>=2?1.25:1);
+export const income=s=>s.down?0:s.users*arpu(s)/DAY;
+export const tierOf=s=>s.users>=800?3:s.users>=150?2:s.users>=30?1:0;
+export const TIERS=['Garage','Start-up','Scale-up','Licorne'];
 // Work: each station takes work units and returns the ones it used.
 function work(s,loop,units){
  if(loop==='dev'){s.devP+=units*eff(s);while(s.devP>=FEATURE_WORK){s.devP-=FEATURE_WORK;s.features++;s.bugs+=1.2*.85**s.levels.qa;s.today.shipped++;popup(s,'✨ Fonctionnalité livrée',STATIONS.dev.x,STATIONS.dev.z,'info');}return units;}
@@ -40,33 +60,60 @@ function mostNeeded(s,h){let best='dev',bv=-1;for(const m of MISSIONS){if(m.id==
 export const crew=makeCrew({missions:MISSIONS,stations:STATIONS,dock:DOCK,work,backlog,pressure,mostNeeded});
 export const manage=(s,a,k,n)=>crew.manage(s,a,k,n);
 export const {missionsFor,hirePrice,hireBlock,upgradePrice,upgradeBlock,assign:assignMission,workload}=crew;
-function sim(s,dt){const L=s.levels,users=s.users;
+function sim(s,dt){const L=s.levels,users=s.users,M=s.modules,P=s.partners;
  s.leads=Math.min(400,s.leads+leadRate(s)*dt);
- s.tickets+=users*.004*TICKET_WORK*(.88**L.helpdesk)*(1+.05*Math.min(s.bugs,12))*dt;
- s.bugs+=users*.0004*.85**L.qa*dt;
- s.opsQ+=users*.012*(.9**L.infra)*dt;
- const cap=opsCap(s);if(!s.down&&s.opsQ>cap){s.down=true;s.today.down++;popup(s,'🔥 Panne des serveurs !',STATIONS.ops.x,STATIONS.ops.z,'bad');}else if(s.down&&s.opsQ<cap*.5){s.down=false;popup(s,'✅ Serveurs rétablis',STATIONS.ops.x,STATIONS.ops.z,'info');}
- const waiting=Math.min(s.tickets/TICKET_WORK,15),churn=.015+.003*Math.min(s.bugs,25)+.008*waiting+(s.down?.08:0),lost=Math.min(s.users,users*churn/DAY*dt);s.users-=lost;s.today.churned+=lost;
+ s.tickets+=users*.004*TICKET_WORK*(.88**L.helpdesk)*(1-.4*b(M.ai))*(P.outsource?.5:1)*(1+.05*Math.min(s.bugs,12))*dt;
+ s.bugs+=users*.0004*.85**L.qa*(1+loc(s)/150)*dt;
+ s.opsQ+=opsGrowth(s)*dt;
+ const cap=opsCap(s);if(!s.down&&s.opsQ>cap){s.down=true;s.downFor=0;s.today.down++;popup(s,'🔥 Panne des serveurs !',STATIONS.ops.x,STATIONS.ops.z,'bad');}else if(s.down&&s.opsQ<cap*.5){s.down=false;popup(s,'✅ Serveurs rétablis',STATIONS.ops.x,STATIONS.ops.z,'info');}
+ if(s.down)s.downFor+=dt;
+ const waiting=Math.min(s.tickets/TICKET_WORK,15),churn=(.015+.003*Math.min(s.bugs,25)+.008*waiting+(s.down?.08:0))*(1-.25*b(M.analytics)),lost=Math.min(s.users,users*churn/DAY*dt);s.users-=lost;s.today.churned+=lost;
  const target=clamp(5-.12*Math.min(s.bugs,15)-.1*waiting-(s.down?1.5:0)+.05*Math.min(s.features,10),.5,5);s.rep+=(target-s.rep)*Math.min(1,dt/30);
- const inc=income(s);s.money+=inc;s.today.revenue+=inc;
+ const inc=income(s),com=inc*(COMMISSION.reseller*b(P.reseller)+COMMISSION.integrator*b(P.integrator));s.money+=inc-com;s.today.revenue+=inc-com;s.today.fees+=com;
+ for(const k of Object.keys(FEES))if(P[k]){const f=Math.min(Math.max(0,s.money),FEES[k]*dt/DAY);s.money-=f;s.today.fees+=f;}
  s.boost=Math.max(0,s.boost-dt);s.eventTimer-=dt;if(s.eventTimer<=0){s.eventTimer=DAY*(2+Math.random()*2);s.boost=25;popup(s,'📣 Un influenceur vous cite : afflux de prospects !',0,0,'money');}}
-function endDay(s){const T=s.today,r={revenue:Math.round(T.revenue),joined:Math.round(T.joined),churned:Math.round(T.churned),shipped:T.shipped,down:T.down,users:Math.round(s.users),bugs:Math.round(s.bugs),rep:+s.rep.toFixed(1)};s.today={revenue:0,joined:0,churned:0,shipped:0,down:0};return r;}
+// How long an outage lasts: the queue of requests must fall under half of the capacity; only the director or a robot on the servers empties it.
+export const drain=s=>{let u=0;for(const h of s.helpers)if(h.at==='ops'&&!h.moving&&h.loop!=='rest'&&!h.charging)u+=speedOf(h);if(s.player.working==='ops')u+=PLAYER_WORK;return u;};
+export function outage(s){const cap=opsCap(s),g=opsGrowth(s),d=drain(s),net=d-g,target=Math.round(cap*.5);
+ return {down:s.down,queue:Math.round(s.opsQ),cap,load:s.opsQ/cap,target,since:Math.round(s.downFor),drain:d,growth:g,eta:s.down&&net>.01?Math.ceil(Math.max(0,s.opsQ-target)/net):null};}
+function endDay(s){const T=s.today,r={revenue:Math.round(T.revenue),joined:Math.round(T.joined),churned:Math.round(T.churned),shipped:T.shipped,down:T.down,fees:Math.round(T.fees),users:Math.round(s.users),bugs:Math.round(s.bugs),rep:+s.rep.toFixed(1)};s.today={revenue:0,joined:0,churned:0,shipped:0,down:0};return r;}
 export function stepSaas(s,dt,input={x:0,z:0}){if(s.replica)return;s.t+=dt;movePlayer(s,dt,input,BOUNDS);crew.step(s,dt);playerWork(s,dt,STATIONS,(st,id,u)=>work(st,id,u));sim(s,dt);tickClock(s,dt,endDay);stepPopups(s,dt);}
 export function loadSaas(raw){const s={...createSaas(),...raw};s.player={...createSaas().player,...(raw?.player??{})};s.levels={...createSaas().levels,...(raw?.levels??{})};s.today={...createSaas().today,...(raw?.today??{})};
  for(const k of ['users','leads','devP','features','bugs','tickets','opsQ','rep','money','boost'])if(!Number.isFinite(s[k]))s[k]=createSaas()[k];s.helpers=Array.isArray(s.helpers)?s.helpers:[];s.popups=[];s.plan=clamp(s.plan|0,0,PLANS.length-1);s.nextId=Math.max(s.nextId||1,1+Math.max(0,...s.helpers.map(h=>h.id|0)));
- for(const k of Object.keys(LEVELS))s.levels[k]=clamp(s.levels[k]|0,0,LEVELS[k].max);return crew.fix(s);}
-// ---- Upgrades (bought in the "Entreprise" panel) ----
-export function upgrades(s){const out=Object.entries(LEVELS).map(([id,L])=>{const n=s.levels[id],price=n>=L.max?null:cost(L.base,L.growth,n);return {id,name:L.name,icon:L.icon,desc:L.desc,level:n,max:L.max,price,why:price==null?'niveau maximum':'',afford:price!=null&&s.money>=price};});
- const pp=s.plan>=PLANS.length-1?null:PLAN_COST[s.plan];out.push({id:'plan',name:'Offre : '+PLANS[s.plan].name+(pp==null?'':' → '+PLANS[s.plan+1].name),icon:'💳',desc:pp==null?'Toutes les offres sont ouvertes':`Chaque client paie ${PLANS[s.plan+1].arpu} $ par jour au lieu de ${PLANS[s.plan].arpu} $, mais convertit moins`,level:s.plan,max:PLANS.length-1,price:pp,why:pp==null?'niveau maximum':'',afford:pp!=null&&s.money>=pp});return out;}
-export function buy(s,id){const u=upgrades(s).find(x=>x.id===id);if(!u||u.price==null||s.money<u.price)return false;s.money-=u.price;if(id==='plan')s.plan++;else s.levels[id]++;popup(s,`${u.icon} ${u.name.split(' :')[0]} +1`,s.player.x,s.player.z,'info');return true;}
+ for(const k of Object.keys(LEVELS))s.levels[k]=clamp(s.levels[k]|0,0,999);s.modules={...(raw?.modules??{})};for(const k of Object.keys(s.modules))if(!MODULES[k]||!s.modules[k])delete s.modules[k];s.partners={...(raw?.partners??{})};for(const k of Object.keys(s.partners))if(!PARTNERS[k]||!s.partners[k])delete s.partners[k];if(!Number.isFinite(s.downFor))s.downFor=0;return crew.fix(s);}
+// ---- Upgrades (bought in the "Entreprise" panel): levels without limit, one-off product modules, partner contracts ----
+export function upgrades(s){const out=Object.entries(LEVELS).map(([id,L])=>{const n=s.levels[id],price=cost(L.base,L.growth,n);return {id,group:'Infrastructure et équipe',name:L.name,icon:L.icon,desc:L.desc,level:n,price,why:'',afford:s.money>=price};});
+ const pp=s.plan>=PLANS.length-1?null:PLAN_COST[s.plan];out.push({id:'plan',group:'Offre commerciale',name:'Offre : '+PLANS[s.plan].name+(pp==null?'':' → '+PLANS[s.plan+1].name),icon:'💳',desc:pp==null?'Toutes les offres sont ouvertes':`Chaque client paie ${PLANS[s.plan+1].arpu} $ par jour au lieu de ${PLANS[s.plan].arpu} $, mais convertit moins`,level:s.plan,max:PLANS.length-1,price:pp,why:pp==null?'niveau maximum':'',afford:pp!=null&&s.money>=pp});
+ for(const [id,M] of Object.entries(MODULES)){const own=!!s.modules[id];out.push({id:'mod:'+id,group:'Le logiciel (modules)',name:M.name,icon:M.icon,desc:M.desc+` · +${M.loc} kLOC`,level:own?1:0,max:1,price:own?null:M.price,why:own?'Livré':'',afford:!own&&s.money>=M.price,owned:own});}
+ for(const [id,P] of Object.entries(PARTNERS)){const own=!!s.partners[id];out.push({id:'par:'+id,group:'Partenaires (contrats)',name:P.name,icon:P.icon,desc:`${P.desc} · coût : ${P.fee}`,level:own?1:0,max:1,price:own?null:P.setup,why:own?'Contrat actif':'',afford:!own&&s.money>=P.setup,owned:own,cancel:own?'stop:'+id:null,priceLabel:own?null:`Signer · ${P.setup} $`});}
+ return out;}
+export function buy(s,id){if(id.startsWith('stop:')){const k=id.slice(5);if(!s.partners[k])return false;delete s.partners[k];popup(s,`${PARTNERS[k].icon} Contrat résilié`,s.player.x,s.player.z,'bad');return true;}
+ const u=upgrades(s).find(x=>x.id===id);if(!u||u.price==null||s.money<u.price)return false;s.money-=u.price;
+ if(id==='plan')s.plan++;else if(id.startsWith('mod:'))s.modules[id.slice(4)]=true;else if(id.startsWith('par:'))s.partners[id.slice(4)]=true;else s.levels[id]++;
+ popup(s,`${u.icon} ${u.name.split(' :')[0]} ${id.startsWith('mod:')?'livré':id.startsWith('par:')?'signé':'+1'}`,s.player.x,s.player.z,'info');return true;}
 // ---- What the page shows ----
-export const hud=s=>[{id:'users',label:'Clients',value:Math.floor(s.users).toLocaleString('fr-FR'),title:'Clients qui paient chaque jour'},
- {id:'daily',label:'Par jour',value:Math.round(s.users*PLANS[s.plan].arpu).toLocaleString('fr-FR')+' $',title:'Revenu récurrent quotidien (offre '+PLANS[s.plan].name+')'},
+const fmt=v=>Math.round(v).toLocaleString('fr-FR');
+export function hud(s){const o=outage(s);return [{id:'users',label:'Clients',value:fmt(s.users),title:'Clients qui paient chaque jour'},
+ {id:'daily',label:'Par jour',value:fmt(s.users*arpu(s))+' $',title:'Revenu récurrent quotidien (offre '+PLANS[s.plan].name+')'},
  {id:'rep',label:'Satisfaction',value:'★ '+s.rep.toFixed(1),title:'Baisse avec les bugs, le support en retard et les pannes'},
- {id:'infra',label:'Serveurs',value:s.down?'🔥 Panne':'✅ '+Math.round(100*Math.min(1,s.opsQ/opsCap(s)))+' %',title:'Charge des serveurs : au-delà de 100 %, panne'}];
-export function hint(s){if(s.down)return '🔥 Panne ! Un robot (ou vous) sur 🖥️ Serveurs pour la résoudre.';if(!s.features)return 'Placez-vous sur le poste ⌨️ Développement pour coder votre première fonctionnalité.';
- if(s.tickets/TICKET_WORK>6)return '🎧 Le support déborde : un robot au support, ou allez-y vous-même.';if(s.bugs>8)return '🐞 Les bugs s’accumulent : corrigez-les avant que les clients partent.';
- if(s.leads>10)return '🤝 Des prospects attendent : un robot aux ventes les transforme en clients.';if(!s.helpers.length)return 'Embauchez un robot dans 🤖 Équipe : il tient un poste à votre place.';return 'Surveillez la charge de chaque poste dans 🤖 Équipe.';}
-export const reportLines=s=>s.lastDay?[['Recettes',s.lastDay.revenue+' $'],['Nouveaux clients','+'+s.lastDay.joined],['Clients partis','−'+s.lastDay.churned],['Fonctionnalités livrées',s.lastDay.shipped],['Pannes',s.lastDay.down],['Clients',s.lastDay.users],['Satisfaction','★ '+s.lastDay.rep]]:[];
-export const GAME={id:'saas',key:KEY,name:'SaaSFront',tagline:'Logiciel SaaS',icon:'💻',bg:'#cfe3f7',missions:MISSIONS,stations:STATIONS,bounds:BOUNDS,dock:DOCK,create:createSaas,load:loadSaas,step:stepSaas,manage,assign:assignMission,crew,upgrades,buy,hud,hint,reportLines,workload,pressure,backlog,
- dayLabel:'Jour',upgradesTitle:'🏢 Mon entreprise',upgradesHelp:'Améliorez chaque domaine : tout se paie avec la caisse de l’entreprise (le QG peut vous envoyer de l’argent).'};
+ {id:'infra',label:'Serveurs',value:o.down?(o.eta!=null?`🔥 Panne ~${o.eta} s`:'🔥 Panne bloquée'):'✅ '+Math.round(100*Math.min(1,o.load))+' %',title:o.down?`Panne depuis ${o.since} s : la file de requêtes (${o.queue}) doit retomber sous ${o.target}. ${o.eta!=null?'À ce rythme : environ '+o.eta+' s.':'Personne ne la vide : placez-vous sur 🖥️ Serveurs ou envoyez un robot.'}`:`Charge des serveurs : ${o.queue}/${o.cap}. Au-delà de 100 %, panne.`},
+ {id:'size',label:TIERS[tierOf(s)],value:loc(s)+' kLOC',title:'Taille du logiciel : plus il est gros, plus il génère de bugs'}];}
+export function hint(s){const o=outage(s);
+ if(s.down)return o.eta!=null?`🔥 Panne depuis ${o.since} s : la file (${o.queue}) doit passer sous ${o.target}. Retour dans ~${o.eta} s grâce à l’équipe sur 🖥️ Serveurs.`:o.drain>0?`🔥 Panne depuis ${o.since} s : l’équipe aux serveurs ne suffit pas (elle vide ${o.drain.toFixed(1)}/s, la file grossit de ${o.growth.toFixed(1)}/s). Ajoutez des robots 🖥️ ou des serveurs.`:`🔥 Panne depuis ${o.since} s : la file (${o.queue}) doit passer sous ${o.target} et personne ne la vide ! Placez-vous sur 🖥️ Serveurs ou envoyez un robot.`;
+ if(!s.features)return 'Placez-vous sur le poste ⌨️ Développement pour coder votre première fonctionnalité.';
+ if(o.load>.75)return `⚠️ Les serveurs sont chargés à ${Math.round(o.load*100)} % : au-delà de 100 %, panne. Ajoutez des serveurs ou un robot sur 🖥️.`;
+ if(s.tickets/TICKET_WORK>6)return '🎧 Le support déborde : un robot au support, un Assistant IA ou un partenaire.';if(s.bugs>8)return '🐞 Les bugs s’accumulent : corrigez-les avant que les clients partent.';
+ if(s.leads>10)return '🤝 Des prospects attendent : un robot aux ventes les transforme en clients.';if(!s.helpers.length)return 'Embauchez un robot dans 🤖 Équipe : il tient un poste à votre place.';return 'Ouvrez 📊 Diagnostic pour voir où ça coince, et 🏢 Mon entreprise pour investir.';}
+export const reportLines=s=>s.lastDay?[['Recettes (nettes)',s.lastDay.revenue+' $'],['Frais de partenaires',(s.lastDay.fees??0)+' $'],['Nouveaux clients','+'+s.lastDay.joined],['Clients partis','−'+s.lastDay.churned],['Fonctionnalités livrées',s.lastDay.shipped],['Pannes',s.lastDay.down],['Clients',s.lastDay.users],['Satisfaction','★ '+s.lastDay.rep]]:[];
+// The diagnostic panel: one row per stage of the business with how full its queue is, who works there, and what the bottleneck is.
+export function diagnostics(s){const o=outage(s),staff=id=>s.helpers.filter(h=>h.loop===id&&h.loop!=='rest').length+(s.player.working===id?1:0),st=r=>r>=1?'bad':r>=.6?'warn':'ok';
+ const ro=(id,icon,label,value,ratio,note)=>({id,icon,label,value,ratio:Math.min(1.2,ratio),status:st(ratio),staff:staff(id),note});
+ const rows=[ro('dev','⌨️','Développement',`${s.features} fonctionnalités`,0,`Le logiciel pèse ${loc(s)} kLOC : plus il est gros, plus il crée de bugs (+${Math.round(loc(s)/1.5)} %). Chaque fonctionnalité apporte des prospects et de la conversion.`),
+  ro('bugs','🐞','Qualité',`${s.bugs.toFixed(1)} bugs`,s.bugs/12,'Les bugs font partir des clients et baissent la satisfaction. Aides : robots Qualité, Tests automatiques, Intégration continue.'),
+  ro('support','🎧','Support',`${Math.round(s.tickets/TICKET_WORK)} tickets en attente`,s.tickets/(TICKET_WORK*6),'Au-delà de 6 tickets, les clients partent. Aides : robots Support, Aide en ligne, Assistant IA, Support externalisé.'),
+  ro('ops','🖥️','Serveurs',`${o.queue}/${o.cap} (${Math.round(o.load*100)} %)`,o.load,o.down?`PANNE depuis ${o.since} s : revenu coupé, prospects perdus. La file doit retomber sous ${o.target}. Elle se vide de ${o.drain.toFixed(1)}/s et grossit de ${o.growth.toFixed(1)}/s${o.eta!=null?` : retour dans ~${o.eta} s.`:o.drain>0?' : l’équipe ne suffit pas, la file ne redescend pas.':' : tant que personne n’est aux serveurs, elle ne redescend pas.'}`:`La charge grossit de ${o.growth.toFixed(1)}/s avec les clients et se vide de ${o.drain.toFixed(1)}/s. Aides : Serveurs, Optimisation, CDN, Hébergeur cloud, robots sur 🖥️.`),
+  ro('sales','🤝','Ventes',`${Math.round(s.leads)} prospects`,s.leads/12,`${Math.round(conversion(s)*100)} % deviennent clients. Aides : robots Ventes, fonctionnalités, application mobile, offre moins chère.`)];
+ const worst=rows.filter(r=>r.id!=='dev').sort((a,b)=>b.ratio-a.ratio)[0],head=worst.ratio>=.6?`Goulot d’étranglement : ${worst.icon} ${worst.label} (${worst.value})${worst.staff?'':' — personne n’y travaille'}`:'Aucun goulot : tout est fluide.';
+ return {headline:head,rows,summary:[['Clients',fmt(s.users)+' ('+TIERS[tierOf(s)]+')'],['Revenu',fmt(s.users*arpu(s))+' $ / jour'],['Logiciel',`${loc(s)} kLOC · ${Object.keys(s.modules).length} module(s)`],['Partenaires',Object.keys(s.partners).length?Object.keys(s.partners).map(k=>PARTNERS[k].icon).join(' '):'aucun']]};}
+export const GAME={id:'saas',key:KEY,name:'SaaSFront',tagline:'Logiciel SaaS',icon:'💻',bg:'#cfe3f7',missions:MISSIONS,stations:STATIONS,bounds:BOUNDS,dock:DOCK,create:createSaas,load:loadSaas,step:stepSaas,manage,assign:assignMission,crew,upgrades,buy,hud,hint,reportLines,workload,pressure,backlog,diagnostics,
+ dayLabel:'Jour',upgradesTitle:'🏢 Mon entreprise',upgradesHelp:'Investissez : niveaux sans limite, modules du logiciel et contrats de partenaires. Tout se paie avec la caisse de l’entreprise (le QG peut vous envoyer de l’argent).'};

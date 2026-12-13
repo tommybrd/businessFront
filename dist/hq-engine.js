@@ -50,7 +50,7 @@ export function buyControl(s,spend){if(s.control>=CONTROL.length)return false;if
 // ---- Figures read from the saves (never written) ----
 export function companyRows(s,peek){const out=[];for(const c of COMPANIES){if(!isFounded(s,c.id))continue;const o=peek(c.key);
  out.push({id:c.id,name:c.name,icon:c.icon,started:!!o,day:o?.day??null,dayLabel:c.day??'Jour',stars:o?.stars??null,rep:o?.rep??null,revenue:o?.lastDay?.revenue??null,
-  bills:Array.isArray(o?.bills)?o.bills.length:0,late:Array.isArray(o?.bills)&&o.bills.some(b=>b.late),lost:o?.lastDay?.lost??null});}
+  money:Number.isFinite(o?.money)?o.money:null,workers:Array.isArray(o?.helpers)?o.helpers.length:0,down:!!o?.down,bills:Array.isArray(o?.bills)?o.bills.length:0,late:Array.isArray(o?.bills)&&o.bills.some(b=>b.late),lost:o?.lastDay?.lost??null});}
  return out;}
 // Things that need a visit. Level 2 of the control room.
 export function alerts(rows){const out=[];for(const r of rows){if(!r.started)out.push({id:r.id,t:`${r.icon} ${r.name} n’a pas encore ouvert : entrez pour démarrer.`});
