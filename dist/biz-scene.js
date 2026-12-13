@@ -38,7 +38,7 @@ export function createBizScene(canvas,game,getState,decor){
   box(g,.14,.3,.14,-.14,.2,0,'#9aa8b1',false);box(g,.14,.3,.14,.14,.2,0,'#9aa8b1',false);
   const b2=box(g,.54,.07,.46,0,.82,0,'#f4c542',false),b3=box(g,.54,.07,.46,0,.9,0,'#38e0f0',false);g.userData={accent:g.children[1],b2,b3,head};return g;}
  const hero=person('#2b6fd6','#26343f'),helpers=new Map(),popups=new Map();scene.add(hero);let showMissions=false;
- const tagOf=(g,h)=>{const t=sign(1.5,.42);t.position.set(0,1.95,0);g.add(t);g.userData.tag=t;return t;};
+ const tagOf=(g,h)=>{const t=sign(.85,.55,256);t.position.set(0,1.95,0);g.add(t);g.userData.tag=t;return t;};
  const drop=g=>{scene.remove(g);};
  const missionIcon=id=>game.missions.find(m=>m.id===id)?.icon??'';
  const POP={money:'#2f9e4f',info:'#26343f',bad:'#e8483a'};
@@ -50,12 +50,12 @@ export function createBizScene(canvas,game,getState,decor){
   const p=S.player;let da=p.heading-face;da=Math.atan2(Math.sin(da),Math.cos(da));face+=da*Math.min(1,dt*12);hero.rotation.y=face;bob=p.moving?bob+dt*12:0;hero.position.set(p.x,Math.abs(Math.sin(bob))*.08,p.z);
   // stations: the pad glows with how much work waits there
   for(const id of Object.keys(game.stations)){const pr=game.pressure(S,id),m=pads[id].material;m.emissiveIntensity=.25+.5*Math.min(1,pr)+(p.working===id?.5:0)+(pr>.8?.15*Math.sin(t*6):0);
-   labels[id].userData.set(game.stations[id].icon+' '+game.stations[id].label,pr>.8?'à traiter !':p.working===id?'vous y travaillez':'',{bg:pr>.8?'#e8483a':p.working===id?'#2f9e4f':'#26343f'});}
+   {const k=Math.min(1,1/Math.sqrt(zoom()));labels[id].scale.set(3.1*k,.72*k,1);}labels[id].userData.set(game.stations[id].icon+' '+game.stations[id].label,pr>.8?'à traiter !':p.working===id?'vous y travaillez':'',{bg:pr>.8?'#e8483a':p.working===id?'#2f9e4f':'#26343f'});}
   // robots
   for(const h of S.helpers){let g=helpers.get(h.id);if(!g){g=robotModel(colors[h.loop]??'#4a90e8');tagOf(g,h);helpers.set(h.id,g);scene.add(g);}
    const walk=h.moving?Math.abs(Math.sin(t*9+h.id))*.06:0;g.position.set(h.x,walk,h.z);let d=h.heading-g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));g.rotation.y+=d*Math.min(1,dt*10);
    g.userData.accent.material=mat(colors[h.at??h.loop]??'#4a90e8');g.scale.setScalar(1+.03*h.vit);g.userData.b2.visible=h.auto>=2;g.userData.b3.visible=h.auto>=3;
-   const tag=g.userData.tag;tag.visible=showMissions||h.loop==='rest';tag.userData.set(missionIcon(h.loop),'',{bg:h.loop==='rest'?'#9aa8b1':'#26343f'});}
+   const tag=g.userData.tag;tag.visible=showMissions||h.loop==='rest';{const k=Math.min(1,1/Math.sqrt(zoom()));tag.scale.set(.85*k,.55*k,1);}tag.userData.set(missionIcon(h.loop),'',{bg:h.loop==='rest'?'#9aa8b1':'#26343f'});}
   for(const [id,g] of helpers)if(!S.helpers.some(h=>h.id===id)){drop(g);helpers.delete(id);}
   // floating texts
   for(const q of S.popups){let sp=popups.get(q.id);if(!sp){sp=sign(2.6,.5);sp.userData.set(q.text,'',{bg:POP[q.kind]??POP.info});sp.material.depthTest=false;scene.add(sp);popups.set(q.id,sp);}sp.position.set(q.x,2.2+q.t*.9,q.z);sp.material.opacity=Math.max(0,1-Math.max(0,q.t-1.2)/.6);}
