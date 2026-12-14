@@ -50,6 +50,9 @@ assert(HO.setPay('camping', F.perDay(50000), .1) && Math.abs(F.perYear(HO.finVie
 HO.setPay('camping', 300, .1);
 g.lastDay = { revenue: 3000, bills: 200 }; g.day = 5; HO.syncMoney(g, 'camping');
 const V = HO.finView(), bk = g.fin.last;
+assert(V.rows.camping.year.n === 1 && V.rows.camping.year.revenue === 12 * bk.revenue && Math.abs(V.rows.camping.year.share(V.rows.camping.year.revenue) - 1) < 1e-9, `comptes annuels : CA ${M.money(V.rows.camping.year.revenue)} / an (1 mois connu × 12)`);
+{ let L = []; for (let d = 1; d <= 15; d++) L = F.pushYear(L, { day: d, revenue: d * 100, ebe: 10, grace: d <= 2 }); const y = F.yearOf(L);
+  assert(L.length === 12 && L[0].day === 4 && y.n === 12 && y.revenue === (4 + 15) * 12 / 2 * 100 && F.yearOf([]).n === 0 && F.yearOf([{ day: 3, revenue: 500 }, { day: 4, revenue: 700 }]).revenue === 7200, 'année glissante : 12 derniers mois, projection si moins'); }
 assert(bk.salary > 300 && g.money === 5000 - bk.paid && near(V.me, bk.net) && V.tot.is === bk.is, `fin du jour 4 : ${M.money(bk.salary)} brut, ${M.money(bk.net)} net sur votre compte, ${M.money(bk.is)} d’impôt`);
 const hq0 = HO.holdingMoney(), me0 = HO.myMoney(); assert(HO.payDividend(1000) === 1000 && HO.holdingMoney() === hq0 - 1000 && near(HO.myMoney(), me0 + 700), 'dividendes : 1 000 $ du QG, 700 $ pour vous (flat tax 30 %)');
 assert(HO.contribute(100) === 100 && HO.holdingMoney() === hq0 - 900, 'apport personnel : retour au QG sans impôt');
