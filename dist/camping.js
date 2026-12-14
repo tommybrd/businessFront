@@ -7,7 +7,7 @@ import {createRoom} from './room.js';
 import {pageId,keyOf,labelOf} from './instances.js';
 import {mountCompanies} from './companies.js';
 import * as TEAM from './team-ui.js';
-import {syncMoney,leave} from './holding.js';
+import {syncMoney,leave,myMoney} from './holding.js';
 import {money as fmtM,num as fmtN} from './money.js';
 import {finLines} from './finance.js';
 
@@ -135,13 +135,13 @@ let reviewKey='';function renderReviews(){const s=state,key=JSON.stringify(s.rev
  $('reviewsum').textContent=s.reviews.length?`Note moyenne du camping : ★ ${s.rep.toFixed(1)} sur 5 · ${s.reviews.length} dernier${s.reviews.length>1?'s':''} avis`:'Pas encore d’avis : ils arrivent quand les premiers campeurs repartent.';
  for(const r of s.reviews){const d=document.createElement('div');d.className='rev'+(r.stars<=2?' bad':'');const st=document.createElement('b');st.textContent='★'.repeat(r.stars)+'☆'.repeat(5-r.stars);const tx=document.createElement('span');tx.textContent='« '+r.text+' »';const w=document.createElement('small');w.textContent=` ${r.icon} ${r.who} · jour ${r.day}`;d.append(st,tx,document.createElement('br'),w);list.append(d);}}
 $('reviews').addEventListener('click',()=>{$('reviewspanel').hidden=!$('reviewspanel').hidden;$('teampanel').hidden=$('handspanel').hidden=$('gestionpanel').hidden=true;scene.setShowMissions(false);reviewKey='';renderReviews();});$('reviewsclose').addEventListener('click',()=>$('reviewspanel').hidden=true);
-let last=performance.now(),saveAt=0,hudAt=0,holdAt=0;
+let last=performance.now(),saveAt=0,hudAt=0,holdAt=0,meAt=-1e9;
 const save=()=>{if(guest())return;try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}};
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
  // A guest moves its own character and lets the copy of the host's game run on between two refreshes.
  room.frame(dt,now);if(now-holdAt>500){holdAt=now;syncMoney(state,ID);}
  scene.update(dt);
- if(now-hudAt>150){hudAt=now;const s=state;$('money').textContent=fmtM(s.money);$('cashwait').textContent=fmtM(s.piles[0]+s.piles[1]);$('pitches').textContent=occupied(s)+'/'+openPitches(s);
+ if(now-hudAt>150){hudAt=now;const s=state;$('money').textContent=fmtM(s.money);if(now-meAt>1000){meAt=now;$('me').textContent=fmtM(myMoney());}$('cashwait').textContent=fmtM(s.piles[0]+s.piles[1]);$('pitches').textContent=occupied(s)+'/'+openPitches(s);
   $('traffic').textContent='×'+traffic(s).toFixed(1);$('rep').textContent='★ '+s.rep.toFixed(1);const m=avgMood(s);$('mood').textContent=m==null?'—':Math.round(m)+' %';const f=m==null?0:m/100;$('gauge').style.width=(f*100)+'%';$('gauge').style.background=f>.6?'#4fbf5a':f>.35?'#f0a830':'#e8483a';
   $('lost').textContent=s.lost+(s.lost>1?' partis':' parti');$('hint').textContent=hint();$('hint').hidden=!$('hint').textContent;$('team').hidden=false;hud2();if(room.net)room.renderMulti();if(!$('equippanel').hidden)renderEquip();if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();TEAM.updateLoads($('teamlist'),state.helpers.map(h=>({id:h.id,load:ENG.workload(h),note:h.loop==='rest'?'💤 en pause':h.charging?'🔋 en charge':'mesure en cours…'})));}if(!$('reviewspanel').hidden)renderReviews();if(!$('gestionpanel').hidden)renderGestion();}
  if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}

@@ -25,7 +25,9 @@ export function fixFin(f){const d=newFin();f=f&&typeof f==='object'?f:d;f.me=pos
  f.tot={...d.tot,...(f.tot??{})};for(const k of ['pay','books','slips'])f[k]=f[k]&&typeof f[k]==='object'?f[k]:{};f.log=Array.isArray(f.log)?f.log:[];
  for(const [id,p] of Object.entries(f.pay))f.pay[id]=fixPay(p);return f;}
 // The pay of the director in one business: a fixed amount a day and a share (0 to 50 %) of the day's operating profit.
-export const fixPay=p=>({fixed:Math.max(0,Math.round(+p?.fixed||0)),pct:Math.max(0,Math.min(.5,Math.round((+p?.pct||0)*100)/100))});
+// The fixed pay is chosen per year in the HQ (k/an) and kept per day of play, a month: in cents, so 50 k/an stays exactly 50 k/an.
+export const MONTHS=12,perYear=d=>d*MONTHS,perDay=y=>y/MONTHS;
+export const fixPay=p=>({fixed:Math.max(0,Math.round((+p?.fixed||0)*100)/100),pct:Math.max(0,Math.min(.5,Math.round((+p?.pct||0)*100)/100))});
 // What a business runs: robots (and their speed levels) and machine levels (every engine names them a little differently).
 export function sizeOf(s){const robots=(s.helpers??[]).filter(h=>h&&h.robot!==false).length,speed=(s.helpers??[]).reduce((t,h)=>t+pos(h?.vit),0);
  let machines=0;for(const k of ['levels','belts','equip'])for(const v of Object.values(s[k]??{}))machines+=pos(v);return {robots,speed,machines};}

@@ -46,6 +46,8 @@ console.log('— Au QG : salaire, dividendes, arrière-plan');
 store.set('marketfront-holding', JSON.stringify({ v: 2, money: 10000, pend: {}, rules: {}, seen: {}, log: [], hist: [] }));
 const g = CA.createCamping(); g.day = 4; g.money = 5000; HO.syncMoney(g, 'camping'); assert(g.fin?.day === 4 && g.money === 5000, 'première visite : la comptabilité commence, rien n’est prélevé');
 store.set(I.keyOf('camping'), JSON.stringify(g)); assert(HO.setPay('camping', 300, .1) && HO.finView().rows.camping?.pay.fixed === 300 && HO.finView().rows.camping.pay.pct === .1, 'salaire réglé : 300 $ par jour + 10 %');
+assert(HO.setPay('camping', F.perDay(50000), .1) && Math.abs(F.perYear(HO.finView().rows.camping.pay.fixed) - 50000) < 1 && M.money(Math.round(F.perYear(HO.finView().rows.camping.pay.fixed))) === M.money(50000), 'fixe annuel : 50 k$/an gardé tel quel');
+HO.setPay('camping', 300, .1);
 g.lastDay = { revenue: 3000, bills: 200 }; g.day = 5; HO.syncMoney(g, 'camping');
 const V = HO.finView(), bk = g.fin.last;
 assert(bk.salary > 300 && g.money === 5000 - bk.paid && near(V.me, bk.net) && V.tot.is === bk.is, `fin du jour 4 : ${M.money(bk.salary)} brut, ${M.money(bk.net)} net sur votre compte, ${M.money(bk.is)} d’impôt`);

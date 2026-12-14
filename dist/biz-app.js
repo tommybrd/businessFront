@@ -3,7 +3,7 @@ import {pageId,keyOf,labelOf} from './instances.js';
 import {startBackground} from './background.js';
 import {createBizScene} from './biz-scene.js';
 import {mountCompanies} from './companies.js';
-import {syncMoney,leave} from './holding.js';
+import {syncMoney,leave,myMoney} from './holding.js';
 import {AUTO_NAMES,UPG} from './biz-core.js';
 import * as TEAM from './team-ui.js';
 import {money as fmtM,num as fmtN} from './money.js';
@@ -48,7 +48,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  const root=el('div');document.body.append(root);
  const fmt=v=>fmtN(v);
  root.innerHTML=`<div class="brand">${game.name.toUpperCase()}<small>${game.tagline} · alpha · ZQSD / doigt</small></div>
- <div class="hud" id="hud"><div class="chip money" title="Caisse de cette entreprise (l’argent du groupe est au QG)"><small>Caisse</small><b id="money">0 $</b></div><div class="chip" title="Une journée dure 90 secondes"><small id="daylabel">Jour 1</small><div class="gauge"><i id="daygauge"></i></div></div></div>
+ <div class="hud" id="hud"><div class="chip money" title="Caisse de cette entreprise (l’argent du groupe est au QG)"><small>Caisse</small><b id="money">0 $</b></div><div class="chip me" title="Votre compte personnel : vos salaires nets et dividendes, après impôts (réglages au QG, bouton 💼 Paie)"><small>💳 Moi</small><b id="me">0 $</b></div><div class="chip" title="Une journée dure 90 secondes"><small id="daylabel">Jour 1</small><div class="gauge"><i id="daygauge"></i></div></div></div>
  <div id="hint" hidden></div><button id="reset">↺ Recommencer</button><div id="report" hidden aria-live="polite"></div>
  <div id="dock"><button id="up">${game.upgradesTitle.split(' ')[0]} ${game.upgradesTitle.split(' ').slice(1).join(' ')}</button>${game.diagnostics?'<button id="diag">📊 Diagnostic</button>':''}<button id="team">🤖 Équipe</button></div>
  <section id="teampanel" class="panel" hidden aria-label="Mon équipe"><header><b>🤖 Mon équipe</b><button id="teamclose" aria-label="Fermer">✕</button></header><p>Pas de limite d’effectif. 📊 La barre de charge montre la part du temps où chaque robot travaille vraiment : en dessous de 35 % il est sous-utilisé, au-dessus de 85 % il est saturé. 🧠 Dans la liste de missions, « Autonome » laisse le robot choisir seul le poste où l’on manque de bras (gratuit, pour tous les robots). Vous pouvez aussi toucher un robot dans la scène.</p><div id="teamlist"></div><div id="hirebar"></div></section>
@@ -106,7 +106,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  $('up').addEventListener('click',()=>{const p=$('uppanel');closeAll('uppanel');p.hidden=!p.hidden;upKey='';if(!p.hidden)renderUp();});$('upclose').addEventListener('click',()=>$('uppanel').hidden=true);
  // ---- HUD, day report, save ----
  let chips=null,reportKey='';
- function hud(){const s=state;$('money').textContent=fmt(s.money)+' $';$('daylabel').textContent=`${game.dayLabel} ${s.day}`;$('daygauge').style.width=(s.clock/90*100)+'%';
+ let meAt=-1e9;function hud(){const s=state;$('money').textContent=fmt(s.money)+' $';const now=performance.now();if(now-meAt>1000){meAt=now;$('me').textContent=fmtM(myMoney());}$('daylabel').textContent=`${game.dayLabel} ${s.day}`;$('daygauge').style.width=(s.clock/90*100)+'%';
   const list=game.hud(s);if(!chips){chips=new Map();for(const c of list){const d=el('div','chip');d.title=c.title??'';d.append(el('small',null,c.label),el('b',null,''));$('hud').append(d);chips.set(c.id,d);}}
   for(const c of list){const d=chips.get(c.id);if(d){d.querySelector('b').textContent=c.value;d.querySelector('small').textContent=c.label;d.title=c.title??'';}}
   const h=game.hint(s);$('hint').textContent=h;$('hint').hidden=!h;
