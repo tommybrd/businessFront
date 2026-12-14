@@ -3,12 +3,12 @@
 // Everything is read from and written to holding.js / finance.js.
 import {finView,setPay,finOpt,payDividend,contribute} from './holding.js';
 import {kindOf,labelOf,iconOf} from './instances.js';
-import {OPT,optCost,optMult,SOCIAL,FLAT,IS,FIXED} from './finance.js';
+import {OPT,optCost,optMult,SOCIAL,FLAT,IS,FIXED,perYear,perDay} from './finance.js';
 import {money as fmt} from './money.js';
 const el=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
 const TABS=[['pay','💼 Ma paie'],['books','📊 Comptes'],['opt','📒 Optimiser']];
 const nameOf=id=>`${iconOf(id)} ${labelOf(id)}`,pct=v=>Math.round(v*100)+' %';
-const FIXES=[0,20,50,100,250,500,1000,2500,5000,10000,25000,50000,100000],SHARES=[0,.05,.1,.15,.2,.3,.4,.5];
+const FIXES=[0,12e3,24e3,36e3,50e3,75e3,100e3,150e3,250e3,500e3,1e6,2.5e6,5e6,10e6],SHARES=[0,.05,.1,.15,.2,.3,.4,.5];
 export function mountFin({panel,tabs,body,onChange}){let tab='pay',key='';
  const draw=force=>{const V=finView(),k=JSON.stringify([tab,Math.floor(V.money),Math.floor(V.me),V.opt,Object.values(V.rows).map(r=>[r.pay,r.book?.day,r.owed])]);if(!force&&k===key)return;key=k;
   tabs.textContent='';for(const [id,label] of TABS){const x=el('button',null,label);x.type='button';x.setAttribute('aria-pressed',id===tab);x.onclick=()=>{tab=id;draw(true);};tabs.append(x);}
@@ -17,13 +17,14 @@ export function mountFin({panel,tabs,body,onChange}){let tab='pay',key='';
   const sum=rows=>{const d=el('div','sum');for(const [a,c] of rows)d.append(el('span',null,a),el('b',null,c));return d;};
   const ids=Object.keys(V.rows).filter(id=>V.rows[id].exists);
   if(tab==='pay'){
-   body.append(sum([['Mon compte personnel',fmt(V.me)],['Trésorerie du QG',fmt(V.money)],['Mon taux d’impôt sur le revenu',`${pct(V.rate)} en moyenne · ${pct(V.cmp.marginal)} sur le dernier dollar`]]));
-   body.append(el('p',null,`Vous êtes le directeur de chaque entreprise : fixez votre salaire, un fixe par jour et une part du bénéfice d’exploitation du jour (la performance). Il est payé chaque fin de journée par la caisse de l’entreprise, s’il y a de quoi, avec ${pct(SOCIAL)} de charges sociales en plus ; il arrive sur votre compte après l’impôt sur le revenu (barème progressif, une journée de jeu compte comme un mois).`));
+   const yr=ids.reduce((t,id)=>{const b=V.rows[id].book;return t+(b&&!b.grace?perYear(b.salary):0);},0),yrNet=ids.reduce((t,id)=>{const b=V.rows[id].book;return t+(b&&!b.grace?perYear(b.net):0);},0);
+   body.append(sum([['Mon compte personnel',fmt(V.me)],['Mon salaire au rythme actuel',`${fmt(yr)} brut / an · ${fmt(yrNet)} net / an`],['Trésorerie du QG',fmt(V.money)],['Mon taux d’impôt sur le revenu',`${pct(V.rate)} en moyenne · ${pct(V.cmp.marginal)} sur le dernier dollar`]]));
+   body.append(el('p',null,`Vous êtes le directeur de chaque entreprise : fixez votre salaire, un fixe annuel et une part du bénéfice d’exploitation (la performance). Une journée de jeu compte comme un mois : chaque fin de journée, la caisse de l’entreprise vous verse un douzième du fixe et votre part du bénéfice du jour, s’il y a de quoi, avec ${pct(SOCIAL)} de charges sociales en plus ; il arrive sur votre compte après l’impôt sur le revenu (barème progressif).`));
    if(!ids.length)body.append(el('small',null,'Aucune entreprise ouverte pour l’instant.'));
    for(const id of ids){const r=V.rows[id],d=el('div','xfer');d.append(el('b',null,nameOf(id)));const row=el('div','btns');
     const mk=(label,list,cur,show,set)=>{const lab=el('label','rule',label+' ');const sel=el('select');const L=list.includes(cur)?list:[...list,cur].sort((a,b)=>a-b);for(const v of L){const o=el('option',null,show(v));o.value=v;o.selected=v===cur;sel.append(o);}sel.onchange=()=>{set(+sel.value);again();};lab.append(sel);return lab;};
-    row.append(mk('Fixe',FIXES,r.pay.fixed,v=>v?fmt(v)+' / jour':'aucun',v=>setPay(id,v,r.pay.pct)),mk('Variable',SHARES,r.pay.pct,v=>v?pct(v)+' du bénéfice':'aucune',v=>setPay(id,r.pay.fixed,v)));d.append(row);
-    const b=r.book;d.append(el('small',null,!b?'Première fiche de paie à la fin de sa journée en cours.':b.grace?'Les 2 premiers jours d’une entreprise sont sans charges ni salaire.':b.salary>0?`Dernière paie : ${fmt(b.salary)} brut · ${fmt(b.social)} de charges pour l’entreprise · ${fmt(b.ir)} d’impôt · ${fmt(b.net)} net pour vous`:r.pay.fixed||r.pay.pct?'Dernière journée : pas assez de trésorerie ou de bénéfice pour vous payer.':'Vous ne vous versez rien ici pour l’instant.'));body.append(d);}
+    row.append(mk('Fixe',FIXES,Math.round(perYear(r.pay.fixed)),v=>v?fmt(v)+' / an':'aucun',v=>setPay(id,perDay(v),r.pay.pct)),mk('Variable',SHARES,r.pay.pct,v=>v?pct(v)+' du bénéfice':'aucune',v=>setPay(id,r.pay.fixed,v)));d.append(row);
+    const b=r.book;d.append(el('small',null,!b?'Première fiche de paie à la fin de sa journée en cours.':b.grace?'Les 2 premiers jours d’une entreprise sont sans charges ni salaire.':b.salary>0?`Dernière paie (un mois) : ${fmt(b.salary)} brut · ${fmt(b.social)} de charges pour l’entreprise · ${fmt(b.ir)} d’impôt · ${fmt(b.net)} net pour vous, soit ${fmt(perYear(b.net))} net / an`:r.pay.fixed||r.pay.pct?'Dernière journée : pas assez de trésorerie ou de bénéfice pour vous payer.':'Vous ne vous versez rien ici pour l’instant.'));body.append(d);}
    body.append(el('h3',null,'💶 Dividendes et apports'));
    body.append(el('p',null,`Le QG peut aussi vous verser des dividendes sur sa trésorerie : la flat tax prend ${pct(FLAT)}, sans charges sociales. Pour 1 000 $ de bénéfice, il vous reste environ ${fmt(V.cmp.salary)} en salaire et ${fmt(V.cmp.dividend)} en dividendes (impôt sur les sociétés de ${pct(IS.high)} puis flat tax) : ${V.cmp.salary>V.cmp.dividend?'le salaire est plus avantageux à votre niveau de revenus':'au-delà de ce niveau de salaire, les dividendes deviennent plus avantageux'}.`));
    const dv=el('div','btns');dv.append(el('span','lab','Se verser'));for(const f of [.05,.25,1]){const n=Math.floor(V.money*f);dv.append(btn(f===1?`Tout · ${fmt(n)}`:`${pct(f)} · ${fmt(n)}`,()=>payDividend(n),n>0));}body.append(dv);
