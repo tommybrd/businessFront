@@ -66,4 +66,4 @@ export function finLines(s){const b=s?.fin?.last;if(!b)return [];if(b.grace)retu
 export const YEAR_KEYS=['revenue','opex','sat','fixed','upkeep','ebe','salary','social','result','is'];
 export function pushYear(list,b){const L=Array.isArray(list)?list:[];if(b&&!b.grace){const o={day:b.day};for(const k of YEAR_KEYS)o[k]=Math.round(+b[k]||0);L.push(o);while(L.length>MONTHS)L.shift();}return L;}
 export function yearOf(list){const L=(Array.isArray(list)?list:[]).filter(b=>b&&!b.grace),n=L.length,y={n,scale:n?MONTHS/n:0};
- for(const k of YEAR_KEYS)y[k]=n?L.reduce((t,b)=>t+(+b[k]||0),0)*MONTHS/n:0;y.net=y.result-y.is;y.share=v=>y.revenue>0?v/y.revenue:0;return y;}
+ for(const k of YEAR_KEYS)y[k]=n?L.reduce((t,b)=>t+(+b[k]||0),0)*MONTHS/n:0;y.net=y.result-y.is;y.share=v=>y.revenue>0?v/y.revenue:NaN;return y;}
