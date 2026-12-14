@@ -125,7 +125,7 @@ export function negotiateMore(){const h=hq(),ok=negBuy(h.buy,n=>{if(h.money<n)re
 export const procNow=id=>procFor(hq().buy,kindOf(id),countKind);
 // ---- Mergers and acquisitions (rules in ma.js): what each business is worth, selling it, opening its capital, the stock market, buying competitors ----
 // Which businesses the HQ founded (its own save, read-only here) and what each is worth on paper before it ever opened.
-const HQKEY='marketfront-hq-v1',FLOOR={arcade:300,camping:500,saas:900,tube:700};
+const HQKEY='marketfront-hq-v1',FLOOR={arcade:300,camping:500,saas:900,tube:700,logi:800,bakery:400,hotel:1000,gym:900,btp:1200};
 const founded=()=>{const o=peek(HQKEY);return o&&typeof o.founded==='object'?o.founded:{};};
 const ownedIds=()=>{const f=founded();return ids().filter(id=>id in f||exists(id));};
 const valOf=(h,id)=>MA.valuation(h.ma,id,peek(keyOf(id)),FLOOR[kindOf(id)]??0);

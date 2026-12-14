@@ -4,7 +4,7 @@
 export const CATS={
  goods:{name:'Marchandises',icon:'📦',covers:['arcade','camping'],desc:'Livraisons de BurgerFront (viande, gobelets, lait…) et de CampingFront (fournisseurs, boulanger, éboueurs)'},
  energy:{name:'Énergie et eau',icon:'⚡',covers:['arcade','camping'],desc:'Électricité des machines et du camping, eau du camping'},
- services:{name:'Prestataires',icon:'🧑‍💻',covers:['saas','tube'],desc:'Frais quotidiens des partenaires de SaaSFront et TubeFront (cloud, support externalisé, monteur, studio)'}};
+ services:{name:'Prestataires',icon:'🧑‍💻',covers:['saas','tube','logi','bakery','hotel','gym','btp'],desc:'Frais quotidiens des partenaires de SaaSFront, TubeFront, LogiFront, CaféFront, HotelFront, GymFront et BuildFront (cloud, intérim, monteur, blanchisserie…)'}};
 // Suppliers of each category: the first is the default one (no contract). mult = share of the list price paid.
 export const SUPPLIERS={
  goods:[{id:'local',name:'Marché local',mult:1,setup:0,note:'Prix catalogue, sans engagement'},{id:'wholesale',name:'Grossiste',mult:.88,setup:600,note:'−12 % sur toutes les livraisons'},{id:'central',name:'Centrale d’achat du groupe',mult:.8,setup:2500,note:'−20 %, et la remise de volume compte double'}],

@@ -2,9 +2,9 @@
 // An instance id is the kind for the first one ('camping') and the kind followed by a number for the next ones ('camping2', 'camping3'…).
 // Its save is the kind's key for the first one (old saves keep working) and that key with '-2', '-3'… for the next ones. A game page plays
 // the instance named in its address (camping.html?i=camping2), the first one without it. No dependency: used by the HQ, the games and Node.
-export const BASE={arcade:'flux-arcade-v1',camping:'flux-camping-v1',saas:'flux-saas-v1',tube:'flux-tube-v1'};
+export const BASE={arcade:'flux-arcade-v1',camping:'flux-camping-v1',saas:'flux-saas-v1',tube:'flux-tube-v1',logi:'flux-logi-v1',bakery:'flux-bakery-v1',hotel:'flux-hotel-v1',gym:'flux-gym-v1',btp:'flux-btp-v1'};
 export const KINDS=Object.keys(BASE);
-export const INFO={arcade:{name:'BurgerFront',icon:'🍔'},camping:{name:'CampingFront',icon:'🌴'},saas:{name:'SaaSFront',icon:'💻'},tube:{name:'TubeFront',icon:'🎬'}};
+export const INFO={arcade:{name:'BurgerFront',icon:'🍔'},camping:{name:'CampingFront',icon:'🌴'},saas:{name:'SaaSFront',icon:'💻'},tube:{name:'TubeFront',icon:'🎬'},logi:{name:'LogiFront',icon:'🚚'},bakery:{name:'CaféFront',icon:'🥐'},hotel:{name:'HotelFront',icon:'🏨'},gym:{name:'GymFront',icon:'🏋️'},btp:{name:'BuildFront',icon:'🏗️'}};
 const HQKEY='marketfront-hq-v1';
 export const kindOf=id=>{const m=/^([a-z]+)(\d*)$/.exec(typeof id==='string'?id:'');return m&&BASE[m[1]]&&(m[2]===''||+m[2]>=2)?m[1]:null;};
 export const numOf=id=>{const m=/(\d+)$/.exec(id??'');return m?+m[1]:1;};
