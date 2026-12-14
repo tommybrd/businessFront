@@ -54,6 +54,16 @@ export function createHqScene(canvas,getState,getInfo){
    for(let i=0;i<3;i++)box(g,.9,2.2,.8,cx-1.8+i*1.1,1.1,BACK+.8,'#3b4a55');for(let i=0;i<3;i++)cyl(g,.25,.3,cx+.2+i*.6,.15,BACK+4.2,'#8a5a3a');},
   tube(g,cx){box(g,4.2,2.4,.1,cx,1.2,BACK+.5,'#6fc7a3');box(g,3.6,.05,2.4,cx,.04,BACK+2,'#f6efe4',false);box(g,.5,.35,.4,cx,1.2,BACK+3.9,'#26343f');for(const dx of [-.4,0,.4])box(g,.05,1,.05,cx+dx,.5,BACK+3.9,'#26343f',false);
    for(const sx of [-2,2]){box(g,.05,1.6,.05,cx+sx,.8,BACK+2.8,'#9aa8b1');box(g,.6,.6,.1,cx+sx,1.7,BACK+2.8,'#fff4d6',false);}},
+  logi(g,cx){for(let i=0;i<3;i++)box(g,.08,2.2,.6,cx-1.8+i*1.2,1.1,BACK+1,'#4a5f73');for(let y=0;y<3;y++)box(g,3,.06,.6,cx-.6,.5+y*.7,BACK+1,'#9aa8b1',false);for(let i=0;i<4;i++)box(g,.7,.5,.6,cx-1.6+i*.9,.25,BACK+3.2,'#b88748');
+   box(g,2.2,1.3,1.2,cx+1.6,.75,BACK+4.6,'#f6f8fa');box(g,.8,.9,1.2,cx+3,.55,BACK+4.6,'#4a90e8');},
+  bakery(g,cx){box(g,2.6,1.8,1,cx-1,.9,BACK+.8,'#5b4636');box(g,1.8,.4,.05,cx-1,1.1,BACK+1.32,'#f28a3a',false);box(g,3,.9,.8,cx+.6,.45,BACK+3,'#d8b98a');for(let i=0;i<5;i++)ball(g,.16,cx-.6+i*.6,.98,BACK+3,'#e0a050',.6);
+   for(const dx of [-1.6,1.8]){cyl(g,.45,.06,cx+dx,.75,BACK+4.8,'#f6f2e6');cyl(g,.06,.72,cx+dx,.36,BACK+4.8,'#9aa8b1');}},
+  hotel(g,cx){box(g,2.2,.45,1.6,cx-1.4,.3,BACK+1.4,'#f6f8fa');box(g,2.2,.9,.15,cx-1.4,.6,BACK+.6,'#8e5fd0');box(g,3,1,.8,cx+1.2,.5,BACK+3.6,'#8a5a3a');box(g,3.2,.12,1,cx+1.2,1.05,BACK+3.6,'#f4e2b8');
+   for(let i=0;i<6;i++)box(g,.12,.18,.04,cx+.4+(i%3)*.5,2.1-Math.floor(i/3)*.4,BACK+.66,'#f4c542',false);},
+  gym(g,cx){for(let i=0;i<3;i++){box(g,.7,.25,1.6,cx-1.6+i*1.4,.15,BACK+2.4,'#26343f');box(g,.7,1.1,.1,cx-1.6+i*1.4,.65,BACK+1.65,'#5b6a73');}box(g,1.6,.4,.5,cx,.3,BACK+4.4,'#26343f');
+   for(const dx of [-1.1,1.1]){cyl(g,.22,.18,cx+dx,.2,BACK+4.2,'#5b6a73');}},
+  btp(g,cx){for(let i=0;i<4;i++)for(let j=0;j<3;j++)box(g,.5,.25,.25,cx-2+i*.55,.13+j*.26,BACK+1.2,'#c4533a');cyl(g,.45,.8,cx+1.6,.8,BACK+1.4,'#f2a33a');box(g,1.8,1.2,1.4,cx+.4,.6,BACK+3.6,'#f2e2c4');
+   const roof=new THREE.Mesh(new THREE.ConeGeometry(1.4,.9,4),mat('#c4533a'));roof.position.set(cx+.4,1.65,BACK+3.6);roof.rotation.y=Math.PI/4;roof.castShadow=true;g.add(roof);},
   plot(g,cx){for(let i=-3;i<=3;i++)box(g,.12,.9,.12,cx+i*.9,.45,WALL-.4,'#a1792d');box(g,5.4,.1,.1,cx,.8,WALL-.4,'#a1792d');box(g,5.4,.1,.1,cx,.4,WALL-.4,'#a1792d');}};
  function build(){const S=getState(),list=roomsOf(S),L=lobbyOf(S);builtKey=roomKey(S);if(L.x1!==hallW)buildHall(L);for(const g of rooms)scene.remove(g);rooms.length=0;for(let i=0;i<RL.length;i++)clearRoom(i);
   {const n=list.length,g=new THREE.Group(),cx=roomX(n);shell(g,cx,'#b9a77a');decor.build(g,cx);for(let k=0;k<ROOM_W;k+=.6)box(g,.3,.06,.12,cx-ROOM_W/2+.3+k,.14,BACK+.5,k%1.2<.6?'#f2b233':'#26343f',false);scene.add(g);bakeGroup(g);rooms.push(g);}
@@ -66,7 +76,7 @@ export function createHqScene(canvas,getState,getInfo){
  const live=new THREE.Group();scene.add(live);
  const mini=(col,robot)=>{const g=new THREE.Group();if(robot){box(g,.42,.46,.34,0,.5,0,'#e8eef2');box(g,.44,.1,.36,0,.5,0,col,false);box(g,.34,.24,.28,0,.9,0,'#f6f8fa');ball(g,.05,0,1.14,0,col);box(g,.1,.22,.1,-.12,.15,0,'#9aa8b1',false);box(g,.1,.22,.1,.12,.15,0,'#9aa8b1',false);}
   else{const b=new THREE.Mesh(new THREE.CapsuleGeometry(.2,.38,4,8),mat(col));b.position.y=.42;b.castShadow=true;g.add(b);ball(g,.17,0,.95,0,'#f1c9a0');}return g;};
- const RX=ROOM_W/2-.8,Z0=BACK+2.9,Z1=WALL-1.3,GUESTC=['#e86fa8','#4a90e8','#f2a33a','#8e5fd0','#3fbf6a','#d8342a'],ACC={arcade:'#f0a43a',camping:'#3fbf6a',saas:'#4a90e8',tube:'#e8483a'};
+ const RX=ROOM_W/2-.8,Z0=BACK+2.9,Z1=WALL-1.3,GUESTC=['#e86fa8','#4a90e8','#f2a33a','#8e5fd0','#3fbf6a','#d8342a'],ACC={arcade:'#f0a43a',camping:'#3fbf6a',saas:'#4a90e8',tube:'#e8483a',logi:'#f2a33a',bakery:'#e8603a',hotel:'#8e5fd0',gym:'#3fbf6a',btp:'#f2a33a'};
  const RL=[],rl=i=>RL[i]??={last:null,rate:0,staff:[],guests:[],spawn:0,pg:null,propsFor:'',ups:[]};
  const fx=[],pops=[];let coinKick=0;
  // Banknotes: they fly only when real money moves between a business, the HQ, the purchasing desk, M&A and the director (read from the

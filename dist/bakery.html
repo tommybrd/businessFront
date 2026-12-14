@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="fr">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#f6d3d0">
+ <title>CaféFront — alpha</title><link rel="icon" href="./icon-180.png">
+</head>
+<body>
+ <canvas id="arcade" aria-label="Jeu : déplacez le directeur avec ZQSD, les flèches ou en glissant le doigt."></canvas>
+ <script>/* Offline mode: installs the copy of the site (mf-sw.js) and shows a badge while offline. */(()=>{if(!('serviceWorker' in navigator)||!isSecureContext)return;addEventListener('load',()=>navigator.serviceWorker.register('./mf-sw.js').catch(()=>{}));const b=document.createElement('div');b.id='mfoff';b.textContent='📴 Hors ligne · la partie continue sur cet appareil';b.style.cssText='position:fixed;left:12px;bottom:max(58px,calc(env(safe-area-inset-bottom) + 58px));z-index:50;background:#26343fee;color:#fff;font:700 12.5px system-ui,sans-serif;padding:6px 12px;border-radius:999px;pointer-events:none';const u=()=>{b.hidden=navigator.onLine;};addEventListener('online',u);addEventListener('offline',u);u();document.body.append(b);})();</script>
+ <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script><script type="module" src="./bakery.js"></script>
+</body>
+</html>

@@ -13,7 +13,12 @@ export const SECTORS={
  arcade:{label:'Restauration',margin:.35,mult:14,names:['Burger du Port','Snack Gourmand','Grill Express','Le Bun d’Or','Frites & Co','Le Comptoir à Burgers']},
  camping:{label:'Hôtellerie de plein air',margin:.4,mult:16,names:['Camping Les Pins','Domaine des Dunes','Camping du Lac','Les Flots Bleus','Camping de la Forêt','Le Petit Paradis']},
  saas:{label:'Logiciel',margin:.6,mult:30,names:['Cloudly','Factura','PlanUp','Ticketo','Stockr','Bookify']},
- tube:{label:'Médias',margin:.5,mult:20,names:['Cuisine Facile','GameZone','Vlog Voyage','TechTalk','Bricolo TV','Sport Max']}};
+ tube:{label:'Médias',margin:.5,mult:20,names:['Cuisine Facile','GameZone','Vlog Voyage','TechTalk','Bricolo TV','Sport Max']},
+ logi:{label:'Logistique',margin:.25,mult:10,names:['Rapide Colis', 'TransEurope', 'Hub Express', 'LogiNord', 'Colis du Sud', 'Fret Alpin']},
+ bakery:{label:'Boulangerie',margin:.3,mult:12,names:['Au Bon Pain', 'La Mie Dorée', 'Fournil du Coin', 'Café Croissant', 'Le Pétrin', 'Maison Brioche']},
+ hotel:{label:'Hôtellerie',margin:.35,mult:15,names:['Hôtel du Parc', 'Le Grand Hôtel', 'Hôtel des Arts', 'Résidence Azur', 'Hôtel Bellevue', 'Le Relais']},
+ gym:{label:'Sport et loisirs',margin:.3,mult:14,names:['FitClub', 'Muscle Factory', 'Énergie Sport', 'Cardio Plus', 'Gym Tonic', 'Active Center']},
+ btp:{label:'Construction',margin:.15,mult:8,names:['Bâti Ouest', 'Construire Plus', 'Maçons Réunis', 'BTP Horizon', 'Les Bâtisseurs', 'Béton & Co']}};
 export const SHARES=1000,MAX_OUT=.49,IPO_MIN=15000,IPO_FEE=.05,PRIVATE_DISCOUNT=.85,PRIVATE_BUYBACK=1.1,TICK=5,BID_LIFE=600,DEAL_EVERY=480;
 export const DESK={analysts:{name:'Analystes',desc:'Meilleures offres des acheteurs et des investisseurs',base:800,growth:1.8},
  network:{name:'Réseau d’affaires',desc:'Plus d’entreprises à racheter, renouvelées plus souvent',base:700,growth:1.8},

@@ -17,12 +17,12 @@ python3 - "$WT" "$VER" <<'PY'
 import sys,re,glob,os,json
 wt,ver=sys.argv[1:3]
 mods=sorted(os.path.basename(f) for f in glob.glob(wt+'/*.js'))
-for page in ('index.html','arcade.html','camping.html','hq.html','saas.html','tube.html'):
+for page in ('index.html','arcade.html','camping.html','hq.html','saas.html','tube.html','logi.html','bakery.html','hotel.html','gym.html','btp.html'):
     p=os.path.join(wt,page)
     if not os.path.exists(p): continue
     t=open(p,encoding='utf-8').read()
     t=re.sub(r'<script type="importmap">.*?</script>','<script type="importmap">'+json.dumps({"imports":{"three":"./vendor/three.module.js",**{'./'+m:'./'+m+'?v='+ver for m in mods}}})+'</script>',t,count=1,flags=re.S)
-    t=re.sub(r'src="\./((?:arcade|camping|hq|saas|tube)\.js)(?:\?v=\w+)?"',lambda m:'src="./'+m.group(1)+'?v='+ver+'"',t)
+    t=re.sub(r'src="\./((?:arcade|camping|hq|saas|tube|logi|bakery|hotel|gym|btp)\.js)(?:\?v=\w+)?"',lambda m:'src="./'+m.group(1)+'?v='+ver+'"',t)
     open(p,'w',encoding='utf-8').write(t)
 # Offline mode: the service worker of this publication, with its version and every file of the site (modules with their version).
 tpl=open('dist/mf-sw.js',encoding='utf-8').read()

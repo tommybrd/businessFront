@@ -10,7 +10,7 @@ const peek = k => { try { return JSON.parse(store.get(k)); } catch { return null
 const hqSave = s => store.set(H.KEY, JSON.stringify(s));
 
 console.log('— Identifiants et sauvegardes');
-assert(I.kindOf('camping') === 'camping' && I.kindOf('camping2') === 'camping' && I.kindOf('camping1') === null && I.kindOf('hotel') === null && I.kindOf('camping-2') === null, 'camping, camping2… ; rien d’autre');
+assert(I.kindOf('camping') === 'camping' && I.kindOf('camping2') === 'camping' && I.kindOf('camping1') === null && I.kindOf('casino') === null && I.kindOf('camping-2') === null, 'camping, camping2… ; rien d’autre');
 assert(I.keyOf('camping') === 'flux-camping-v1' && I.keyOf('camping3') === 'flux-camping-v1-3', 'la 1ʳᵉ garde son ancienne sauvegarde, les suivantes ont la leur');
 assert(I.hrefOf('./camping.html', 'camping') === './camping.html' && I.hrefOf('./camping.html', 'camping2') === './camping.html?i=camping2', 'l’adresse de la page désigne l’entreprise');
 assert(I.labelOf('camping2', {}) === 'CampingFront 2' && I.labelOf('camping2', { camping2: 'Camping Les Pins' }) === 'Camping Les Pins', 'nom : le métier et son numéro, ou le nom donné');
