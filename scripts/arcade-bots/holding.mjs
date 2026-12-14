@@ -49,10 +49,10 @@ assert(ledger().length >= 4 && ledger()[0][3].length > 0, 'chaque mouvement est 
 store.clear(); save('marketfront-holding', { v: 2, money: 0, pend: {}, rules: {}, seen: {}, log: [], hist: [] });
 const day = { money: 1000, day: 5, lastDay: { revenue: 400 } }; syncMoney(day, 'arcade');
 assert(setSweep('arcade', .25) && !setSweep('rien', .5), 'on règle un versement quotidien de 25 %');
-day.day = 6; syncMoney(day, 'arcade'); assert(day.money === 900 && holdingMoney() === 100, 'au changement de jour, 25 % des recettes de la veille (100 $) montent au QG');
-syncMoney(day, 'arcade'); assert(day.money === 900 && holdingMoney() === 100, 'une seule fois par jour');
-setSweep('arcade', 1); day.day = 7; day.lastDay = { revenue: 5000 }; syncMoney(day, 'arcade'); assert(day.money === 0 && holdingMoney() === 1000, 'le versement ne dépasse jamais la caisse');
-setSweep('arcade', 0); day.money = 300; day.day = 8; syncMoney(day, 'arcade'); assert(day.money === 300, 'sans règle, rien ne monte');
+day.day = 6; syncMoney(day, 'arcade'); const c5 = day.fin?.last?.paid; assert(c5 > 0 && day.money === 900 - c5 && holdingMoney() === 100, `au changement de jour, 25 % des recettes de la veille (100 $) montent au QG, puis la journée est close (charges et impôt : ${c5} $)`);
+syncMoney(day, 'arcade'); assert(day.money === 900 - c5 && holdingMoney() === 100, 'une seule fois par jour');
+setSweep('arcade', 1); day.day = 7; day.lastDay = { revenue: 5000 }; syncMoney(day, 'arcade'); assert(day.money >= 0 && day.money < 1 && holdingMoney() === 100 + Math.floor(900 - c5), 'le versement ne dépasse jamais la caisse');
+setSweep('arcade', 0); day.money = 300; day.day = 8; const hq8 = holdingMoney(); syncMoney(day, 'arcade'); assert(day.money === 300 - day.fin.last.paid && holdingMoney() === hq8, 'sans règle, rien ne monte (seules les charges du jour sortent)');
 
 // ---- 5. The old per-business bank moves to the group's bank ----
 store.clear(); save('marketfront-holding', { v: 2, money: 0, pend: {}, rules: {}, seen: {}, log: [], hist: [] });

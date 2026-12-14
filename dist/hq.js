@@ -9,9 +9,12 @@ import {mountBank} from './hq-bank.js';
 import {mountBuy} from './hq-buy.js';
 import {groupBills,purchasing,maView} from './holding.js';
 import {mountMa} from './hq-ma.js';
+import {mountFin} from './hq-fin.js';
+import {myMoney} from './holding.js';
+import {money as fmtM,num as fmtN} from './money.js';
 
 // Input, panels and local save of the HQ. The rules live in hq-engine.js, the drawing in hq-scene.js.
-const $=id=>document.getElementById(id),phone=matchMedia('(max-width:600px)'),fmt=v=>Math.round(v).toLocaleString('fr-FR')+' $';
+const $=id=>document.getElementById(id),phone=matchMedia('(max-width:600px)'),fmt=v=>fmtM(v);
 const peek=k=>{try{return JSON.parse(localStorage.getItem(k));}catch{return null;}};
 const has=k=>{try{return localStorage.getItem(k)!=null;}catch{return false;}};
 let S;try{S=loadHq(localStorage.getItem(KEY),has);}catch{S=createHq();}
@@ -77,16 +80,20 @@ function openGlobal(){$('foundpanel').hidden=true;$('globalpanel').hidden=false;
 $('global').addEventListener('click',()=>{if($('globalpanel').hidden)openGlobal();else $('globalpanel').hidden=true;});$('globalclose').addEventListener('click',()=>$('globalpanel').hidden=true);
 // ---- Bank: transfers, savings and loan, market (bank panel) ----
 const bankUi=mountBank({panel:$('bankpanel'),tabs:$('banktabs'),body:$('bankbody'),onChange:()=>{hudAt=0;}});
-const openBank=tab=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;buyUi.close();maUi.close();bankUi.open(tab);};
+const openBank=tab=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;buyUi.close();maUi.close();finUi.close();bankUi.open(tab);};
 // ---- Purchasing: every bill of the group, suppliers and negotiation (purchasing panel) ----
 const buyUi=mountBuy({panel:$('buypanel'),tabs:$('buytabs'),body:$('buybody'),onChange:()=>{hudAt=0;}});
-const openBuy=tab=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();maUi?.close();buyUi.open(tab);};
+const openBuy=tab=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();maUi?.close();finUi.close();buyUi.open(tab);};
 // ---- Mergers and acquisitions: value, sale, capital, stock market, competitors to buy (M&A panel); the offices change here ----
 const maUi=mountMa({panel:$('mapanel'),tabs:$('matabs'),body:$('mabody'),onChange:()=>{hudAt=0;rowsAt=-9;},ctx:{isFounded:id=>isFounded(S,id),freeSlot:()=>freeSlot(S),
  nextId:kind=>nextId(S,kind),nameOf:id=>labelOf(id,S.names),
  adopt:(kind,name)=>{const id=foundCompany(S,kind,()=>true,freeSlot(S),name);if(id){save();flash(`🎉 ${labelOf(id,S.names)} rejoint le groupe : entrez par sa porte.`);}return id;},
  sold:(id,got)=>{const n=labelOf(id,S.names);closeCompany(S,id);save();rowsAt=-9;flash(`🤝 ${n} cédée : +${fmt(got)} au QG. Son bureau est libre.`);}}});
-const openMa=tab=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();buyUi.close();maUi.open(tab);};
+const openMa=tab=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();buyUi.close();finUi.close();maUi.open(tab);};
+// ---- Pay, charges and taxes: the player's own pay in each business, dividends, the accounts of each day, optimisation (pay panel) ----
+const finUi=mountFin({panel:$('finpanel'),tabs:$('fintabs'),body:$('finbody'),onChange:()=>{hudAt=0;}});
+const openFin=tab=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();buyUi.close();maUi.close();finUi.open(tab);};
+$('finbtn').addEventListener('click',()=>{if(finUi.isOpen)finUi.close();else openFin();});$('finclose').addEventListener('click',()=>finUi.close());
 $('mabtn').addEventListener('click',()=>{if(maUi.isOpen)maUi.close();else openMa();});$('maclose').addEventListener('click',()=>maUi.close());
 $('buybtn').addEventListener('click',()=>{if(buyUi.isOpen)buyUi.close();else openBuy();});$('buyclose').addEventListener('click',()=>buyUi.close());
 $('bankbtn').addEventListener('click',()=>{if(bankUi.isOpen)bankUi.close();else openBank();});$('bankclose').addEventListener('click',()=>bankUi.close());
@@ -116,11 +123,11 @@ function hint(){if(msg&&performance.now()-msgAt<5000)return msg;const sp=spot,r=
  if(r)return `Restez sur la porte pour entrer chez ${r.name}.`;
  if(S.rooms.includes(null))return 'Marchez jusqu’à une porte pour entrer dans une entreprise, ou jusqu’au chantier pour en fonder une nouvelle.';
  return 'Chaque porte mène à une entreprise ; le bouton 🏛️ QG de chacune vous ramène ici. La banque est à gauche du hall, les achats à droite.';}
-let hudAt=0;function hud(now){if(now-hudAt<250)return;hudAt=now;refreshRows(now);netWorth0=netWorth();const m=holdingMoney()??0;$('money').textContent=fmt(m);$('worth').textContent=fmt(netWorth0);$('count').textContent=`${rows.length}/${slotsOf(S)}`;$('hint').textContent=hint();
- if(!$('globalpanel').hidden&&now-gAt>2500){gAt=now;renderGlobal();}if(bankUi.isOpen)bankUi.draw();if(buyUi.isOpen)buyUi.draw();if(maUi.isOpen)maUi.draw();if(now-beatAt>4000){beatAt=now;heartbeat();}}
+let hudAt=0;function hud(now){if(now-hudAt<250)return;hudAt=now;refreshRows(now);netWorth0=netWorth();const m=holdingMoney()??0;$('money').textContent=fmt(m);$('worth').textContent=fmt(netWorth0);$('me').textContent=fmt(myMoney());$('count').textContent=`${rows.length}/${slotsOf(S)}`;$('hint').textContent=hint();
+ if(!$('globalpanel').hidden&&now-gAt>2500){gAt=now;renderGlobal();}if(bankUi.isOpen)bankUi.draw();if(buyUi.isOpen)buyUi.draw();if(maUi.isOpen)maUi.draw();if(finUi.isOpen)finUi.draw();if(now-beatAt>4000){beatAt=now;heartbeat();}}
 let beatAt=0;
 let gAt=0,last=performance.now(),saveAt=0;
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;moving=moveHq(S,dt,input());updateSpot(dt);scene.update(dt);hud(now);if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
 addEventListener('pagehide',save);
-window.__hq={get state(){return S},scene,rows:()=>rows,found:(kind,slot)=>foundCompany(S,kind,spend,slot),expand:()=>expandHq(S,spend),open:openGlobal,openBank,openBuy,openMa};
+window.__hq={get state(){return S},scene,rows:()=>rows,found:(kind,slot)=>foundCompany(S,kind,spend,slot),expand:()=>expandHq(S,spend),open:openGlobal,openBank,openBuy,openMa,openFin};
 startBackground(null);requestAnimationFrame(frame);

@@ -2,6 +2,7 @@
 // local save, read-only; `cost` is what founding it from the HQ costs, 0 for the first business). Each business is its own page with its own save; this only links them. Adding a business is one line.
 import {holdingMoney,groupReport} from './holding.js';
 import {kindOf,keyOf,knownIds,hrefOf,labelOf} from './instances.js';
+import {money as fmtM,num as fmtN} from './money.js';
 export const COMPANIES=[
  {id:'arcade',name:'BurgerFront',icon:'🍔',kind:'Restaurant-ferme',href:'./arcade.html',key:'flux-arcade-v1',cost:0,floor:'#f0a43a',intro:'Cultivez, grillez, servez : un restaurant de burgers sans fin.'},
  {id:'camping',name:'CampingFront',icon:'🌴',kind:'Camping du Paradis ★★★',href:'./camping.html',key:'flux-camping-v1',cost:500,floor:'#8fd16a',day:'Épisode',intro:'Soleil, ragots et karaoké : dirigez un camping de vacances, façon sitcom.'},
@@ -15,7 +16,7 @@ const CSS=`#cobtn,#qgbtn{border:0;border-radius:12px;background:#ffffffe8;paddin
 #qgbtn{text-decoration:none;display:inline-block}
 @media(max-width:600px){#qgbtn{font-size:14px;padding:10px 10px;white-space:nowrap}#cobtn{font-size:14px;padding:10px 10px;white-space:nowrap}#copanel{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px)}}`;
 // What the other save says, in a few words (a business never opened has no save).
-function summary(c,id=c.id){try{const raw=localStorage.getItem(keyOf(id));if(!raw)return 'Pas encore ouverte · gratuite';const o=JSON.parse(raw);if(typeof o?.money!=='number')return 'Partie en cours';return `${c.day??'Jour'} ${o.day??1} · ${Math.floor(o.money).toLocaleString('fr-FR')} $`;}catch{return 'Partie en cours';}}
+function summary(c,id=c.id){try{const raw=localStorage.getItem(keyOf(id));if(!raw)return 'Pas encore ouverte · gratuite';const o=JSON.parse(raw);if(typeof o?.money!=='number')return 'Partie en cours';return `${c.day??'Jour'} ${o.day??1} · ${fmtM(o.money)}`;}catch{return 'Partie en cours';}}
 export function mountCompanies(currentId,dock,session=()=>null){
  const st=document.createElement('style');st.textContent=CSS;document.head.append(st);
  const qg=document.createElement('a');qg.id='qgbtn';qg.href='./hq.html?from='+currentId;qg.title='Retourner au QG du groupe';qg.setAttribute('aria-label','Retour au QG');qg.textContent=matchMedia('(max-width:600px)').matches?'🏛️':'🏛️ QG';dock.prepend(qg);
@@ -24,7 +25,7 @@ export function mountCompanies(currentId,dock,session=()=>null){
  const panel=document.createElement('section');panel.id='copanel';panel.hidden=true;panel.setAttribute('aria-label','Mes entreprises');document.body.append(panel);
  const render=()=>{panel.textContent='';const head=document.createElement('header'),b=document.createElement('b');b.textContent='🏢 Mes entreprises';const x=document.createElement('button');x.type='button';x.textContent='✕';x.setAttribute('aria-label','Fermer');x.onclick=()=>panel.hidden=true;head.append(b,x);
   const p=document.createElement('p');p.textContent='Chaque entreprise a sa propre partie et sa propre caisse, sauvegardées sur cet appareil : vous retrouvez l’autre exactement où vous l’avez laissée.';panel.append(head,p);
-  const hm=holdingMoney();if(hm!=null){const h=document.createElement('p');h.style.fontWeight='800';h.textContent=`🏛️ Trésorerie du QG : ${Math.floor(hm).toLocaleString('fr-FR')} $ — chaque entreprise a sa propre caisse ; les virements se font au QG (🏦 Banque).`;panel.append(h);}
+  const hm=holdingMoney();if(hm!=null){const h=document.createElement('p');h.style.fontWeight='800';h.textContent=`🏛️ Trésorerie du QG : ${fmtM(hm)} — chaque entreprise a sa propre caisse ; les virements se font au QG (🏦 Banque).`;panel.append(h);}
   const G=groupReport(),pc=x=>`+${Math.round((x-1)*100)} %`,ex=document.createElement('div');ex.className='cocard here';ex.style.gridTemplateColumns='1fr';
   const t=document.createElement('b');t.textContent='🤝 Échanges du groupe';const l1=document.createElement('small'),l2=document.createElement('small');
   l1.textContent=G.syn.burger>1?`🌴→🍔 Les vacanciers du camping ${G.camping.stars}★ remplissent BurgerFront : affluence ${pc(G.syn.burger)}.`:'🌴→🍔 Un camping classé 3★ ou plus enverra ses vacanciers chez BurgerFront (affluence en hausse).';

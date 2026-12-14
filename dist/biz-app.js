@@ -6,6 +6,8 @@ import {mountCompanies} from './companies.js';
 import {syncMoney,leave} from './holding.js';
 import {AUTO_NAMES,UPG} from './biz-core.js';
 import * as TEAM from './team-ui.js';
+import {money as fmtM,num as fmtN} from './money.js';
+import {finLines} from './finance.js';
 // The page of a desk business (SaaS, YouTuber): HUD, the director's controls, the "Équipe" and company panels, the day report and the local save.
 // Everything business-specific comes from `game` (its engine's GAME object) and `decor` (its scene's furniture).
 const CSS=`html,body{margin:0;height:100%;overflow:hidden;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none}
@@ -44,7 +46,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  document.body.classList.add('biz');document.title=game.name+' — alpha';const st=el('style');st.textContent=CSS+`html,body{background:${game.bg}}`;document.head.append(st);
  const canvas=document.getElementById('arcade'),phone=matchMedia('(max-width:600px)'),$=id=>document.getElementById(id);
  const root=el('div');document.body.append(root);
- const fmt=v=>Math.round(v).toLocaleString('fr-FR');
+ const fmt=v=>fmtN(v);
  root.innerHTML=`<div class="brand">${game.name.toUpperCase()}<small>${game.tagline} · alpha · ZQSD / doigt</small></div>
  <div class="hud" id="hud"><div class="chip money" title="Caisse de cette entreprise (l’argent du groupe est au QG)"><small>Caisse</small><b id="money">0 $</b></div><div class="chip" title="Une journée dure 90 secondes"><small id="daylabel">Jour 1</small><div class="gauge"><i id="daygauge"></i></div></div></div>
  <div id="hint" hidden></div><button id="reset">↺ Recommencer</button><div id="report" hidden aria-live="polite"></div>
@@ -108,7 +110,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
   const list=game.hud(s);if(!chips){chips=new Map();for(const c of list){const d=el('div','chip');d.title=c.title??'';d.append(el('small',null,c.label),el('b',null,''));$('hud').append(d);chips.set(c.id,d);}}
   for(const c of list){const d=chips.get(c.id);if(d){d.querySelector('b').textContent=c.value;d.querySelector('small').textContent=c.label;d.title=c.title??'';}}
   const h=game.hint(s);$('hint').textContent=h;$('hint').hidden=!h;
-  const r=$('report'),L=s.lastDay,show=s.report>0&&L;r.hidden=!show;if(show){const key=JSON.stringify(L);if(key!==reportKey){reportKey=key;r.textContent='';r.append(el('h2',null,`${game.dayLabel} ${s.day-1} terminé`));const dl=el('dl');for(const [k,v] of game.reportLines(s)){dl.append(el('dt',null,k),el('dd',null,String(v)));}r.append(dl);}}}
+  const r=$('report'),L=s.lastDay,show=s.report>0&&L;r.hidden=!show;if(show){const key=JSON.stringify([L,s.fin?.last?.day]);if(key!==reportKey){reportKey=key;r.textContent='';r.append(el('h2',null,`${game.dayLabel} ${s.day-1} terminé`));const dl=el('dl');for(const [k,v] of [...game.reportLines(s),...finLines(s)]){dl.append(el('dt',null,k),el('dd',null,String(v)));}r.append(dl);}}}
  const save=()=>{try{localStorage.setItem(game.key,JSON.stringify(state));}catch{}};
  let last=performance.now(),saveAt=0,hudAt=0,holdAt=0;
  function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;game.step(state,dt,input());if(now-holdAt>500){holdAt=now;syncMoney(state,game.id);}scene.update(dt);

@@ -4,7 +4,8 @@ import {maView,maSale,maAccept,maStake,maBuyBack,maIpo,maSellShares,maBuyShares,
 import {COMPANIES} from './companies.js';
 import {kindOf,labelOf,iconOf} from './instances.js';
 import {SECTORS,SHARES,IPO_MIN,IPO_FEE,DESK,deskCost,ipoPrice,buybackPrice,buySharesPrice,bidBonus,auditTime,dealCount,dealDiscount,PRIVATE_DISCOUNT} from './ma.js';
-const fmt=v=>Math.round(v).toLocaleString('fr-FR')+' $',pct=v=>Math.round(v*100)+' %';
+import {money as fmtM,num as fmtN} from './money.js';
+const fmt=v=>fmtM(v),pct=v=>Math.round(v*100)+' %';
 const el=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
 const TABS=[['value','💎 Valeur'],['sell','🤝 Cession'],['market','🔔 Bourse'],['buy','🛒 Rachats'],['desk','🛠️ Comptoir']];
 const co=id=>COMPANIES.find(c=>c.id===kindOf(id)),nameOf=id=>`${iconOf(id)} ${labelOf(id)}`;

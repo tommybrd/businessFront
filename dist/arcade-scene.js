@@ -1,3 +1,4 @@
+import {money as fmtM,num as fmtN} from './money.js';
 import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
 import {zoom,initZoom} from './zoom.js';
@@ -266,7 +267,7 @@ export function createArcadeScene(canvas,getState){
  const holdOf=(s,key)=>{let h=0;if(!(s.paid[key]>0))for(const b of [s.player,...s.guests])if(b.buyKey===key)h=Math.max(h,Math.min(1,(b.buyT??0)/BUY_DELAY));return h>=1?0:h;};
  const tiles=new Map();let shownTiles=null;function tile(u){const g=new THREE.Group();g.position.set(u.pos[0],.13,u.pos[1]);const c=document.createElement('canvas');c.width=c.height=256;const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;const plane=new THREE.Mesh(new THREE.PlaneGeometry(1.8,1.8),new THREE.MeshBasicMaterial({map,transparent:true}));plane.rotation.x=-Math.PI/2;g.add(plane);scene.add(g);let last='';
   g.userData.draw=(paid,hold=0)=>{const key=paid+':'+Math.round(hold*16);if(key===last)return;last=key;const ctx=c.getContext('2d');ctx.clearRect(0,0,256,256);ctx.fillStyle=u.level?'#fff3c455':'#ffffff55';ctx.fillRect(14,14,228,228);ctx.fillStyle='#5fd06acc';const f=paid/u.price;ctx.fillRect(14,242-228*f,228,228*f);ctx.setLineDash([26,18]);ctx.lineWidth=10;ctx.strokeStyle=u.level?'#ffe08a':'#fff';ctx.strokeRect(14,14,228,228);
-   ctx.fillStyle='#2b3a44';ctx.textAlign='center';ctx.font='800 32px system-ui';ctx.fillText(u.name,128,u.tip?72:92,220);ctx.font='900 54px system-ui';ctx.fillText(`${(u.price-paid).toLocaleString('fr-FR')} $`,128,u.tip?140:168,220);if(u.tip){ctx.font='700 22px system-ui';ctx.fillText(u.tip,128,196,220);}if(hold>0){ctx.setLineDash([]);ctx.fillStyle='#26343f';ctx.fillRect(30,204,196,34);ctx.fillStyle='#2b6fd6';ctx.fillRect(30,204,196*hold,34);ctx.fillStyle='#fff';ctx.font='800 21px system-ui';ctx.fillText('Restez pour acheter…',128,229,186);}map.needsUpdate=true;};return g;}
+   ctx.fillStyle='#2b3a44';ctx.textAlign='center';ctx.font='800 32px system-ui';ctx.fillText(u.name,128,u.tip?72:92,220);ctx.font='900 54px system-ui';ctx.fillText(`${fmtM(u.price-paid)}`,128,u.tip?140:168,220);if(u.tip){ctx.font='700 22px system-ui';ctx.fillText(u.tip,128,196,220);}if(hold>0){ctx.setLineDash([]);ctx.fillStyle='#26343f';ctx.fillRect(30,204,196,34);ctx.fillStyle='#2b6fd6';ctx.fillRect(30,204,196*hold,34);ctx.fillStyle='#fff';ctx.font='800 21px system-ui';ctx.fillText('Restez pour acheter…',128,229,186);}map.needsUpdate=true;};return g;}
 
  const belts=new Map();
  const customers=new Map(),helpers=new Map(),popups=new Map(),COLORS=['#e86a7a','#6a8ee8','#e8b86a','#8ad06a','#b06ae8','#6ad0c8'];
@@ -309,7 +310,7 @@ export function createArcadeScene(canvas,getState){
   const seenCars=new Set();for(const c of s.drive.cars){seenCars.add(c.id);let v=cars.get(c.id);if(!v){v=carModel(CAR_COLORS[c.look%CAR_COLORS.length]);cars.set(c.id,v);}v.g.position.set(DRIVE.road,0,c.z);v.g.rotation.y=Math.PI;v.g.children[0].position.y=c.moving?Math.sin(time*20)*.015:0;
    const left=PRODUCTS.map(k=>c.wants[k]-c.got[k]?`${ICON[k]}${c.wants[k]-c.got[k]}`:'').filter(Boolean).join(' ');v.bubble.visible=c.phase==='queue';if(c.phase==='queue'){const f=c.wait/DRIVE.patience;pill(v.bubble,`🚗 ${left||'✓'}`,f<.4?{}:f<.7?{bg:'#f6b94aee'}:{bg:'#e8483aee',fg:'#fff'});}}
   for(const [id,v] of cars)if(!seenCars.has(id)){drop(v.g);cars.delete(id);}
-  safe.visible=!!s.unlocked.safe;if(safe.visible){stackOf(safePile,cashList(s.safe,30),{cols:2,rows:3,step:.5,dstep:.3});pill(safeTag,`🔐 ${Math.round(s.safe).toLocaleString('fr-FR')} $`);}
+  safe.visible=!!s.unlocked.safe;if(safe.visible){stackOf(safePile,cashList(s.safe,30),{cols:2,rows:3,step:.5,dstep:.3});pill(safeTag,`🔐 ${fmtM(s.safe)}`);}
   atm.visible=!!s.unlocked.bank;if(atm.visible)pill(atmTag,'🚚 Fourgon');
   tubes.visible=!!s.unlocked.tubes;const seenCap=new Set();for(const c of s.capsules){seenCap.add(c.id);let m=capsules.get(c.id);if(!m){m=new THREE.Group();const b=new THREE.Mesh(geo.cap,mat('#f6c945'));b.scale.setScalar(.45);b.rotation.z=Math.PI/2;m.add(b);scene.add(m);capsules.set(c.id,m);}m.position.copy(at(paths[c.r],Math.min(1,c.t)));}
   for(const [id,m] of capsules)if(!seenCap.has(id)){drop(m);capsules.delete(id);}

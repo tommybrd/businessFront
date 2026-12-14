@@ -2,8 +2,9 @@
 // Everything is read from and written to holding.js; nothing here knows the rules of a business.
 import {accounts,transfer,setSweep,ledger,holdingMoney,bank,bankDo,bankLevel,groupRevenue,bankWorth} from './holding.js';
 import {kindOf,labelOf,iconOf,validId} from './instances.js';
-import {listed,rate,loanLimit,portfolio,levelCost,LEVELS,LOAN_RATE,STOCK_EVERY} from './bank.js';
-const fmt=v=>Math.round(v).toLocaleString('fr-FR')+' $';
+import {listed,rate,loanLimit,portfolio,levelCost,LEVELS,LOAN_RATE,STOCK_EVERY,savingsCap} from './bank.js';
+import {money as fmtM,num as fmtN} from './money.js';
+const fmt=v=>fmtM(v);
 const el=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
 const TABS=[['transfers','💸 Virements'],['savings','🏦 Épargne et crédit'],['market','📈 Bourse'],['levels','🛠️ Banque']];
 function spark(hist){const w=84,h=34,mn=Math.min(...hist),mx=Math.max(...hist),ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('width',w);svg.setAttribute('height',h);
@@ -29,7 +30,7 @@ export function mountBank({panel,tabs,body,onChange}){let tab='transfers',key=''
    for(const [t,id,amt,why] of L){const name=validId(id)?iconOf(id)+' '+labelOf(id):id==='bank'?'🏦 Banque':'🏛️ QG',d=el('div','mv');d.append(el('span',null,`${new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${name} · ${why}`),el('b',amt>0?'up':amt<0?'down':'',amt?(amt>0?'+':'−')+fmt(Math.abs(amt)):''));body.append(d);}
   }
   else if(tab==='savings'){const lim=loanLimit(b,groupRevenue());
-   body.append(sum([['Trésorerie du QG',fmt(h)],[`Épargne (+${(rate(b)*100).toFixed(1).replace('.',',')} %/nuit)`,fmt(b.savings)],['Actions',fmt(portfolio(b))],[`Crédit (${LOAN_RATE*100} %/nuit)`,fmt(b.debt)],['Valeur nette de la banque',fmt(bankWorth({bank:b}))]]));
+   body.append(sum([['Trésorerie du QG',fmt(h)],[`Épargne (+${(rate(b)*100).toFixed(1).replace('.',',')} %/nuit jusqu’à ${fmt(savingsCap(b))})`,fmt(b.savings)],['Actions',fmt(portfolio(b))],[`Crédit (${LOAN_RATE*100} %/nuit)`,fmt(b.debt)],['Valeur nette de la banque',fmt(bankWorth({bank:b}))]]));
    body.append(el('p',null,'Banque fictive du groupe. Une nuit dure 5 minutes : l’épargne rapporte, le crédit coûte. Le plafond de crédit suit les recettes de toutes vos entreprises.'));
    sec('Épargne','',[btn('+100',()=>bankDo('deposit',null,100),h>=100),btn('+1 000',()=>bankDo('deposit',null,1000),h>=1000),btn('+ tout',()=>bankDo('deposit',null,h),h>=1),btn('−100',()=>bankDo('withdraw',null,100),b.savings>=100),btn('− tout',()=>bankDo('withdraw',null,b.savings),b.savings>=1)]);
    sec('Crédit',`plafond ${fmt(lim)}`,[btn('+100',()=>bankDo('borrow',null,100),b.debt+100<=lim),btn('+1 000',()=>bankDo('borrow',null,1000),b.debt+1000<=lim),btn('+ max',()=>bankDo('borrow',null,lim-b.debt),b.debt<lim),btn('Rembourser 100',()=>bankDo('repay',null,100),b.debt>0&&h>=1),btn('Tout rembourser',()=>bankDo('repay',null,b.debt),b.debt>0&&h>=1)]);}
