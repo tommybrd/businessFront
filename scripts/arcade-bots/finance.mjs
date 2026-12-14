@@ -32,7 +32,13 @@ assert(F.corpTax(3500) === 525 && F.corpTax(13500) === 3025 && F.corpTax(-5) ===
 const camp = CA.createCamping();
 const base = { L: { revenue: 2000, bills: 300 }, kind: 'camping', s: camp, opt: {}, cash: 5000, day: 5 };
 const b0 = F.settle(base);
-assert(b0.fixed > 0 && b0.ebe === 2000 - 300 - b0.fixed - b0.upkeep && b0.salary === 0 && near(b0.is, F.corpTax(b0.result)) && near(b0.paid, b0.fixed + b0.upkeep + b0.is), `charges ${M.money(b0.fixed + b0.upkeep)}, impôt ${M.money(b0.is)}`);
+const chg = b => b.buy + b.fixed + b.staff + b.upkeep;
+assert(b0.fixed > 0 && b0.buy > 0 && near(b0.ebe, 2000 - 300 - chg(b0)) && b0.salary === 0 && near(b0.is, F.corpTax(b0.result)) && near(b0.paid, chg(b0) + b0.is), `charges ${M.money(chg(b0))}, impôt ${M.money(b0.is)}`);
+{ // A grown BurgerFront (24 robots, 73 machine levels, 12 k$ a month): a restaurant's margins, not 92 %.
+  const big = { helpers: Array.from({ length: 24 }, () => ({ robot: true, paid: 4400 })), levels: { a: 73 } };
+  const r = F.settle({ L: { revenue: 12000, bills: 572 }, kind: 'arcade', s: big, opt: {}, cash: 1e6, day: 40, avg: 12000 }), m = r.ebe / r.revenue, net = (r.result - r.is) / r.revenue;
+  assert(m > .1 && m < .4 && net > .05 && net < .3 && (r.opex + r.buy) / r.revenue > .3 && r.staff / r.revenue > .15, `marges réalistes : achats ${Math.round((r.opex + r.buy) / r.revenue * 100)} %, robots ${Math.round(r.staff / r.revenue * 100)} %, EBE ${Math.round(m * 100)} %, net ${Math.round(net * 100)} %`);
+  for (const k of Object.keys(F.FIXED)) { const x = F.settle({ L: { revenue: 1e6 }, kind: k, s: big, opt: {}, cash: 1e9, day: 40, avg: 1e6 }); assert(x.ebe / x.revenue < .75 && x.ebe > 0, `${k} : marge d’exploitation ${Math.round(x.ebe / x.revenue * 100)} % à 1 M$/mois`); } }
 const b1 = F.settle({ ...base, pay: { fixed: 200, pct: .2 }, taxRate: () => .1 });
 assert(near(b1.salary, 200 + .2 * b1.ebe) && near(b1.social, b1.salary * F.SOCIAL) && b1.is < b0.is && near(b1.net, b1.salary * .9), `salaire : 200 $ + 20 % du bénéfice = ${M.money(b1.salary)} brut, ${M.money(b1.net)} net ; l’impôt sur les sociétés baisse`);
 const poor = F.settle({ ...base, cash: 10, pay: { fixed: 500, pct: 0 } });
@@ -40,7 +46,7 @@ assert(poor.salary === 0 && poor.owed > 0 && poor.paid <= 10, 'sans trésorerie 
 const loss = F.settle({ ...base, L: { revenue: 0 } }), after = F.settle({ ...base, carry: loss.carry });
 assert(loss.carry > 0 && loss.is === 0 && after.is < b0.is, 'une journée en perte réduit l’impôt de la suivante');
 assert(F.settle({ ...base, day: 2 }).paid === 0, 'les 2 premiers jours sont offerts');
-assert(F.settle({ ...base, opt: { maint: 50, site: 50, tax: 50 } }).paid < b0.paid && F.optMult({ maint: 99 }, 'maint') === F.OPT.maint.floor, 'les niveaux d’optimisation baissent les charges, jusqu’à un plancher');
+assert(F.settle({ ...base, opt: { buy: 50, maint: 50, site: 50, tax: 50 } }).paid < b0.paid && F.optMult({ maint: 99 }, 'maint') === F.OPT.maint.floor, 'les niveaux d’optimisation baissent les charges, jusqu’à un plancher');
 
 console.log('— Au QG : salaire, dividendes, arrière-plan');
 store.set('marketfront-holding', JSON.stringify({ v: 2, money: 10000, pend: {}, rules: {}, seen: {}, log: [], hist: [] }));

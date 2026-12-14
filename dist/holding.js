@@ -159,13 +159,13 @@ export function maDesk(k){const h=hq(),ok=MA.deskUp(h.ma,k,maPay(h));if(ok)write
 // own account (after income tax). A save seen for the first time starts counting from its current day (nothing is charged backwards).
 function closeBooks(h,id,s){if(!s||s.replica||!Number.isFinite(s.money)||!s.day)return false;const f=s.fin;
  if(!f||typeof f!=='object'||!(f.day>0)){s.fin={day:s.day,carry:0,owed:0,last:null};return false;}if(!(s.day>f.day)||!s.lastDay)return false;
- const F=h.fin,day=s.day-1,b=FIN.settle({L:s.lastDay,kind:kindOf(id),s,opt:F.opt,pay:F.pay[id],carry:f.carry,owed:f.owed,cash:Math.max(0,s.money),day,taxRate:g=>FIN.householdRate(F.slips,id,g)});
+ const F=h.fin,day=s.day-1,b=FIN.settle({L:s.lastDay,kind:kindOf(id),s,opt:F.opt,avg:FIN.avgMonth(F.year[id],s.lastDay?.revenue),pay:F.pay[id],carry:f.carry,owed:f.owed,cash:Math.max(0,s.money),day,taxRate:g=>FIN.householdRate(F.slips,id,g)});
  s.money-=b.paid;f.day=s.day;f.carry=b.carry;f.owed=b.owed;f.last=b;F.books[id]=b;F.year[id]=FIN.pushYear(F.year[id],b);if(!b.grace)F.slips[id]=b.salary;F.me+=b.net;
- const T=F.tot;T.is+=b.is;T.ir+=b.ir;T.social+=b.social;T.salary+=b.salary;T.charges+=b.fixed+b.upkeep;
+ const T=F.tot;T.is+=b.is;T.ir+=b.ir;T.social+=b.social;T.salary+=b.salary;T.charges+=b.buy+b.fixed+b.staff+b.upkeep;
  if(b.salary>0)note(h,id,0,`💼 Salaire du directeur : ${Math.round(b.net)} $ net (brut ${Math.round(b.salary)} $)`);return true;}
 // The background runner (background.js) closes the days of the businesses it plays while they are closed.
 export function settleClosed(id,s){const h=hq();const done=closeBooks(h,id,s);if(done)write(h);return done;}
-export function finView(){const h=hq(),F=h.fin,rows={};for(const id of ownedIds()){const o=peek(keyOf(id));{const bk=F.books[id]??o?.fin?.last??null;rows[id]={pay:FIN.fixPay(F.pay[id]),book:bk,year:FIN.yearOf(F.year[id]?.length?F.year[id]:FIN.pushYear([],bk)),owed:o?.fin?.owed??0,carry:o?.fin?.carry??0,charges:o?FIN.chargesOf(o,kindOf(id),F.opt):null,exists:!!o};}}
+export function finView(){const h=hq(),F=h.fin,rows={};for(const id of ownedIds()){const o=peek(keyOf(id));{const bk=F.books[id]??o?.fin?.last??null;rows[id]={pay:FIN.fixPay(F.pay[id]),book:bk,year:FIN.yearOf(F.year[id]?.length?F.year[id]:FIN.pushYear([],bk)),owed:o?.fin?.owed??0,carry:o?.fin?.carry??0,charges:o?FIN.chargesOf(o,kindOf(id),F.opt,FIN.avgMonth(F.year[id],o.lastDay?.revenue)):null,exists:!!o};}}
  return {money:h.money,me:F.me,opt:F.opt,tot:F.tot,slips:F.slips,rows,cmp:FIN.compare(F.slips),rate:FIN.householdRate(F.slips,null,0)};}
 export const myMoney=()=>raw()?hq().fin.me:0;
 export function setPay(id,fixed,pct){if(!keyOf(id))return false;const h=hq();h.fin.pay[id]=FIN.fixPay({fixed,pct});write(h);return true;}
