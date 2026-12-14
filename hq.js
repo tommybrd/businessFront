@@ -10,7 +10,8 @@ import {mountBuy} from './hq-buy.js';
 import {groupBills,purchasing,maView} from './holding.js';
 import {mountMa} from './hq-ma.js';
 import {mountFin} from './hq-fin.js';
-import {myMoney} from './holding.js';
+import {myMoney,ledger} from './holding.js';
+let logCache=[],logAt=0;const logNow=()=>{const n=performance.now();if(n-logAt>500){logAt=n;logCache=ledger();}return logCache;};
 import {money as fmtM,num as fmtN} from './money.js';
 
 // Input, panels and local save of the HQ. The rules live in hq-engine.js, the drawing in hq-scene.js.
@@ -25,7 +26,7 @@ const line=r=>!r.started?'Pas encore ouverte':`${r.dayLabel} ${r.day??1}${r.star
 // What the purchasing counter shows: bills waiting in the group, and how many are late.
 let buyAt=0,buyVal={line:'Factures · fournisseurs',n:0,late:0};
 function buyLine(){const now=performance.now();if(now-buyAt>2000){buyAt=now;try{const B=groupBills(),late=B.filter(b=>b.late).length;buyVal={line:B.length?`${B.length} facture${B.length>1?'s':''}${late?` · ${late} en retard`:''}`:'Aucune facture en attente',n:B.length,late};}catch{}}return buyVal;}
-const scene=createHqScene($('hq'),()=>S,()=>({moving,console:'Fortune '+fmt(netWorth0),bank:'Épargne · crédit · bourse',buy:buyLine(),ma:maLine(),rooms:Object.fromEntries(rows.map(r=>[r.id,{line:line(r),started:r.started,money:r.money,workers:r.workers,down:r.down,late:r.late}]))}));
+const scene=createHqScene($('hq'),()=>S,()=>({moving,log:logNow(),console:'Fortune '+fmt(netWorth0),bank:'Épargne · crédit · bourse',buy:buyLine(),ma:maLine(),rooms:Object.fromEntries(rows.map(r=>[r.id,{line:line(r),started:r.started,money:r.money,workers:r.workers,down:r.down,late:r.late}]))}));
 let netWorth0=0;
 // What the M&A counter shows: the value of the group's businesses and the deals waiting.
 let maAt=0,maVal='Valeur · cession · bourse · rachats';

@@ -68,10 +68,30 @@ export function createHqScene(canvas,getState,getInfo){
   else{const b=new THREE.Mesh(new THREE.CapsuleGeometry(.2,.38,4,8),mat(col));b.position.y=.42;b.castShadow=true;g.add(b);ball(g,.17,0,.95,0,'#f1c9a0');}return g;};
  const RX=ROOM_W/2-.8,Z0=BACK+2.9,Z1=WALL-1.3,GUESTC=['#e86fa8','#4a90e8','#f2a33a','#8e5fd0','#3fbf6a','#d8342a'],ACC={arcade:'#f0a43a',camping:'#3fbf6a',saas:'#4a90e8',tube:'#e8483a'};
  const RL=[],rl=i=>RL[i]??={last:null,rate:0,staff:[],guests:[],spawn:0,pg:null,propsFor:'',ups:[]};
- const coinProto=emoji('🪙',.75),fx=[],pops=[];let coinKick=0;
+ const fx=[],pops=[];let coinKick=0;
+ // Banknotes: they fly only when real money moves between a business, the HQ, the purchasing desk, M&A and the director (read from the
+ // ledger of the group), never for a mere change of value. Business cash earned from customers only shows as a +/- popup over its office.
+ const billTex=(()=>{const c=document.createElement('canvas');c.width=128;c.height=64;const x=c.getContext('2d');x.fillStyle='#2f8a4f';x.beginPath();x.roundRect(3,6,122,52,7);x.fill();
+  x.strokeStyle='#bfe8c8';x.lineWidth=3;x.beginPath();x.roundRect(10,12,108,40,5);x.stroke();x.fillStyle='#d9f2de';x.beginPath();x.ellipse(64,32,16,15,0,0,Math.PI*2);x.fill();
+  x.fillStyle='#1f6b3a';x.font='bold 24px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('$',64,33);x.font='bold 11px system-ui';x.fillStyle='#d9f2de';x.fillText('100',27,32);x.fillText('100',101,32);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
+ let ledgerAt=Date.now();const HQP={x:CONSOLE.x,z:CONSOLE.z},BUYP={x:BUY.x,z:BUY.z-2},MAP={x:MA.x,z:MA.z};
+ function flyBills(from,to,amount){if(!from||!to)return;const n=Math.min(5,1+Math.floor(Math.log10(Math.abs(amount)+1)*.6));
+  for(let k=0;k<n;k++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:billTex,transparent:true,depthTest:false}));s.scale.set(1,.5,1);s.renderOrder=22;s.visible=false;live.add(s);
+   fx.push({k:'bill',s,t:-k*.16,life:1.9,x0:from.x+(Math.random()-.5)*1.4,z0:from.z+(Math.random()-.5)*1.2,to,spin:(Math.random()-.5)*7,home:to===HQP});}}
+ function ledgerFx(log,list){if(!Array.isArray(log))return;let top=ledgerAt;const room=id=>{const i=list.findIndex(r=>r.id===id);return i>=0?{x:roomX(i),z:BACK+3.4}:null;},me={get x(){return hero.position.x},get z(){return hero.position.z}};
+  for(const [ts,id,amt,why] of log){if(!(ts>ledgerAt))continue;top=Math.max(top,ts);const w=String(why??'');
+   if(w.startsWith('💼 Salaire'))flyBills(room(id),me,1000);
+   else if(w.startsWith('🧾'))flyBills(HQP,BUYP,amt);
+   else if(w.startsWith('💶'))flyBills(HQP,me,amt);
+   else if(w.startsWith('💼 Apport'))flyBills(me,HQP,amt);
+   else if(w.startsWith('🤝')||w.startsWith('🔔')){if(amt>0)flyBills(MAP,HQP,amt);}
+   else if(w.startsWith('Envoyé par le QG'))flyBills(HQP,room(id),amt);
+   else if(amt<0&&id!=='*'&&id!=='bank'&&!w.startsWith('📒'))flyBills(room(id),HQP,amt);}
+  ledgerAt=top;}
  const beaconList=[],beaconAt=i=>beaconList[i]??=(()=>{const e=emoji('🔥',1.5);e.visible=false;live.add(e);return e;})();
  function popup(i,text,bg){let s=pops.pop();if(!s){s=sign(2.4,.62,256);live.add(s);}s.userData.set(text,'',{bg});s.visible=true;s.position.set(roomX(i)+(Math.random()-.5)*1.6,5.7,WALL-.2);fx.push({k:'pop',s,t:0,life:2.2});}
- function moneyFx(i,d){const f=fmtM(Math.abs(d));if(d>0){popup(i,'+'+f,'#2f9e4fee');const n=Math.min(6,1+Math.floor(Math.log10(d+1)*1.6));for(let k=0;k<n;k++){const s=new THREE.Sprite(coinProto.material);s.scale.set(.75,.75,1);s.renderOrder=22;s.visible=false;live.add(s);fx.push({k:'coin',s,t:-k*.13,life:1.7,x0:roomX(i)+(Math.random()-.5)*2,z0:BACK+3+Math.random()*2});}}else popup(i,'−'+f,'#e8483aee');}
+ function moneyFx(i,d){popup(i,(d>0?'+':'−')+fmtM(Math.abs(d)),d>0?'#2f9e4fee':'#e8483aee');}
  function addPerson(i,robot){const cx=roomX(i),id=roomsOf(getState())[i]?.id,g=mini(robot?ACC[kindOf(id)]??'#4a90e8':GUESTC[Math.floor(Math.random()*GUESTC.length)],robot);g.userData={ph:Math.random()*6,wait:0,path:[],robot,speed:robot?1.6:1.9+Math.random()*.6};
   if(robot){g.position.set(cx+(Math.random()-.5)*2*RX,0,Z0+Math.random()*(Z1-Z0));rl(i).staff.push(g);}
   else{const sx=cx+(Math.random()-.5)*2.2;g.position.set(sx,0,WALL+2.6);g.userData.path=[{x:cx,z:WALL-.4},{x:cx+(Math.random()-.5)*2*RX,z:Z0+Math.random()*(Z1-Z0)*.8,wait:2+Math.random()*4},{x:cx,z:WALL-.4},{x:sx,z:WALL+3.2,end:1}];rl(i).guests.push(g);}g.scale.setScalar(1.35);live.add(g);return g;}
@@ -89,7 +109,7 @@ export function createHqScene(canvas,getState,getInfo){
   if(r.kind==='tube'){const rec=led(cx,1.36,BACK+3.7,'#e8483a');rec.scale.set(.16,.16,.08);const fl=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#fff',emissive:'#fff4d6',emissiveIntensity:.4}));fl.scale.set(.7,.7,.1);fl.position.set(cx+2,1.7,BACK+2.8);pg.add(fl);
    ups.push(t=>{rec.material.emissiveIntensity=Math.sin(t*4)>0?1.4:.1;fl.material.emissiveIntensity=.5+.4*Math.max(0,Math.sin(t*1.3));});}
   L.ups=ups;L.propsFor=r.id;}
- function life(dt,S,I,list){
+ function life(dt,S,I,list){ledgerFx(I.log,list);
   list.forEach((r,i)=>{const L=rl(i),cx=roomX(i),inf=I.rooms?.[r.id],open=r.state==='open'&&inf?.started;
    if(!open){if(L.propsFor||L.staff.length||L.guests.length)clearRoom(i);return;}
    if(L.propsFor!==r.id)makeProps(i,r);
@@ -104,7 +124,7 @@ export function createHqScene(canvas,getState,getInfo){
    for(const f of L.ups)f(t,inf);
    const b=beaconAt(i),alert=inf.down?'🔥':inf.late?'⚠️':null;b.visible=!!alert;if(alert){b.position.set(cx+2.6,6,WALL-.2);const k=1.4+.25*Math.sin(t*7);b.scale.set(k,k,1);}});
   for(let k=fx.length-1;k>=0;k--){const e=fx[k];e.t+=dt;if(e.t<0)continue;const u=e.t/e.life;
-   if(e.k==='coin'){e.s.visible=true;const x=e.x0+(CONSOLE.x-e.x0)*u,z=e.z0+(CONSOLE.z-e.z0)*u;e.s.position.set(x,1.8+.8*u+Math.sin(Math.PI*u)*3.2,z);if(u>=1){coinKick=1;live.remove(e.s);fx.splice(k,1);}}
+   if(e.k==='bill'){e.s.visible=true;const v=Math.min(1,u),x=e.x0+(e.to.x-e.x0)*v,z=e.z0+(e.to.z-e.z0)*v;e.s.position.set(x,1.6+Math.sin(Math.PI*v)*2.6,z);e.s.material.rotation=Math.sin(e.t*e.spin)*.5;e.s.material.opacity=v>.85?(1-v)/.15+.05:1;if(u>=1){if(e.home)coinKick=1;live.remove(e.s);e.s.material.dispose();fx.splice(k,1);}}
    else{e.s.position.y=5.7+u*1.6;e.s.material.opacity=u>.7?(1-u)/.3:1;if(u>=1){e.s.visible=false;e.s.material.opacity=1;pops.push(e.s);fx.splice(k,1);}}}
   coinKick=Math.max(0,coinKick-dt*3);}
  

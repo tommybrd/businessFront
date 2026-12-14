@@ -20,9 +20,9 @@ export const OPT={
 export const optMult=(opt,k)=>Math.max(OPT[k].floor,OPT[k].step**(opt?.[k]|0));
 export const optCost=(opt,k)=>Math.round(OPT[k].base*OPT[k].growth**(opt?.[k]|0)/10)*10;
 const r2=v=>Math.round(v*100)/100,pos=v=>Number.isFinite(v)&&v>0?v:0;
-export const newFin=()=>({me:0,pay:{},opt:{maint:0,site:0,tax:0},books:{},slips:{},tot:{is:0,ir:0,social:0,salary:0,charges:0,div:0,flat:0},log:[]});
+export const newFin=()=>({me:0,pay:{},opt:{maint:0,site:0,tax:0},books:{},year:{},slips:{},tot:{is:0,ir:0,social:0,salary:0,charges:0,div:0,flat:0},log:[]});
 export function fixFin(f){const d=newFin();f=f&&typeof f==='object'?f:d;f.me=pos(f.me);f.opt={...d.opt,...(f.opt??{})};for(const k of Object.keys(OPT))f.opt[k]=Math.max(0,f.opt[k]|0);
- f.tot={...d.tot,...(f.tot??{})};for(const k of ['pay','books','slips'])f[k]=f[k]&&typeof f[k]==='object'?f[k]:{};f.log=Array.isArray(f.log)?f.log:[];
+ f.tot={...d.tot,...(f.tot??{})};for(const k of ['pay','books','year','slips'])f[k]=f[k]&&typeof f[k]==='object'?f[k]:{};f.log=Array.isArray(f.log)?f.log:[];
  for(const [id,p] of Object.entries(f.pay))f.pay[id]=fixPay(p);return f;}
 // The pay of the director in one business: a fixed amount a day and a share (0 to 50 %) of the day's operating profit.
 // The fixed pay is chosen per year in the HQ (k/an) and kept per day of play, a month: in cents, so 50 k/an stays exactly 50 k/an.
@@ -61,3 +61,9 @@ export function compare(slips){const total=Object.values(slips??{}).reduce((t,v)
 export function finLines(s){const b=s?.fin?.last;if(!b)return [];if(b.grace)return [['Charges et impôts','offerts les 2 premiers jours']];
  const out=[['Charges fixes et entretien','−'+fmtM(b.fixed+b.upkeep)]];if(b.salary>0)out.push(['Votre salaire (+ charges)','−'+fmtM(b.salary+b.social)]);
  out.push(['Impôt sur les sociétés',b.is>0?'−'+fmtM(b.is):'0 $']);out.push(['Résultat après impôt',fmtM(b.result-b.is)]);if(b.owed>0)out.push(['Reste à payer (trésorerie vide)',fmtM(b.owed)]);return out;}
+// The rolling year of a business: its last 12 days of play (12 months), kept small. yearOf sums them; with fewer than 12 months known it
+// projects them to a year (scale 12/n). Grace days (no charges) are left out. Lines are given with their share of the turnover.
+export const YEAR_KEYS=['revenue','opex','sat','fixed','upkeep','ebe','salary','social','result','is'];
+export function pushYear(list,b){const L=Array.isArray(list)?list:[];if(b&&!b.grace){const o={day:b.day};for(const k of YEAR_KEYS)o[k]=Math.round(+b[k]||0);L.push(o);while(L.length>MONTHS)L.shift();}return L;}
+export function yearOf(list){const L=(Array.isArray(list)?list:[]).filter(b=>b&&!b.grace),n=L.length,y={n,scale:n?MONTHS/n:0};
+ for(const k of YEAR_KEYS)y[k]=n?L.reduce((t,b)=>t+(+b[k]||0),0)*MONTHS/n:0;y.net=y.result-y.is;y.share=v=>y.revenue>0?v/y.revenue:0;return y;}
