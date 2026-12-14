@@ -31,6 +31,17 @@ Document de passation rédigé le 11 novembre 2026 pour reprendre le projet dans
 >   - Niveaux du comptoir sans limite : analystes, réseau, avocats.
 > - Tests : `scripts/arcade-bots/ma.mjs`.
 
+> **Argent réaliste, charges, impôts et salaire (14 décembre 2026).**
+> - **Montants** : `dist/money.js` (`money`, `num`) affiche 12,3 k $, 4,56 M $, 2,1 Md $. Toute nouvelle interface l'utilise.
+> - **Plafonds** (l'utilisateur avait vu TubeFront partir en 10¹⁵–10²⁰ ; au-delà d'environ 1 Md $ par jour, c'est trop) : `soft`/`earn` dans `biz-core.js` (marché qui sature, jamais au-dessus du plafond). TubeFront : audience mondiale de 500 M d'abonnés, environ 2 vues par abonné et par jour, RPM de 70 $ au plus, 300 M $ par jour au plus. SaaSFront : 20 M de clients, 1 Md $ par jour au plus ; ses recettes sont désormais multipliées par `dt` (avant, elles dépendaient du nombre d'images par seconde). Banque : intérêts versés seulement jusqu'à `savingsCap` ; les actions tournent autour d'une valeur `fair` qui croît lentement. BurgerFront et CampingFront sont limités par leur capacité physique.
+> - **Comptes** (`dist/finance.js`, état dans `h.fin` et `s.fin` de chaque sauvegarde) : à chaque nouveau jour, `holding.closeBooks` (pages ouvertes) et `settleClosed` (arrière-plan) prélèvent dans la caisse de l'entreprise :
+>   - les charges fixes et l'entretien des robots et des machines ;
+>   - le salaire du directeur (fixe + % du bénéfice d'exploitation, réglé au QG), plus 45 % de charges sociales ;
+>   - l'impôt sur les sociétés (15 % jusqu'à 3 500 $, 25 % au-delà), après report des déficits.
+>   Les 2 premiers jours sont offerts ; ce qui ne peut pas être payé attend le lendemain (`owed`). Le salaire net, après impôt sur le revenu (barème mensuel, une journée = un mois), va sur le compte perso `h.fin.me` (puce « Moi » du QG). Dividendes : flat tax de 30 % ; apport perso : sans impôt. Niveaux d'optimisation illimités avec plancher : maintenance, locaux, expert-comptable.
+> - Interface : panneau « 💼 Paie » du QG (`hq-fin.js` : Ma paie / Comptes / Optimiser) ; lignes de charges et d'impôts ajoutées au bilan de chaque jeu (`finLines`).
+> - Tests : `scripts/arcade-bots/finance.mjs`. Les tests purchasing, factory, ma, instances et finance sont maintenant dans `npm test` (ils étaient par erreur dans `arcade:diag`).
+
 > **Plusieurs entreprises du même métier (14 décembre 2026).**
 > - **Identifiants** : une entreprise est une *instance* d'un métier, gérée par `dist/instances.js`. La 1ʳᵉ s'appelle `camping`, les suivantes `camping2`, `camping3`… Sauvegardes : `flux-camping-v1` pour la 1ʳᵉ (les anciennes parties restent intactes), puis `flux-camping-v1-2`… La page joue l'instance de son adresse (`camping.html?i=camping2`) via `pageId`/`keyOf`. Noms : `labelOf` (« CampingFront 2 », ou le nom d'un concurrent gardé, rangé dans `names` de la sauvegarde du QG).
 > - Tout ce qui était par métier est maintenant par instance : `holding.js` (`ids()` = `knownIds()`), arrière-plan, menu 🏢, banque, achats (la remise de volume compte chaque instance : `multOf` accepte un compte), comptoir F&A (valeur, cession, bourse). Le multijoueur reste limité à la 1ʳᵉ instance de BurgerFront et de CampingFront : le bouton 👥 est caché dans les autres.
