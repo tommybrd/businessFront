@@ -44,7 +44,7 @@ export function mountFin({panel,tabs,body,onChange}){let tab='pay',key='';
      row('','Par an',false,'% du CA','mv head');
      const L=[['Chiffre d’affaires',y.revenue,0]];if(y.sat>0)L.push(['Marché saturé (manque à gagner)',y.sat,-1]);
      L.push(['Achats et frais',y.opex,-1],['Charges fixes',y.fixed,-1],['Entretien robots et machines',y.upkeep,-1],['Bénéfice d’exploitation',y.ebe,0],['Votre salaire + charges sociales',y.salary+y.social,-1],['Résultat avant impôt',y.result,0],['Impôt sur les sociétés',y.is,-1],['Résultat net',y.net,0]);
-     for(const [a,v,sg] of L)row(a,sg<0?`−${fmt(v)}`:fmt(v),sg<0||v<0,pc(y.share(v)));
+     for(const [a,v,sg] of L){const neg=sg<0&&Math.round(v)!==0;row(a,neg?`−${fmt(v)}`:fmt(v),neg||v<0,pc(y.share(v)));}
      if(r.carry>0)row('Déficits à reporter',fmt(r.carry),false,'');if(r.owed>0)row('Reste à payer',fmt(r.owed),true,'');}
     body.append(d);}
    if(!ids.length)body.append(el('small',null,'Aucune entreprise ouverte pour l’instant.'));}
