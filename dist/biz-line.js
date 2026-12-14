@@ -5,7 +5,7 @@
 // the crew, the clock and the director come from biz-core.js, like SaaSFront and TubeFront. Same realistic ceilings: a market that saturates
 // (`market` orders a day at most, or members) and at most `revCap` $ earned a day.
 //
-// cfg: {id,key,name,icon,tagline,bg,dayLabel?,unit:[one,many],orders:[one,many],price,work:[per stage],stages:[{id,label,icon,mission}],
+// cfg: {id,key,name,icon,tagline,bg,dayLabel?,unit:[one,many,feminine?],orders:[one,many,feminine?],price,work:[per stage],stages:[{id,label,icon,mission}],
 //       care:{id,label,icon,mission,what},levels:{id:{name,icon,desc,base,growth,fx}},modules:{id:{name,icon,price,desc,fx}},
 //       partners:{id:{name,icon,setup,fee,feeLabel,commission?,desc,fx}},events:[{name,mult}],tiers:[[threshold,name]],
 //       recurring?:{fee,churn} (members pay `fee` a day each), market,revCap,demand0,complaint,start}
@@ -20,7 +20,7 @@ const CARE_WORK=6,GHOST_LIFE=DAY*1.5;
 // A machine does the work of its station alone; each level adds a little more than the last (so late levels still matter).
 export const machineRate=L=>L>0?.6*L*1.035**L:0;
 export function makeLine(cfg){
- const n=cfg.stages.length,ST=cfg.stages,W=cfg.work,ids=ST.map(x=>x.id),C=cfg.care,rec=cfg.recurring;
+ const fe=w=>w?.[2]?'e':'',n=cfg.stages.length,ST=cfg.stages,W=cfg.work,ids=ST.map(x=>x.id),C=cfg.care,rec=cfg.recurring;
  const MISSIONS=[...ST.map(x=>({id:x.id,label:x.mission,icon:x.icon})),{id:C.id,label:C.mission,icon:C.icon},{id:'rest',label:'Pause',icon:'💤'}];
  const STATIONS={};ST.forEach((x,i)=>STATIONS[x.id]={x:SPOTS[i][0],z:SPOTS[i][1],label:x.label,icon:x.icon});STATIONS[C.id]={x:CARE_SPOT[0],z:CARE_SPOT[1],label:C.label,icon:C.icon};
  // Levels: the trade's own ones, then the line's automation (queues, one machine per station, the care machine).
@@ -93,14 +93,14 @@ export function makeLine(cfg){
  const size=s=>rec?s.members:s.served,tierOf=s=>{let t=0;TIERS.forEach(([th],i)=>{if(size(s)>=th)t=i;});return t;};
  const stars=s=>'★ '+s.rep.toFixed(1);
  const hud=s=>[{id:'demand',label:'Demande / jour',value:fmtN(demandPerDay(s)),title:`${cfg.orders[1]} qui arrivent par jour (marketing, réputation, événement ; le marché sature)`},
-  {id:'wait',label:'En attente',value:fmtN(Math.floor(s.orders)),title:`${cfg.orders[1]} qui attendent le premier poste ; au-delà de ${maxWait(s)}, elles partent ailleurs`},
+  {id:'wait',label:'En attente',value:fmtN(Math.floor(s.orders)),title:`${cfg.orders[1]} qui attendent le premier poste ; au-delà de ${maxWait(s)}, ${cfg.orders[2]?'elles':'ils'} partent ailleurs`},
   {id:'rep',label:'Réputation',value:stars(s),title:'Qualité, clients perdus et réclamations sans réponse la font bouger'},
-  {id:'size',label:rec?cfg.unit[1][0].toUpperCase()+cfg.unit[1].slice(1):'Total',value:fmtN(Math.floor(size(s))),title:rec?`${cfg.unit[1]} qui paient chaque jour`:`${cfg.unit[1]} vendus depuis le début`},
+  {id:'size',label:rec?cfg.unit[1][0].toUpperCase()+cfg.unit[1].slice(1):'Total',value:fmtN(Math.floor(size(s))),title:rec?`${cfg.unit[1]} qui paient chaque jour`:`${cfg.unit[1]} vendu${fe(cfg.unit)}s depuis le début`},
   {id:'tier',label:TIERS[tierOf(s)][1],value:s.event?.t>0?`${s.event.name} ×${s.event.mult}`:Object.keys(s.modules).length+Object.keys(s.partners).length+' options',title:'Taille de l’entreprise, événement en cours ou options en place'}];
  function hint(s){if(!s.served&&s.orders>=1)return `Placez-vous sur ${ST[0].icon} ${ST[0].label}, puis suivez la chaîne jusqu’à ${ST[n-1].icon} ${ST[n-1].label}.`;
   if(s.care/CARE_WORK>6)return `${C.icon} Les réclamations s’accumulent : la réputation baisse, passez à ${C.label}.`;if(s.orders>=maxWait(s)*.8)return `⏳ Les ${cfg.orders[1]} débordent : renforcez ${ST[0].icon} ${ST[0].label}.`;
   if(s.event?.t>0)return `📈 ${s.event.name} : la demande grimpe, profitez-en.`;if(!s.helpers.length)return 'Embauchez un robot dans 🤖 Équipe : il tient un poste de la chaîne à votre place.';return 'Surveillez la charge de chaque poste dans 🤖 Équipe et le goulot dans 🩺 Diagnostic.';}
- const reportLines=s=>s.lastDay?[['Recettes',fmtM(s.lastDay.revenue)],[cfg.unit[1][0].toUpperCase()+cfg.unit[1].slice(1)+(rec?' gagnés':' vendus'),fmtN(s.lastDay.served)],...(s.lastDay.lost>0?[[`${cfg.orders[1][0].toUpperCase()+cfg.orders[1].slice(1)} perdues`,fmtN(s.lastDay.lost)]]:[]),
+ const reportLines=s=>s.lastDay?[['Recettes',fmtM(s.lastDay.revenue)],[cfg.unit[1][0].toUpperCase()+cfg.unit[1].slice(1)+(rec?` gagné${fe(cfg.unit)}s`:` vendu${fe(cfg.unit)}s`),fmtN(s.lastDay.served)],...(s.lastDay.lost>0?[[`${cfg.orders[1][0].toUpperCase()+cfg.orders[1].slice(1)} perdu${fe(cfg.orders)}s`,fmtN(s.lastDay.lost)]]:[]),
   ...(rec?[[cfg.unit[1][0].toUpperCase()+cfg.unit[1].slice(1),fmtN(s.lastDay.members)]]:[]),['Frais de partenaires',fmtM(s.lastDay.fees??0)],['Réputation','★ '+s.lastDay.rep],...(s.lastDay.sat>0?[['Marché saturé (manque à gagner)','−'+fmtM(s.lastDay.sat)]]:[])]:[];
  const cadence=(s,id)=>{const m=Object.entries(MACH).find(([,x])=>x.loop===id),u=s.helpers.filter(h=>h.loop===id).reduce((a,h)=>a+speedOf(h),0)+(s.player.working===id?PLAYER_WORK:0)+(m?machineRate(s.levels[m[0]]|0):0);
   const i=ids.indexOf(id);return i<0?u*60:u*mult(s,'speed',id)/W[i]*60;};

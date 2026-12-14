@@ -3,7 +3,7 @@
 import {makeLine} from './biz-line.js';
 export const KEY='flux-logi-v1';
 export const LINE=makeLine({id:'logi',key:KEY,name:'LogiFront',icon:'🚚',tagline:'Logistique & livraison',bg:'#d8e2ea',upgradesTitle:'Mon entrepôt',
- orders:['commande','commandes'],unit:['tournée','tournées'],price:180,work:[8,10,8,12],demand0:8,complaint:.3,market:5e6,revCap:1e9,
+ orders:['commande','commandes',1],unit:['tournée','tournées',1],price:180,work:[8,10,8,12],demand0:8,complaint:.3,market:5e6,revCap:1e9,
  stages:[{id:'rec',label:'Réception',icon:'📥',mission:'Décharger les camions et ranger le stock',machine:'Quai de déchargement automatique'},
   {id:'pick',label:'Préparation',icon:'📦',mission:'Préparer les commandes',machine:'Robots de préparation'},
   {id:'pack',label:'Emballage',icon:'🏷️',mission:'Emballer et étiqueter',machine:'Ligne d’emballage'},

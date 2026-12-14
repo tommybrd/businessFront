@@ -3,7 +3,7 @@
 import {makeLine} from './biz-line.js';
 export const KEY='flux-hotel-v1';
 export const LINE=makeLine({id:'hotel',key:KEY,name:'HotelFront',icon:'🏨',tagline:'Hôtel',bg:'#e6dcef',upgradesTitle:'Mon hôtel',
- orders:['réservation','réservations'],unit:['séjour','séjours'],price:110,work:[6,8,14,6],demand0:5,complaint:.3,market:5e6,revCap:1e9,
+ orders:['réservation','réservations',1],unit:['séjour','séjours'],price:110,work:[6,8,14,6],demand0:5,complaint:.3,market:5e6,revCap:1e9,
  stages:[{id:'book',label:'Réservations',icon:'📅',mission:'Confirmer les réservations',machine:'Moteur de réservation'},
   {id:'desk',label:'Accueil',icon:'🛎️',mission:'Accueillir et enregistrer les clients',machine:'Bornes d’enregistrement'},
   {id:'clean',label:'Ménage',icon:'🧹',mission:'Préparer et nettoyer les chambres',machine:'Robots de ménage'},
