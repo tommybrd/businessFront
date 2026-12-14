@@ -3,7 +3,8 @@
 import {purchasing,groupBills,payBills,setAutoPay,setReserve,signSupplier,negotiateMore,accounts} from './holding.js';
 import {kindOf,labelOf,iconOf} from './instances.js';
 import {CATS,SUPPLIERS,supplierOf,multOf,negCost,NEG_STEP,FLOOR} from './procure.js';
-const fmt=v=>Math.round(v).toLocaleString('fr-FR')+' $';
+import {money as fmtM,num as fmtN} from './money.js';
+const fmt=v=>fmtM(v);
 const el=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
 const TABS=[['bills','🧾 Factures'],['suppliers','🤝 Fournisseurs'],['savings','📉 Économies']];
 const nameOf=id=>`${iconOf(id)} ${labelOf(id)}`;

@@ -1,4 +1,4 @@
-import {openElsewhere} from './holding.js';
+import {openElsewhere,settleClosed} from './holding.js';
 import {kindOf,keyOf,knownIds} from './instances.js';
 // Every business keeps running while you are anywhere on the site (at the HQ or in another business): the page you are on plays the others,
 // in real time, straight from their saves. Only one page per device does it (a small lock), a business that is open in another tab is left to
@@ -19,7 +19,7 @@ export async function tickBackground(now=Date.now(),sec=null){if(busy)return [];
   for(const id of knownIds()){const E=ENGINES[kindOf(id)],K=keyOf(id);if(!E||id===current||openElsewhere(id))continue;const raw=read(K);if(!raw)continue;
    const dt=sec??Math.min(MAXCATCH,Math.max(0,(now-(last[id]??now))/1000));last[id]=now;if(dt<.2)continue;
    try{const m=mods[kindOf(id)]??=await E.mod();let c=cache[id];if(!c||c.raw!==raw)c=cache[id]={raw,s:E.load(m,raw)};const s=c.s;
-    E.guard?.(s);for(let t=0,i=0;t<dt;t+=STEP,i++){E.step(m,s,Math.min(STEP,dt-t));if(i%10===9)E.guard?.(s);}E.guard?.(s);
+    E.guard?.(s);for(let t=0,i=0;t<dt;t+=STEP,i++){E.step(m,s,Math.min(STEP,dt-t));if(i%10===9)E.guard?.(s);}E.guard?.(s);settleClosed(id,s);
     const out=JSON.stringify(s);if(read(K)==null){delete cache[id];continue;}localStorage.setItem(K,out);c.raw=out;ran.push(id);}catch{delete cache[id];}}}
  finally{busy=false;}return ran;}
 export function startBackground(id=null){current=id;for(const k of Object.keys(last))delete last[k];clearInterval(timer);timer=setInterval(()=>tickBackground(),1000);

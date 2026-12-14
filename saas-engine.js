@@ -1,7 +1,8 @@
 // SaaSFront — a software company. The director codes features, fixes bugs, answers support, keeps the servers up and turns leads into paying
 // customers; robots take over each station. Customers pay every day; bugs, a busy support desk and downtime make them leave; features bring
 // leads and a better conversion. Pure JSON state (see biz-core.js for the crew, the clock and the director).
-import {DAY,makeCrew,movePlayer,playerWork,tickClock,stepPopups,popup,clamp,cost,AUTO_NAMES,UPG,HIRE,speedOf,PLAYER_WORK} from './biz-core.js';
+import {DAY,makeCrew,movePlayer,playerWork,tickClock,stepPopups,popup,clamp,cost,AUTO_NAMES,UPG,HIRE,speedOf,PLAYER_WORK,soft,earn} from './biz-core.js';
+import {money as fmtM,num as fmtN} from './money.js';
 export {DAY,AUTO_NAMES,UPG,HIRE,speedOf};
 export const KEY='flux-saas-v1';
 export const MISSIONS=[
@@ -51,13 +52,16 @@ export const conversion=s=>clamp(.2+.025*Math.min(s.features,24)+.08*b(s.modules
 export const leadRate=s=>(.05+.02*s.features)*(1+.3*s.levels.mkt)*(1+.25*b(s.modules.api))*(1+.2*b(s.modules.market))*(s.partners.reseller?1.6:1)*(.6+.16*s.rep)*(s.boost>0?3:1)*(s.down?0:1)*(s.share??1);
 export const arpu=s=>PLANS[s.plan].arpu*(1+.2*b(s.modules.market))*(s.partners.integrator&&s.plan>=2?1.25:1);
 export const income=s=>s.down?0:s.users*arpu(s)/DAY;
+// Realistic ceilings: the market counts 20 million client companies (the last ones ever harder to win) and is worth at most 1 Md$ a day.
+export const MARKET=2e7,REV_CAP=1e9;
+const room=s=>Math.max(0,1-s.users/MARKET);
 export const tierOf=s=>s.users>=800?3:s.users>=150?2:s.users>=30?1:0;
 export const TIERS=['Garage','Start-up','Scale-up','Licorne'];
 // Work: each station takes work units and returns the ones it used.
 export const closeRate=s=>clamp(conversion(s)/(.6*.7),.05,.95);
 function qualify(s,units){const n=Math.min(units/QUAL_WORK,s.leads);if(n<=0)return 0;s.leads-=n;s.ql+=n*(1-JUNK);s.stats.q+=n;return n*QUAL_WORK;}
 function demoStage(s,units){const n=Math.min(units/DEMO_WORK,s.ql);if(n<=0)return 0;s.ql-=n;s.dm+=n*DEMO_PASS;s.stats.d+=n;return n*DEMO_WORK;}
-function closeStage(s,units){const n=Math.min(units/CLOSE_WORK,s.dm);if(n<=0)return 0;const c=closeRate(s);s.dm-=n;s.users+=n*c;s.today.joined+=n*c;s.stats.c+=n;return n*CLOSE_WORK;}
+function closeStage(s,units){const n=Math.min(units/CLOSE_WORK,s.dm);if(n<=0)return 0;const c=closeRate(s);s.dm-=n;{const j=n*c*room(s);s.users+=j;s.today.joined+=j;}s.stats.c+=n;return n*CLOSE_WORK;}
 function work(s,loop,units){
  if(loop==='dev'){s.devP+=units*eff(s);while(s.devP>=FEATURE_WORK){s.devP-=FEATURE_WORK;s.features++;s.bugs+=1.2*.85**s.levels.qa;s.today.shipped++;popup(s,'✨ Fonctionnalité livrée',STATIONS.dev.x,STATIONS.dev.z,'info');}return units;}
  if(loop==='bugs'){const need=s.bugs*BUG_WORK/eff(s),used=Math.min(units,need);if(used<=0)return 0;s.bugs=Math.max(0,s.bugs-used*eff(s)/BUG_WORK);return used;}
@@ -78,7 +82,7 @@ function sim(s,dt){const L=s.levels,users=s.users,M=s.modules,P=s.partners;
  {const ct=COLD_TIME*(1+.35*L.drip),c0=s.leads*dt/ct,c1=s.ql*dt/(ct*2),c2=s.dm*dt/(ct*2);s.leads+=leadRate(s)*dt-c0;s.ql-=c1;s.dm-=c2;s.today.cold=(s.today.cold??0)+c0+c1+c2;s.ghost=(s.ghost??0)*Math.max(0,1-dt/GHOST_LIFE)+c0+2*c1+3*c2;}
  if(L.crm)qualify(s,L.crm*1.5*dt);
  if(L.bot)demoStage(s,L.bot*1.2*dt);
- if(L.trial&&s.leads>0){const n=Math.min(s.leads,L.trial*.04*dt),c=conversion(s)*.5;s.leads-=n;s.users+=n*c;s.today.joined+=n*c;}
+ if(L.trial&&s.leads>0){const n=Math.min(s.leads,L.trial*.04*dt),c=conversion(s)*.5;s.leads-=n;{const j=n*c*room(s);s.users+=j;s.today.joined+=j;}}
  s.tickets+=users*.004*TICKET_WORK*(.88**L.helpdesk)*(1-.4*b(M.ai))*(P.outsource?.5:1)*(1+.05*Math.min(s.bugs,12))*dt;
  s.bugs+=users*.0004*.85**L.qa*(1+loc(s)/150)*dt;
  s.opsQ+=opsGrowth(s)*dt;
@@ -86,16 +90,16 @@ function sim(s,dt){const L=s.levels,users=s.users,M=s.modules,P=s.partners;
  if(s.down)s.downFor+=dt;
  const waiting=Math.min(s.tickets/TICKET_WORK,15),churn=(.015+.003*Math.min(s.bugs,25)+.008*waiting+(s.down?.08:0))*(1-.25*b(M.analytics)),lost=Math.min(s.users,users*churn/DAY*dt);s.users-=lost;s.today.churned+=lost;
  const target=clamp(5-ghostPenalty(s)-.12*Math.min(s.bugs,15)-.1*waiting-(s.down?1.5:0)+.05*Math.min(s.features,10),.5,5);s.rep+=(target-s.rep)*Math.min(1,dt/30);
- const inc=income(s),com=inc*(COMMISSION.reseller*b(P.reseller)+COMMISSION.integrator*b(P.integrator));s.money+=inc-com;s.today.revenue+=inc-com;s.today.fees+=com;
+ const inc=earn(s,income(s)*dt,REV_CAP),com=inc*(COMMISSION.reseller*b(P.reseller)+COMMISSION.integrator*b(P.integrator));s.money+=inc-com;s.today.revenue+=inc-com;s.today.fees+=com;
  for(const k of Object.keys(FEES))if(P[k]){const f=Math.min(Math.max(0,s.money),FEES[k]*(s.proc?.services??1)*dt/DAY);s.money-=f;s.today.fees+=f;}
  s.boost=Math.max(0,s.boost-dt);s.eventTimer-=dt;if(s.eventTimer<=0){s.eventTimer=DAY*(2+Math.random()*2);s.boost=25;popup(s,'📣 Un influenceur vous cite : afflux de prospects !',0,0,'money');}}
 // How long an outage lasts: the queue of requests must fall under half of the capacity; only the director or a robot on the servers empties it.
 export const drain=s=>{let u=0;for(const h of s.helpers)if(h.at==='ops'&&!h.moving&&h.loop!=='rest'&&!h.charging)u+=speedOf(h);if(s.player.working==='ops')u+=PLAYER_WORK;return u;};
 export function outage(s){const cap=opsCap(s),g=opsGrowth(s),d=drain(s),net=d-g,target=Math.round(cap*.5);
  return {down:s.down,queue:Math.round(s.opsQ),cap,load:s.opsQ/cap,target,since:Math.round(s.downFor),drain:d,growth:g,eta:s.down&&net>.01?Math.ceil(Math.max(0,s.opsQ-target)/net):null};}
-function endDay(s){const T=s.today,r={revenue:Math.round(T.revenue),joined:Math.round(T.joined),churned:Math.round(T.churned),shipped:T.shipped,down:T.down,fees:Math.round(T.fees),cold:Math.round(T.cold??0),users:Math.round(s.users),bugs:Math.round(s.bugs),rep:+s.rep.toFixed(1)};s.today={revenue:0,joined:0,churned:0,shipped:0,down:0,fees:0,cold:0};return r;}
+function endDay(s){const T=s.today,r={revenue:Math.round(T.revenue),joined:Math.round(T.joined),churned:Math.round(T.churned),shipped:T.shipped,down:T.down,fees:Math.round(T.fees),cold:Math.round(T.cold??0),sat:Math.round(T.sat??0),users:Math.round(s.users),bugs:Math.round(s.bugs),rep:+s.rep.toFixed(1)};s.today={revenue:0,joined:0,churned:0,shipped:0,down:0,fees:0,cold:0};return r;}
 export function stepSaas(s,dt,input={x:0,z:0}){if(s.replica)return;s.t+=dt;movePlayer(s,dt,input,BOUNDS);crew.step(s,dt);playerWork(s,dt,STATIONS,(st,id,u)=>work(st,id,u));sim(s,dt);tickClock(s,dt,endDay);stepPopups(s,dt);}
-export function loadSaas(raw){const s={...createSaas(),...raw};s.player={...createSaas().player,...(raw?.player??{})};s.levels={...createSaas().levels,...(raw?.levels??{})};s.today={...createSaas().today,...(raw?.today??{})};
+export function loadSaas(raw){const s={...createSaas(),...raw};s.player={...createSaas().player,...(raw?.player??{})};s.levels={...createSaas().levels,...(raw?.levels??{})};s.today={...createSaas().today,...(raw?.today??{})};if(Number.isFinite(s.users))s.users=Math.min(s.users,MARKET);
  for(const k of ['users','leads','ql','dm','ghost','devP','features','bugs','tickets','opsQ','rep','money','boost'])if(!Number.isFinite(s[k]))s[k]=createSaas()[k];s.helpers=Array.isArray(s.helpers)?s.helpers:[];s.popups=[];s.plan=clamp(s.plan|0,0,PLANS.length-1);s.nextId=Math.max(s.nextId||1,1+Math.max(0,...s.helpers.map(h=>h.id|0)));
  for(const k of Object.keys(LEVELS))s.levels[k]=clamp(s.levels[k]|0,0,999);s.modules={...(raw?.modules??{})};for(const k of Object.keys(s.modules))if(!MODULES[k]||!s.modules[k])delete s.modules[k];s.partners={...(raw?.partners??{})};for(const k of Object.keys(s.partners))if(!PARTNERS[k]||!s.partners[k])delete s.partners[k];if(!Number.isFinite(s.downFor))s.downFor=0;return crew.fix(s);}
 // ---- Upgrades (bought in the "Entreprise" panel): levels without limit, one-off product modules, partner contracts ----
@@ -109,7 +113,7 @@ export function buy(s,id){if(id.startsWith('stop:')){const k=id.slice(5);if(!s.p
  if(id==='plan')s.plan++;else if(id.startsWith('mod:'))s.modules[id.slice(4)]=true;else if(id.startsWith('par:'))s.partners[id.slice(4)]=true;else s.levels[id]++;
  popup(s,`${u.icon} ${u.name.split(' :')[0]} ${id.startsWith('mod:')?'livré':id.startsWith('par:')?'signé':'+1'}`,s.player.x,s.player.z,'info');return true;}
 // ---- What the page shows ----
-const fmt=v=>Math.round(v).toLocaleString('fr-FR');
+const fmt=v=>fmtN(v);
 export function hud(s){const o=outage(s);return [{id:'users',label:'Clients',value:fmt(s.users),title:'Clients qui paient chaque jour'},
  {id:'daily',label:'Par jour',value:fmt(s.users*arpu(s))+' $',title:'Revenu récurrent quotidien (offre '+PLANS[s.plan].name+')'},
  {id:'rep',label:'Satisfaction',value:'★ '+s.rep.toFixed(1),title:'Baisse avec les bugs, le support en retard et les pannes'},
@@ -121,7 +125,7 @@ export function hint(s){const o=outage(s);
  if(o.load>.75)return `⚠️ Les serveurs sont chargés à ${Math.round(o.load*100)} % : au-delà de 100 %, panne. Ajoutez des serveurs ou un robot sur 🖥️.`;
  if(s.tickets/TICKET_WORK>6)return '🎧 Le support déborde : un robot au support, un Assistant IA ou un partenaire.';if(s.bugs>8)return '🐞 Les bugs s’accumulent : corrigez-les avant que les clients partent.';
  if(s.leads>10)return '🔎 Des prospects attendent : un robot à la Qualification, puis aux Démos et au Closing (ou un CRM) fait avancer l’entonnoir.';if(s.ql>8||s.dm>6)return '🎯 Les dossiers s’accumulent dans l’entonnoir : équilibrez les robots entre Qualification, Démos et Closing.';if(!s.helpers.length)return 'Embauchez un robot dans 🤖 Équipe : il tient un poste à votre place.';return 'Ouvrez 📊 Diagnostic pour voir où ça coince, et 🏢 Mon entreprise pour investir.';}
-export const reportLines=s=>s.lastDay?[['Recettes (nettes)',s.lastDay.revenue+' $'],['Frais de partenaires',(s.lastDay.fees??0)+' $'],['Nouveaux clients','+'+s.lastDay.joined],['Clients partis','−'+s.lastDay.churned],['Prospects perdus (sans réponse)',s.lastDay.cold??0],['Fonctionnalités livrées',s.lastDay.shipped],['Pannes',s.lastDay.down],['Clients',s.lastDay.users],['Satisfaction','★ '+s.lastDay.rep]]:[];
+export const reportLines=s=>s.lastDay?[['Recettes (nettes)',fmtM(s.lastDay.revenue)],['Frais de partenaires',fmtM(s.lastDay.fees??0)],...(s.lastDay.sat>0?[['Marché saturé (manque à gagner)','−'+fmtM(s.lastDay.sat)]]:[]),['Nouveaux clients','+'+s.lastDay.joined],['Clients partis','−'+s.lastDay.churned],['Prospects perdus (sans réponse)',s.lastDay.cold??0],['Fonctionnalités livrées',s.lastDay.shipped],['Pannes',s.lastDay.down],['Clients',s.lastDay.users],['Satisfaction','★ '+s.lastDay.rep]]:[];
 // Funnel stages: arrivals vs. throughput (prospects per second) of the staff at the station plus the machines (CRM, chatbot).
 const stageCap=(s,id,work,machine)=>{const u=s.helpers.filter(h=>h.loop===id).reduce((a,h)=>a+speedOf(h),0)+(s.player.working===id?PLAYER_WORK:0);return u/work+machine;};
 export function funnelRates(s){const L=s.levels,inflow=leadRate(s)*(1+0);

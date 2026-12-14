@@ -3,6 +3,7 @@ import {bakeGroup} from './static-bake.js';
 import {zoom,initZoom} from './zoom.js';
 import {LOBBY,ROOM_W,BACK,WALL,CONSOLE,BANK,BUY,MA,doorOf,roomsOf,roomKey,CONTROL,roomX,slotsOf,lobbyOf,expandCost} from './hq-engine.js';
 import {kindOf} from './instances.js';
+import {money as fmtM,num as fmtN} from './money.js';
 
 // Low-poly view of the HQ: a lobby with a control console, and one room per business along the back wall. Nothing here decides anything.
 export function createHqScene(canvas,getState,getInfo){
@@ -70,7 +71,7 @@ export function createHqScene(canvas,getState,getInfo){
  const coinProto=emoji('🪙',.75),fx=[],pops=[];let coinKick=0;
  const beaconList=[],beaconAt=i=>beaconList[i]??=(()=>{const e=emoji('🔥',1.5);e.visible=false;live.add(e);return e;})();
  function popup(i,text,bg){let s=pops.pop();if(!s){s=sign(2.4,.62,256);live.add(s);}s.userData.set(text,'',{bg});s.visible=true;s.position.set(roomX(i)+(Math.random()-.5)*1.6,5.7,WALL-.2);fx.push({k:'pop',s,t:0,life:2.2});}
- function moneyFx(i,d){const f=Math.round(Math.abs(d)).toLocaleString('fr-FR');if(d>0){popup(i,'+'+f+' $','#2f9e4fee');const n=Math.min(6,1+Math.floor(Math.log10(d+1)*1.6));for(let k=0;k<n;k++){const s=new THREE.Sprite(coinProto.material);s.scale.set(.75,.75,1);s.renderOrder=22;s.visible=false;live.add(s);fx.push({k:'coin',s,t:-k*.13,life:1.7,x0:roomX(i)+(Math.random()-.5)*2,z0:BACK+3+Math.random()*2});}}else popup(i,'−'+f+' $','#e8483aee');}
+ function moneyFx(i,d){const f=fmtM(Math.abs(d));if(d>0){popup(i,'+'+f,'#2f9e4fee');const n=Math.min(6,1+Math.floor(Math.log10(d+1)*1.6));for(let k=0;k<n;k++){const s=new THREE.Sprite(coinProto.material);s.scale.set(.75,.75,1);s.renderOrder=22;s.visible=false;live.add(s);fx.push({k:'coin',s,t:-k*.13,life:1.7,x0:roomX(i)+(Math.random()-.5)*2,z0:BACK+3+Math.random()*2});}}else popup(i,'−'+f,'#e8483aee');}
  function addPerson(i,robot){const cx=roomX(i),id=roomsOf(getState())[i]?.id,g=mini(robot?ACC[kindOf(id)]??'#4a90e8':GUESTC[Math.floor(Math.random()*GUESTC.length)],robot);g.userData={ph:Math.random()*6,wait:0,path:[],robot,speed:robot?1.6:1.9+Math.random()*.6};
   if(robot){g.position.set(cx+(Math.random()-.5)*2*RX,0,Z0+Math.random()*(Z1-Z0));rl(i).staff.push(g);}
   else{const sx=cx+(Math.random()-.5)*2.2;g.position.set(sx,0,WALL+2.6);g.userData.path=[{x:cx,z:WALL-.4},{x:cx+(Math.random()-.5)*2*RX,z:Z0+Math.random()*(Z1-Z0)*.8,wait:2+Math.random()*4},{x:cx,z:WALL-.4},{x:sx,z:WALL+3.2,end:1}];rl(i).guests.push(g);}g.scale.setScalar(1.35);live.add(g);return g;}
@@ -144,10 +145,10 @@ export function createHqScene(canvas,getState,getInfo){
  function update(dt){t+=dt;const S=getState(),I=getInfo();resize();if(roomKey(S)!==builtKey)build();if(S.control!==conLevel)buildConsole(S.control);
   roomsOf(S).forEach((r,i)=>{const sg=signAt(i),pad=padAt(i),d=doorOf(i),cx=roomX(i);sg.position.set(cx,4.7,WALL-.2);pad.position.set(d.x,.1,d.z);
    const inf=I.rooms?.[r.id];
-   if(r.state==='open'){const rate=Math.round(rl(i).rate*60);sg.userData.set(r.company.icon+' '+r.name,(inf?.line??r.company.kind)+(inf?.workers?' · 🤖 '+inf.workers:'')+(rate>=1?' · +'+rate.toLocaleString('fr-FR')+' $/min':''),{bg:inf?.down?'#b3261e':inf?.late?'#a1792d':'#26343f'});pad.material.color.set('#2f9e4f');pad.material.emissive.set('#2f9e4f');}
+   if(r.state==='open'){const rate=Math.round(rl(i).rate*60);sg.userData.set(r.company.icon+' '+r.name,(inf?.line??r.company.kind)+(inf?.workers?' · 🤖 '+inf.workers:'')+(rate>=1?' · +'+fmtM(rate)+'/min':''),{bg:inf?.down?'#b3261e':inf?.late?'#a1792d':'#26343f'});pad.material.color.set('#2f9e4f');pad.material.emissive.set('#2f9e4f');}
    else{sg.userData.set('🏗️ Bureau libre','Choisissez l’entreprise à ouvrir',{bg:'#6b7a84'});pad.material.color.set('#9aa8b1');pad.material.emissive.set('#6b7a84');}
    pad.material.emissiveIntensity=.35+.25*Math.sin(t*3+i);});
-  {const n=slotsOf(S),sg=signAt(n),pad=padAt(n),d=doorOf(n);sg.position.set(roomX(n),4.7,WALL-.2);pad.position.set(d.x,.1,d.z);sg.userData.set('🏗️ Agrandir le QG',`+1 bureau · ${expandCost(S).toLocaleString('fr-FR')} $`,{bg:'#a1792d'});pad.material.color.set('#f2b233');pad.material.emissive.set('#f2b233');pad.material.emissiveIntensity=.35+.25*Math.sin(t*3+n);}
+  {const n=slotsOf(S),sg=signAt(n),pad=padAt(n),d=doorOf(n);sg.position.set(roomX(n),4.7,WALL-.2);pad.position.set(d.x,.1,d.z);sg.userData.set('🏗️ Agrandir le QG',`+1 bureau · ${fmtM(expandCost(S))}`,{bg:'#a1792d'});pad.material.color.set('#f2b233');pad.material.emissive.set('#f2b233');pad.material.emissiveIntensity=.35+.25*Math.sin(t*3+n);}
   life(dt,S,I,roomsOf(S));
   maSign.userData.set('🤝 Fusions & acquisitions',I.ma??'Valeur · cession · bourse · rachats',{bg:'#5b3fb0'});maPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+2);maScreen.material.emissiveIntensity=.6+.3*Math.sin(t*7);
   consoleSign.userData.set('📊 Salle de contrôle',I.console??'Vue du groupe',{bg:'#2b6fd6'});conPad.material.emissiveIntensity=.4+.25*Math.sin(t*3);bankSign.userData.set('🏦 Banque du groupe',I.bank??'Épargne · crédit · bourse',{bg:'#2f7d4a'});{const B=I.buy??{line:'Factures · fournisseurs',n:0,late:0};buySign.userData.set('🧾 Direction des achats',B.line,{bg:B.late?'#b3261e':'#c2771c'});buyPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+2);sheets.forEach((m,i)=>{m.visible=i<Math.min(36,B.n*2);m.material.color.set(i<B.late*2?'#f3b2ad':'#f6f8fa');});}bankPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+1);coin.rotation.y=t*1.6;coin.position.y=2.4+Math.sin(t*2)*.08;coin.scale.setScalar(1+coinKick*.6);
