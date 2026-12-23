@@ -29,6 +29,10 @@ for (const k of KINDS) {
   // A player for 60 days.
   const w = G.create(); run(G, w, 90 * 60, P);
   assert(w.lastDay.revenue > s.lastDay.revenue * 4 && w.rep > 2 && Number.isFinite(w.money) && w.jobs.length < 200, `60 jours joués : ${M.money(w.lastDay.revenue)} par jour, ★ ${w.rep.toFixed(1)}, ${w.helpers.length} robots, objectif ${w.goal}`);
+  // A robot that keeps the same task for more than 20 s is stuck on its way (seen on 23/12/2026 at CaféFront's counter).
+  { const r = G.create(), seen = new Map(); let worst = 0, what = ''; r.money = 1e5; for (let i = 0; i < 5; i++) G.crew.hire(r); r.money = 300;
+    for (let i = 0; i < 20 * 300; i++) { G.step(r, .05); for (const h of r.helpers) { const j = r.jobs.find(j => j.id === h.job), key = `${h.job}/${h.carry ?? ''}/${j ? j.w < j.w0 : ''}`, o = seen.get(h.id); if (!h.job || o?.key !== key) { seen.set(h.id, { key, t: 0 }); continue; } o.t += .05; if (o.t > worst) { worst = o.t; what = j?.m; } } }
+    assert(worst < 20, `aucun robot bloqué en chemin (au plus ${worst.toFixed(0)} s sur une tâche${what ? ' : ' + what : ''})`); }
   // Every button of the panels and cards is an order the engine knows: when it is not greyed out, it changes something.
   const rich = G.load(JSON.parse(JSON.stringify(w))); rich.money = 1e12; let nb = 0;
   for (const p of G.panels) for (const b of buttons(p.view(rich))) { const t = G.load(JSON.parse(JSON.stringify(rich))); if (b.off || b.on) continue; assert.quiet ??= 0; if (!G.act(t, b.act)) assert(false, `panneau ${p.id} : « ${b.label} » (${b.act}) ne fait rien`); nb++; }
