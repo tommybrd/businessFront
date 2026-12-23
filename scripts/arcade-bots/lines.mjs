@@ -10,7 +10,7 @@ const { COMPANIES } = await import('../../dist/companies.js');
 const I = await import('../../dist/instances.js'), BG = await import('../../dist/background.js'), F = await import('../../dist/finance.js'), MA = await import('../../dist/ma.js');
 const { CATS } = await import('../../dist/procure.js');
 const M = await import('../../dist/money.js');
-const KINDS = ['logi', 'bakery', 'hotel', 'gym', 'btp'];
+const KINDS = ['logi', 'bakery', 'gym', 'btp'];
 for (const k of KINDS) {
   const E = await import(`../../dist/${k}-engine.js`), G = E.GAME, L = E.LINE;
   console.log('\n— ' + G.name);
