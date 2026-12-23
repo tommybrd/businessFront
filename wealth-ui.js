@@ -7,7 +7,7 @@ import {money as fmt} from './money.js';
 const CSS=`#ownpanel{position:fixed;right:12px;bottom:max(64px,calc(env(safe-area-inset-bottom) + 64px));z-index:30;width:min(440px,calc(100vw - 24px));max-height:min(calc(100dvh - 150px),720px);overflow:auto;background:#fffffff7;color:#26343f;border-radius:16px;box-shadow:0 8px 30px #0004;padding:0 14px 14px;box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}#ownpanel[hidden]{display:none}
 #ownpanel header{position:sticky;top:0;z-index:1;background:#fff;display:flex;justify-content:space-between;align-items:center;font-size:16px;padding:12px 0 8px}#ownpanel header button{border:0;background:#eef2f4;border-radius:8px;width:36px;height:36px;font-size:14px;cursor:pointer}
 #ownpanel .ot{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 8px}#ownpanel .ot button{border:0;border-radius:9px;background:#eef2f4;padding:8px 4px;min-height:40px;font:inherit;font-size:12.5px;font-weight:800;color:#26343f;cursor:pointer}#ownpanel .ot button[aria-pressed="true"]{background:#26343f;color:#fff}
-#ownpanel .big{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0}#ownpanel .big div{background:#f4f7f9;border-radius:12px;padding:8px 11px}#ownpanel .big small{display:block;font-size:11px;font-weight:700;color:#6b7a84}#ownpanel .big b{font-size:19px;font-variant-numeric:tabular-nums}
+#ownpanel .osum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0}#ownpanel .osum div{background:#f4f7f9;border-radius:12px;padding:8px 11px}#ownpanel .osum small{display:block;font-size:11px;font-weight:700;color:#6b7a84}#ownpanel .osum b{font-size:19px;font-variant-numeric:tabular-nums}
 #ownpanel svg.och{display:block;width:100%;height:70px;background:#f4f7f9;border-radius:10px;margin:8px 0 2px}#ownpanel .grp{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.4px;color:#6b7a84;margin:14px 0 4px}#ownpanel .card2 .ico{font-size:22px}
 .chip.own{cursor:pointer;outline-offset:2px}.chip.own small::after{content:' ▾'}`;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
@@ -18,7 +18,7 @@ const SELLS=/^(sell|ungood|unfund):/;
 export function mountOwn({chip,openPay,onChange,onOpen}={}){
  {const st=el('style');st.textContent=CSS;document.head.append(st);}
  const p=el('section');p.id='ownpanel';p.hidden=true;p.setAttribute('aria-label','Mon patrimoine');const hd=el('header'),title=el('b',null,'💎 Mon patrimoine'),x=el('button',null,'✕');x.type='button';x.setAttribute('aria-label','Fermer');hd.append(title,x);
- const big=el('div','big'),cell=l=>{const d=el('div'),b=el('b');d.append(el('small',null,l),b);big.append(d);return b;},cash=cell('Compte « Moi »'),fort=cell('Fortune personnelle'),pass=cell('Revenus sans travailler'),life=cell('Train de vie');
+ const big=el('div','osum'),cell=l=>{const d=el('div'),b=el('b');d.append(el('small',null,l),b);big.append(d);return b;},cash=cell('Compte « Moi »'),fort=cell('Fortune personnelle'),pass=cell('Revenus sans travailler'),life=cell('Train de vie');
  const tabs=el('div','ot'),chart=el('div'),rows=el('div');p.append(hd,big,tabs,chart,rows);document.body.append(p);
  let tab='me',ask='',askAt=0,chartKey='';
  const act=o=>{if(o==='pay'){close();openPay?.();return;}if(SELLS.test(o)&&!(ask===o&&performance.now()-askAt<4000)){ask=o;askAt=performance.now();draw();return;}ask='';
