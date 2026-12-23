@@ -120,7 +120,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  let meAt=-1e9;function hud(){const s=state;$('money').textContent=fmt(s.money)+' $';const now=performance.now();if(now-meAt>1000){meAt=now;$('me').textContent=fmtM(myMoney());}$('daylabel').textContent=`${game.dayLabel} ${s.day}`;$('daygauge').style.width=(s.clock/90*100)+'%';
   const list=game.hud(s);if(!chips){chips=new Map();for(const c of list){const d=el('div','chip');d.title=c.title??'';d.append(el('small',null,c.label),el('b',null,''));$('hud').append(d);chips.set(c.id,d);}}
   for(const c of list){const d=chips.get(c.id);if(d){d.querySelector('b').textContent=c.value;d.querySelector('small').textContent=c.label;d.title=c.title??'';}}
-  const h=game.hint(s);$('hint').textContent=h;$('hint').hidden=!h;
+  const h=game.hint(s);$('hint').textContent=h;$('hint').hidden=!h||(!!game.act&&s.report>0);
   const r=$('report'),L=s.lastDay,show=s.report>0&&L;r.hidden=!show;if(show){const key=JSON.stringify([L,s.fin?.last?.day]);if(key!==reportKey){reportKey=key;r.textContent='';r.append(el('h2',null,`${game.dayLabel} ${s.day-1} terminé`));const dl=el('dl');for(const [k,v] of [...game.reportLines(s),...finLines(s)]){dl.append(el('dt',null,k),el('dd',null,String(v)));}r.append(dl);}}}
  const save=()=>{try{localStorage.setItem(game.key,JSON.stringify(state));}catch{}};
  let last=performance.now(),saveAt=0,hudAt=0,holdAt=0;

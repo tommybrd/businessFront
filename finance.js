@@ -20,9 +20,9 @@ export const FIXED={
  saas:{what:'bureaux, licences, assurances',buy:.25,fix:.08,mach:.05,robot:80,base:40,buyWhat:'hébergement cloud, outils, commissions, marketing'},
  tube:{what:'studio, assurances, droits musicaux',buy:.25,fix:.05,mach:.05,robot:60,base:30,buyWhat:'tournages, matériel, monteurs, promotion'},
  logi:{what:'entrepôt, assurances, licences de transport',buy:.40,fix:.08,mach:.08,robot:60,base:40,buyWhat:'carburant, péages, emballages, sous-traitance'},
- bakery:{what:'boutique, assurances, expert-comptable',buy:.33,fix:.12,mach:.05,robot:50,base:35,buyWhat:'farine, beurre, café, énergie des fours, marketing'},
+ bakery:{what:'boutique, assurances, expert-comptable',buy:.35,fix:.16,mach:.05,robot:50,base:35,buyWhat:'farine, beurre, café, énergie des fours, marketing'},
  hotel:{what:'murs, assurances, taxe de séjour',buy:.27,fix:.32,mach:.06,robot:60,base:60,buyWhat:'linge, produits d’accueil, énergie, commissions des plateformes'},
- gym:{what:'salle, assurances, licences musicales',buy:.12,fix:.30,mach:.08,robot:50,base:50,buyWhat:'énergie, entretien des vestiaires, marketing'},
+ gym:{what:'salle, assurances, licences musicales',buy:.17,fix:.35,mach:.08,robot:50,base:50,buyWhat:'énergie, entretien des vestiaires, marketing'},
  btp:{what:'dépôt, assurance décennale, expert-comptable',buy:.48,fix:.06,mach:.07,robot:70,base:40,buyWhat:'matériaux, location d’engins, carburant, sous-traitance'}};
 // Optimisation, paid by the HQ for the whole group, without limit (each level a little dearer, each saving a little smaller, never below a floor).
 export const OPT={

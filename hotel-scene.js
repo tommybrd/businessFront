@@ -3,14 +3,14 @@
 import {COLS,FLOORS,GAP,LIFT,DESK,LINEN,KITCHEN,DOOR,GUESTS,TYPES,slotPos,openSlots,cor} from './hotel-engine.js';
 import {createCrowd,createKeyed,createMarks} from './biz-people.js';
 const RUG={std:'#7fa8d8',fam:'#f2b45a',biz:'#5a7396',duo:'#e58aa8',suite:'#9a6fd0'},BED={std:'#4a90e8',fam:'#f2a33a',biz:'#34506e',duo:'#d8486a',suite:'#6d3fb0'};
-export function hotelDecor(api){const {THREE,scene,group:F,mat,box,cyl,ball,glow,sign,emoji}=api,crowd=createCrowd(api),keyed=createKeyed(api),marks=createMarks({THREE,scene,crowd}),L=(txt,x,y,z,bg='#26343f',w=2.6)=>{const s=sign(w,.56);s.userData.set(txt,'',{bg});s.position.set(x,y,z);scene.add(s);return s;};
+export function hotelDecor(api){const {THREE,scene,group:F,mat,box,cyl,ball,glow,sign,emoji}=api,crowd=createCrowd(api),keyed=createKeyed(api),marks=createMarks({THREE,scene,crowd}),L=(txt,x,y,z,bg='#26343f',w=2.6)=>{const s=sign(w*1.3,.73);s.userData.set(txt,'',{bg});s.position.set(x,y,z);scene.add(s);return s;};
  // Lobby
  box(F,26,.04,6.4,-.3,.03,5.6,'#f0e6d8',false);box(F,3,.05,2.6,DOOR.x,.05,7.6,'#b03a4a',false);
  box(F,3.4,1,.8,DESK.x,.5,DESK.z-.2,'#8a5a3a');box(F,3.6,.1,1,DESK.x,1.05,DESK.z-.2,'#f4e2b8');ball(F,.12,DESK.x+1.2,1.2,DESK.z-.1,'#d4b04a',.7);box(F,.5,.35,.08,DESK.x-.8,1.3,DESK.z-.3,'#1b2a33');
  box(F,2,1.8,.7,LINEN.x-.6,.9,LINEN.z-1.1,'#cfd6dc');for(let i=0;i<6;i++)box(F,.5,.16,.45,LINEN.x-1.3+(i%3)*.7,.75+Math.floor(i/3)*.6,LINEN.z-.95,['#ffffff','#bfe0f5','#f6d3d0'][i%3],false);box(F,1,.7,.7,LINEN.x+.9,.35,LINEN.z-.8,'#e8c98f');
  box(F,3.2,1,.8,KITCHEN.x,.5,KITCHEN.z-.8,'#c9ced3');box(F,3.2,.08,.9,KITCHEN.x,1.04,KITCHEN.z-.8,'#8f9aa3');cyl(F,.28,.3,KITCHEN.x-.9,1.2,KITCHEN.z-.8,'#d8392c');cyl(F,.32,.06,KITCHEN.x+.5,1.12,KITCHEN.z-.8,'#ffffff');
  box(F,2.2,.45,.9,-6,.25,4.4,'#8e5fd0');box(F,2.2,.7,.25,-6,.6,4,'#7a4cc0');cyl(F,.5,.35,-6,.2,5.7,'#8a5a3a');for(const x of [-8.3,1.2]){cyl(F,.28,.5,x,.25,3.9,'#b5653a');ball(F,.5,x,.95,3.9,'#3f8f4a',1.3);}
- for(let f=0;f<FLOORS;f++)box(F,23.4,.04,1.5,.4,.035,cor(f),'#c9566a',false);
+ box(F,23.4,.04,1.5,.4,.035,cor(0),'#c9566a',false);
  box(F,1.7,2.4,1.3,LIFT+.9,1.2,.2,'#9aa8b1');box(F,1.8,.04,GAP*FLOORS+2,LIFT,.03,-GAP*(FLOORS-1)/2+1.4,'#b9aecb',false);
  L('🛎️ Accueil',DESK.x,2.1,DESK.z-.4);L('🧺 Linge',LINEN.x,2.5,LINEN.z-1.2,'#3f8fa8',2.1);L('🍽️ Cuisine',KITCHEN.x,2.1,KITCHEN.z-.8,'#b0483a',2.3);
  const floorTags=Array.from({length:FLOORS},(_,f)=>L(f?`Étage ${f}`:'Rez-de-chaussée',LIFT+.9,2.6,-GAP*f,'#5b4a78',2.2));
@@ -35,6 +35,7 @@ export function hotelDecor(api){const {THREE,scene,group:F,mat,box,cyl,ball,glow
  return {select(v){ring.visible=v!=null;if(v){const p=slotPos(+v.slice(1));ring.position.set(p.x,.12,p.z);}},dynamic(S,t){const open=openSlots(S);marks.begin();
   for(let i=0;i<COLS*FLOORS;i++){if(i>=open)continue;const r=S.rooms[i],p=slotPos(i);keyed.set('r'+i,r?`${r.type}${r.level}${r.st==='dirty'||r.st==='broken'?'d':''}`:'0',g=>build(g,i,r));
    if(!r)marks.put('➕','',p.x,.8,p.z,.75);else if(r.st==='dirty')marks.put('🧹','warn',p.x,1.6,p.z-.4,.95);else if(r.st==='broken')marks.put('🔧','bad',p.x,1.6+Math.sin(t*5)*.08,p.z-.4,1);}
+  for(let f=1;f*COLS<open;f++)keyed.set('f'+f,'1',g=>box(g,23.4,.04,1.5,.4,.035,cor(f),'#c9566a',false));
   for(const [k,b] of Object.entries(EXTRA))if((S.levels[k]|0)>0)keyed.set('x'+k,'1',b);keyed.sweep();
   floorTags.forEach((s,f)=>s.userData.set(f?(f*COLS<open?`Étage ${f}`:`🔒 Étage ${f}`):'Rez-de-ch.','',{bg:f*COLS<open?'#5b4a78':'#9a93a6'}));
   const list=S.guests.map(g=>{const G=GUESTS[g.kind],q=g.t/(G.wait*(g.asked?1.5:1)),ask=g.ask;return {id:g.id,x:g.x,z:g.z,c:G.c,k:g.kind==='family'?1.05:1,icon:ask?ask.icon:g.st==='in'?null:g.st==='wait'&&g.asked?TYPES[G.likes[0]].icon:g.icon,tone:ask?(ask.t<12?'bad':'warn'):g.st==='wait'?(q>.7?'bad':q>.4?'warn':'ok'):g.mood};});
