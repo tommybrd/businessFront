@@ -32,6 +32,7 @@
   .stock{display:grid;grid-template-columns:1fr 84px;gap:2px 8px;align-items:center;padding:8px 0;border-top:1px solid #e3e8eb;font-size:13px}.stock svg{grid-row:span 2}.stock .btns{grid-column:1/-1}
   #stick{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:#ffffff40;border:3px solid #ffffff90;z-index:4;pointer-events:none}
   #knob{position:absolute;left:50%;top:50%;width:46px;height:46px;border-radius:50%;background:#ffffffd8;transform:translate(-50%,-50%)}
+  @media(min-width:601px){#hint{left:12px;transform:none;max-width:max(180px,calc(100vw - 580px));text-align:left;font-size:13.5px}}
   @media(max-width:600px){.brand{display:none}.hud{top:max(6px,env(safe-area-inset-top));left:6px;right:6px;max-width:none;flex-wrap:nowrap;gap:4px}.chip{flex:1 1 0;min-width:0;font-size:14px;padding:4px 6px;border-radius:10px;white-space:nowrap;overflow:hidden}#hint{max-width:calc(100vw - 130px);left:calc(50% - 44px);font-size:13px;padding:8px 10px}}
  </style>
 </head>
