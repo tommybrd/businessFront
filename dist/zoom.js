@@ -7,7 +7,7 @@ const subs=new Set();
 export const zoom=()=>Z;
 export const onZoom=f=>{subs.add(f);return ()=>subs.delete(f);};
 export function setZoom(v){const n=clamp(v);if(Math.abs(n-Z)<1e-4)return;Z=n;try{localStorage.setItem(KEY,String(Math.round(n*100)/100));}catch{}for(const f of subs)f(Z);}
-const CSS=`#zoomctl{position:fixed;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 74px);z-index:6;display:flex;flex-direction:column;gap:6px}
+const CSS=`#zoomctl{position:fixed;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 74px);z-index:3;display:flex;flex-direction:column;gap:6px}
 #zoomctl button{width:42px;height:42px;border:0;border-radius:12px;background:#ffffffe8;color:#26343f;font:inherit;font-size:22px;font-weight:900;line-height:1;cursor:pointer;box-shadow:0 3px 0 #0002;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #zoomctl button:active{transform:translateY(2px);box-shadow:0 1px 0 #0002}#zoomctl small{display:block;text-align:center;font-size:11px;font-weight:800;color:#26343f;background:#ffffffc8;border-radius:8px;padding:2px 0}
 @media(max-height:500px){#zoomctl{top:calc(max(6px,env(safe-area-inset-top)) + 58px)}#zoomctl button{width:38px;height:38px;font-size:20px}}`;
