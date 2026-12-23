@@ -18,6 +18,9 @@ export function initZoom(canvas){if(typeof document==='undefined'||document.getE
  const lvl=document.createElement('small');lvl.title='Niveau de zoom (toucher pour revenir à 100 %)';lvl.style.cursor='pointer';lvl.addEventListener('click',()=>setZoom(1));
  const show=()=>{lvl.textContent=Math.round(Z*100)+' %';};show();subs.add(show);
  box.append(mk('+','Zoom avant',()=>setZoom(Z*1.25)),lvl,mk('−','Zoom arrière',()=>setZoom(Z/1.25)));document.body.append(box);
+ // On a phone the counters fill the whole width on several rows: the buttons go right under them.
+ const place=()=>{const h=document.querySelector('.hud')?.getBoundingClientRect();box.style.top=h&&h.height&&h.left<56?Math.round(h.bottom+8)+'px':'';};
+ place();addEventListener('resize',place);const hud=document.querySelector('.hud');if(hud&&typeof ResizeObserver!=='undefined')new ResizeObserver(place).observe(hud);else setTimeout(place,800);
  canvas.addEventListener('wheel',e=>{e.preventDefault();setZoom(Z*Math.exp(-e.deltaY*(e.ctrlKey?.012:.0013)));},{passive:false});
  addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;
   if(e.key==='+'||e.key==='='){setZoom(Z*1.2);}else if(e.key==='-'||e.key==='_'){setZoom(Z/1.2);}else if(e.key==='0'){setZoom(1);}});
