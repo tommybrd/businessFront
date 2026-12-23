@@ -23,7 +23,8 @@ const OPTIONS={basket:{name:'Paniers anti-gaspi',icon:'♻️',price:450,desc:'L
  deliver:{name:'Livraison de bureau',icon:'🛵',price:900,fee:35,desc:'+25 % de clients'},bio:{name:'Label artisan',icon:'🏅',price:1500,desc:'Prix acceptés +12 %'}};
 export const shop=K.makeShop(LEVELS,OPTIONS);const {n,has}=shop;
 export const phaseAt=c=>{const t=c/DAY;let p=0;PHASES.forEach((q,i)=>{if(t>=q.at)p=i;});return p;},known=s=>Object.keys(FOOD).filter(k=>s.known[k]);
-const way=(x,z,tx,tz)=>{const a=z<COUNTER,b=tz<COUNTER;if(a===b||Math.abs(x-PASS)<.35)return null;return [PASS,a?Math.min(z,-.3):Math.max(z,1.7)];};
+// Around the counter: line up with the passage, cross it straight to the other side, only then head for the goal.
+const way=(x,z,tx,tz)=>{const a=z<COUNTER,b=tz<COUNTER;if(a===b)return null;if(Math.abs(x-PASS)<.2)return [PASS,b?-.3:1.7];return [PASS,a?Math.min(z,-.3):Math.max(z,1.7)];};
 export const MISSIONS=[{id:'bake',label:'Pétrir et enfourner',icon:'🥣'},{id:'out',label:'Sortir du four',icon:'🔥'},{id:'serve',label:'Servir au comptoir',icon:'🧾'},{id:'coffee',label:'Barista',icon:'☕'},{id:'clean',label:'Débarrasser les tables',icon:'🧽'},{id:'rest',label:'Pause',icon:'💤'}];
 export const W=makeWorkers({missions:MISSIONS,dock:[-9,-.6],sources:{flour:FLOUR},way,mult:(s,m)=>m==='coffee'?1+.06*n(s,'beans'):1,ok:(s,j)=>j.m!=='serve'||!held(s,s.clients.find(c=>c.id===j.c)),done});
 // Nothing they want is in the window but a batch is in the oven: they step aside and wait for it, as long as they stay patient.
