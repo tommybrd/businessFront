@@ -13,9 +13,12 @@ export const roomX=i=>-10.5+7*i,slotsOf=s=>Math.max(SLOTS,s?.slots|0);
 export const lobbyOf=s=>({x0:LOBBY.x0,z0:LOBBY.z0,z1:LOBBY.z1,x1:Math.max(LOBBY.x1,roomX(slotsOf(s))+3.5)});
 export const doorOf=i=>({x:roomX(i),z:WALL-1.6});
 export const CONSOLE={x:0,z:2.6},BANK={x:-9.2,z:3.4},BUY={x:9.2,z:3.4},MA={x:0,z:7.4};
+// The director's own estate, left of the hall: a drive one can walk along (through a gap in the hall's side wall) and the spot of the panel « Mon patrimoine ».
+export const ESTATE={x0:-36,x1:-14,z0:-5.4,z1:-.8},OWN={x:-25,z:-3.1};
+const onDrive=(x,z)=>x>=ESTATE.x0&&x<=ESTATE.x1+.7&&z>=ESTATE.z0+(x>-15.2?.9:0)&&z<=ESTATE.z1-(x>-15.2?.9:0);
 // Inside a room: the offices and the building site after them.
 const inRoom=(x,z,n)=>{if(z>WALL||z<BACK+.4)return false;const i=Math.round((x+10.5)/7);return i>=0&&i<=n&&Math.abs(x-roomX(i))<=ROOM_W/2-.35;};
-export const walkable=(x,z,s)=>{const L=lobbyOf(s);return x>=L.x0+.6&&x<=L.x1-.6&&z>=L.z0-.001&&z<=L.z1-.6||inRoom(x,z,slotsOf(s));};
+export const walkable=(x,z,s)=>{const L=lobbyOf(s);return x>=L.x0+.6&&x<=L.x1-.6&&z>=L.z0-.001&&z<=L.z1-.6||onDrive(x,z)||inRoom(x,z,slotsOf(s));};
 // Building one more office: its price grows with each one.
 export const expandCost=s=>Math.round(1500*1.7**(slotsOf(s)-SLOTS)/10)*10;
 export function expandHq(s,spend){if(!spend(expandCost(s)))return false;s.slots=slotsOf(s)+1;s.rooms.push(null);return true;}
@@ -64,7 +67,7 @@ export function moveHq(s,dt,inp){const L=Math.hypot(inp.x,inp.z);if(!L)return fa
  if(walkable(s.x+vx,s.z+vz,s)){s.x+=vx;s.z+=vz;}else if(walkable(s.x+vx,s.z,s))s.x+=vx;else if(walkable(s.x,s.z+vz,s))s.z+=vz;s.face=Math.atan2(vx,vz);return true;}
 // Which door (slot), the console or the bank the player stands on, if any.
 export function spotAt(s){const R=1.25,n=slotsOf(s);for(let i=0;i<=n;i++){const d=doorOf(i);if(Math.hypot(s.x-d.x,s.z-d.z)<R)return i===n?{kind:'expand',slot:i}:{kind:'door',slot:i};}
- if(Math.hypot(s.x-CONSOLE.x,s.z-CONSOLE.z)<1.9)return {kind:'console'};if(Math.hypot(s.x-MA.x,s.z-MA.z)<1.5)return {kind:'ma'};if(Math.hypot(s.x-BANK.x,s.z-BANK.z)<1.7)return {kind:'bank'};if(Math.hypot(s.x-BUY.x,s.z-BUY.z)<1.7)return {kind:'buy'};return null;}
+ if(Math.hypot(s.x-CONSOLE.x,s.z-CONSOLE.z)<1.9)return {kind:'console'};if(Math.hypot(s.x-MA.x,s.z-MA.z)<1.5)return {kind:'ma'};if(Math.hypot(s.x-BANK.x,s.z-BANK.z)<1.7)return {kind:'bank'};if(Math.hypot(s.x-BUY.x,s.z-BUY.z)<1.7)return {kind:'buy'};if(Math.hypot(s.x-OWN.x,s.z-OWN.z)<1.6)return {kind:'own'};return null;}
 // Coming back from a business: the player stands in front of its door.
 export function arriveFrom(s,id){const r=roomsOf(s).find(r=>r.id===id);if(!r)return false;s.x=r.x;s.z=WALL+1.4;s.face=Math.PI;s.at=id;return true;}
 // ---- Money: the HQ pays through a callback (the shared account), never touches a business ----

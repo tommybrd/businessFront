@@ -7,6 +7,7 @@ import {fixBuy,procFor,catOfBill,sign as signSup,negotiate as negBuy} from './pr
 import * as MA from './ma.js';
 import {BASE,KINDS,kindOf,keyOf,knownIds,labelOf} from './instances.js';
 import * as FIN from './finance.js';
+import * as OWN from './wealth.js';
 const KEY='marketfront-holding',VER=2;
 // Businesses, by id: the key of their save.
 // Businesses: the first instance of each kind (their keys); every instance of the group is in ids() (see instances.js).
@@ -21,7 +22,7 @@ const write=o=>{try{localStorage.setItem(KEY,JSON.stringify(o));}catch{}};
 function load(){let h=raw();
  if(!h){h={v:VER,money:0,pend:{},rules:{},seen:{},log:[],hist:[]};}
  else if(h.v!==VER){const ids=KINDS.filter(id=>peek(keyOf(id))),share=Math.floor(h.money/(ids.length+1));h.v=VER;for(const id of ids){const o=peek(BASE[id]);o.money=share;putSave(BASE[id],o);}h.money=h.money-share*ids.length;h.log=[[Date.now(),'*',0,'Ancien compte commun réparti à parts égales entre le QG et chaque entreprise']];}
- h.pend??={};h.rules??={};h.seen??={};h.log??=[];h.hist??=[];h.bank=fixBank(h.bank);h.buy=fixBuy(h.buy);h.payq??={};h.ma=MA.fixMa(h.ma);h.fin=FIN.fixFin(h.fin);return h;}
+ h.pend??={};h.rules??={};h.seen??={};h.log??=[];h.hist??=[];h.bank=fixBank(h.bank);h.buy=fixBuy(h.buy);h.payq??={};h.ma=MA.fixMa(h.ma);h.fin=FIN.fixFin(h.fin);h.own=OWN.fixOwn(h.own);return h;}
 const hq=()=>{const old=raw()&&raw().v!==VER,h=load();if(old)write(h);return h;};
 const note=(h,id,amount,why)=>{h.log.push([Date.now(),id,Math.round(amount),why]);if(h.log.length>40)h.log.shift();};
 export const holdingMoney=()=>raw()?hq().money:null;
@@ -62,7 +63,7 @@ export function syncMoney(s,id){if(!s||s.replica||!Number.isFinite(s.money)||!ke
  s.proc=procFor(h.buy,kindOf(id),countKind);if(applyPay(h,id,s))moved=true;
  s.share=MA.demandOf(h.ma,id);MA.recordDay(h.ma,id,s);if(closeBooks(h,id,s))moved=true;
  const r=h.seen[id]??={};r.at=now;r.open=true;r.day=s.day;r.money=Math.round(s.money);
- const out=bankTick(h.bank,now);if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,'Nuit à la banque');sample(h,now);write(h);return moved;}
+ const out=bankTick(h.bank,now);if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,'Nuit à la banque');OWN.tick(h.own,h.fin,now);sample(h,now);write(h);return moved;}
 // The page of a game is closing: the HQ may write straight into its save from now on.
 // Is another page of this device running that business right now? (its page syncs every half second; a page that crashed goes stale after 4 s)
 export const openElsewhere=id=>{const r=raw()?.seen?.[id];return !!r&&!!r.open&&Date.now()-r.at<4000;};
@@ -87,7 +88,7 @@ export function bank(){const h=hq();bankTick(h.bank);write(h);return h.bank;}
 export function bankDo(action,arg,n){const h=hq();bankTick(h.bank);const ok=bankAct(h,action,arg,n,groupRevenue());if(ok)write(h);return ok;}
 export function bankLevel(kind){const h=hq();const ok=bankUpgrade(h,kind);if(ok)write(h);return ok;}
 // Run by the HQ page every few seconds: the bank's clock and the history of the group.
-export function heartbeat(){{const h=hq();for(const id of ids())if(!openElsewhere(id))closedPurchasing(h,id);maTick(h);write(h);}const h=hq(),now=Date.now(),out=bankTick(h.bank,now);if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,'Nuit à la banque');sample(h,now);write(h);}
+export function heartbeat(){{const h=hq();for(const id of ids())if(!openElsewhere(id))closedPurchasing(h,id);maTick(h);write(h);}const h=hq(),now=Date.now(),out=bankTick(h.bank,now);if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,'Nuit à la banque');OWN.tick(h.own,h.fin,now);sample(h,now);write(h);}
 // ---- Purchasing department: every bill of the group in one place, paid by the HQ treasury; suppliers and negotiation (rules in procure.js) ----
 const exists=id=>!!peek(keyOf(id));
 // How many businesses of a kind the group runs (purchasing contracts cover each of them: the volume discount counts them all).
@@ -168,6 +169,9 @@ export function settleClosed(id,s){const h=hq();const done=closeBooks(h,id,s);if
 export function finView(){const h=hq(),F=h.fin,rows={};for(const id of ownedIds()){const o=peek(keyOf(id));{const bk=F.books[id]??o?.fin?.last??null;rows[id]={pay:FIN.fixPay(F.pay[id]),book:bk,year:FIN.yearOf(F.year[id]?.length?F.year[id]:FIN.pushYear([],bk)),owed:o?.fin?.owed??0,carry:o?.fin?.carry??0,charges:o?FIN.chargesOf(o,kindOf(id),F.opt,FIN.avgMonth(F.year[id],o.lastDay?.revenue)):null,exists:!!o};}}
  return {money:h.money,me:F.me,opt:F.opt,tot:F.tot,slips:F.slips,rows,cmp:FIN.compare(F.slips),rate:FIN.householdRate(F.slips,null,0)};}
 export const myMoney=()=>raw()?hq().fin.me:0;
+// ---- The player's own wealth (rules in wealth.js): investments, way of life, personal fortune ----
+export function ownView(){const h=hq();return {o:h.own,w:h.fin,me:h.fin.me,fortune:OWN.fortune(h.own,h.fin)};}
+export function ownAct(action,k,n){const h=hq();const ok=OWN.act(h.own,h.fin,action,k,n);if(ok)write(h);return ok;}
 export function setPay(id,fixed,pct){if(!keyOf(id))return false;const h=hq();h.fin.pay[id]=FIN.fixPay({fixed,pct});write(h);return true;}
 export function finOpt(k){if(!FIN.OPT[k])return false;const h=hq(),c=FIN.optCost(h.fin.opt,k);if(h.money<c)return false;h.money-=c;h.fin.opt[k]++;note(h,'*',-c,`📒 ${FIN.OPT[k].name} : niveau ${h.fin.opt[k]}`);write(h);return true;}
 // Dividends: the HQ pays the player out of its treasury, minus the flat tax. A contribution: the player puts own money back into the HQ (no tax).

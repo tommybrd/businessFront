@@ -8,6 +8,7 @@ import {pageId,keyOf,labelOf} from './instances.js';
 import {mountCompanies} from './companies.js';
 import * as TEAM from './team-ui.js';
 import {syncMoney,leave,myMoney} from './holding.js';
+import {mountOwn} from './wealth-ui.js';
 import {money as fmtM,num as fmtN} from './money.js';
 import {finLines} from './finance.js';
 
@@ -159,4 +160,4 @@ $('multi').addEventListener('click',()=>{$('multipanel').hidden=!$('multipanel')
 for(const id of ['gestion','reviews','hands','team'])$(id).addEventListener('click',()=>$('multipanel').hidden=true);
 addEventListener('pagehide',()=>{syncMoney(state,ID);save();leave(ID);});
 window.__camping={get state(){return state},get net(){return room.net},room,scene,step:(dt,i)=>stepCamping(state,dt,i)};
-if(FIRST)room.resume();else{$('multi').hidden=true;}startBackground(ID);if(!FIRST){document.title=labelOf(ID)+' — MarketFront';const b=document.querySelector('.brand');if(b)b.firstChild.textContent=labelOf(ID).toUpperCase();}requestAnimationFrame(frame);
+if(FIRST)room.resume();else{$('multi').hidden=true;}startBackground(ID);mountOwn({chip:$('me').closest('.chip')});if(!FIRST){document.title=labelOf(ID)+' — MarketFront';const b=document.querySelector('.brand');if(b)b.firstChild.textContent=labelOf(ID).toUpperCase();}requestAnimationFrame(frame);
