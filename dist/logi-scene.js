@@ -1,5 +1,5 @@
 // LogiFront's map: the depot, the roads and the towns of the open zones, the vehicles of the fleet, drones, roadworks and the weather.
-import {NODES,ROADS,VEH,KINDS,towns} from './logi-engine.js';
+import {YARD,NODES,ROADS,VEH,KINDS,towns} from './logi-engine.js';
 import {createKeyed} from './biz-people.js';
 const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);};
 export function logiDecor(api){const {THREE,scene,group:F,mat,box,cyl,ball,sign,sun,hemi,renderer}=api,keyed=createKeyed(api),cone=new THREE.ConeGeometry(1,1,4),tree=new THREE.ConeGeometry(1,1,7);
@@ -7,7 +7,7 @@ export function logiDecor(api){const {THREE,scene,group:F,mat,box,cyl,ball,sign,
  // Sea on the left, a lake at the back, forests away from the roads
  {const sea=new THREE.Mesh(new THREE.PlaneGeometry(40,90),new THREE.MeshStandardMaterial({color:'#4fb3dc',roughness:.35}));sea.rotation.x=-Math.PI/2;sea.position.set(-41.5,.0,0);scene.add(sea);box(F,2,.06,90,-21.6,0,0,'#ecd9a4',false);cyl(F,3.6,.05,3.6,.02,-17.4,'#4fb3dc');cyl(F,4,.03,3.6,.01,-17.4,'#ecd9a4');}
  const segD=(x,z)=>Math.min(...ROADS.map(([a,b])=>{const A=NODES[a],B=NODES[b],dx=B.x-A.x,dz=B.z-A.z,t=Math.max(0,Math.min(1,((x-A.x)*dx+(z-A.z)*dz)/(dx*dx+dz*dz)));return Math.hypot(x-A.x-dx*t,z-A.z-dz*t);}));
- for(let i=0;i<330;i++){const x=-19+rnd(i)*55,z=-28+rnd(i+900)*50;if(segD(x,z)<1.5||NODES.some(q=>Math.hypot(q.x-x,q.z-z)<3.4)||Math.hypot(x-3.6,z+17.4)<4.6||(Math.abs(x)<5.2&&z>-2&&z<7.4))continue;const h=1+rnd(i+50)*.9;put(F,tree,rnd(i+7)>.5?'#4d9a52':'#6fae4e',x,h*.75+.2,z,.55,h*1.3,.55);cyl(F,.1,.4,x,.2,z,'#7a5a3a');}
+ for(let i=0;i<330;i++){const x=-19+rnd(i)*55,z=-28+rnd(i+900)*50;if(segD(x,z)<1.5||NODES.some(q=>Math.hypot(q.x-x,q.z-z)<3.4)||Math.hypot(x-3.6,z+17.4)<4.6||(Math.abs(x)<5.2&&z>-2&&z<7.4)||(x>YARD.x0-.8&&x<YARD.x1+.8&&z>YARD.z0-.5&&z<YARD.z1+1.4))continue;const h=1+rnd(i+50)*.9;put(F,tree,rnd(i+7)>.5?'#4d9a52':'#6fae4e',x,h*.75+.2,z,.55,h*1.3,.55);cyl(F,.1,.4,x,.2,z,'#7a5a3a');}
  for(const [x,z,k] of [[-18,-16,3.4],[-14.5,-17,2.6],[-10.5,-16.5,3]]){put(F,cone,'#8f9aa3',x,k*.7,z,k,k*1.5,k,.6);put(F,cone,'#f6f8fa',x,k*1.2,z,k*.36,k*.55,k*.36,.6);}
  // One town each: houses of its own colour and what it is known for
  const house=(g,x,z,c,r,h=.9)=>{box(g,1,h,.9,x,h/2,z,c);put(g,cone,r,x,h+.3,z,.82,.6,.75,Math.PI/4);};
@@ -17,6 +17,8 @@ export function logiDecor(api){const {THREE,scene,group:F,mat,box,cyl,ball,sign,
  const COL=['#f0e0c0','#f6ead6','#e8cfb0','#dfe6ea'],ROOF=['#c9563a','#a8452f','#5a7396','#7a5a3a'];
  const town=(g,i)=>{const N=NODES[i];g.position.set(N.x,0,N.z);cyl(g,2.1,.05,0,.03,0,'#cfc7b4');const m=N.zone===0?7:5;for(let k=0;k<m;k++){const a=k/m*Math.PI*2+rnd(i)*2,r=1.5+.5*rnd(i*9+k);const x=Math.cos(a)*r*1.15,z=Math.sin(a)*r;if(Math.abs(x)<.7&&z>0)continue;house(g,x,z,COL[(k+i)%4],ROOF[(k*3+i)%4],.7+.5*rnd(i*5+k));}EXTRA[i]?.(g);};
  const road=(g,a,b)=>{const A=NODES[a],B=NODES[b],dx=B.x-A.x,dz=B.z-A.z,L=Math.hypot(dx,dz),r=Math.atan2(dx,dz),cx=(A.x+B.x)/2,cz=(A.z+B.z)/2;const m=box(g,1.35,.05,L,cx,.035,cz,'#59646d',false);m.rotation.y=r;for(let q=2.4;q<L-2;q+=1.3){const d=box(g,.09,.02,.6,A.x+dx*q/L,.07,A.z+dz*q/L,'#f4f0dc',false);d.rotation.y=r;}};
+ // Workshop yard: where the upgrade tiles are
+ box(F,YARD.x1-YARD.x0,.05,YARD.z1-YARD.z0,(YARD.x0+YARD.x1)/2,.03,(YARD.z0+YARD.z1)/2,'#b9c1c6',false);{const s=sign(2.8,.66);s.userData.set('🔧 Atelier','',{bg:'#b5651d'});s.position.set((YARD.x0+YARD.x1)/2,1.3,YARD.z0-.3);scene.add(s);}
  // Depot
  box(F,8.4,.06,6.2,0,.04,3.3,'#8f9aa3',false);box(F,6.4,1.8,2.4,0,.9,.2,'#e8903a');box(F,6.6,.14,2.6,0,1.85,.2,'#5b6a73');for(let i=0;i<5;i++)box(F,.85,1.1,.08,-2.5+i*1.25,.6,1.43,'#38424a',false);box(F,2.6,.5,.08,0,2.2,1.4,'#26343f');
  // Vehicles: one group per robot with the three kinds inside, the right one shown

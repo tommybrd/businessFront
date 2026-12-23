@@ -9,6 +9,7 @@ import * as TEAM from './team-ui.js';
 import {money as fmtM,num as fmtN} from './money.js';
 import {finLines} from './finance.js';
 import {makeCards} from './biz-cards.js';
+import {makeTileBuyer} from './biz-tiles.js';
 // The page of a desk business (SaaS, YouTuber): HUD, the director's controls, the "Équipe" and company panels, the day report and the local save.
 // Everything business-specific comes from `game` (its engine's GAME object) and `decor` (its scene's furniture).
 const CSS=`html,body{margin:0;height:100%;overflow:hidden;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none}
@@ -107,13 +108,15 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  if(game.diagnostics){$('diag').addEventListener('click',()=>{const p=$('diagpanel');closeAll('diagpanel');p.hidden=!p.hidden;if(!p.hidden)renderDiag();});$('diagclose').addEventListener('click',()=>$('diagpanel').hidden=true);}
  $('up').addEventListener('click',()=>{const p=$('uppanel');closeAll('uppanel');p.hidden=!p.hidden;upKey='';if(!p.hidden)renderUp();});$('upclose').addEventListener('click',()=>$('uppanel').hidden=true);
  // ---- The business's own panels and the card of a touched object: plain rows given by the engine (`view(S)`, `card(S,target)`), orders sent back with `act(S,order)` ----
- const act=o=>{if(game.act(state,o))drawCards();},CARDS=makeCards(act);const drawPanel=p=>CARDS.draw($('p-'+p.id).querySelector('.cards'),p.view(state));
+ const act=o=>{if(o.startsWith('shop:')?game.buy(state,o.slice(5)):game.act(state,o)){upKey='';drawCards();}},CARDS=makeCards(act);const drawPanel=p=>CARDS.draw($('p-'+p.id).querySelector('.cards'),p.view(state));
  function drawCards(){for(const p of game.panels??[])if(!$('p-'+p.id).hidden)drawPanel(p);if(touched)showCard();}
  for(const p of game.panels??[]){const box=$('p-'+p.id);$('b-'+p.id).addEventListener('click',()=>{closeAll(box.id);closeCard();box.hidden=!box.hidden;if(!box.hidden)drawPanel(p);});box.querySelector('header button').addEventListener('click',()=>box.hidden=true);}
  if(game.panels?.length)$('dock').classList.add('many');
  let touched=null;const card=el('section','panel objcard');card.hidden=true;document.body.append(card);
  function closeCard(){touched=null;card.hidden=true;scene.select(null);}
- function showCard(){const c=game.card?.(state,touched);if(!c){closeCard();return;}card.hidden=false;let hd=card.querySelector('header');if(!hd){hd=el('header');const x=el('button',null,'✕');x.setAttribute('aria-label','Fermer');x.onclick=closeCard;hd.append(el('b'),x);card.append(hd,el('div','cards'));}hd.firstChild.textContent=c.title;CARDS.draw(card.querySelector('.cards'),c.rows);}
+ function showCard(){const c=game.card?.(state,touched);if(!c){closeCard();return;}card.hidden=false;let hd=card.querySelector('header');if(!hd){hd=el('header');const x=el('button',null,'✕');x.setAttribute('aria-label','Fermer');x.onclick=closeCard;hd.append(el('b'),x);card.append(hd,el('div','cards'));}hd.firstChild.textContent=c.title;CARDS.draw(card.querySelector('.cards'),[...c.rows,...gearRows()]);}
+ // Under what a touched object is doing: the levels of the equipment it belongs to (`game.gear(target)` gives their ids).
+ function gearRows(){const ids=game.gear?.(touched)??[],L=ids.map(id=>game.upgrades(state).find(u=>u.id===id)).filter(Boolean);return L.length?[{group:'Améliorer l’équipement'},...L.map(u=>({icon:u.icon,name:u.name,sub:u.desc,badges:[`niveau ${u.level}${u.max?' / '+u.max:''}`],buttons:[{label:u.price==null?(u.why||'Au maximum'):`Améliorer · ${fmt(u.price)} $`,act:'shop:'+u.id,off:u.price==null||!u.afford}]}))]:[];}
  const touch=(cx,cy)=>{const g=game.tap?scene.ground(cx,cy):null,o=g&&game.tap(state,g.x,g.z);if(!o){closeCard();return;}closeAll();touched=o;scene.select(o);showCard();};
  // ---- HUD, day report, save ----
  let chips=null,reportKey='';
@@ -124,7 +127,8 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
   const r=$('report'),L=s.lastDay,show=s.report>0&&L;r.hidden=!show;if(show){const key=JSON.stringify([L,s.fin?.last?.day]);if(key!==reportKey){reportKey=key;r.textContent='';r.append(el('h2',null,`${game.dayLabel} ${s.day-1} terminé`));const dl=el('dl');for(const [k,v] of [...game.reportLines(s),...finLines(s)]){dl.append(el('dt',null,k),el('dd',null,String(v)));}r.append(dl);}}}
  const save=()=>{try{localStorage.setItem(game.key,JSON.stringify(state));}catch{}};
  let last=performance.now(),saveAt=0,hudAt=0,holdAt=0;
- function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;game.step(state,dt,input());if(now-holdAt>500){holdAt=now;syncMoney(state,game.id);}scene.update(dt);
+ const buyer=makeTileBuyer(game);
+ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;game.step(state,dt,input());if(buyer.step(state,dt)){upKey='';if(!card.hidden)showCard();}scene.tiles?.(buyer);if(now-holdAt>500){holdAt=now;syncMoney(state,game.id);}scene.update(dt);
   if(now-hudAt>150){hudAt=now;hud();if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();loads();}if(!$('uppanel').hidden)renderUp();if(!$('diagpanel').hidden)renderDiag();if(game.act)drawCards();}
   if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
  // Two taps to restart (no browser dialog, which embedded pages cannot show).
