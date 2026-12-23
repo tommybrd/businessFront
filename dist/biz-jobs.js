@@ -27,14 +27,14 @@ export function makeWorkers({missions,dock,sources={},mult=()=>1,done,ok=()=>tru
   for(const h of s.helpers){let busy=0;if(h.loop==='rest'){if(h.job){const j=s.jobs.find(x=>x.id===h.job);if(j&&j.by===h.id)j.by=null;h.job=null;h.carry=null;}h.moving=false;h.load=null;continue;}
    let j=h.job?s.jobs.find(x=>x.id===h.job):null;if(j&&(j.by!==h.id||!ok(s,j))){if(j.by===h.id)j.by=null;j=null;}if(!j){h.job=null;h.carry=null;j=choose(s,h);if(j){j.by=h.id;h.job=j.id;if(h.autoMode)h.loop=j.m;}}
    if(j){busy=1;const src=j.item?sources[j.item]:null;if(src&&h.carry!==src.icon){if(go(h,src.x+((h.id%3)-1)*.5,src.z+.8,dt))h.carry=src.icon;}
-    else if(go(h,j.x+((h.id%3)-1)*.25,j.z,dt)){j.w-=speedOf(h)*mult(s,j.m)*dt;if(j.w<=0){h.job=null;h.carry=null;finish(s,j,h);}}}
+    else if(go(h,j.x+((h.id%3)-1)*.25,j.z,dt)){j.w-=speedOf(h)*mult(s,j.m,j)*dt;if(j.w<=0){h.job=null;h.carry=null;finish(s,j,h);}}}
    else{const k=idle++;go(h,dock[0]+((k%6)-2.5)*.85,dock[1]+Math.floor(k/6)*.8,dt);}
    const l=h.load??.5;h.load=l+(busy-l)*(1-Math.exp(-dt/LOAD_WINDOW));h.at=h.loop;}}
  // The director: picks what a source gives by standing next to it (three at a time), and does the nearest job within reach.
  function player(s,dt){const p=s.player;p.working=null;
   for(const [k,S] of Object.entries(sources))if(Math.hypot(p.x-S.x,p.z-S.z)<REACH&&(p.carry?.item!==k||p.carry.n<CARRY)&&waitItem(s,k)){p.carry={item:k,n:CARRY,icon:S.icon};popup(s,`${S.icon} ×${CARRY}`,p.x,p.z);break;}
   let best=null,bd=REACH;for(const j of s.jobs){if(!ok(s,j)||(j.item&&!(p.carry?.item===j.item&&p.carry.n>0)))continue;const d=Math.hypot(p.x-j.x,p.z-j.z);if(d<bd){bd=d;best=j;}}
-  if(!best)return null;p.working=best.m;best.w-=PLAYER_WORK*1.5*mult(s,best.m)*dt;if(best.w<=0){if(best.item&&--p.carry.n<=0)p.carry=null;finish(s,best,p);}return best;}
+  if(!best)return null;p.working=best.m;best.w-=PLAYER_WORK*1.5*mult(s,best.m,best)*dt;if(best.w<=0){if(best.item&&--p.carry.n<=0)p.carry=null;finish(s,best,p);}return best;}
  const waitItem=(s,k)=>s.jobs.some(j=>j.item===k);
  // A machine: `units` of work on the oldest jobs of a mission, wherever they are, without anybody.
  function machine(s,m,units){let g=0;while(units>0&&g++<40){let j=null;for(const x of s.jobs)if(x.m===m&&ok(s,x)&&(!j||x.t>j.t))j=x;if(!j)return;const u=Math.min(units,j.w);j.w-=u;units-=u;if(j.w<=1e-9)finish(s,j,null);}}

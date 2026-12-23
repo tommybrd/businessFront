@@ -45,10 +45,13 @@ export function createBizScene(canvas,game,getState,decor){
  const missionIcon=id=>game.missions.find(m=>m.id===id)?.icon??'';
  const POP={money:'#2f9e4f',info:'#26343f',bad:'#e8483a'};
  let t=0,face=0,bob=0;
+ // The part of the place that is in use (`game.view`): the camera frames it and widens smoothly as the business grows.
+ const cam={x:cxr,z:czr,w:W,d:D,on:false},seen=()=>cam;
+ const look=dt=>{const V=game.view?.(getState());if(!V)return;const k=cam.on?Math.min(1,dt*1.5):1,to={x:(V.x0+V.x1)/2,z:(V.z0+V.z1)/2,w:V.x1-V.x0+3,d:V.z1-V.z0+3};cam.on=true;for(const q of ['x','z','w','d'])cam[q]+=(to[q]-cam[q])*k;};
  function resize(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
-  const a=w/h;if(game.fit){const hw=(W*.937+D*.35)/2,hh=(D*.937+W*.35)/2*.8+1,v=Math.max(hh*(a<1?1:1.12),hw/a*(a<1?.62:1.02))/zoom();camera.top=v;camera.bottom=-v;camera.left=-v*a;camera.right=v*a;camera.updateProjectionMatrix();return;}
+  const a=w/h;if(game.fit){const q=seen(),W=q.w,D=q.d,hw=(W*.937+D*.35)/2,hh=(D*.937+W*.35)/2*.8+1,v=Math.max(hh*(a<1?1:1.12),hw/a*(a<1?.62:1.02))/zoom();camera.top=v;camera.bottom=-v;camera.left=-v*a;camera.right=v*a;camera.updateProjectionMatrix();return;}
   const v=(a<1?(B.x1-B.x0)/a*.78:(B.z1-B.z0)*(h<500?.94:1.05))/zoom();camera.top=v;camera.bottom=-v;camera.left=-v*a;camera.right=v*a;camera.updateProjectionMatrix();}
- function update(dt){t+=dt;const S=getState();resize();
+ function update(dt){t+=dt;const S=getState();look(dt);resize();
   // director
   const p=S.player;let da=p.heading-face;da=Math.atan2(Math.sin(da),Math.cos(da));face+=da*Math.min(1,dt*12);hero.rotation.y=face;bob=p.moving?bob+dt*12:0;hero.position.set(p.x,D0.hero?0:Math.abs(Math.sin(bob))*.08,p.z);carried(hero,p.carry?.icon);
   // stations: the pad glows with how much work waits there
@@ -64,7 +67,7 @@ export function createBizScene(canvas,game,getState,decor){
   for(const q of S.popups){let sp=popups.get(q.id);if(!sp){sp=sign(2.6,.5);sp.userData.set(q.text,'',{bg:POP[q.kind]??POP.info});sp.material.depthTest=false;scene.add(sp);popups.set(q.id,sp);}sp.position.set(q.x,2.2+q.t*.9,q.z);sp.material.opacity=Math.max(0,1-Math.max(0,q.t-1.2)/.6);}
   for(const [id,sp] of popups)if(!S.popups.some(q=>q.id===id)){scene.remove(sp);popups.delete(id);}
   D0.dynamic?.(S,t);
-  {const f=Math.max(game.fit&&camera.right<camera.top?.85:0,Math.max(0,Math.min(1,(zoom()-1)/.7))),k=Math.min(1,dt*4),tx=cxr+(S.player.x-cxr)*f,tz=czr+(S.player.z-czr)*f,ux=camera.userData.fx??tx,uz=camera.userData.fz??tz,fx=ux+(tx-ux)*k,fz=uz+(tz-uz)*k;camera.userData.fx=fx;camera.userData.fz=fz;camera.position.set(fx+6,22,fz+16);camera.lookAt(fx,0,fz-.5);sun.target.position.set(fx,0,fz);}
+  {const f=Math.max(game.fit&&camera.right<camera.top?.85:0,Math.max(0,Math.min(1,(zoom()-1)/.7))),k=Math.min(1,dt*4),tx=cam.x+(S.player.x-cam.x)*f,tz=cam.z+(S.player.z-cam.z)*f,ux=camera.userData.fx??tx,uz=camera.userData.fz??tz,fx=ux+(tx-ux)*k,fz=uz+(tz-uz)*k;camera.userData.fx=fx;camera.userData.fz=fz;camera.position.set(fx+6,22,fz+16);camera.lookAt(fx,0,fz-.5);sun.target.position.set(fx,0,fz);}
   renderer.render(scene,camera);}
  function pickHelper(cx,cy){const r=canvas.getBoundingClientRect(),v=new THREE.Vector3();let best=null,bd=48;for(const [id,g] of helpers){g.getWorldPosition(v);v.y+=.7;v.project(camera);const d=Math.hypot(r.left+(v.x+1)/2*r.width-cx,r.top+(1-v.y)/2*r.height-cy);if(d<bd){bd=d;best=id;}}return best;}
  const ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
