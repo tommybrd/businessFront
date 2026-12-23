@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
 import {zoom,initZoom} from './zoom.js';
-import {LOBBY,ROOM_W,BACK,WALL,CONSOLE,BANK,BUY,MA,doorOf,roomsOf,roomKey,CONTROL,roomX,slotsOf,lobbyOf,expandCost} from './hq-engine.js';
+import {OWN,LOBBY,ROOM_W,BACK,WALL,CONSOLE,BANK,BUY,MA,doorOf,roomsOf,roomKey,CONTROL,roomX,slotsOf,lobbyOf,expandCost} from './hq-engine.js';
 import {kindOf} from './instances.js';
+import {createEstate,PLOTS} from './hq-estate.js';
 import {money as fmtM,num as fmtN} from './money.js';
 
 // Low-poly view of the HQ: a lobby with a control console, and one room per business along the back wall. Nothing here decides anything.
@@ -28,7 +29,7 @@ export function createHqScene(canvas,getState,getInfo){
  const fixed=new THREE.Group();scene.add(fixed);let hall=null,hallW=0;
  function buildHall(L){if(hall){scene.remove(hall);hall.traverse(o=>{o.geometry?.dispose?.();});}hall=new THREE.Group();scene.add(hall);hallW=L.x1;const w=L.x1-L.x0,d=L.z1-L.z0,c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');for(let i=0;i<8;i++)for(let j=0;j<8;j++){x.fillStyle=(i+j)%2?'#e9edf0':'#d6dde2';x.fillRect(i*32,j*32,32,32);}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/4,d/4);t.colorSpace=THREE.SRGBColorSpace;const f=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({map:t,roughness:.6}));f.rotation.x=-Math.PI/2;f.position.set((L.x0+L.x1)/2,0,(L.z0+L.z1)/2);f.receiveShadow=true;hall.add(f);
-  box(hall,w+1,.5,.5,(L.x0+L.x1)/2,.25,L.z1+.1,'#7d8e99');box(hall,.5,.5,d,L.x0-.2,.25,(L.z0+L.z1)/2,'#7d8e99');box(hall,.5,.5,d,L.x1+.2,.25,(L.z0+L.z1)/2,'#7d8e99');}
+  box(hall,w+1,.5,.5,(L.x0+L.x1)/2,.25,L.z1+.1,'#7d8e99');for(const [a,b] of [[L.z0,-4.6],[-1.6,L.z1]])box(hall,.5,.5,b-a,L.x0-.2,.25,(a+b)/2,'#7d8e99');box(hall,.5,.5,d,L.x1+.2,.25,(L.z0+L.z1)/2,'#7d8e99');}
  {buildHall(LOBBY);
   const rug=new THREE.Mesh(new THREE.PlaneGeometry(7,7),new THREE.MeshStandardMaterial({color:'#2b6fd6',roughness:.9}));rug.rotation.x=-Math.PI/2;rug.position.set(CONSOLE.x,.02,CONSOLE.z);rug.receiveShadow=true;scene.add(rug);
   const logo=sign(7,1.2);logo.userData.set('🏛️ MARKETFRONT','Siège du groupe',{bg:'#ffffff00',fg:'#7d8e99',subfg:'#9aa8b1'});logo.position.set(0,.05,6.6);logo.material.depthTest=true;scene.add(logo);
@@ -167,6 +168,10 @@ export function createHqScene(canvas,getState,getInfo){
  const maScreen=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#12212b',emissive:'#7a5cd6',emissiveIntensity:.8}));maScreen.scale.set(1.6,.5,.05);maScreen.position.set(MA.x+.6,1.2,MA.z+1.1);maScreen.rotation.x=-.5;scene.add(maScreen);
  const maSign=sign(4.4,1);maSign.position.set(MA.x,2.5,MA.z+1.6);maSign.scale.multiplyScalar(.8);scene.add(maSign);
  const maPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),new THREE.MeshStandardMaterial({color:'#7a5cd6',emissive:'#7a5cd6',emissiveIntensity:.5,roughness:.5}));maPad.scale.set(1.3,1,1.3);maPad.position.set(MA.x,.05,MA.z);scene.add(maPad);
+ // ---- The director's own estate, left of the hall ----
+ const estate=createEstate({THREE,scene,box,cyl,ball,sign,mat,geo,bake:bakeGroup});let ownAt=Date.now();
+ // Personal money really spent or received: it flies between the director and what was bought (or the bank for investments).
+ function ownFx(log){if(!Array.isArray(log))return;let top=ownAt;for(const [ts,kind,amt] of log){if(!(ts>ownAt))continue;top=Math.max(top,ts);if(!amt)continue;const me={get x(){return hero.position.x},get z(){return hero.position.z}},P=PLOTS[kind]??(kind==='flat'?{x:OWN.x,z:OWN.z-1.5}:BANK),to={x:P.x,z:P.z};if(amt<0)flyBills(me,to,amt);else flyBills(to,me,amt);}ownAt=top;}
  // ---- The player ----
  const hero=new THREE.Group(),body=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.5,4,10),mat('#2b6fd6')),head=ball(hero,.24,0,1.12,0,'#f1c9a0');body.position.y=.55;body.castShadow=true;hero.add(body);box(hero,.1,.4,.06,0,.75,.27,'#d8342a',false);scene.add(hero);
  const sun0=new THREE.Vector3(8,22,10);let t=0,face=0,bob=0;
@@ -179,7 +184,7 @@ export function createHqScene(canvas,getState,getInfo){
    else{sg.userData.set('🏗️ Bureau libre','Choisissez l’entreprise à ouvrir',{bg:'#6b7a84'});pad.material.color.set('#9aa8b1');pad.material.emissive.set('#6b7a84');}
    pad.material.emissiveIntensity=.35+.25*Math.sin(t*3+i);});
   {const n=slotsOf(S),sg=signAt(n),pad=padAt(n),d=doorOf(n);sg.position.set(roomX(n),4.7,WALL-.2);pad.position.set(d.x,.1,d.z);sg.userData.set('🏗️ Agrandir le QG',`+1 bureau · ${fmtM(expandCost(S))}`,{bg:'#a1792d'});pad.material.color.set('#f2b233');pad.material.emissive.set('#f2b233');pad.material.emissiveIntensity=.35+.25*Math.sin(t*3+n);}
-  life(dt,S,I,roomsOf(S));
+  life(dt,S,I,roomsOf(S));ownFx(I.own?.log);estate.update(I.own,t);
   maSign.userData.set('🤝 Fusions & acquisitions',I.ma??'Valeur · cession · bourse · rachats',{bg:'#5b3fb0'});maPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+2);maScreen.material.emissiveIntensity=.6+.3*Math.sin(t*7);
   consoleSign.userData.set('📊 Salle de contrôle',I.console??'Vue du groupe',{bg:'#2b6fd6'});conPad.material.emissiveIntensity=.4+.25*Math.sin(t*3);bankSign.userData.set('🏦 Banque du groupe',I.bank??'Épargne · crédit · bourse',{bg:'#2f7d4a'});{const B=I.buy??{line:'Factures · fournisseurs',n:0,late:0};buySign.userData.set('🧾 Direction des achats',B.line,{bg:B.late?'#b3261e':'#c2771c'});buyPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+2);sheets.forEach((m,i)=>{m.visible=i<Math.min(36,B.n*2);m.material.color.set(i<B.late*2?'#f3b2ad':'#f6f8fa');});}bankPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+1);coin.rotation.y=t*1.6;coin.position.y=2.4+Math.sin(t*2)*.08;coin.scale.setScalar(1+coinKick*.6);
   const p=S;let da=p.face-face;da=Math.atan2(Math.sin(da),Math.cos(da));face+=da*Math.min(1,dt*12);hero.rotation.y=face;

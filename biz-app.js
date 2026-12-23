@@ -4,6 +4,7 @@ import {startBackground} from './background.js';
 import {createBizScene} from './biz-scene.js';
 import {mountCompanies} from './companies.js';
 import {syncMoney,leave,myMoney} from './holding.js';
+import {mountOwn} from './wealth-ui.js';
 import {AUTO_NAMES,UPG} from './biz-core.js';
 import * as TEAM from './team-ui.js';
 import {money as fmtM,num as fmtN} from './money.js';
@@ -137,4 +138,4 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
   armed=0;b.textContent=resetLabel();state=game.create();scene.reset();if(game.act)closeCard();teamKey=upKey='';save();});
  addEventListener('pagehide',()=>{syncMoney(state,game.id);save();leave(game.id);});
  window.__biz={get state(){return state},scene,game,step:(dt,i)=>game.step(state,dt,i)};
- startBackground(game.id);requestAnimationFrame(frame);}
+ mountOwn({chip:$('me').closest('.chip')});startBackground(game.id);requestAnimationFrame(frame);}
