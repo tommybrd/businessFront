@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
 import {zoom,initZoom} from './zoom.js';
 import {PAD} from './biz-core.js';
+import {createTiles} from './biz-tiles.js';
+import {money} from './money.js';
 // Low-poly view of a desk business (SaaS, YouTuber): a room with one station per job, the director and the robots walking between them.
 // Nothing here decides anything. `decor(api)` (one per business) draws the fixed furniture and may return {colors:{stationId:'#hex'}, dynamic(S,t)}.
 export function createBizScene(canvas,game,getState,decor){
@@ -72,4 +74,5 @@ export function createBizScene(canvas,game,getState,decor){
  function pickHelper(cx,cy){const r=canvas.getBoundingClientRect(),v=new THREE.Vector3();let best=null,bd=48;for(const [id,g] of helpers){g.getWorldPosition(v);v.y+=.7;v.project(camera);const d=Math.hypot(r.left+(v.x+1)/2*r.width-cx,r.top+(1-v.y)/2*r.height-cy);if(d<bd){bd=d;best=id;}}return best;}
  const ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
  function ground(cx,cy){const r=canvas.getBoundingClientRect(),q=new THREE.Vector3();ray.setFromCamera(new THREE.Vector2((cx-r.left)/r.width*2-1,1-(cy-r.top)/r.height*2),camera);return ray.ray.intersectPlane(plane,q)?{x:q.x,z:q.z}:null;}
- return {update,camera,three:scene,renderer,ground,select:v=>D0.select?.(v),pickHelper,setShowMissions(v){showMissions=!!v;},reset(){for(const g of helpers.values())drop(g);helpers.clear();for(const sp of popups.values())scene.remove(sp);popups.clear();}};}
+ const floorTiles=game.tiles?createTiles(THREE,scene,money):null;
+ return {update,tiles:st=>floorTiles?.update(st),camera,three:scene,renderer,ground,select:v=>D0.select?.(v),pickHelper,setShowMissions(v){showMissions=!!v;},reset(){for(const g of helpers.values())drop(g);helpers.clear();for(const sp of popups.values())scene.remove(sp);popups.clear();}};}
