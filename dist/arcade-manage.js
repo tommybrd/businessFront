@@ -105,7 +105,7 @@ export const washStats=L=>({speed:1.3*(1+.3*(L-1)),reach:Math.min(1.5,.75+.05*L)
 // Square metres a minute, for the panel.
 export const washRate=L=>L>0?Math.round(washStats(L).speed*washStats(L).reach*2*60):0;
 export const wipe=(s,x,z,r)=>{let n=0;for(let i=s.dirt.length-1;i>=0;i--)if(Math.hypot(s.dirt[i].x-x,s.dirt[i].z-z)<r){s.dirt.splice(i,1);n++;}return n;};
-const SPOT_RATE=.034;
+const SPOT_RATE=.024;
 function stepFloor(s,dt,walk){
  // Not in the first minutes of a new restaurant, and never below "fairly clean" while the player is away (see background.js).
  if(!s.replica&&s.served>=20&&s.dirt.length<MAX_SPOTS&&!(s.away&&cleanliness(s)<=CLEAN_OK))for(const c of s.customers)if(c.moving&&Math.random()<SPOT_RATE*dt&&onFloor(c.x,c.z)&&s.dirt.length<MAX_SPOTS)s.dirt.push({id:s.nextId++,x:r2(c.x),z:r2(c.z),k:Math.floor(Math.random()*4)});
