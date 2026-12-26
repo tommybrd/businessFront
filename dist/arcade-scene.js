@@ -5,7 +5,7 @@ import {zoom,initZoom} from './zoom.js';
 import {rivalSign} from './rival-sign.js';
 import {STATIONS,SHELVES,SOURCES,REGISTERS,KIOSKS,PICKUP,COWS,PASTURE,kioskAt,tableAt,pickupSpot,pickupCap,DOOR,PRODUCTS,registerOpen,stationTime,stationCaps,shelfCap,sourceCap,sourceOpen,shelfOpen,cowCount,kioskCount,hasTerminal,
  inZone,outZone,shelfZone,stationOpen,visibleUnlocks,MEGAPHONE,adsLevel,PATIENCE,MISSIONS,KIOSK_ORDER,TABLES,SINK,DESK,DOCK,DRIVE,hourOf,washLevel,billsDue,REPAIR,TECH_DELAY,SAFE,ATM,BUY_DELAY,plotOpen,BELT_LEGS,beltLevel,beltEnds,beltItem,beltAvailable,ITEMS,market} from './arcade-engine.js';
-const WAR_AT=[.4,.7,3.2];
+const WAR_AT=[2.2,.55,-1.1];
 
 // Low-poly view of the arcade game: stacks, trays, shelves, cash and unlock tiles show the simulated counts.
 export function createArcadeScene(canvas,getState){
