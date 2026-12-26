@@ -35,10 +35,12 @@ const NEEDS={fries:null,burger:'burger',soda:'soda',icecream:'dessert',nuggets:'
 const BASE={fries:4,burger:9,soda:3,icecream:6,nuggets:5,salad:6,coffee:3};
 export const GOODS=Object.keys(EL),STEP=.05,PMIN=.6,PMAX=1.6,PROMO_CUT=.8;
 export const sells=(s,k)=>!NEEDS[k]||!!s.unlocked[NEEDS[k]];
+export const warCut=(s,k)=>s.riv?.follow&&s.riv.p===k?s.riv.cut:1;
 export const priceSet=(s,k)=>s.prices?.[k]??1;
-export const priceMul=(s,k)=>priceSet(s,k)*(s.promo===k?PROMO_CUT:1);
+export const priceMul=(s,k)=>priceSet(s,k)*(s.promo===k?PROMO_CUT:warCut(s,k));
 // During a shortage the competitors raise their prices too (`s.mkt.ref`, from market.js): customers compare with what the others ask that day.
-export const rivals=(s,k)=>s.mkt?.ref?.[k]??1;
+// A price war (`s.riv`, from rivals.js): while the player follows the attacker, the product is sold at the attacker's price, and that is what customers compare with.
+export const rivals=(s,k)=>(s.mkt?.ref?.[k]??1)*warCut(s,k);
 export const priceRel=(s,k)=>priceMul(s,k)/rivals(s,k);
 // Following the competitors: the price goes up with theirs, then comes back by itself when the shortage ends.
 export function followRivals(s){const up=s.mkt?.up;if(!up&&!s.upped)return;for(const k of GOODS){const want=up?.[k]??0,had=s.upped?.[k]??0;if(!want===!had)continue;const p=priceSet(s,k);
