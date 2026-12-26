@@ -71,8 +71,6 @@ export function rivalLine(V,kind){const T=V.r.tr[kind];if(!T)return ['','Pas enc
  const w=T.list.find(x=>x.f<RV.WEAK);return w?['ok',`${w.n} à bout de forces`]:['','Marché calme'];}
 export const rivalLoss=(V,kind)=>RV.lossDay(V.r,kind,V.tr[kind]?.D??0);
 export const lossOf=(V,id)=>{const k=kindOf(id),D=V.tr[k]?.D??0;return D>0?rivalLoss(V,k)*dayRev(V,id)/D:0;};
-// The sign of a room of the HQ hall: null when nobody attacks this trade.
-export function warOf(V,id){const a=RV.attackOn(V.r,kindOf(id));if(!a)return null;const n=RV.rivalOf(V.r,a).n,ok=a.ans!=null,on=RV.live(V.r,a);return {ok,on,t:ok?'⚔️ Réponse en place':on?`⚔️ ${n} vous attaque`:`⚔️ ${n} prépare une attaque`};}
 const sites=id=>{const s=HO.liveState(id)??(()=>{try{return JSON.parse(localStorage.getItem(keyOf(id)));}catch{return null;}})();return (s?.sites??[]).filter(Boolean).length;};
 const RANK={red:0,am:1,ok:2};
 export function decisions(V){const out=[];rivalRows(V,out);marketRows(V,out);billRows(V,out);cashRows(V,out);for(const [id,r] of Object.entries(V.rows))if(r.o)try{BY[kindOf(id)]?.(V,id,r.o,out);}catch{}

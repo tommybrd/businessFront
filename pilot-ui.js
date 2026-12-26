@@ -97,5 +97,5 @@ export function mountPilot({button,session=()=>null,onOpen}){
   up:t=>{HO.mktStore(t);},send:(id,n)=>{const r=HO.transfer(id,+n);if(r)toast(r>0?`${labelOf(id)} reçoit ${usd(r)}.`:`${usd(-r)} rapatriés au QG.`);}};
  panel.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||b.disabled)return;const [f,...x]=b.dataset.p.split('|');A[f]?.(...x);if(!panel.hidden)draw(true);});
  // A decision may only be answered while it is still true: the list is read again right before the click (above), and drawn every second.
- const api={get isOpen(){return !panel.hidden;},get count(){return list.length;},news:()=>V?P.news(V):null,view:()=>V,war:id=>V?P.warOf(V,id):null,close(){panel.hidden=true;},open(t){if(t)tab=t;onOpen?.();panel.hidden=false;last={};draw(true);},toggle(){panel.hidden?api.open():api.close();},draw};
+ const api={get isOpen(){return !panel.hidden;},get count(){return list.length;},news:()=>V?P.news(V):null,view:()=>V,close(){panel.hidden=true;},open(t){if(t)tab=t;onOpen?.();panel.hidden=false;last={};draw(true);},toggle(){panel.hidden?api.open():api.close();},draw};
  button.addEventListener('click',e=>{e.stopPropagation();api.toggle();});setInterval(()=>{if(!document.hidden)draw();},1000);draw();return api;}
