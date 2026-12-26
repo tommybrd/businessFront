@@ -1,3 +1,5 @@
+import {mountDiag} from './diag-ui.js';
+import {campingDiag} from './diag.js';
 import './mobile.js';
 import {startBackground} from './background.js';
 import {createCamping,stepCamping,loadCamping,manage,seasonOf,SEASONS,nightPrice,powerLoad,powerCap,tankCap,TIERS,TIER_ORDER,RENTAL_PITCH,renovateCost,resaleValue,freeRental,ownerCount,BASINS,BASIN_ORDER,guardedBasins,guardCount,waterIssue,WATER_TEXT,barCap,loungeCount,priceMul,demandMul,forecast,KINDS,pitchCount,STAR_RULES,STAR_NAMES,starsReady,INSPECT_FEE,INSPECT_LEN,visibleUnlocks,avgMood,traffic,MISSIONS,missionsFor,assignMission,PICKABLE,setPick,emptyHands,guestOf,addGuest,removeGuest,guestInput,ITEMS,hourOf,isDay,billsDue,occupied,openPitches,starsOf,SHOWS,PATIENCE} from './camping-engine.js';
@@ -131,6 +133,7 @@ function renderGestion(){const s=state,P=s.pricing,key=JSON.stringify([gTab,P,s.
   for(let k=s.stars+1;k<=5;k++){body.append(gel('b','',`${STAR_NAMES[k-1]}`));for(const r of STAR_RULES.filter(r=>r.star===k)){const ok=r.ok(s);body.append(gel('div','rule '+(ok?'ok':'no'),`${ok?'✔':'○'} ${r.label}`));}}
   if(s.stars>=5)body.append(gel('p','','Cinq étoiles : le camping est classé au plus haut niveau. Bravo, directeur !'));}}
 $('gestion').addEventListener('click',()=>{$('gestionpanel').hidden=!$('gestionpanel').hidden;$('teampanel').hidden=$('handspanel').hidden=$('reviewspanel').hidden=$('multipanel').hidden=true;scene.setShowMissions(false);gKey='';renderGestion();});$('gestionclose').addEventListener('click',()=>$('gestionpanel').hidden=true);
+mountDiag({after:$('gestion'),read:()=>campingDiag(state,ENG),onOpen:()=>scene.setShowMissions(false)});
 // Guest book: the latest reviews left by campers when they leave.
 let reviewKey='';function renderReviews(){const s=state,key=JSON.stringify(s.reviews.slice(0,3))+s.reviews.length;if(key===reviewKey)return;reviewKey=key;const list=$('reviewlist');list.textContent='';
  $('reviewsum').textContent=s.reviews.length?`Note moyenne du camping : ★ ${s.rep.toFixed(1)} sur 5 · ${s.reviews.length} dernier${s.reviews.length>1?'s':''} avis`:'Pas encore d’avis : ils arrivent quand les premiers campeurs repartent.';

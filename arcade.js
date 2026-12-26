@@ -1,3 +1,5 @@
+import {mountDiag} from './diag-ui.js';
+import {arcadeDiag} from './diag.js';
 import './mobile.js';
 import {startBackground} from './background.js';
 import {createArcade,stepArcade,loadArcade,visibleUnlocks,traffic,avgWait,PATIENCE,MISSIONS,missionsFor,assignMission,PICKABLE,setPick,emptyHands,guestOf,addGuest,removeGuest,guestInput,ITEMS,hourOf,isOpen,billsDue,wallet} from './arcade-engine.js';
@@ -79,6 +81,7 @@ const labels=()=>{$('team').textContent=phone.matches?'🤖':'🤖 Équipe';$('u
 $('hands').addEventListener('click',()=>{$('handspanel').hidden=!$('handspanel').hidden;$('teampanel').hidden=true;scene.setShowMissions(false);renderPicks();});$('handsclose').addEventListener('click',()=>$('handspanel').hidden=true);
 $('empty').addEventListener('click',doEmpty);$('pickall').addEventListener('click',()=>{doPick('all');renderPicks();});$('picknone').addEventListener('click',()=>{doPick('none');renderPicks();});
 labels();
+mountDiag({after:$('gestion'),read:()=>arcadeDiag(state,ENG),onOpen:()=>scene.setShowMissions(false)});
 let last=performance.now(),saveAt=0,hudAt=0,holdAt=0,meAt=-1e9;
 const save=()=>{if(guest())return;try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}};
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
