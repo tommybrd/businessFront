@@ -58,6 +58,12 @@ console.log('— Entonnoir commercial : qualification, démos, closing, machines
   const junk = mk(); junk.leads = 100; junk.levels.crm = 30; run(S.stepSaas, junk, 40); assert(junk.ql > 0 && junk.stats.q > 0, 'le CRM qualifie sans aucun robot');
   assert(Math.abs(junk.ql + junk.stats.q * 0 - junk.ql) < 1e-9 && junk.stats.q * .6 >= junk.ql * .9, 'environ 40 % des prospects qualifiés sont écartés');
   const bot = mk(); bot.ql = 60; bot.levels.bot = 20; run(S.stepSaas, bot, 40); assert(bot.dm > 0 && bot.stats.d > 0, 'le chatbot fait des démos sans robot');
+  const sg = mk(); sg.leads = 0; sg.features = 0; sg.dm = 60; sg.levels.sign = 6; const u0 = sg.users; run(S.stepSaas, sg, 15); assert(sg.dm < 40 && sg.users > u0 && sg.stats.c > 0, 'la signature électronique conclut des contrats sans robot');
+  assert(['crm', 'bot', 'sign'].every(k => { const r = L => S.machineRate(k, L); return r(0) === 0 && r(2) > 2 * r(1) && r(16) > 40 * r(1) && r(16) < 100 * r(1); }), 'chaque niveau d’une machine de vente la rend plus rapide que le précédent');
+  assert(S.GAME.upgrades(mk()).some(u => u.id === 'sign' && /par seconde → 0,35/.test(u.desc)), 'la signature électronique est proposée avec son débit');
+  { const v = S.createSaas(); v.money = 1e12; Object.assign(v.levels, { mkt: 10, ci: 12, helpdesk: 21, servers: 12, infra: 13, cdn: 11, qa: 13, crm: 16, drip: 16, bot: 19, sign: 13, trial: 15 }); Object.assign(v, { features: 815, plan: 3, users: 2600, leads: 83000, ql: 12000, dm: 2400, tickets: 4600, modules: { api: true, mobile: true, ai: true, market: true, analytics: true }, partners: { outsource: true, cloud: true, integrator: true, reseller: true } });
+    for (let i = 0; i < 24; i++) { S.manage(v, 'hire', 'robot'); const h = v.helpers.at(-1); h.vit = i % 13; S.assignMission(v, h.id, 'auto'); } run(S.stepSaas, v, C.DAY * 24);
+    assert(v.leads < 5000 && v.dm < 3000 && v.users > 5000 && v.lastDay.revenue < 5e6, `une grande entreprise vide sa pile de prospects : 83 000 → ${Math.round(v.leads)}, contrats ${Math.round(v.dm)}, ${Math.round(v.users)} clients`); }
   const cold = (lv) => { const s = mk(); s.levels.drip = lv; s.leads = 500; s.features = 0; const l0 = s.leads; run(S.stepSaas, s, 60); return l0 - s.leads + s.today.cold * 0; };
   const k0 = (() => { const s = mk(); s.leads = 500; s.features = 0; run(S.stepSaas, s, 60); return s.today.cold; })(), k1 = (() => { const s = mk(); s.levels.drip = 10; s.leads = 500; s.features = 0; run(S.stepSaas, s, 60); return s.today.cold; })();
   assert(k1 < k0 * .5, `les relances automatiques ralentissent le refroidissement (${k0.toFixed(0)} → ${k1.toFixed(0)})`);
@@ -65,7 +71,7 @@ console.log('— Entonnoir commercial : qualification, démos, closing, machines
   const full = mk(); full.levels.crm = 15; full.levels.bot = 15; full.levels.trial = 5; for (const l of ['qualif', 'demo', 'sales']) S.manage(full, 'hire', 'robot:' + l); const u2 = full.users; run(S.stepSaas, full, 200);
   assert(full.users > u2 && Number.isFinite(full.leads) && full.leads >= 0 && full.ql >= 0 && full.dm >= 0, 'la chaîne complète tourne sans valeur aberrante');
   const d = S.diagnostics(full), ids = d.rows.map(r => r.id); assert(ids.includes('sales') && !ids.includes('qualif'), 'le diagnostic montre les contrats prêts à signer, pas l’entonnoir');
-  const up = S.GAME.upgrades(full).filter(x => x.group === 'Automatisation commerciale'); assert(up.length === 4 && up.every(x => x.price > 0), 'quatre machines d’automatisation à acheter, niveaux sans limite');
+  const up = S.GAME.upgrades(full).filter(x => x.group === 'Automatisation commerciale'); assert(up.length === 5 && up.every(x => x.price > 0), 'cinq machines d’automatisation à acheter, niveaux sans limite');
   const old = S.GAME.load({ money: 50, leads: 30, levels: { mkt: 2 } }); assert(old.ql === 0 && old.dm === 0 && old.levels.crm === 0, 'une ancienne sauvegarde est migrée vers l’entonnoir'); }
 console.log('— Cycle de vie : un prospect sans réponse est perdu et ternit l’image');
 { const mk = () => { const s = S.createSaas(); s.users = 40; s.features = 8; s.rep = 4; s.levels.servers = 60; s.levels.helpdesk = 40; s.levels.qa = 40; s.money = 1e6; return s; };
