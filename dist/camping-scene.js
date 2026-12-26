@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
 import {zoom,initZoom} from './zoom.js';
+import {rivalSign} from './rival-sign.js';
 import {PITCHES,KINDS,GARDEN,doorOf,RECEPTION,SHOP,SHELVES,SOURCES,SANIT,DUMP,POOL,STAGE,ELEC,DESK,GATE,ROAD_Z,ROAD_END,visibleUnlocks,pitchOpen,sourceOpen,shelfOpen,shelfCap,sourceCap,sanitCap,cabins,dumpCap,hourOf,OPEN,PATIENCE,MISSIONS,billsDue,REPAIR,EVENTS,SHOWS,shelfZone,zoneOf,RACK_KINDS,OVEN,ovenCap,ITEMS,BUY_DELAY,INSPECT_LEN,LOISIRS,SHUTTLE_SLOTS,BIKES,PADDLES,BASINS,BASIN_ORDER,TECH,SPA,BAR,LIFE_CHAIR,LOUNGERS,loungeCount,guardedBasins,waterIssue,WATER_TEXT,INCIDENTS,barCap,TIERS,BOREHOLE,tankCap,powerLoad,powerCap,CLUB,RESTO,MACH} from './camping-engine.js';
 import {money as fmtM,num as fmtN} from './money.js';
 
@@ -186,6 +187,9 @@ export function createCampingScene(canvas,getState){
   const trash=new THREE.Group();trash.position.set(.5,0,1.4);g.add(trash);const tag=sprite(1.5,.42);tag.position.set(0,2.4,.3);g.add(tag);
   return {g,P,patch,unit,trash,tag,made:null};};
  // Event markers: where somebody must stand for a moment to sort it out.
+ // The competitor that attacks (rivals.js): a sign by the entrance, only while it is announced or running.
+ const warTag=sprite(6,1.25,640);warTag.position.set(0,.9,9.6);warTag.visible=false;scene.add(warTag);
+ function drawWar(s){const S=rivalSign(s.riv);warTag.visible=!!S;if(S)warTag.userData.draw(S.title+S.sub+S.bg,(c,w,h)=>{c.fillStyle=S.bg;c.beginPath();c.roundRect(4,4,w-8,h-8,26);c.fill();c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.font=`800 ${Math.round(h*.37)}px system-ui`;c.fillText(S.title,w/2,h*.35,w-28);c.font=`700 ${Math.round(h*.27)}px system-ui`;c.fillText(S.sub,w/2,h*.72,w-28);});}
  const markers=[0,1,2].map(()=>{const g=new THREE.Group();scene.add(g);box(g,1.3,.04,1.3,0,.06,0,'#e8483a',false);const t=sprite(1.8,.5);t.position.y=1.5;g.add(t);g.visible=false;return {g,t};});
 
  // Aquatic centre: four more basins east of the old pool, the technical room, the spa, the beach bar and the loungers.
@@ -365,6 +369,7 @@ export function createCampingScene(canvas,getState){
    else if(A?.kind==='wc')text=A.step===1?'🚿':'🚽';else if(A?.kind==='shop')text=`${A.k==='bread'?'🥖':'🍦'} ${Math.max(0,A.n-A.got)}`;else if(A?.kind==='pool')text='🏊';else if(A?.kind==='show')text='🎉';else if(c.in&&!A)text=MOODFACE(c.mood);
    g.userData.bubble.visible=!!text;if(text)pill(g.userData.bubble,text,style);g.visible=!c.sleep&&!c.away;}
   for(const [id,g] of campers)if(!seen.has(id)){drop(g);campers.delete(id);}
+  drawWar(s);
   for(const p of s.popups){let g=popups.get(p.id);if(!g){g=sprite(1.8,.55);scene.add(g);pill(g,p.text,{...(POP[p.kind]??POP.money),size:.55});popups.set(p.id,g);}g.position.set(p.x,2+p.t*1.6,p.z);g.material.opacity=1-p.t/1.6;}
   for(const [id,g] of popups)if(!s.popups.some(p=>p.id===id)){drop(g);popups.delete(id);}
   let me=s.player;hostTag.visible=s.guests.length>0;if(hostTag.visible)pill(hostTag,focus==null?'Vous':s.player.name||'Hôte',focus==null?{bg:'#ffe08aee'}:{});

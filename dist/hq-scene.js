@@ -190,7 +190,7 @@ export function createHqScene(canvas,getState,getInfo){
  function update(dt){t+=dt;const S=getState(),I=getInfo();resize();if(roomKey(S)!==builtKey)build();if(S.control!==conLevel)buildConsole(S.control);
   roomsOf(S).forEach((r,i)=>{const sg=signAt(i),pad=padAt(i),d=doorOf(i),cx=roomX(i);sg.position.set(cx,4.7,WALL-.2);pad.position.set(d.x,.1,d.z);
    const inf=I.rooms?.[r.id];
-   if(r.state==='open'){const rate=Math.round(rl(i).rate*60);sg.userData.set(r.company.icon+' '+r.name,(inf?.line??r.company.kind)+(inf?.workers?' · 🤖 '+inf.workers:'')+(rate>=1?' · +'+fmtM(rate)+'/min':''),{bg:inf?.down?'#b3261e':inf?.late?'#a1792d':'#26343f'});pad.material.color.set('#2f9e4f');pad.material.emissive.set('#2f9e4f');}
+   if(r.state==='open'){const rate=Math.round(rl(i).rate*60);if(inf?.war)sg.userData.set(r.company.icon+' '+r.name,inf.war.t,{bg:inf.war.ok?'#26343f':inf.war.on?'#b3261e':'#a35f0e',subfg:'#fff'});else sg.userData.set(r.company.icon+' '+r.name,(inf?.line??r.company.kind)+(inf?.workers?' · 🤖 '+inf.workers:'')+(rate>=1?' · +'+fmtM(rate)+'/min':''),{bg:inf?.down?'#b3261e':inf?.late?'#a1792d':'#26343f'});pad.material.color.set('#2f9e4f');pad.material.emissive.set('#2f9e4f');}
    else{sg.userData.set('🏗️ Bureau libre','Choisissez l’entreprise à ouvrir',{bg:'#6b7a84'});pad.material.color.set('#9aa8b1');pad.material.emissive.set('#6b7a84');}
    pad.material.emissiveIntensity=.35+.25*Math.sin(t*3+i);});
   {const n=slotsOf(S),sg=signAt(n),pad=padAt(n),d=doorOf(n);sg.position.set(roomX(n),4.7,WALL-.2);pad.position.set(d.x,.1,d.z);sg.userData.set('🏗️ Agrandir le QG',`+1 bureau · ${fmtM(expandCost(S))}`,{bg:'#a1792d'});pad.material.color.set('#f2b233');pad.material.emissive.set('#f2b233');pad.material.emissiveIntensity=.35+.25*Math.sin(t*3+n);}

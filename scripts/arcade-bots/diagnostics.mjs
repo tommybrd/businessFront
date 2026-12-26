@@ -8,7 +8,7 @@ for (const k of ['saas', 'tube', 'logi', 'bakery', 'hotel', 'gym', 'btp']) { con
 const full = () => A.loadArcade({ schema: 1, player: {}, plots: [], money: 5000, unlocked: Object.fromEntries([...A.STAFF_IDS, ...A.UNLOCKS.map(u => u.id)].map(id => [id, true])) });
 { const n = A.createArcade(); assert(sound(arcadeDiag(n, A)), 'BurgerFront neuf : rien ne manque'); const s = full(), was = JSON.stringify(s); arcadeDiag(s, A); assert(JSON.stringify(s) === was, 'le diagnostic ne change rien à la partie');
   let ok = true; for (let i = 0; i < 6000; i++) { A.stepArcade(s, .1, still); if (i % 200 === 0) ok &&= sound(arcadeDiag(s, A)); } assert(ok, 'BurgerFront complet : 10 minutes de jeu sans trou');
-  const b = full(); b.short.burger = .7; b.shelves.burger = 0; const top = () => arcadeDiag(b, A).rows[0];
+  const b = full(); for (const k in b.shelves) b.shelves[k] = 5; b.short.burger = .7; b.shelves.burger = 0; const top = () => arcadeDiag(b, A).rows[0];
   b.stations.burger.out = 9; assert(top().id === 'burger' && top().status === 'bad' && /Rien à vendre/.test(top().note), 'plus de burger au comptoir : il passe en premier, en rouge');
   assert(arcadeDiag(b, A).rows.every(r => r.id in b.shelves) && !/grill|friteuse|robot|bras|tapis|livraison/i.test(JSON.stringify(arcadeDiag(b, A))), 'seulement le stock du comptoir, jamais la fabrication'); }
 { const n = C.createCamping(); assert(sound(campingDiag(n, C)), 'CampingFront neuf : rien ne manque'); const s = C.createCamping(); for (const u of C.UNLOCKS) s.unlocked[u.id] = true; const was = JSON.stringify(s); campingDiag(s, C); assert(JSON.stringify(s) === was, 'le diagnostic ne change rien au camping');
