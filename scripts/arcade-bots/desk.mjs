@@ -50,8 +50,8 @@ for (const [name, E, step] of [['SaaSFront', S, S.stepSaas], ['TubeFront', T, T.
   // Workload gauge: a robot with nothing to do reads low, one that always has work reads high.
   const wl = E.GAME.create(); wl.money = 1e9; run(E, step, wl, 1);
   assert(E.workload({ loop: 'rest', load: .5 }) === null && E.workload({ loop: 'x', load: null }) === null, 'pas de chiffre en pause ni avant la première mesure');
-  // Clock: days go by and the report appears.
-  const dc = E.GAME.create(); run(E, step, dc, C.DAY * 2 + 5); assert(dc.day === 3 && dc.lastDay && E.GAME.reportLines(dc).length >= 4, 'les jours passent et le rapport de la veille est prêt');
+  // Clock: days go by and each one is closed.
+  const dc = E.GAME.create(); run(E, step, dc, C.DAY * 2 + 5); assert(dc.day === 3 && dc.lastDay, 'les jours passent et la journée est close');
   // A replica (copy from a host) is never stepped.
   const rep = E.GAME.create(); rep.replica = true; step(rep, 10, { x: 1, z: 0 }); assert(rep.t === 0, 'une copie reçue d’un hôte n’avance pas toute seule');
 }

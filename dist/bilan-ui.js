@@ -30,12 +30,16 @@ export function verdict(B){const y=B.year;if(!y.n)return {cls:'wait',t:'Pas enco
  return {cls:'bad',t:'En perte',x:`Pour 100 $ encaissés, elle en dépense ${100-left}. Le plus gros poste : ${n}, ${pc(v/y.revenue)} du chiffre d’affaires.`};}
 // The twelve months of cash as five steps: from the cash of the first known month to what is in the tills now.
 export function cashSteps(flow){if(!flow.length)return null;const S=k=>flow.reduce((t,f)=>t+(+f[k]||0),0),a=flow[0].start;return {n:flow.length,start:a,rev:S('rev'),out:S('out'),inv:S('inv'),hq:S('hq'),end:flow.at(-1).end};}
+// The report shown when a quarter (3 months) or a year (12) ends, never after an ordinary day: the sums of its months, null when there is none.
+export function periodOf(day,months){const n=day>0?day%12===0?12:day%3===0?3:0:0;if(!n)return null;const of=to=>months.filter(m=>m.day>to-n&&m.day<=to),L=of(day),was=of(day-n);if(L.at(-1)?.day!==day)return null;
+ const S=k=>L.reduce((t,m)=>t+(+m[k]||0),0),rev=S('revenue'),old=was.reduce((t,m)=>t+m.revenue,0);
+ return {year:n===12,title:n===12?`Bilan de l’année ${day/12}`:`Bilan du trimestre ${(day/3-1)%4+1}`,n:L.length,months:n,revenue:rev,charges:S('opex')+S('buy')+S('fixed')+S('staff')+S('upkeep'),pay:S('salary')+S('social'),is:S('is'),net:S('result')-S('is'),growth:was.length===n&&old>0?rev/old-1:null};}
 export function mountBilan({after,id,read,onOpen}){document.head.append(Object.assign(el('style'),{textContent:CSS}));
  const dock=after.parentElement,phone=matchMedia(dock.classList.contains('many')||dock.dataset.many?'(max-width:600px)':'(max-width:900px)'),b=el('button');b.id='bilan';b.type='button';b.title='Bilan financier de l’entreprise';b.setAttribute('aria-label','Bilan');
  const label=()=>{b.textContent=BILAN_ICON+(phone.matches?'':' Bilan');};label();phone.addEventListener?.('change',label);after.after(b);
  const p=el('section','panel');p.id='bilanpanel';p.hidden=true;p.setAttribute('aria-label','Bilan financier');const hd=el('header'),x=el('button',null,'✕'),box=el('div');x.type='button';x.setAttribute('aria-label','Fermer');hd.append(el('b',null,`${BILAN_ICON} Bilan de ${labelOf(id)}`),x);p.append(hd,box);document.body.append(p);
  const held=holdDraw(p);let tab='res',per='an',key='';const close=()=>{p.hidden=true;};
- // The end-of-day report never covers the panel, however the panel was closed.
+ // The report of a period never covers the panel, however the panel was closed.
  new MutationObserver(()=>document.body.classList.toggle('bilan',!p.hidden)).observe(p,{attributes:true,attributeFilter:['hidden']});
  const line=(a,v,share,cls='',sub='')=>{const d=el('div','bl '+cls),s=el('span',null,a);if(sub)s.append(el('small',null,sub));d.append(s,el('b',typeof v==='number'&&v<0&&shown(v)?'down':null,typeof v==='number'?fmt(shown(v)?v:0):v));if(share!=null)d.append(el('i',null,share));else d.classList.add('two');return d;};
  const seg=(L,cur,set,cls='')=>{const d=el('div','bs '+cls);for(const [k,t] of L){const q=el('button',null,t);q.type='button';q.setAttribute('aria-pressed',k===cur);q.onclick=()=>{set(k);draw(true);};d.append(q);}return d;};
@@ -45,8 +49,8 @@ export function mountBilan({after,id,read,onOpen}){document.head.append(Object.a
    for(const m of M){const net=m.result-m.is,d=el('div'),i=el('i'),u=el('u',net<0?'neg':'');d.title=`Mois ${m.day} : ${fmt(m.revenue)} de chiffre d’affaires, ${fmt(net)} de résultat net`;i.style.height=m.revenue/mx*100+'%';u.style.height=Math.abs(net)/mx*100+'%';d.append(i,u);bars.append(d);}
    o.push(el('h3',null,M.length>1?`Les ${M.length} derniers mois`:'Le premier mois'),bars);const ax=el('div','ba');if(M.length>1)ax.append(el('span',null,M.length>=12?'il y a 12 mois':`mois ${M[0].day}`));ax.append(el('span',null,'dernier mois'));o.push(ax);
    const ky=el('div','by');for(const [c,t,on] of [['#b9cbe6','Chiffre d’affaires',true],['#2f9e4f','Bénéfice',M.some(m=>m.result-m.is>=0)],['#d8432f','Perte',M.some(m=>m.result-m.is<0)]])if(on){const s=el('span',null,t);s.style.setProperty('--c',c);ky.append(s);}o.push(ky);
-   const h=el('div','bh');h.append(el('h3',null,'Compte de résultat'),seg([['mois','Dernier mois'],['an','1 an']],per,k=>{per=k;},'s'));o.push(h);
-   const y=per==='an'?B.year:B.last,k=per==='an'?1:1/12,put=(a,v,cls,sub)=>o.push(line(a,v*k,pc(y.share(Math.abs(v))*(v<0&&cls==='t'?-1:1)),cls,sub));if(per==='an'&&B.year.n<12)o.push(el('p',null,`Projection sur un an, d’après ${B.year.n} mois connu${B.year.n>1?'s':''}.`));
+   const h=el('div','bh');h.append(el('h3',null,'Compte de résultat'),seg([['tri','Trimestre'],['an','1 an']],per,k=>{per=k;},'s'));o.push(h);
+   const y=per==='an'?B.year:B.quarter,k=per==='an'?1:B.quarter.n/12,put=(a,v,cls,sub)=>o.push(line(a,v*k,pc(y.share(Math.abs(v))*(v<0&&cls==='t'?-1:1)),cls,sub));if(per==='tri')o.push(el('p',null,y.n>1?`Les ${y.n} derniers mois.`:'Un seul mois connu pour l’instant.'));else if(B.year.n<12)o.push(el('p',null,`Projection sur un an, d’après ${B.year.n} mois connu${B.year.n>1?'s':''}.`));
    o.push(line('','','% du CA','h'));put('Chiffre d’affaires',y.revenue);put('Achats, énergie et marketing',-(y.opex+y.buy),'',F.buyWhat);put('Loyer et charges fixes',-y.fixed,'',F.what);put('Robots',-y.staff,'','location et maintenance');put('Entretien des machines',-y.upkeep);put('Bénéfice d’exploitation',y.ebe,'t');
    put('Votre salaire et ses charges',-(y.salary+y.social));put('Impôt sur les sociétés',-y.is);put('Résultat net',y.net,'t');if(y.sat*k>=1)o.push(el('p',null,`Marché saturé : ${fmt(y.sat*k)} de ventes manquées, déjà retirées du chiffre d’affaires.`));return o;},
   bil(B){const A=[['Caisse',B.cash,'#2f7d4a'],['Tiroirs et coffre',B.tills,'#4f8a2a'],['Robots',B.robots,'#2b6fd6'],['Machines et aménagements',B.equip??0,'#4a5d8c']],T=A.reduce((t,a)=>t+a[1],0),debt=B.owed+B.bills,own=T-debt;
@@ -71,5 +75,11 @@ export function mountBilan({after,id,read,onOpen}){document.head.append(Object.a
  x.onclick=close;dock.addEventListener('click',e=>{if(!b.contains(e.target))close();});
  const open=()=>{for(const o of document.querySelectorAll('.panel,#teampanel,#copanel'))o.hidden=true;onOpen?.();draw(true);p.hidden=false;p.scrollTop=0;};b.addEventListener('click',()=>p.hidden?open():close());
  setInterval(()=>{if(!p.hidden&&!document.hidden)draw();},1000);
- // The button under the end-of-day report.
- const link=()=>{const q=el('button','bilanlink',`${BILAN_ICON} Voir le bilan`);q.type='button';q.onclick=open;return q;};return {open,close,link};}
+ // The button under the report of a period.
+ const link=()=>{const q=el('button','bilanlink',`${BILAN_ICON} Voir le bilan`);q.type='button';q.onclick=open;return q;};
+ // Fills and shows the box of the page when a period has just ended (s.report counts its seconds down); true while it is shown.
+ let shownDay=0;const report=(r,s)=>{const day=s.day-1,P=s.report>0&&!s.replica&&day%3===0&&shownDay!==day?periodOf(day,bilanOf(id,s).months):null;
+  if(P){shownDay=day;r.textContent='';const dl=el('dl'),minus=v=>v>=1?'−'+fmt(v):fmt(0);for(const [a,v] of [['Chiffre d’affaires',fmt(P.revenue)],...(P.growth==null?[]:[['Par rapport au précédent',`${P.growth<0?'▼':'▲'} ${pc(Math.abs(P.growth))}`]]),['Achats, loyer, robots, entretien',minus(P.charges)],...(P.pay>=1?[['Votre salaire et ses charges',minus(P.pay)]]:[]),['Impôt sur les sociétés',minus(P.is)],['Résultat net',fmt(P.net)]])dl.append(el('dt',null,a),el('dd',null,v));
+   r.append(el('h2',null,P.title),dl);if(P.n<P.months)r.append(el('p',null,`${P.n} mois compté${P.n>1?'s':''} : les 2 premiers sont offerts.`));r.append(link());}
+  return !(r.hidden=!(s.report>0&&shownDay===day));};
+ return {open,close,link,report};}

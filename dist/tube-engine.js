@@ -2,7 +2,7 @@
 // video earns views for a few days (ads, sponsors, new subscribers) and the comments must be answered or the audience cools down. The director
 // works by standing on a station; robots take over each one. Pure JSON state (see biz-core.js for the crew, the clock and the director).
 import {DAY,makeCrew,movePlayer,playerWork,tickClock,stepPopups,popup,clamp,cost,AUTO_NAMES,UPG,HIRE,speedOf,PLAYER_WORK,soft,earn} from './biz-core.js';
-import {money as fmtM,num as fmtN} from './money.js';
+import {num as fmtN} from './money.js';
 import {goods,saleRow,saleDiag} from './diag.js';
 export {DAY,AUTO_NAMES,UPG,HIRE,speedOf};
 export const KEY='flux-tube-v1';
@@ -100,11 +100,10 @@ export const hud=s=>[{id:'subs',label:'Abonnés',value:fmtN(Math.floor(s.subs)),
  {id:'vids',label:'Vidéos',value:s.published,title:'Vidéos publiées'},{id:'tier',label:TIERS[tierOf(s)],value:Object.keys(s.modules).length+Object.keys(s.partners).length+' options',title:'Taille de la chaîne : formats lancés et partenaires'}];
 export function hint(s){if(!s.published&&s.ideas<1)return 'Placez-vous sur 💡 Idées pour trouver une idée, puis passez au 🎥 Plateau.';if(s.comments/COMMENT_WORK>6)return '💬 Les commentaires s’accumulent : l’audience se refroidit, répondez-y.';
  if(s.trend)return `📈 Tendance ${s.trend.name} : publiez vite pour en profiter.`;if(s.cut>=qcap(s))return '🖼️ Des vidéos montées attendent la publication.';if(!s.helpers.length)return 'Embauchez un robot dans 🤖 Équipe : il tient un poste de la chaîne à votre place.';return 'Surveillez la charge de chaque poste dans 🤖 Équipe.';}
-export const reportLines=s=>s.lastDay?[['Recettes',fmtM(s.lastDay.revenue)],['Vues',fmtN(s.lastDay.views)],['Nouveaux abonnés','+'+fmtN(s.lastDay.subs)],['Vidéos publiées',s.lastDay.videos],['Frais de partenaires',fmtM(s.lastDay.fees??0)],['Sponsors',fmtM(s.lastDay.sponsors)],['Abonnés',fmtN(s.lastDay.total)],...(s.lastDay.sat>0?[['Marché saturé (manque à gagner)','−'+fmtM(s.lastDay.sat)]]:[])]:[];
 // What earns money now: the videos ready to go online, and those people still watch (diag.js).
 export function diagnostics(s){const cap=qcap(s),fresh=s.videos.filter(v=>v.age<2*DAY).length,rows=[goods('cut','🎬','Vidéos prêtes à publier',s.cut,cap,0,s.cut?'Il ne reste qu’à les mettre en ligne.':'Aucune vidéo d’avance.'),
   saleRow('live','▶️','Vidéos récentes en ligne',fmtN(fresh),fresh/6,!fresh?'bad':fresh<3?'warn':'ok',fresh?'Moins de 2 jours : ce sont elles qui rapportent le plus.':'Les anciennes ne rapportent presque plus.')];
  const list=s.videos.slice().sort((a,c)=>a.age-c.age).slice(0,8).map(v=>({label:`🎞️ Vidéo n°${v.id}${v.boost>=4?' 🚀':v.boost>1?' 📈':''}`,value:fmtN(dayViews(s,v))+' vues/j',note:`${(v.age/DAY).toFixed(1)} j · qualité ×${v.q.toFixed(2)}`}));
  return saleDiag(rows,[['Abonnés',fmtN(s.subs)+' ('+TIERS[tierOf(s)]+')'],['Vues / jour',fmtN(viewsPerDay(s))],['RPM',rpm(s)+' $ / 1000 vues'],['Fidélité',Math.round(loyalty(s)*100)+' %']],'La chaîne a des vidéos d’avance.',{list,listTitle:'Vidéos en ligne (les plus récentes)'});}
-export const GAME={id:'tube',key:KEY,name:'TubeFront',tagline:'Chaîne YouTube',icon:'🎬',bg:'#f6d3d0',missions:MISSIONS,stations:STATIONS,bounds:BOUNDS,dock:DOCK,create:createTube,load:loadTube,step:stepTube,manage,assign:assignMission,crew,upgrades,buy,hud,hint,reportLines,workload,pressure,backlog,diagnostics,
+export const GAME={id:'tube',key:KEY,name:'TubeFront',tagline:'Chaîne YouTube',icon:'🎬',bg:'#f6d3d0',missions:MISSIONS,stations:STATIONS,bounds:BOUNDS,dock:DOCK,create:createTube,load:loadTube,step:stepTube,manage,assign:assignMission,crew,upgrades,buy,hud,hint,workload,pressure,backlog,diagnostics,
  dayLabel:'Jour',upgradesTitle:'🎬 Ma chaîne',upgradesHelp:'Investissez : matériel sans limite, nouveaux formats et contrats de partenaires. Tout se paie avec la caisse de l’entreprise (le QG peut vous envoyer de l’argent).'};

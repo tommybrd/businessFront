@@ -10,11 +10,10 @@ import {mountOwn} from './wealth-ui.js';
 import {AUTO_NAMES,UPG} from './biz-core.js';
 import * as TEAM from './team-ui.js';
 import {money as fmtM,num as fmtN} from './money.js';
-import {finLines} from './finance.js';
 import {mountBilan} from './bilan-ui.js';
 import {makeCards} from './biz-cards.js';
 import {makeTileBuyer} from './biz-tiles.js';
-// The page of a desk business (SaaS, YouTuber): HUD, the director's controls, the "Équipe" and company panels, the day report and the local save.
+// The page of a desk business (SaaS, YouTuber): HUD, the director's controls, the "Équipe" and company panels, the report of each quarter and year and the local save.
 // Everything business-specific comes from `game` (its engine's GAME object) and `decor` (its scene's furniture).
 const CSS=`html,body{margin:0;height:100%;overflow:hidden;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none}
 button,select,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}.panel{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
@@ -38,7 +37,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .grp{margin:14px 0 2px;font-size:12px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;color:#6b7a84}.grow .stop{margin-top:6px;background:#fbe3e0;color:#a1281c}.grow .maxbuy{margin-top:6px;background:#fff1d6;color:#8a5a00}.grow.owned b{color:#2f9e4f}
 ${DIAG_CSS}
 .lvbar{height:6px;border-radius:3px;background:#e3e8eb;margin-top:4px;overflow:hidden}.lvbar i{display:block;height:100%;background:#2b6fd6;border-radius:3px}
-#report{position:fixed;left:50%;bottom:max(76px,calc(env(safe-area-inset-bottom) + 76px));transform:translateX(-50%);z-index:6;max-width:calc(100vw - 24px);box-sizing:border-box;background:#fffffff5;color:#26343f;border-radius:18px;box-shadow:0 10px 36px #0005;padding:14px 20px;text-align:center}
+#report{position:fixed;left:50%;bottom:max(76px,calc(env(safe-area-inset-bottom) + 76px));transform:translateX(-50%);z-index:6;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;background:#fffffff5;color:#26343f;border-radius:18px;box-shadow:0 10px 36px #0005;padding:14px 20px;text-align:center}
 #report h2{margin:0 0 8px;font-size:20px}#report dl{display:grid;grid-template-columns:auto auto;gap:4px 18px;margin:0;text-align:left;font-size:14px}#report dt{color:#6b7a84;font-weight:700}#report dd{margin:0;font-weight:900;text-align:right}
 #stick{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:#ffffff40;border:3px solid #ffffff90;z-index:4;pointer-events:none}#knob{position:absolute;left:50%;top:50%;width:46px;height:46px;border-radius:50%;background:#ffffffd8;transform:translate(-50%,-50%)}
 #teampanel:focus-visible,.panel select:focus-visible,.panel button:focus-visible{outline:3px solid #e8483a;outline-offset:2px}
@@ -115,13 +114,12 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  // Under what a touched object is doing: the levels of the equipment it belongs to (`game.gear(target)` gives their ids).
  function gearRows(){const ids=game.gear?.(touched)??[],L=ids.map(id=>game.upgrades(state).find(u=>u.id===id)).filter(Boolean);return L.length?[{group:'Améliorer l’équipement'},...L.map(u=>({icon:u.icon,name:u.name,sub:u.desc,badges:[`niveau ${u.level}${u.max?' / '+u.max:''}`],buttons:[{label:u.price==null?(u.why||'Au maximum'):`Améliorer · ${fmt(u.price)} $`,act:'shop:'+u.id,off:u.price==null||!u.afford}]}))]:[];}
  const touch=(cx,cy)=>{const g=game.tap?scene.ground(cx,cy):null,o=g&&game.tap(state,g.x,g.z);if(!o){closeCard();return;}closeAll();touched=o;scene.select(o);showCard();};
- // ---- HUD, day report, save ----
- let chips=null,reportKey='';
+ // ---- HUD, report, save ----
+ let chips=null;
  let meAt=-1e9;function hud(){const s=state;$('money').textContent=fmt(s.money)+' $';const now=performance.now();if(now-meAt>1000){meAt=now;$('me').textContent=fmtM(myMoney());}$('daylabel').textContent=`${game.dayLabel} ${s.day}`;$('daygauge').style.width=(s.clock/90*100)+'%';
   const list=game.hud(s);if(!chips){chips=new Map();for(const c of list){const d=el('div','chip');d.title=c.title??'';d.append(el('small',null,c.label),el('b',null,''));$('hud').append(d);chips.set(c.id,d);}}
   for(const c of list){const d=chips.get(c.id);if(d){d.querySelector('b').textContent=c.value;d.querySelector('small').textContent=c.label;d.title=c.title??'';}}
-  const h=game.hint(s);$('hint').textContent=h;$('hint').hidden=!h||(!!game.act&&s.report>0);
-  const r=$('report'),L=s.lastDay,show=s.report>0&&L;r.hidden=!show;if(show){const key=JSON.stringify([L,s.fin?.last?.day]);if(key!==reportKey){reportKey=key;r.textContent='';r.append(el('h2',null,`${game.dayLabel} ${s.day-1} terminé`));const dl=el('dl');for(const [k,v] of [...game.reportLines(s),...finLines(s)]){dl.append(el('dt',null,k),el('dd',null,String(v)));}r.append(dl,BILAN.link());}}}
+  const shown=BILAN.report($('report'),s),h=game.hint(s);$('hint').textContent=h;$('hint').hidden=!h||(!!game.act&&shown);}
  const save=()=>{try{localStorage.setItem(game.key,JSON.stringify(state));}catch{}};
  let last=performance.now(),saveAt=0,hudAt=0,holdAt=0;
  const buyer=makeTileBuyer(game);

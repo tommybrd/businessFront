@@ -13,7 +13,6 @@ import * as TEAM from './team-ui.js';
 import {syncMoney,leave,myMoney} from './holding.js';
 import {mountOwn} from './wealth-ui.js';
 import {money as fmtM,num as fmtN} from './money.js';
-import {finLines} from './finance.js';
 
 // Input (keyboard + touch joystick), HUD and local save of the campsite.
 // The instance of camping this page plays (camping.html?i=camping2 for a second one); network play is for the first instance of each kind.
@@ -151,12 +150,11 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
   $('traffic').textContent='×'+traffic(s).toFixed(1);$('rep').textContent='★ '+s.rep.toFixed(1);const m=avgMood(s);$('mood').textContent=m==null?'—':Math.round(m)+' %';const f=m==null?0:m/100;$('gauge').style.width=(f*100)+'%';$('gauge').style.background=f>.6?'#4fbf5a':f>.35?'#f0a830':'#e8483a';
   $('lost').textContent=s.lost+(s.lost>1?' partis':' parti');$('hint').textContent=hint();$('hint').hidden=!$('hint').textContent;$('team').hidden=false;hud2();if(room.net)room.renderMulti();if(!$('equippanel').hidden)renderEquip();if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();TEAM.updateLoads($('teamlist'),state.helpers.map(h=>({id:h.id,load:ENG.workload(h),note:h.loop==='rest'?'💤 en pause':h.charging?'🔋 en charge':'mesure en cours…'})));}if(!$('reviewspanel').hidden)renderReviews();if(!$('gestionpanel').hidden)renderGestion();}
  if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
-// Clock, bills, current event and the report of the day that just ended.
-let reportKey='';function hud2(){const s=state,h=hourOf(s)%24,hh=Math.floor(h),mm=Math.floor((h-hh)*6)*10;$('clock').textContent=`${isDay(s)?(phone.matches?'':'🕐 '):'🌙 '}${hh}:${String(mm).padStart(2,'0')}`;$('day').textContent=`Épisode ${s.day} · ${SEASONS[seasonOf(s)].name.toLowerCase()}${isDay(s)?'':' · nuit'}`;document.querySelector('.brand small').textContent=`Camping du Paradis ${STAR_NAMES[s.stars-1]} · alpha`;
+// Clock, bills, current event and the report of the quarter or the year that just ended.
+function hud2(){const s=state,h=hourOf(s)%24,hh=Math.floor(h),mm=Math.floor((h-hh)*6)*10;$('clock').textContent=`${isDay(s)?(phone.matches?'':'🕐 '):'🌙 '}${hh}:${String(mm).padStart(2,'0')}`;$('day').textContent=`Épisode ${s.day} · ${SEASONS[seasonOf(s)].name.toLowerCase()}${isDay(s)?'':' · nuit'}`;document.querySelector('.brand small').textContent=`Camping du Paradis ${STAR_NAMES[s.stars-1]} · alpha`;
  const nb=s.bills.length,late=s.bills.some(b=>b.late);$('billchip').hidden=!nb;$('billchip').classList.toggle('late',late);$('bills').textContent=`🧾 ${fmtM(billsDue(s))}${late?' ⚠️':''}`;
  const ev=s.event,ins=s.inspect.state==='on',ctl=s.aqua.ctrl.t>0,dr=s.water.drought>0;$('event').hidden=!ev&&!ins&&!ctl&&!dr;if(!ev&&!ins&&!ctl&&dr)$('event').textContent=`☀️ Sécheresse : encore ${s.water.drought} jour${s.water.drought>1?'s':''} (voir Gestion > Réseaux)`;else if(ctl)$('event').textContent=`🧪 Contrôle sanitaire de l’eau : ${Math.ceil(s.aqua.ctrl.t)} s`;else if(ins)$('event').textContent=`🧑‍⚕️ Inspection en cours : ${Math.ceil(s.inspect.t)} s — gardez tout propre !`;else if(ev)$('event').textContent=ev.label;
- const r=$('report'),L=s.lastDay,show=s.report>0&&L;r.hidden=!show;if(show){const key=JSON.stringify([L,s.fin?.last?.day]);if(key!==reportKey){reportKey=key;r.textContent='';const h2=document.createElement('h2');h2.textContent=`Épisode ${L.day}`;const ti=document.createElement('p');ti.className='ep';ti.textContent=`« ${L.title??'Un été presque parfait'} »`;const dl=document.createElement('dl');
-  for(const [k,v] of [['Recettes',`${fmtM(L.revenue)}`],['Arrivées',L.arrivals],['Départs',L.departures],['Note des départs',L.stars?`★ ${L.stars.toFixed(1)}`:'—'],['Problèmes réglés',L.fixed],['Campeurs repartis fâchés',L.lost],['Factures payées',`${fmtM(L.bills)}`],...finLines(s)]){const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;dl.append(dt,dd);}r.append(h2,ti,dl,BILAN.link());}}}
+ BILAN.report($('report'),s);}
 const fmt=v=>fmtM(v);void fmt;void starsOf;void PATIENCE;
 // Two taps to restart (no browser dialog, which embedded pages cannot show).
 const resetLabel=()=>phone.matches?'↺':'↺ Recommencer';$('reset').textContent=resetLabel();phone.addEventListener?.('change',()=>{if(!armed)$('reset').textContent=resetLabel();});

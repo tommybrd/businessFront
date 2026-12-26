@@ -36,8 +36,7 @@ const shock = (m, k, mult, from, to, short = 1) => { m.ev = [{ id: 99, k, m: mul
 console.log('— Les comptes');
 { const b0 = F.settle({ L: { revenue: 4000, bills: 200 }, kind: 'arcade', s: { helpers: [] }, opt: {}, cash: 1e5, day: 9 }), b1 = F.settle({ L: { revenue: 4000, bills: 200 }, kind: 'arcade', s: { helpers: [] }, opt: {}, cash: 1e5, day: 9, mkt: 264 }), b2 = F.settle({ L: { revenue: 4000, bills: 200 }, kind: 'arcade', s: { helpers: [] }, opt: {}, cash: 1e5, day: 9, mkt: -100 });
   assert(near(b1.buy - b0.buy, 264) && near(b0.ebe - b1.ebe, 264) && b1.mkt === 264 && b2.mkt === -100 && near(b2.ebe - b0.ebe, 100), 'la hausse s’ajoute aux achats du jour, la promotion s’en retire');
-  assert(b1.ebe > 0, `une pénurie de viande ne ruine pas un restaurant : bénéfice ${b0.ebe.toFixed(0)} → ${b1.ebe.toFixed(0)} $`);
-  const lines = F.finLines({ fin: { last: b1 } }).map(x => txt(x.join(' '))); assert(lines.some(x => x === 'Dont hausse des matières −264 $'), 'le rapport de fin de journée le dit'); }
+  assert(b1.ebe > 0, `une pénurie de viande ne ruine pas un restaurant : bénéfice ${b0.ebe.toFixed(0)} → ${b1.ebe.toFixed(0)} $`); }
 
 console.log('— Dans les jeux');
 { const s = A.loadArcade({ schema: 1, player: {}, plots: [], money: 0, unlocked: Object.fromEntries([...A.STAFF_IDS, ...A.UNLOCKS.map(u => u.id)].map(id => [id, true])) }), m = MK.newMkt(0); shock(m, 'viande', 1.6, 2, 6);

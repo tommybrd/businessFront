@@ -28,6 +28,13 @@ for (const k of KINDS) { store.clear(); const id = k, E = BG.ENGINES[k], m = mod
   assert(Math.abs(hq + sent) <= 1 && (!bought || inv >= bought - 1), `${k} : ${sent} $ versés au QG, ${bought} $ de robot, retrouvés (${hq} et ${inv})`);
   const B = HO.bilanOf(id, s); assert(B.cash === Math.floor(s.money) && B.equip != null && B.year.n >= 1 && Number.isFinite(out) && UI.verdict(B).t, `${k} : « ${UI.verdict(B).t} », charges payées ${Math.round(out)} $ sur ${F.length} mois`); }
 
+console.log('— Trimestre et année');
+{ const M = Array.from({ length: 12 }, (_, i) => ({ day: 13 + i, revenue: 100 * (i + 1), opex: 10, buy: 20, fixed: 5, staff: 5, upkeep: 0, salary: 10, social: 5, result: 45, is: 5 })), P = d => UI.periodOf(d, M.filter(m => m.day <= d));
+  assert([13, 14, 16, 17, 19, 20, 22, 23].every(d => P(d) === null), 'aucun bilan après une journée ordinaire');
+  const q = P(18), y = P(24); assert(q.title === 'Bilan du trimestre 2' && q.revenue === 1500 && q.charges === 120 && q.net === 120 && Math.abs(q.growth - 1.5) < 1e-9, 'trimestre : trois mois additionnés, comparés aux trois précédents');
+  assert(y.title === 'Bilan de l’année 2' && y.revenue === 7800 && y.net === 480 && y.n === 12, 'année : douze mois additionnés');
+  assert(UI.periodOf(3, []) === null && UI.periodOf(3, [{ day: 3, revenue: 50 }]).n === 1 && UI.periodOf(6, M) === null, 'rien tant que le dernier mois n’est pas clos ; les mois offerts sont signalés'); }
+
 console.log('— Verdict et étapes');
 assert(UI.verdict({ year: { n: 0 }, grace: true }).cls === 'wait' && UI.cashSteps([]) === null, 'sans mois clos : pas de chiffres inventés');
 { const y = { n: 12, revenue: 1000, net: -140, opex: 0, buy: 300, fixed: 200, staff: 530, upkeep: 60, salary: 0, social: 0 }, V = UI.verdict({ year: y }); assert(V.cls === 'bad' && /114/.test(V.x) && /robots/.test(V.x), V.x); }

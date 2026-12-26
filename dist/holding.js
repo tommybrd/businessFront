@@ -189,7 +189,7 @@ export function finView(){const h=hq(),F=h.fin,rows={};for(const id of ownedIds(
  return {money:h.money,me:F.me,opt:F.opt,tot:F.tot,slips:F.slips,rows,cmp:FIN.compare(F.slips),rate:FIN.householdRate(F.slips,null,0)};}
 // The accounts of one business for its own page (bilan-ui.js), read from its live state. `own` is null while its engine is loading.
 export function bilanOf(id,s){const h=hq(),F=h.fin,f=s?.fin??{},L=(Array.isArray(F.year[id])?F.year[id]:[]).filter(b=>b&&!b.grace),k=kindOf(id),v=valOf(h,id);
- return {kind:k,months:L,year:FIN.yearOf(L),last:L.length?FIN.yearOf(L.slice(-1)):null,grace:!L.length&&(s?.day??1)<=FIN.GRACE,cash:Math.max(0,Math.floor(s?.money??0)),tills:Math.max(0,Math.round(cashAll(s)-Math.max(0,s?.money??0))),
+ return {kind:k,months:L,year:FIN.yearOf(L),quarter:L.length?FIN.yearOf(L.slice(-3)):null,grace:!L.length&&(s?.day??1)<=FIN.GRACE,cash:Math.max(0,Math.floor(s?.money??0)),tills:Math.max(0,Math.round(cashAll(s)-Math.max(0,s?.money??0))),
   robots:robotsPaid(s),equip:equipPaid(k,engine?.(k),s),owed:Math.round(f.owed??0),carry:Math.round(f.carry??0),bills:Math.round((s?.bills??[]).reduce((t,b)=>t+(b?.amount>0?b.amount:0),0)),flow:Array.isArray(f.flow)?f.flow:[],value:v.value};}
 export const myMoney=()=>raw()?hq().fin.me:0;
 // ---- The player's own wealth (rules in wealth.js): investments, way of life, personal fortune ----

@@ -2,7 +2,7 @@
 // customers; robots take over each station. Customers pay every day; bugs, a busy support desk and downtime make them leave; features bring
 // leads and a better conversion. Pure JSON state (see biz-core.js for the crew, the clock and the director).
 import {DAY,makeCrew,movePlayer,playerWork,tickClock,stepPopups,popup,clamp,cost,AUTO_NAMES,UPG,HIRE,speedOf,PLAYER_WORK,soft,earn} from './biz-core.js';
-import {money as fmtM,num as fmtN} from './money.js';
+import {num as fmtN} from './money.js';
 import {saleRow,saleDiag} from './diag.js';
 export {DAY,AUTO_NAMES,UPG,HIRE,speedOf};
 export const KEY='flux-saas-v1';
@@ -126,12 +126,11 @@ export function hint(s){const o=outage(s);
  if(o.load>.75)return `⚠️ Les serveurs sont chargés à ${Math.round(o.load*100)} % : au-delà de 100 %, panne. Ajoutez des serveurs ou un robot sur 🖥️.`;
  if(s.tickets/TICKET_WORK>6)return '🎧 Le support déborde : un robot au support, un Assistant IA ou un partenaire.';if(s.bugs>8)return '🐞 Les bugs s’accumulent : corrigez-les avant que les clients partent.';
  if(s.leads>10)return '🔎 Des prospects attendent : un robot à la Qualification, puis aux Démos et au Closing (ou un CRM) fait avancer l’entonnoir.';if(s.ql>8||s.dm>6)return '🎯 Les dossiers s’accumulent dans l’entonnoir : équilibrez les robots entre Qualification, Démos et Closing.';if(!s.helpers.length)return 'Embauchez un robot dans 🤖 Équipe : il tient un poste à votre place.';return 'Ouvrez 📊 Diagnostic pour voir où ça coince, et 🏢 Mon entreprise pour investir.';}
-export const reportLines=s=>s.lastDay?[['Recettes (nettes)',fmtM(s.lastDay.revenue)],['Frais de partenaires',fmtM(s.lastDay.fees??0)],...(s.lastDay.sat>0?[['Marché saturé (manque à gagner)','−'+fmtM(s.lastDay.sat)]]:[]),['Nouveaux clients','+'+s.lastDay.joined],['Clients partis','−'+s.lastDay.churned],['Prospects perdus (sans réponse)',s.lastDay.cold??0],['Fonctionnalités livrées',s.lastDay.shipped],['Pannes',s.lastDay.down],['Clients',s.lastDay.users],['Satisfaction','★ '+s.lastDay.rep]]:[];
 // What can be sold now: is the software online, room for more customers, and the contracts ready to sign (diag.js).
 export function diagnostics(s){const o=outage(s),dm=Math.round(s.dm),left=Math.max(0,1-o.load);
  return saleDiag([saleRow('ops','💻','Le logiciel',o.down?'en panne':'en vente',o.down?0:1,o.down?'bad':'ok',o.down?`Arrêté depuis ${o.since} s : aucune vente possible.`:'En ligne, les clients peuvent s’en servir.'),
   saleRow('room','👥','Place pour de nouveaux clients',`${Math.round(left*100)} %`,left,left<=0?'bad':left<.3?'warn':'ok',left<.3?'Les serveurs sont presque pleins : la panne menace.':'Les serveurs peuvent en accueillir d’autres.'),
   saleRow('sales','🤝','Contrats prêts à signer',fmt(dm),dm/6,dm?'ok':'warn',dm?'Démonstration faite : il ne reste qu’à conclure.':'Aucun prospect prêt à signer.')],
   [['Image commerciale',ghostPenalty(s)<.05?'🙂 saine':`😠 −${ghostPenalty(s).toFixed(1)} ★ (prospects restés sans réponse)`],['Clients',fmt(s.users)+' ('+TIERS[tierOf(s)]+')'],['Revenu',fmt(s.users*arpu(s))+' $ / jour'],['Prospects en cours',fmt(s.leads+s.ql+s.dm)]],'Tout est prêt à vendre.');}
-export const GAME={id:'saas',key:KEY,name:'SaaSFront',tagline:'Logiciel SaaS',icon:'💻',bg:'#cfe3f7',missions:MISSIONS,stations:STATIONS,bounds:BOUNDS,dock:DOCK,create:createSaas,load:loadSaas,step:stepSaas,manage,assign:assignMission,crew,upgrades,buy,hud,hint,reportLines,workload,pressure,backlog,diagnostics,
+export const GAME={id:'saas',key:KEY,name:'SaaSFront',tagline:'Logiciel SaaS',icon:'💻',bg:'#cfe3f7',missions:MISSIONS,stations:STATIONS,bounds:BOUNDS,dock:DOCK,create:createSaas,load:loadSaas,step:stepSaas,manage,assign:assignMission,crew,upgrades,buy,hud,hint,workload,pressure,backlog,diagnostics,
  dayLabel:'Jour',upgradesTitle:'🏢 Mon entreprise',upgradesHelp:'Investissez : niveaux sans limite, modules du logiciel et contrats de partenaires. Tout se paie avec la caisse de l’entreprise (le QG peut vous envoyer de l’argent).'};
