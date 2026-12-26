@@ -10,7 +10,7 @@ export const speedOf=h=>1+.3*h.vit;
 export const near=(a,b,r)=>Math.hypot(a.x-b[0],a.z-b[1])<=r;
 export function popup(s,text,x,z,kind='info'){s.popups.push({id:s.nextId++,text,x,z,kind,t:0});if(s.popups.length>10)s.popups.shift();}
 // The walking director (the player): moves in the room, and works by standing on a station's pad.
-export function movePlayer(s,dt,input,bounds){const p=s.player,len=Math.hypot(input.x,input.z);p.moving=len>.05;
+export function movePlayer(s,dt,input,bounds){dt/=s.pace||1;const p=s.player,len=Math.hypot(input.x,input.z);p.moving=len>.05;
  if(p.moving){const k=Math.min(1,len),vx=input.x/len*PLAYER_SPEED*k,vz=input.z/len*PLAYER_SPEED*k;p.x=Math.max(bounds.x0,Math.min(bounds.x1,p.x+vx*dt));p.z=Math.max(bounds.z0,Math.min(bounds.z1,p.z+vz*dt));p.heading=Math.atan2(vx,vz);}}
 export function playerWork(s,dt,stations,work){const p=s.player;p.working=null;for(const [id,S] of Object.entries(stations)){if(!near(p,[S.x,S.z+PAD*.5],PAD))continue;const used=work(s,id,PLAYER_WORK*dt);if(used>0){p.working=id;return;}}}
 // A crew bound to one business. `game` gives: missions [{id,label,icon,needs?}], stations {id:{x,z}}, dock [x,z], work(s,loop,units)→units used,
@@ -49,8 +49,8 @@ export function makeCrew(game){
    if(h.loop!=='rest'&&!game.missions.some(m=>m.id===h.loop))h.loop=game.missions[0].id;h.robot=true;h.at=h.loop;}return s;}
  return {missionsFor,hirePrice,hireBlock,hire,fire,upgradePrice,upgradeBlock,upgrade,assign,manage,step,workload,fix,AUTO_MISSION};}
 // The day: the clock runs, a new day starts after DAY seconds and `endDay` (the game's) closes the books and returns the report figures.
-export function tickClock(s,dt,endDay){s.clock+=dt;s.report=Math.max(0,s.report-dt);if(s.clock>=DAY){s.clock-=DAY;s.lastDay=endDay(s);s.day++;s.report=9;}}
-export function stepPopups(s,dt){if(!s.popups.length)return;let old=false;for(const p of s.popups){p.t+=dt;if(p.t>=1.8)old=true;}if(old)s.popups=s.popups.filter(p=>p.t<1.8);}
+export function tickClock(s,dt,endDay){s.clock+=dt;s.report=Math.max(0,s.report-dt/(s.pace||1));if(s.clock>=DAY){s.clock-=DAY;s.lastDay=endDay(s);s.day++;s.report=9;}}
+export function stepPopups(s,dt){if(!s.popups.length)return;dt/=s.pace||1;let old=false;for(const p of s.popups){p.t+=dt;if(p.t>=1.8)old=true;}if(old)s.popups=s.popups.filter(p=>p.t<1.8);}
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // Realistic ceilings. `soft(x,C)` is x while x is small next to C, and never more than C: a market that saturates, not a wall.
 export const soft=(x,C)=>x<=0||!(C>0)?x:C*x/Math.sqrt(C*C+x*x);

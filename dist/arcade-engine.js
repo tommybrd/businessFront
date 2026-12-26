@@ -285,7 +285,7 @@ function interact(s,a,dt){a.cool-=dt;if(a.cool>0)return;let did=false;const room
 // Drive: what the cars in line still want of a product, minus what already waits on the pad.
 export const driveNeed=(s,k)=>{let n=0;for(const c of s.drive.cars)if(c.phase==='queue')n+=c.wants[k]-c.got[k];for(const x of s.drive.pad)if(x===k)n--;return n;};
 
-function playerExtras(s,a,dt){
+function playerExtras(s,a,dt){const calm=dt/(s.pace||1);
  // Walking over a spot on the floor wipes it.
  if(s.dirt.length&&a.moving&&wipe(s,a.x,a.z,.8)&&cleanliness(s)>=100)popup(s,'✨ Sol impeccable',a.x,a.z,'info');
  // Office desk: standing there pays the bills, oldest first, as long as the account covers them.
@@ -293,7 +293,7 @@ function playerExtras(s,a,dt){
  // A broken machine is repaired by standing next to it for a moment.
  const ev=s.event;if(ev?.kind==='panne'){const st=s.stations[ev.id];if(st?.broken&&near(a,STATIONS[ev.id].pos,1.9)){st.broken.fix+=dt;if(st.broken.fix>=REPAIR){delete st.broken;s.event=null;popup(s,'🔧 Réparé !',a.x,a.z,'info');}}}if(s.unlocked.megaphone&&s.rushCool<=0&&near(a,MEGAPHONE,.9)){s.rush=RUSH.length;s.rushCool=RUSH.cooldown;popup(s,'📣 RUSH !',MEGAPHONE[0],MEGAPHONE[1],'info');}
  REGISTERS.forEach((r,i)=>{if(s.piles[i]>0&&near(a,r.cash,1.2)){const take=Math.round(s.piles[i]);if(s.unlocked.safe)s.safe+=s.piles[i];else s.money+=s.piles[i];s.piles[i]=0;popup(s,`💵 +${take} $${s.unlocked.safe?' → 🔐':''}`,r.cash[0],r.cash[1]);}});
- let on=null;for(const u of visibleUnlocks(s)){if(!near(a,u.pos,.95)||wallet(s)<1)continue;on=u.key;if(a.buyKey!==u.key){a.buyKey=u.key;a.buyT=0;}a.buyT+=dt;if(!(s.paid[u.key]>0)&&a.buyT<BUY_DELAY)break;const left=u.price-(s.paid[u.key]??0),pay=Math.min(left,Math.floor(wallet(s)),Math.max(1,Math.ceil(u.price*dt*1.4)));
+ let on=null;for(const u of visibleUnlocks(s)){if(!near(a,u.pos,.95)||wallet(s)<1)continue;on=u.key;if(a.buyKey!==u.key){a.buyKey=u.key;a.buyT=0;}a.buyT+=calm;if(!(s.paid[u.key]>0)&&a.buyT<BUY_DELAY)break;const left=u.price-(s.paid[u.key]??0),pay=Math.min(left,Math.floor(wallet(s)),Math.max(1,Math.ceil(u.price*calm*1.4)));
   spend(s,pay);s.paid[u.key]=(s.paid[u.key]??0)+pay;if(s.paid[u.key]>=u.price){delete s.paid[u.key];u.level?levelUp(s,u):unlock(s,u);}break;}
  if(!on){a.buyKey=null;a.buyT=0;}}
 // Buying needs a deliberate stop: standing on a tile for BUY_DELAY seconds before the first coin goes in, so walking across one
@@ -543,7 +543,7 @@ export const EAT_TIME=10,REPAIR=2.5,TECH_DELAY=90,TECH_FEE=60,BILL_DELAY=200,LAT
 // Supplier cost of each delivered item, billed the next morning.
 const SUPPLY={meat:.5,cups:.15,milk:.4};
 // Day clock: at closing time a popup; when the night ends the day report is kept and the morning bills arrive.
-function stepDay(s,dt){const was=isOpen(s);s.clock+=dt;s.report=Math.max(0,s.report-dt);
+function stepDay(s,dt){const was=isOpen(s);s.clock+=dt;s.report=Math.max(0,s.report-dt/(s.pace||1));
  if(was&&!isOpen(s))popup(s,'🌙 Fermeture, plus de nouveaux clients',s.player.x,s.player.z,'info');
  if(s.clock>=DAY){s.clock-=DAY;openDay(s);if(restHours(s)>=3)for(const h of s.helpers)h.batt=h.battMax;bankNight(s);s.lastDay={day:s.day,...s.today};s.report=10;s.day++;s.today=newDay();issueBills(s);popup(s,`☀️ Jour ${s.day}`,s.player.x,s.player.z,'info');}
  for(const b of s.bills)if(!b.late&&s.t>b.due){b.late=true;b.amount=Math.round(b.amount*LATE_FEE);s.rep=Math.max(0,s.rep-.3);popup(s,`🧾 Retard : ${b.label} +25 %`,DESK[0],DESK[1],'bad');}}
@@ -610,8 +610,8 @@ function walk(s,p,input,dt){const len=Math.hypot(input.x,input.z);
 const STILL={x:0,z:0};
 // `input` moves the player; left out, the player keeps the last one given (a replica moves the host's character that way).
 export function stepArcade(s,dt,input){dt=Math.min(dt,.1);s.t+=dt;const p=s.player;if(input)p.input={x:input.x,z:input.z};
- walk(s,p,p.input??STILL,dt);interact(s,p,dt);playerExtras(s,p,dt);
- for(const g of s.guests){g.cap=p.cap;g.speed=p.speed;walk(s,g,g.input,dt);interact(s,g,dt);playerExtras(s,g,dt);}
+ const calm=dt/(s.pace||1);walk(s,p,p.input??STILL,calm);interact(s,p,dt);playerExtras(s,p,dt);
+ for(const g of s.guests){g.cap=p.cap;g.speed=p.speed;walk(s,g,g.input,calm);interact(s,g,dt);playerExtras(s,g,dt);}
  for(const h of s.helpers)stepHelper(s,h,dt);
  stepBelts(s,dt);
  for(const pl of s.plots)if(!pl.ripe){pl.grow+=dt/growTime(s,pl);if(pl.grow>=1){pl.grow=1;pl.ripe=true;}}
@@ -622,7 +622,7 @@ export function stepArcade(s,dt,input){dt=Math.min(dt,.1);s.t+=dt;const p=s.play
  s.rush=Math.max(0,s.rush-dt);s.rushCool=Math.max(0,s.rushCool-dt);
  const room=MAX_QUEUE*openRegisters(s).length+(KIOSK_QUEUE+2)*kioskCount(s)+(s.unlocked.terrace?s.tables.length:0);
  s.spawnTimer-=dt;if(!s.replica&&isOpen(s)&&s.spawnTimer<=0&&waiting(s).length<room){spawnCustomer(s);s.spawnTimer=((s.unlocked.burger?3.2:4.5)+Math.random()*2)/Math.max(.05,traffic(s));}
- stepCustomers(s,dt);if(s.popups.length){let old=false;for(const pp of s.popups){pp.t+=dt;if(pp.t>=1.4)old=true;}if(old)s.popups=s.popups.filter(pp=>pp.t<1.4);}
+ stepCustomers(s,dt);if(s.popups.length){let old=false;for(const pp of s.popups){pp.t+=calm;if(pp.t>=1.4)old=true;}if(old)s.popups=s.popups.filter(pp=>pp.t<1.4);}
  // Share of the opening time each shelf spent empty lately (about the last minute and a half): tells where a new hire is needed.
  if(isOpen(s))for(const k of PRODUCTS)if(shelfOpen(s,k))s.short[k]+=((s.shelves[k]===0?1:0)-s.short[k])*Math.min(1,dt/90);}
 

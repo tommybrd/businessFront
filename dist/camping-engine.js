@@ -286,10 +286,10 @@ function interact(s,a,dt){a.cool-=dt;if(a.cool>0)return;let did=false;const room
 
 // What only players do: pay the bills at the office, collect the cash of the reception and the shop, pay for unlock tiles.
 const CASH=[RECEPTION.cash,SHOP.cash];
-function playerExtras(s,a,dt){
+function playerExtras(s,a,dt){const calm=dt/(s.pace||1);
  s.deskCool-=dt;if(s.deskCool<=0&&near(a,DESK,1.3)){const b=s.bills[0];if(b&&s.money>=b.amount){s.money-=b.amount;s.today.bills+=b.amount;s.bills.shift();s.deskCool=.35;popup(s,`🧾 ${b.label} −${b.amount} $`,DESK[0],DESK[1],'info');}}
  CASH.forEach((pos,i)=>{if(s.piles[i]>0&&near(a,pos,1.2)){const take=Math.round(s.piles[i]);s.money+=s.piles[i];s.piles[i]=0;popup(s,`💵 +${take} $`,pos[0],pos[1]);}});
- let on=null;for(const u of visibleUnlocks(s)){if(!near(a,u.pos,.95)||s.money<1)continue;on=u.key;if(a.buyKey!==u.key){a.buyKey=u.key;a.buyT=0;}a.buyT+=dt;if(!(s.paid[u.key]>0)&&a.buyT<BUY_DELAY)break;const left=u.price-(s.paid[u.key]??0),pay=Math.min(left,Math.floor(s.money),Math.max(1,Math.ceil(u.price*dt*1.4)));
+ let on=null;for(const u of visibleUnlocks(s)){if(!near(a,u.pos,.95)||s.money<1)continue;on=u.key;if(a.buyKey!==u.key){a.buyKey=u.key;a.buyT=0;}a.buyT+=calm;if(!(s.paid[u.key]>0)&&a.buyT<BUY_DELAY)break;const left=u.price-(s.paid[u.key]??0),pay=Math.min(left,Math.floor(s.money),Math.max(1,Math.ceil(u.price*calm*1.4)));
   s.money-=pay;s.paid[u.key]=(s.paid[u.key]??0)+pay;if(s.paid[u.key]>=u.price){delete s.paid[u.key];s.work=45;if(u.level){s.levels[u.id]=lvl(s,u.id)+1;popup(s,`${u.name} !`,u.pos[0],u.pos[1],'info');applyLevel(s,u.id);}else{s.unlocked[u.id]=true;popup(s,`${u.name} !`,u.pos[0],u.pos[1],'info');applyUnlock(s,u.id);}}break;}
  if(!on){a.buyKey=null;a.buyT=0;}}
 // Buying needs a deliberate stop: standing on a tile for BUY_DELAY seconds before the first coin goes in, so walking across one
@@ -480,7 +480,7 @@ const SUPPLY={paper:.4,bread:.35,ice:1,chlor:3,drink:.6,cream:3,gas:8,souv:3.5,p
 function growGarden(s){if(!s.unlocked.garden||!s.garden)return;const G=s.garden,hot=seasonOf(s)==='high'?1.25:1;
  G.lawn=G.lawn.map(v=>Math.min(1,v+GARDEN.grow.lawn*hot));G.tree=G.tree.map(v=>Math.min(1,v+GARDEN.grow.tree));G.bed=G.bed.map(v=>Math.min(1,v+GARDEN.grow.bed*hot));
  G.tree.forEach((v,i)=>{if(v<.95||Math.random()>.35)return;const T=GARDEN.trees[i];let b=-1,bd=Infinity;PITCHES.forEach((p,j)=>{if(p.kind!=='tent'||!pitchOpen(s,j))return;const d=Math.hypot(p.x-T[0],p.z-T[1]);if(d<bd){bd=d;b=j;}});if(b>=0&&bd<9){s.pitches[b].down=true;G.tree[i]=.6;popup(s,'🌳 Une branche est tombée sur une tente !',T[0],T[1],'bad');}});}
-function stepDay(s,dt){const h0=hourOf(s);s.clock+=dt;s.report=Math.max(0,s.report-dt);const h1=hourOf(s),at=h=>h0<h&&h1>=h;
+function stepDay(s,dt){const h0=hourOf(s);s.clock+=dt;s.report=Math.max(0,s.report-dt/(s.pace||1));const h1=hourOf(s),at=h=>h0<h&&h1>=h;
  if(at(22)&&s.unlocked.bakery){const n=s.shop.bread+s.oven.out+s.oven.in+s.sources.bread.n;s.shop.bread=s.oven.out=s.oven.in=s.sources.bread.n=0;s.oven.working=false;if(n)popup(s,`🥖 ${n} pain${n>1?'s':''} rassis jeté${n>1?'s':''}`,SHELVES.bread.pos[0],SHELVES.bread.pos[1],'info');}
  // Lights out: what was not done today is dropped (nobody goes for bread or a swim in the middle of the night).
  if(at(23)){popup(s,'🌙 Extinction des feux',s.player.x,s.player.z,'info');for(const c of stayers(s))c.todo=[];if(!s.replica)for(const c of stayers(s))if(Math.random()<TYPES[c.type].party)c.party=23.3+Math.random()*4;}
@@ -907,13 +907,13 @@ function walk(s,p,input,dt,boxes){const len=Math.hypot(input.x,input.z);
  collide(p,boxes);}
 const STILL={x:0,z:0};
 // `input` moves the player; left out, the player keeps the last one given (a replica moves the host's character that way).
-export function stepCamping(s,dt,input){dt=Math.min(dt,.1);s.t+=dt;if(s.xp&&PITCHES.length!==BASE_N+s.xp.length)syncPitches(s);const p=s.player;if(input)p.input={x:input.x,z:input.z};const boxes=obstacles(s);
- walk(s,p,p.input??STILL,dt,boxes);interact(s,p,dt);playerExtras(s,p,dt);
- for(const g of s.guests){g.cap=p.cap;g.speed=p.speed;walk(s,g,g.input,dt,boxes);interact(s,g,dt);playerExtras(s,g,dt);}
+export function stepCamping(s,dt,input){dt=Math.min(dt,.1);s.t+=dt;if(s.xp&&PITCHES.length!==BASE_N+s.xp.length)syncPitches(s);const p=s.player;if(input)p.input={x:input.x,z:input.z};const boxes=obstacles(s),calm=dt/(s.pace||1);
+ walk(s,p,p.input??STILL,calm,boxes);interact(s,p,dt);playerExtras(s,p,dt);
+ for(const g of s.guests){g.cap=p.cap;g.speed=p.speed;walk(s,g,g.input,calm,boxes);interact(s,g,dt);playerExtras(s,g,dt);}
  for(const h of s.helpers){if(h.autoMode&&(h.rethink=(h.rethink??0)-dt)<=0){h.rethink=25;const l=mostNeeded(s,h);if(l!==h.loop){putBack(s,h.carry);h.carry=[];h.loop=l;h.phase=null;h.idle=0;h.moving=false;}}stepHelper(s,h,dt);}
  stepAutoBots(s,dt);
  stepDay(s,dt);stepOven(s,dt);stepKitchen(s,dt);stepClub(s,dt);stepShuttle(s,dt);stepAqua(s,dt);stepRentals(s,dt);stepResources(s,dt);stepInspect(s,dt);stepWork(s,dt);stepEvents(s,dt);stepShow(s,dt);stepSpawn(s,dt);stepCampers(s,dt);
- if(s.popups.length){let old=false;for(const pp of s.popups){pp.t+=dt;if(pp.t>=1.6)old=true;}if(old)s.popups=s.popups.filter(pp=>pp.t<1.6);}}
+ if(s.popups.length){let old=false;for(const pp of s.popups){pp.t+=calm;if(pp.t>=1.6)old=true;}if(old)s.popups=s.popups.filter(pp=>pp.t<1.6);}}
 
 export function loadCamping(json){const o=typeof json==='string'?JSON.parse(json):json;if(!o||o.game!==GAME||o.schema!==SAVE_SCHEMA||!o.player||!Array.isArray(o.campers))throw Error('Sauvegarde illisible.');
  o.popups=[];return fill(o);}

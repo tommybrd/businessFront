@@ -2,6 +2,7 @@
 // Money moves between them only through transfers decided at the HQ: the player sends cash to a business or brings it back, and may set a
 // rule that a share of each day's takings goes up to the HQ by itself. A game calls `syncMoney` a couple of times a second: that applies
 // what is waiting for it (a transfer made while it was open), the daily rule, and the first-time conversion of old saves.
+import {gameNow} from './speed.js';
 import {newBank,fixBank,tick as bankTick,act as bankAct,upgrade as bankUpgrade,portfolio} from './bank.js';
 import {fixBuy,procFor,catOfBill,sign as signSup,negotiate as negBuy} from './procure.js';
 import * as MA from './ma.js';
@@ -48,7 +49,7 @@ export const groupRevenue=()=>ids().reduce((t,id)=>t+(peek(keyOf(id))?.lastDay?.
 // ---- Called by the page that owns a game (never for a copy received from a host) ----
 const dayOf=new WeakMap();
 export function syncMoney(s,id){if(!s||s.replica||!Number.isFinite(s.money)||!keyOf(id))return;
- s.syn=refreshSyn();const h=hq(),now=Date.now();let moved=false;
+ s.syn=refreshSyn();const h=hq(),now=Date.now(),clock=gameNow();let moved=false;
  // First time after the split: the old per-business bank (savings, loan, shares) moves to the group's bank.
  if(!s.bankMoved){const B=s.bank,b=h.bank;let any=false;
   if(B&&typeof B==='object'){if(B.savings>0){b.savings+=B.savings;any=true;}if(B.debt>0){b.debt+=B.debt;any=true;}
@@ -63,11 +64,11 @@ export function syncMoney(s,id){if(!s||s.replica||!Number.isFinite(s.money)||!ke
  // Purchasing: the prices negotiated by the HQ, the bills it was asked to pay, and its automatic payment rule.
  s.proc=procFor(h.buy,kindOf(id),countKind);if(applyPay(h,id,s))moved=true;
  // The market of raw materials, and the orders given from the « Piloter » panel of another page.
- live[id]={s,at:now};MK.tick(h.mkt,now,usesOf(h));
+ live[id]={s,at:now};MK.tick(h.mkt,clock,usesOf(h));
  const q=h.cmds[id];if(q&&actor){delete h.cmds[id];for(const c of q){s.money+=c.fund;if(!actor(id,s,c.cmd)){s.money-=c.fund;h.money+=c.fund;}}moved=true;}
  s.share=MA.demandOf(h.ma,id);MA.recordDay(h.ma,id,s);if(closeBooks(h,id,s))moved=true;s.mkt=viewOf(h,id,s);
  const r=h.seen[id]??={};r.at=now;r.open=true;r.day=s.day;r.money=Math.round(s.money);
- const out=bankTick(h.bank,now);if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,'Nuit à la banque');OWN.tick(h.own,h.fin,now);sample(h,now);write(h);return moved;}
+ const out=bankTick(h.bank,clock);if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,'Nuit à la banque');OWN.tick(h.own,h.fin,clock);sample(h,now);write(h);return moved;}
 // The page of a game is closing: the HQ may write straight into its save from now on.
 // Is another page of this device running that business right now? (its page syncs every half second; a page that crashed goes stale after 4 s)
 export const openElsewhere=id=>{const r=raw()?.seen?.[id];return !!r&&!!r.open&&Date.now()-r.at<4000;};
@@ -92,7 +93,7 @@ export function bank(){const h=hq();bankTick(h.bank);write(h);return h.bank;}
 export function bankDo(action,arg,n){const h=hq();bankTick(h.bank);const ok=bankAct(h,action,arg,n,groupRevenue());if(ok)write(h);return ok;}
 export function bankLevel(kind){const h=hq();const ok=bankUpgrade(h,kind);if(ok)write(h);return ok;}
 // Run by the HQ page every few seconds: the bank's clock and the history of the group.
-export function heartbeat(){{const h=hq();for(const id of ids())if(!openElsewhere(id))closedPurchasing(h,id);maTick(h);MK.tick(h.mkt,Date.now(),usesOf(h));write(h);}const h=hq(),now=Date.now(),out=bankTick(h.bank,now);if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,'Nuit à la banque');OWN.tick(h.own,h.fin,now);sample(h,now);write(h);}
+export function heartbeat(){{const h=hq();for(const id of ids())if(!openElsewhere(id))closedPurchasing(h,id);maTick(h);MK.tick(h.mkt,gameNow(),usesOf(h));write(h);}const h=hq(),now=Date.now(),clock=gameNow(),out=bankTick(h.bank,clock);if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,'Nuit à la banque');OWN.tick(h.own,h.fin,clock);sample(h,now);write(h);}
 // ---- Purchasing department: every bill of the group in one place, paid by the HQ treasury; suppliers and negotiation (rules in procure.js) ----
 const exists=id=>!!peek(keyOf(id));
 // How many businesses of a kind the group runs (purchasing contracts cover each of them: the volume discount counts them all).
@@ -135,11 +136,11 @@ const founded=()=>{const o=peek(HQKEY);return o&&typeof o.founded==='object'?o.f
 const ownedIds=()=>{const f=founded();return ids().filter(id=>id in f||exists(id));};
 const valOf=(h,id)=>MA.valuation(h.ma,id,peek(keyOf(id)),FLOOR[kindOf(id)]??0);
 function companiesWorth(h){let w=0;for(const id of ownedIds())w+=valOf(h,id).value*MA.owned(h.ma,id);return w;}
-function maTick(h,now=Date.now()){const fair={};for(const id of Object.keys(h.ma.list))fair[id]=valOf(h,id).value/MA.SHARES;MA.tickMarket(h.ma,now,fair);
+function maTick(h,now=gameNow()){const fair={};for(const id of Object.keys(h.ma.list))fair[id]=valOf(h,id).value/MA.SHARES;MA.tickMarket(h.ma,now,fair);
  MA.refreshDeals(h.ma,now,kind=>peek(SAVES[kind])?.lastDay?.revenue??(peek(SAVES[kind])?200:150));}
 const maPay=h=>n=>{if(!(n>=0)||h.money<n)return false;h.money-=n;return true;};
 // Everything the M&A panel shows.
-export function maView(){const h=hq();maTick(h);const now=Date.now(),rows={};
+export function maView(){const h=hq();maTick(h);const now=gameNow(),rows={};
  for(const id of ownedIds()){const v=valOf(h,id);rows[id]={...v,owned:MA.owned(h.ma,id),out:h.ma.out[id]??0,list:h.ma.list[id]??null,sale:h.ma.sale[id]??null,bids:MA.saleBids(h.ma,id,v.value,now),room:MA.room(h.ma,id),open:openElsewhere(id),demand:MA.demandOf(h.ma,id),days:h.ma.days[id]??[]};}
  write(h);return {money:h.money,rows,ma:h.ma,now};}
 export const valueOf=id=>valOf(hq(),id);

@@ -5,6 +5,7 @@ import {startBackground} from './background.js';
 import {createBizScene} from './biz-scene.js';
 import {mountCompanies} from './companies.js';
 import {syncMoney,leave,myMoney} from './holding.js';
+import {rate,play} from './speed.js';
 import {mountOwn} from './wealth-ui.js';
 import {AUTO_NAMES,UPG} from './biz-core.js';
 import * as TEAM from './team-ui.js';
@@ -123,7 +124,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  const save=()=>{try{localStorage.setItem(game.key,JSON.stringify(state));}catch{}};
  let last=performance.now(),saveAt=0,hudAt=0,holdAt=0;
  const buyer=makeTileBuyer(game);
- function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;game.step(state,dt,input());if(buyer.step(state,dt)){upKey='';if(!card.hidden)showCard();}scene.tiles?.(buyer);if(now-holdAt>500){holdAt=now;syncMoney(state,game.id);}scene.update(dt);
+ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const v=rate();play(state,dt,v,(s,d)=>game.step(s,d,input()));if(v&&buyer.step(state,dt)){upKey='';if(!card.hidden)showCard();}scene.tiles?.(buyer);if(now-holdAt>500){holdAt=now;syncMoney(state,game.id);}scene.update(v?dt:0);
   if(now-hudAt>150){hudAt=now;hud();if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();loads();}if(!$('uppanel').hidden)renderUp();if(!$('diagpanel').hidden)renderDiag();if(game.act)drawCards();}
   if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
  // Two taps to restart (no browser dialog, which embedded pages cannot show).
