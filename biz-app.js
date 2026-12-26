@@ -60,7 +60,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  <div id="stick" hidden><div id="knob"></div></div>`;
  let state;try{const raw=localStorage.getItem(game.key);state=raw?game.load(JSON.parse(raw)):game.create();}catch{state=game.create();}
  const scene=createBizScene(canvas,game,()=>state,decor);
- const dock=$('dock');mountCompanies(game.id,dock,()=>null);
+ const dock=$('dock');mountCompanies(game.id,dock);
  // ---- Controls: keyboard and touch stick, turned from screen directions to ground directions (the camera looks from the front right) ----
  const keys=new Set(),stick={x:0,z:0,active:false,ox:0,oy:0,id:null},DIRS={z:[0,-1],w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],q:[-1,0],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]},TH=Math.atan(6/16),C=Math.cos(TH),Sn=Math.sin(TH);
  addEventListener('keydown',e=>{const k=e.key.toLowerCase(),tag=document.activeElement?.tagName;if(/INPUT|TEXTAREA|SELECT/.test(tag))return;if(DIRS[k]){keys.add(k);e.preventDefault();}});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());

@@ -22,7 +22,7 @@ let state;try{state=loadArcade(localStorage.getItem(KEY));}catch{state=createArc
 const scene=createArcadeScene($('arcade'),()=>state);
 // Network play (see room.js): everybody is in the same game and may go from one business to the other; same rights for all.
 const room=createRoom({game:'arcade',E:ENG,get:()=>state,set:v=>{state=v;},scene,input:()=>input(),save:()=>save(),phone,refresh:()=>{teamKey='';renderPicks();for(const id of ['teampanel','gestionpanel'])$(id).hidden=true;scene.setShowMissions(false);}});
-mountCompanies(ID,$('dock'),()=>room.code);
+mountCompanies(ID,$('dock'));
 const guest=()=>room.guest(),me=()=>room.me();
 // What this player does with their hands: done here at once, and sent to the host when the game is theirs.
 const doEmpty=()=>{if(guest())room.send({t:'empty'});emptyHands(state,me());},doPick=(k,on)=>{if(guest())room.send({t:'pick',k,on});setPick(state,k,on,me());};

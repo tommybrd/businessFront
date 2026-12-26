@@ -1,4 +1,4 @@
-// The « 🎯 Piloter » panel of the HQ (the games only have the « Entreprises » menu of companies.js): what waits for an answer, the market of raw materials with the reserves,
+// The « 🎯 Piloter » panel of the HQ (the games only have a « QG » button): what waits for an answer, the market of raw materials with the reserves,
 // and the state of each business. It only shows what pilot.js and holding.js say, and passes the player's choices on.
 import * as HO from './holding.js';
 import * as MK from './market.js';
