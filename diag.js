@@ -1,48 +1,26 @@
-// « Diagnostic : où ça coince ? » for BurgerFront and CampingFront (the other businesses compute theirs in their engine). Same shape for all:
-// {headline, summary:[[name,value]], rows:[{id,icon,label,value,ratio 0..1,status ok|warn|bad,staff|null,note}]}. Read from the real state of the
-// game only, never changing it. `E` is the engine of the business.
-const pct=v=>Math.round(v*100)+' %',one=v=>v.toFixed(1).replace('.',','),pl=(n,w)=>`${n} ${w}${n>1?'s':''}`,st=r=>r>=.6?'bad':r>=.3?'warn':'ok';
-const row=(id,icon,label,value,ratio,note,staff=null)=>({id,icon,label,value,ratio:Math.max(0,Math.min(1,ratio)),status:st(ratio),note,staff});
-const head=(rows,fine)=>{const w=rows.reduce((a,b)=>b.ratio>a.ratio?b:a,rows[0]);return w.ratio>=.3?`${w.ratio>=.6?'Ça coince ici':'À surveiller'} : ${w.icon} ${w.label} (${w.value})`:fine;};
-const byLoad=rows=>rows.sort((a,b)=>b.ratio-a.ratio);
-// ---- BurgerFront: each product is followed back from the counter to its raw material, to name the step that holds everything up.
-const CHAIN={fries:['fryer','🍟',null,'friesRun','potato',['fries','potato','friesRun']],burger:['burger','🍔','grill','burgerRun','steakRun',['burger','steakRun','burgerRun','meatRun','farm','beefRun','butcherRun']],soda:['soda','🥤','cups','sodaRun','cupRun',['soda','cupRun','sodaRun']],
- icecream:['icecream','🍦','milk','iceRun','milkRun',['dessert','milkRun','iceRun']],nuggets:['nugget','🍗','chicken','nuggetRun','chickenRun',['nuggets','chickenRun','nuggetRun']],salad:['saladbar','🥗',null,'saladRun','gardenRun',['salad','gardenRun','saladRun']],coffee:['coffee','☕','beans','coffeeRun','beansRun',['coffee','beansRun','coffeeRun']]};
-const LOW={fries:'pommes de terre',salad:'salades du potager',soda:'gobelets',icecream:'lait',nuggets:'poulet',coffee:'grains de café'};
-function whyShort(E,s,k){const [id,,up]=CHAIN[k],S=s.stations[id],M=E.STATIONS[id].name,cap=E.stationCaps(s,id),slow=src=>s.mkt?.slow?.[src]?' La pénurie ralentit les livraisons : une réserve au QG les couvrirait.':'';
- if(S.broken)return `${M} en panne : restez à côté pour la réparer.`;
- if(S.out>=3)return `${pl(S.out,'produit')} attendent à la sortie (${M}) : il manque des bras ou un tapis pour les porter au comptoir.`;
- if(S.in>=3)return `${M} a de quoi travailler mais n’avance qu’à ${Math.round(60/E.stationTime(s,id))} par minute : montez son niveau.`;
- if(k==='burger'){const G=s.stations.grill,meat=s.sources.meat;if(G.broken)return 'Le grill est en panne : restez à côté pour le réparer.';if(G.out>=3)return `${pl(G.out,'steak')} attendent au grill : il manque des bras vers le poste burger.`;if(G.in>=3)return `Le grill n’avance qu’à ${Math.round(60/E.stationTime(s,'grill'))} steaks par minute : montez son niveau.`;
-  return meat.n>=3?`${pl(meat.n,'viande')} attendent à la livraison : il manque des bras vers le grill.`:`La viande arrive trop lentement.${slow('meat')||' Ajoutez un fournisseur ou des vaches.'}`;}
- if(up){const n=s.sources[up].n;return n>=3?`${n} ${LOW[k]} attendent à la livraison : il manque des bras vers la machine.`:`Il manque de ${LOW[k]} : la livraison ne suit pas.${slow(up)}`;}
- const ripe=s.plots.filter(p=>p.ripe&&E.plotOpen(s,p)&&(p.zone===3)===(k==='salad')).length;return ripe>=3?`${ripe} parcelles sont mûres : il manque des bras pour récolter.`:`Pas assez de ${LOW[k]} : agrandissez les cultures.`;}
-export function arcadeDiag(s,E){const rows=[],staff=L=>s.helpers.filter(h=>L.includes(h.loop)).length;
- for(const [k,[,icon,,,,loops]] of Object.entries(CHAIN)){if(!E.shelfOpen(s,k))continue;const short=s.short[k]??0,n=s.shelves[k],cap=E.shelfCap(s,k),work=staff(loops),belts=E.BELT_LEGS.some(l=>loops.includes(l)&&E.beltLevel(s,l));
-  rows.push(row(k,icon,E.SHELVES[k].name,`${n}/${cap} prêts · vide ${pct(short)}`,short*1.25,n>=cap*.5&&short<.24?'Le comptoir est bien garni.':n>0&&short<.24?'Le comptoir suit la demande.':whyShort(E,s,k),work||!belts?work:null));}
- const w=E.avgWait(s),L=s.lastDay,lost=L?.lost??0,came=(L?.served??0)+lost,left=came?lost/came:0;
- rows.push(row('wait','⏱️','Attente des clients',`${Math.round(w)} s en moyenne`,Math.max(w/E.PATIENCE*.9,left*2),`Un client part au bout de ${E.PATIENCE} s.${lost?` Hier, ${pl(lost,'client')} sur ${came} sont partis sans être servis.`:''} Caisses, bornes et produits prêts la raccourcissent.`));
- const c=E.cleanliness(s),T=s.unlocked.terrace?s.tables:[],dirty=T.filter(t=>t.dirty).length;
- rows.push(row('clean','🧽','Sol',`propre à ${c} %`,(100-c)/70,c<E.CLEAN_OK?`Le contrôle d’hygiène demande ${E.CLEAN_OK} %. Marchez sur les taches ou montez l’autolaveuse (Gestion, Propreté).`:'Assez propre pour le contrôle d’hygiène.'));
- if(T.length)rows.push(row('tables','🍽️','Terrasse',`${dirty}/${T.length} tables à débarrasser`,dirty/T.length,dirty?'Une table sale ne reçoit personne.':'Toutes les tables peuvent servir.'));
- const flat=s.helpers.filter(h=>h.charging).length;if(s.helpers.length)rows.push(row('batt','🔋','Robots en charge',`${flat}/${s.helpers.length}`,flat/s.helpers.length*1.2,flat?'Un robot qui charge ne travaille pas : montez sa batterie ou les bornes.':'Tous les robots sont au travail.'));
- const g=E.topGripe(s);byLoad(rows);
- return {rows,headline:head(rows,'Tout tourne bien.'),summary:[['Clients servis hier',String(L?.served??0)],['Partis sans être servis',String(lost)],['Partis, trop cher',String(L?.dear??0)],['Avis',one(s.rep)+' ★'],...(g?[['Plainte la plus fréquente',g.text]]:[])]};}
-// ---- CampingFront: the state of each job, and how many unhappy campers name it.
-const ABOUT={desk:['wait'],clean:[],sanit:['paper','dirty','queue','clog'],shop:['stock','bread','ice'],pool:['green','eyes','cloudy','cold','closed','incident','ducks','full','transat','bar','towel','spafull'],resto:['dine','tablefull'],club:['club'],garden:['garden'],fix:['power','wifi','rental','noise','storm','wasps','water','ban']};
-export function campingDiag(s,E){const rows=[],on=k=>!!s.unlocked[k],staff=id=>s.helpers.filter(h=>h.loop===id).length,L=s.lastDay,In=s.campers.filter(c=>c.in),sad=In.filter(c=>c.mood<55&&c.gripe);
- const put=(id,icon,label,value,ratio,note,hands=staff(id))=>{const n=sad.filter(c=>ABOUT[id].includes(c.gripe)).length,eq=E.equipLevel(s,id);rows.push(row(id,icon,label,value,Math.max(ratio,In.length>=4?n/In.length*1.5:0),(n?`${pl(n,'campeur')} s’en ${n>1?'plaignent':'plaint'}. `:'')+note+(eq?` Équipement niveau ${eq}.`:''),hands===0&&eq?null:hands));};
- const q=s.campers.filter(c=>c.phase==='queue'),wait=q.reduce((m,c)=>Math.max(m,c.wait),0);
- put('desk','🛎️','Accueil',q.length?`${q.length} en file · ${Math.round(wait)} s`:'personne en file',wait/E.PATIENCE,`Un arrivant repart au bout de ${E.PATIENCE} s, et la note baisse.`,s.posts.reception?1:0);
- const open=E.openPitches(s),trash=s.pitches.filter(p=>p.trash>0).length;put('clean','🗑️','Emplacements',`${trash} à nettoyer sur ${open}`,open?trash/open*1.5:0,'Un emplacement sale ne se loue pas.');
- const S=s.sanit,cap=E.sanitCap(s);put('sanit','🧻','Sanitaires',`papier ${Math.round(S.paper)}/${cap} · sale à ${pct(S.dirt)}`,Math.max(S.paper<2?1:(1-S.paper/cap)*.5,S.dirt),S.paper<2?'Plus de papier : chaque campeur qui en manque perd de sa bonne humeur.':S.dirt>.55?'Trop sales : il faut passer la serpillière.':'Papier et ménage suivent.');
- if(on('shop')){const K=Object.keys(E.SHELVES).filter(k=>E.shelfOpen(s,k)&&(k!=='bread'||on('bakery'))),no=K.filter(k=>s.shop[k]<1);put('shop','🛒','Épicerie',no.length?`${pl(no.length,'rayon')} vide${no.length>1?'s':''} sur ${K.length}`:'rayons garnis',K.length?no.length/K.length:0,no.length?`À remplir : ${no.map(k=>(E.ITEMS[k]?.name??E.SHELVES[k].name??k).toLowerCase()).join(', ')}.`:'Chaque rayon a de quoi vendre.');}
- if(on('pool')){const w=E.waterIssue(s),closed=E.openBasins(s).length-E.guardedBasins(s).size;put('pool','🏊','Piscine',`chlore ${pct(s.pool.chlor)}${closed>0?` · ${pl(closed,'bassin')} fermé${closed>1?'s':''}`:''}`,Math.max(w?1:(1-s.pool.chlor)*.5,closed>0?.6:0),w?'L’eau n’est plus bonne pour la baignade.':closed>0?'Un bassin sans maître-nageur reste fermé.':'L’eau est bonne et les bassins sont surveillés.');}
- if(on('resto')){const wt=In.filter(c=>c.act?.kind==='dine').length,r=s.resto,none=r.fries<1&&r.steak<1;put('resto','🍽️','Restaurant',`${r.fries} frites, ${r.steak} steaks prêts · ${pl(wt,'client')}`,none&&wt?Math.min(1,.4+wt*.15):0,none?'Rien de prêt en cuisine.':'La cuisine a de l’avance.');}
- if(on('garden')){const c=E.gardenCare(s);put('garden','🌱','Espaces verts',`entretenus à ${pct(c)}`,(1-c)*.9,c<.4?'Les campeurs voient la différence : tondez, taillez, arrosez.':'La demande profite d’un parc soigné.');}
- if(on('kidsclub'))put('club','🎈','Club enfants',s.club.kids?.length?pl(s.club.kids.length,'enfant'):'aucun enfant',0,'Une séance sans animateur déçoit toute la famille.');
- const noisy=s.pitches.filter(p=>p.noisy).length,down=s.rent.filter(r=>r.tier&&r.broken).length,ev=s.event?1:0,F=[...(ev?[s.event.label??'un incident']:[]),...(down?[`${pl(down,'locatif')} en panne`]:[]),...(noisy?[`${pl(noisy,'voisin')} bruyant${noisy>1?'s':''}`]:[])];
- put('fix','🔧','Pannes et tapage',F.length?pl(ev+down+noisy,'problème'):'rien à signaler',Math.min(1,(ev+down+noisy)*.35),F.length?F.join(', ')+'.':'Aucune panne en cours.');
- const occ=E.occupied(s),r=open?occ/open:0;rows.push(row('full','⛺','Places',`${occ}/${open} occupées`,L?.overbooked>0?.7:r>=.97?.4:0,r>=.97?'Complet : ajoutez des emplacements ou montez les tarifs.':'Il reste de la place pour de nouveaux campeurs.'));
- const by={};for(const c of sad)by[c.gripe]=(by[c.gripe]??0)+1;const m=E.avgMood(s);byLoad(rows);
- return {rows,headline:head(rows,'Tout tourne bien.'),summary:[['Arrivées hier',String(L?.arrivals??0)],['Partis fâchés hier',String(L?.lost??0)],['Humeur moyenne',m==null?'—':Math.round(m)+' %'],['Campeurs mécontents',`${sad.length} sur ${In.length}`],['Note','★ '+one(s.rep)]]};}
+// « Diagnostic : le stock à vendre ». In every business it only shows what customers can buy right now: how much is ready, how much fits, and what
+// runs out. Not how it is made: machines, staff and supplies belong to the other panels. Same shape everywhere:
+// {headline, summary:[[name,value]], rows:[{id,icon,label,value,fill 0..1 (the bar),ratio 1-fill,status ok|warn|bad,note}]}. Read from the real state
+// of the game, never changing it. `E` is the engine of the business.
+const pct=v=>Math.round(v*100)+' %',one=v=>v.toFixed(1).replace('.',','),num=v=>Math.round(v).toLocaleString('fr-FR'),pl=(n,w)=>`${num(n)} ${w}${n>1?'s':''}`,c01=v=>Math.max(0,Math.min(1,Number.isFinite(v)?v:0));
+const RANK={bad:0,warn:1,ok:2};
+export const saleRow=(id,icon,label,value,fill,status,note)=>({id,icon,label,value,fill:c01(fill),ratio:1-c01(fill),status,note,staff:null});
+// Goods on a shelf: empty is red, below a quarter is a warning. miss: share of the time the shelf stood empty (when the game measures it).
+export function goods(id,icon,label,n,cap,miss=0,note=''){const f=cap>0?n/cap:0,st=n<1?'bad':f<.25||miss>=.24?'warn':'ok';
+ return saleRow(id,icon,label,`${num(n)} / ${num(cap)}`,f,st,note||(n<1?'Rien à vendre : les clients repartent sans.':(f<.25?'Bientôt vide.':'De quoi servir.')+(miss>=.05?` Vide ${pct(miss)} du temps ces derniers jours.`:'')));}
+// Places to rent (rooms, pitches, machines): sold is good, free can be sold, out: neither (dirty, broken).
+export function places(id,icon,label,free,sold,out,words={}){const all=free+sold+out,w={sold:'occupée',out:'inutilisable',...words},s=n=>n>1?'s':'';if(!all)return saleRow(id,icon,label,'aucune',0,'bad','Rien à proposer à ceux qui en cherchent.');
+ return saleRow(id,icon,label,`${num(free)} libre${s(free)} / ${num(all)}`,free/all,out&&!free?'bad':!free||out/all>=.34?'warn':'ok',!free&&!out?'Complet : tout est vendu.':!sold&&!out?'Rien n’est encore pris.':`${pl(sold,w.sold)}${out?`, ${num(out)} ${w.out}${w.out.endsWith('r')?'':s(out)}`:''}.`);}
+export function saleDiag(rows,summary,fine='Il y a de quoi vendre partout.',more={}){rows.sort((a,b)=>RANK[a.status]-RANK[b.status]||a.fill-b.fill);const no=rows.filter(r=>r.status==='bad'),low=rows.filter(r=>r.status==='warn'),say=L=>L.slice(0,3).map(r=>`${r.icon} ${r.label}`).join(', ')+(L.length>3?`, et ${L.length-3} de plus`:'');
+ return {headline:no.length?`Urgent : ${say(no)}`:low.length?`À surveiller : ${say(low)}`:fine,rows,summary,list:[],...more};}
+// ---- BurgerFront: the shelves of the counter.
+const ICON={fries:'🍟',burger:'🍔',soda:'🥤',icecream:'🍦',nuggets:'🍗',salad:'🥗',coffee:'☕'};
+export function arcadeDiag(s,E){const L=s.lastDay,g=E.topGripe(s),rows=Object.keys(ICON).filter(k=>E.shelfOpen(s,k)).map(k=>goods(k,ICON[k],E.SHELVES[k].name,s.shelves[k],E.shelfCap(s,k),s.short[k]??0));
+ return saleDiag(rows,[['Clients servis hier',String(L?.served??0)],['Partis sans être servis',String(L?.lost??0)],['Partis, trop cher',String(L?.dear??0)],['Avis',one(s.rep)+' ★'],...(g?[['Plainte la plus fréquente',g.text]]:[])],'Le comptoir est bien garni.');}
+// ---- CampingFront: the pitches, the shelves of the shop and the dishes ready at the restaurant.
+const SHOP={bread:'🥖',ice:'🍦',drink:'🥤',cream:'🧴',gas:'🔥',souv:'🎁'};
+export function campingDiag(s,E){const L=s.lastDay,on=k=>!!s.unlocked[k],open=E.openPitches(s),sold=E.occupied(s),out=s.pitches.filter((p,i)=>p.by==null&&(p.trash>0||p.down)&&E.pitchOpen(s,i)).length;
+ const rows=[places('full','⛺','Emplacements',Math.max(0,open-sold-out),sold,Math.min(out,Math.max(0,open-sold)),{sold:'occupé',out:'à nettoyer'})];
+ if(on('shop'))for(const k of Object.keys(SHOP))if(E.shelfOpen(s,k)&&(k!=='bread'||on('bakery')))rows.push(goods(k,SHOP[k],E.SHELVES[k].name,s.shop[k],E.shelfCap(s,k)));
+ if(on('resto')){const r=s.resto;for(const [k,i,t] of [['fries','🍟','Frites du restaurant'],['steak','🥩','Steaks du restaurant']])rows.push(saleRow('r'+k,i,t,pl(r[k],k==='fries'?'portion':'steak'),r[k]/6,r[k]<1?'bad':r[k]<2?'warn':'ok',r[k]<1?'Rien de prêt : les clients attendent.':'De quoi servir.'));}
+ const m=E.avgMood(s);return saleDiag(rows,[['Arrivées hier',String(L?.arrivals??0)],['Partis fâchés hier',String(L?.lost??0)],['Humeur moyenne',m==null?'—':Math.round(m)+' %'],['Note','★ '+one(s.rep)]]);}

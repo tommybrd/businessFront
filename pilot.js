@@ -3,6 +3,7 @@
 // offer gone or the shortage over, the decision disappears by itself. What a choice does goes through holding.js or the engine of the business.
 import * as HO from './holding.js';
 import * as MK from './market.js';
+import * as RV from './rivals.js';
 import {engineOf,actOn,playSave} from './background.js';
 import {kindOf,keyOf,labelOf,iconOf} from './instances.js';
 import {sites as branches} from './biz-kit.js';
@@ -53,16 +54,36 @@ const BY={
  logi(V,id,s,out){const m=engineOf('logi');if(!m||!s.offers?.length||(s.deals?.length??0)>=2)return;const x=s.offers.filter(o=>!V.m.no.includes('deal:'+id+':'+o.id)).sort((a,b)=>b.bonus-a.bonus)[0];if(!x)return;const K=m.KINDS[x.kind],key='deal:'+id+':'+x.id,L=s.lastDay,ok=L?.served?1-(L.late??0)/L.served:null;
   out.push({id:key,b:id,i:x.icon,lvl:'am',t:`Contrat : ${x.name}`,sub:`${x.per} ${K.icon} par jour pendant ${x.days} jours`,v:'+'+usd(x.bonus*branches(s)),vs:'de prime',d:`Livraisons vers ${m.NODES[x.to].name}. Il est tenu si 75 % des colis du jour arrivent à l’heure${ok!=null?` ; hier, ${Math.round(Math.max(0,ok)*100)} % l’étaient`:''}. Rompu, il coûte ${usd(x.bonus*.5*branches(s))}.`,no:'Sans réponse : l’offre change demain.',
    o:[{t:'Signer',s:'Colis payés 25 % de plus',v:'+'+usd(x.bonus*branches(s)),run:()=>order(id,['sign:'+x.id])&&`🤝 Contrat signé avec ${x.name}.`},{t:'Refuser',s:'Une autre offre prendra sa place',v:'',run:()=>{HO.pilotNote({no:key});return 'Offre refusée.';}}]});}};
+// ---- The competitors (rivals.js): the attacks as decisions, and what the « Rivaux » tab shows. V.r: their record, V.tr: the trades of the group.
+const bizOf=(V,kind)=>Object.keys(V.rows).filter(id=>kindOf(id)===kind).sort((a,b)=>dayRev(V,b)-dayRev(V,a));
+export function attack(V,a){const r=V.r,d=RV.defOf(a),D=V.tr[a.kind]?.D??0,T=HO.rivalText(V.tr,a),on=RV.live(r,a),cost=RV.attackCost(r,a,D),o=RV.ansOf(a),l=RV.loyal(r),pts=n=>`${String(Math.round(n*10)/10).replace('.',',')} point${n>=2?'s':''}`;
+ return {id:a.id,on,ans:!!o,perm:!!d.perm,i:d.i,t:`${RV.rivalOf(r,a).n} ${d.verb}`,when:on?`Encore ${MK.left(a.to-r.t)}`:`Dans ${MK.left(a.from-r.t)}`,cost,left:o?cost*o.k+(o.own??0)*D:cost,d:T(d.d),
+  no:d.perm?`Sans réponse : ${pts(d.perm*l)} de part de marché perdus pour de bon, environ ${usd(cost)} par jour.`:`Sans réponse : ${d.loss?`${Math.round(d.loss*l*100)} % de clients en moins, `:''}environ ${usd(cost)} par jour.`,
+  o:d.o.map((x,j)=>({t:x.t,s:T(x.s),v:x.pay?usd(RV.payOf(x,D)):`−${usd(x.own*D)} / jour`,off:V.money<RV.payOf(x,D),run:()=>HO.rivAnswer(a.id,j)}))};}
+export const buyOut=(V,kind,x)=>{const rev=V.tr[kind]?.rev??0,price=RV.priceOf(V.r,kind,x,rev,V.off);return {price,full:RV.priceOf(V.r,kind,{...x,f:100},rev,V.off),gain:RV.gainOf(x),big:RV.tooBig(V.r.tr[kind],x),run:()=>{const b=HO.rivBuy(kind,x.id);return b&&`${b.n} rejoint votre groupe : +${b.gain} point${b.gain>1?'s':''} de part de marché.`;}};};
+function rivalRows(V,out){const r=V.r;for(const a of r.att){const who=bizOf(V,a.kind);if(!who.length||a.ans!=null||!RV.seen(r,a)||!(V.tr[a.kind]?.D>0))continue;const x=attack(V,a);
+  out.push({id:'riv:'+a.id,b:who[0],who,i:x.i,lvl:x.on||RV.defOf(a).s===0?'red':'am',t:x.t,sub:x.when,v:'−'+usd(x.cost),vs:'par jour',d:x.d,no:x.no,o:x.o});}
+ for(const [kind,T] of Object.entries(r.tr)){const who=bizOf(V,kind);if(who.length)for(const x of T.list){const key='weak:'+x.id;if(x.f>=RV.WEAK||V.m.no.includes(key))continue;const B=buyOut(V,kind,x);if(B.big)continue;
+  out.push({id:key,b:who[0],who,i:'🤝',lvl:'ok',t:`${x.n} est à bout de forces`,sub:'À racheter',v:usd(B.price),vs:`au lieu de ${usd(B.full)}`,d:`Ses attaques l’ont épuisé. Ses clients rejoindraient ${labelOf(who[0])}.`,no:'Sans réponse : il se refait une santé en quelques jours et son prix remonte.',
+   o:[{t:'Le racheter',s:`+${B.gain} point${B.gain>1?'s':''} de part de marché`,v:usd(B.price),off:V.money<B.price,run:B.run},{t:'Laisser passer',s:'L’offre reste visible dans l’onglet Rivaux',v:'',run:()=>{HO.pilotNote({no:key});return `${x.n} reste votre concurrent.`;}}]});}}}
+// The status line of a trade: [colour, text].
+export function rivalLine(V,kind){const T=V.r.tr[kind];if(!T)return ['','Pas encore de concurrent sérieux'];const a=RV.attackOn(V.r,kind);if(a){const x=attack(V,a);return [x.ans?'ok':x.on?'bad':'am',`${x.t} · ${x.ans?'réponse en place':x.when.toLowerCase()}`];}
+ const w=T.list.find(x=>x.f<RV.WEAK);return w?['ok',`${w.n} à bout de forces`]:['','Marché calme'];}
+export const rivalLoss=(V,kind)=>RV.lossDay(V.r,kind,V.tr[kind]?.D??0);
+export const lossOf=(V,id)=>{const k=kindOf(id),D=V.tr[k]?.D??0;return D>0?rivalLoss(V,k)*dayRev(V,id)/D:0;};
+// The sign of a room of the HQ hall: null when nobody attacks this trade.
+export function warOf(V,id){const a=RV.attackOn(V.r,kindOf(id));if(!a)return null;const n=RV.rivalOf(V.r,a).n,ok=a.ans!=null,on=RV.live(V.r,a);return {ok,on,t:ok?'⚔️ Réponse en place':on?`⚔️ ${n} vous attaque`:`⚔️ ${n} prépare une attaque`};}
 const sites=id=>{const s=HO.liveState(id)??(()=>{try{return JSON.parse(localStorage.getItem(keyOf(id)));}catch{return null;}})();return (s?.sites??[]).filter(Boolean).length;};
 const RANK={red:0,am:1,ok:2};
-export function decisions(V){const out=[];marketRows(V,out);billRows(V,out);cashRows(V,out);for(const [id,r] of Object.entries(V.rows))if(r.o)try{BY[kindOf(id)]?.(V,id,r.o,out);}catch{}
+export function decisions(V){const out=[];rivalRows(V,out);marketRows(V,out);billRows(V,out);cashRows(V,out);for(const [id,r] of Object.entries(V.rows))if(r.o)try{BY[kindOf(id)]?.(V,id,r.o,out);}catch{}
  for(const d of out)d.late=(late[d.id]??0)>Date.now()-120000;
  return out.sort((a,b)=>a.late-b.late||RANK[a.lvl]-RANK[b.lvl]||(a.left??1e9)-(b.left??1e9));}
 // Runs a choice and remembers it under « Réglé ». Returns the text shown to the player.
 export function decide(d,j){const o=d?.o?.[j];if(!o||o.off)return null;const r=o.run();if(!r)return null;HO.pilotNote({done:d.i&&!r.startsWith(d.i)&&!/^\p{Emoji_Presentation}/u.test(r)?`${d.i} ${r}`:r});return r;}
 // ---- Figures of the panel ----
 export function summary(V){let net=0,known=false;for(const r of Object.values(V.rows))if(r.year.n){net+=r.year.net;known=true;}const extra=Object.keys(V.uses).reduce((t,k)=>t+V.uses[k]*(MK.costNow(V.m,k)-1),0),stock=Object.values(V.m.res).reduce((t,r)=>t+r.q*r.pay,0);
- return {money:V.money,net:known?net:null,extra,stock};}
+ const riv=Object.keys(V.r.tr).reduce((t,k)=>t+rivalLoss(V,k),0);
+ return {money:V.money,net:known?net:null,extra,stock,riv};}
 export const extraOf=(V,id)=>Object.entries(V.rows[id].use).reduce((t,[k,u])=>t+u*(MK.costNow(V.m,k)-1),0);
 // Materials, the ones that need attention first.
 export function goods(V){const {m,uses}=V,rank=k=>(MK.eventNext(m,k)?3:0)+(MK.eventOn(m,k)?2+Math.abs(MK.eventOn(m,k).m-1):0)+(uses[k]??0)/1e12;

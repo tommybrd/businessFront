@@ -98,12 +98,13 @@ export function buyShares(m,id,n,pay){const L=m.list[id];n=Math.min(Math.floor(n
 // ---- Acquisitions ----
 // The list of competitors for sale, renewed every few minutes. `sizeOf(kind)` gives the daily revenue of the group's business of that kind
 // (or a small default), so that deals stay in proportion with the game.
-export function refreshDeals(m,now=gameNow(),sizeOf=()=>200,rand=Math.random){m.deals=m.deals.filter(d=>d.until>now);
+const pick=(L,rand)=>L[Math.floor(rand()*L.length)];
+export function refreshDeals(m,now=gameNow(),sizeOf=()=>200,rand=Math.random,taken=[]){m.deals=m.deals.filter(d=>d.until>now);
  if(m.deals.length&&now-m.dealAt<DEAL_EVERY*1000/(1+.25*lv(m,'network')))return false;m.dealAt=now;
  const kinds=Object.keys(SECTORS);while(m.deals.length<dealCount(m)){const kind=kinds[Math.floor(rand()*kinds.length)],S=SECTORS[kind],base=Math.max(80,sizeOf(kind));
   const rev=Math.round(base*(.25+.9*rand())),q=.75+.6*rand(),cash=Math.round(rev*(1+3*rand())),clients=Math.round((.04+.16*rand())*100)/100;
   const price=Math.round((cash+S.margin*rev*S.mult*q)*(1-dealDiscount(m)));
-  m.deals.push({id:m.seq++,kind,name:S.names[Math.floor(rand()*S.names.length)],rev,cash,clients,q:Math.round(q*100)/100,price,until:now+DEAL_EVERY*2000,tag:q>1.15?'Pépite':q<.9?'En difficulté':'Solide'});}
+  m.deals.push({id:m.seq++,kind,name:pick(S.names.filter(n=>!taken.includes(n)),rand)??S.names[0],rev,cash,clients,q:Math.round(q*100)/100,price,until:now+DEAL_EVERY*2000,tag:q>1.15?'Pépite':q<.9?'En difficulté':'Solide'});}
  return true;}
 // Buying a deal: its customers join `target`, a business of that kind (merged into one the group has, or the competitor kept as a new
 // business of the group), as `share`, added up without limit. Returns the deal, or null.

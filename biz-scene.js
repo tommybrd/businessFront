@@ -4,6 +4,7 @@ import {zoom,initZoom} from './zoom.js';
 import {PAD} from './biz-core.js';
 import {createTiles} from './biz-tiles.js';
 import {money} from './money.js';
+import {rivalSign} from './rival-sign.js';
 // Low-poly view of a desk business (SaaS, YouTuber): a room with one station per job, the director and the robots walking between them.
 // Nothing here decides anything. `decor(api)` (one per business) draws the fixed furniture and may return {colors:{stationId:'#hex'}, dynamic(S,t)}.
 export function createBizScene(canvas,game,getState,decor){
@@ -53,7 +54,10 @@ export function createBizScene(canvas,game,getState,decor){
  function resize(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
   const a=w/h;if(game.fit){const q=seen(),W=q.w,D=q.d,hw=(W*.937+D*.35)/2,hh=(D*.937+W*.35)/2*.8+1,v=Math.max(hh*(a<1?1:1.12),hw/a*(a<1?.62:1.02))/zoom();camera.top=v;camera.bottom=-v;camera.left=-v*a;camera.right=v*a;camera.updateProjectionMatrix();return;}
   const v=(a<1?(B.x1-B.x0)/a*.78:(B.z1-B.z0)*(h<500?.94:1.05))/zoom();camera.top=v;camera.bottom=-v;camera.left=-v*a;camera.right=v*a;camera.updateProjectionMatrix();}
- function update(dt){t+=dt;const S=getState();look(dt);resize();
+ // The competitor that attacks (rivals.js): a sign at the front of the scene, only while it is announced or running.
+ const warTag=sign(7,1.35,768);warTag.visible=false;scene.add(warTag);
+ function drawWar(S){const w=rivalSign(S.riv);warTag.visible=!!w;if(!w)return;const V=game.view?.(S)??B;warTag.position.set((V.x0+V.x1)/2,.8,V.z1-.4);warTag.userData.set(w.title,w.sub,{bg:w.bg,subfg:'#fff'});}
+ function update(dt){t+=dt;const S=getState();look(dt);resize();drawWar(S);
   // director
   const p=S.player;let da=p.heading-face;da=Math.atan2(Math.sin(da),Math.cos(da));face+=da*Math.min(1,dt*12);hero.rotation.y=face;bob=p.moving?bob+dt*12:0;hero.position.set(p.x,D0.hero?0:Math.abs(Math.sin(bob))*.08,p.z);carried(hero,p.carry?.icon);
   // stations: the pad glows with how much work waits there

@@ -5,6 +5,7 @@ import {DAY,movePlayer,tickClock,stepPopups,popup,clamp,soft} from './biz-core.j
 import {makeWorkers,makeGoals} from './biz-jobs.js';
 import * as K from './biz-kit.js';
 import {money as fmtM,num as fmtN} from './money.js';
+import {places,saleDiag} from './diag.js';
 export const KEY='flux-hotel-v1';
 export const COLS=6,FLOORS=4,GAP=4.6,LIFT=11,DESK={x:-1.5,z:5.1},LINEN={x:-11,z:5.4,icon:'🧺'},KITCHEN={x:7,z:5.4,icon:'🍽️'},DOOR={x:3,z:8.8};
 export const BOUNDS={x0:-13,x1:12.4,z0:-15.6,z1:8};
@@ -125,9 +126,9 @@ export const PANELS=[{id:'rates',icon:'🏷️',label:'Tarifs',title:'Tarifs et 
 export const hud=s=>[{id:'rooms',label:'Chambres occupées',value:`${s.rooms.filter(r=>r?.st==='busy').length} / ${built(s)}`,title:'Chambres louées en ce moment'},{id:'wait',label:'À l’accueil',value:String(s.guests.filter(g=>g.st==='wait').length),title:'Clients qui font la queue'},{id:'rep',label:'Réputation',value:K.starsOf(s.rep),title:'Moyenne des avis récents'},
  {id:'day',label:WEEK[weekday(s)],value:s.event?EVENTS[s.event.k].icon+' '+EVENTS[s.event.k].name:s.next?`${EVENTS[s.next.k].icon} J−${s.next.day-s.day}`:'Semaine normale',title:'Jour de la semaine et prochain événement'},{id:'net',label:'Hôtels',value:'×'+fmtN(K.siteCount(s)),title:'Taille de la chaîne'}];
 export function hint(s){const r=K.refundHint(s);if(r)return r;const g=s.guests.find(g=>g.ask&&g.ask.t<14);if(g)return `${g.ask.icon} Chambre ${g.room+1} : demande urgente, plus que ${Math.ceil(g.ask.t)} s !`;const w=s.guests.find(g=>g.st==='wait'&&g.q===0);if(w?.asked)return `🚫 ${GUESTS[w.kind].name} attend une chambre ${TYPES[GUESTS[w.kind].likes[0]].icon} : nettoyez ou construisez.`;return GOALS.text(s)||(K.complaint(s)?`💬 Plainte fréquente : ${K.complaint(s)}`:'');}
-export function diagnostics(s){const mk=Object.fromEntries(Object.entries(MACHINES).map(([k,m])=>[m,K.machineRate(n(s,k))])),rows=K.jobRows(s,W,{desk:'Un client impatient part et laisse un mauvais avis.',clean:'Une chambre sale ne se loue pas ; le linge 🧺 se prend à la lingerie.',service:'Une demande oubliée coûte plus d’une étoile.',fix:'Les chambres s’usent à chaque séjour : rénovez-les avant la panne.'},mk);
- const occ=s.rooms.filter(r=>r&&r.st!=='free').length/Math.max(1,built(s)),w=s.lastDay?.why??s.why;rows.push({id:'rooms',icon:'🏨',label:'Chambres',value:K.pct(occ)+' prises',ratio:w.full>3?1:occ*.7,status:w.full>3?'bad':'ok',note:w.full>3?`${w.full} clients refusés faute de chambre hier : construisez ou montez les tarifs.`:'Assez de chambres pour la demande.'});
- return K.diagnose(s,rows,[['Clients attendus / jour',fmtN(arrivals(s))],['Refus hier : complet',w.full],['Refus hier : attente',w.wait],['Refus hier : trop cher',w.price],['Réputation',K.starsOf(s.rep)]]);}
+// The rooms that can be sold now, by kind (diag.js).
+export function diagnostics(s){const w=s.lastDay?.why??s.why,rows=Object.entries(TYPES).map(([t,T])=>[t,T,s.rooms.filter(r=>r?.type===t)]).filter(x=>x[2].length).map(([t,T,R])=>places(t,T.icon,`Chambres ${T.name.toLowerCase()}`,R.filter(r=>r.st==='free').length,R.filter(r=>r.st==='busy').length,R.filter(r=>r.st!=='free'&&r.st!=='busy').length,{out:'à remettre en état'}));
+ return saleDiag(rows,[['Clients attendus / jour',fmtN(arrivals(s))],['Refus hier : complet',w.full],['Refus hier : attente',w.wait],['Refus hier : trop cher',w.price],['Réputation',K.starsOf(s.rep)]],'Il y a des chambres à vendre.');}
 // Upgrade tiles on the floor (biz-tiles.js), next to what they improve.
 export const TILES={kiosk:[-1.7,7.5],laundry:[-8.6,5.7],resto:[5.2,7.2],stand:[7.6,7.4],floors:[11,4.6],cleaners:[-11,7.7],lift:[4.4,4.9],care:[-4.1,7.5]};
 export const GAME={id:'hotel',key:KEY,name:'HotelFront',tagline:'Hôtel',icon:'🏨',bg:'#e6dcef',floor:'#d9cfe4',wall:'#f8f4fb',fit:true,view:s=>({x0:-13,x1:12.6,z0:1.2-GAP*(1+n(s,'floors')),z1:8}),reach:24,missions:MISSIONS,stations:{},bounds:BOUNDS,dock:[-6,6.6],create,load,step,crew:W.crew,manage:W.crew.manage,assign:W.crew.assign,workload:W.crew.workload,pressure:W.pressure,backlog:W.waiting,

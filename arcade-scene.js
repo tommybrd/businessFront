@@ -2,8 +2,10 @@ import {money as fmtM,num as fmtN} from './money.js';
 import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
 import {zoom,initZoom} from './zoom.js';
+import {rivalSign} from './rival-sign.js';
 import {STATIONS,SHELVES,SOURCES,REGISTERS,KIOSKS,PICKUP,COWS,PASTURE,kioskAt,tableAt,pickupSpot,pickupCap,DOOR,PRODUCTS,registerOpen,stationTime,stationCaps,shelfCap,sourceCap,sourceOpen,shelfOpen,cowCount,kioskCount,hasTerminal,
- inZone,outZone,shelfZone,stationOpen,visibleUnlocks,MEGAPHONE,adsLevel,PATIENCE,MISSIONS,KIOSK_ORDER,TABLES,SINK,DESK,DOCK,DRIVE,hourOf,washLevel,billsDue,REPAIR,TECH_DELAY,SAFE,ATM,BUY_DELAY,plotOpen,BELT_LEGS,beltLevel,beltEnds,beltItem,beltAvailable} from './arcade-engine.js';
+ inZone,outZone,shelfZone,stationOpen,visibleUnlocks,MEGAPHONE,adsLevel,PATIENCE,MISSIONS,KIOSK_ORDER,TABLES,SINK,DESK,DOCK,DRIVE,hourOf,washLevel,billsDue,REPAIR,TECH_DELAY,SAFE,ATM,BUY_DELAY,plotOpen,BELT_LEGS,beltLevel,beltEnds,beltItem,beltAvailable,ITEMS,market} from './arcade-engine.js';
+const WAR_AT=[.4,.7,3.2];
 
 // Low-poly view of the arcade game: stacks, trays, shelves, cash and unlock tiles show the simulated counts.
 export function createArcadeScene(canvas,getState){
@@ -211,6 +213,9 @@ export function createArcadeScene(canvas,getState){
  const GOOD_OF={meat:'viande',chicken:'poulet',milk:'lait',beans:'grain',cups:'emb'},NEWS_NAME={viande:'🥩 Viande',poulet:'🍗 Poulet',lait:'🥛 Lait',grain:'☕ Café',emb:'🥤 Emballages'};
  function marketTag(v,k,x){if(!x||x.m<=1){if(v.news)v.news.visible=false;return;}const b=v.news??=sprite(3.6,.95,512);if(!b.parent){b.position.set(0,2.75,0);v.g.add(b);}b.visible=true;const pct=`+${Math.round((x.m-1)*100)} %`,a=x.on?`${NEWS_NAME[GOOD_OF[k]]} : ${pct}`:`${NEWS_NAME[GOOD_OF[k]]} : ${pct} dans ${x.left}`,d=x.res>0?`réserve du QG : ${String(x.res).replace('.',',')} jour${x.res>=2?'s':''}`:x.lock?'prix bloqué'+(x.short&&x.on?', livraisons lentes':''):x.short&&x.on?'livraisons deux fois plus lentes':x.on?`encore ${x.left}`:'aucune réserve';
   b.userData.draw(a+d+x.on,(c,w,h)=>{c.fillStyle=x.on?'#b3261e':'#a35f0e';c.beginPath();c.roundRect(4,4,w-8,h-8,26);c.fill();c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.font=`800 ${Math.round(h*.36)}px system-ui`;c.fillText(a,w/2,h*.34,w-28);c.font=`700 ${Math.round(h*.27)}px system-ui`;c.fillText(d,w/2,h*.71,w-28);});}
+ // The competitor that attacks (rivals.js): a sign in front of the counter, only while it is announced or running.
+ const warTag=sprite(6,1.25,640);warTag.position.set(WAR_AT[0],WAR_AT[1],WAR_AT[2]);warTag.visible=false;scene.add(warTag);
+ function drawWar(s){const v=s.riv,S=rivalSign(v,v?.cut&&ITEMS[v.p]?market(s,v.p)*v.cut:null,v?.p==='fries'?'frites':'burger');warTag.visible=!!S;if(S)warTag.userData.draw(S.title+S.sub+S.bg,(c,w,h)=>{c.fillStyle=S.bg;c.beginPath();c.roundRect(4,4,w-8,h-8,26);c.fill();c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.font=`800 ${Math.round(h*.37)}px system-ui`;c.fillText(S.title,w/2,h*.35,w-28);c.font=`700 ${Math.round(h*.27)}px system-ui`;c.fillText(S.sub,w/2,h*.72,w-28);});}
  const sources=Object.fromEntries(Object.entries(SOURCES).map(([k,def])=>{const g=new THREE.Group();g.position.set(def.pos[0],0,def.pos[1]);scene.add(g);
   if(k==='meat'||k==='milk'||k==='chicken'||k==='beans'){box(g,1.6,.3,1.2,0,.15,0,k==='milk'?'#3a8ee0':k==='chicken'?'#f2c9a0':k==='beans'?'#8a5a35':'#c98a4a');box(g,1.5,.05,1.1,0,.31,0,'#dfe8ec',false);}else{box(g,1.6,.25,1.2,0,.125,0,'#9aa4ab');box(g,1.6,1.6,.2,0,.8,-.5,'#e8edf0');const logo=textPlane('GOBELETS',1.3,.3,{bg:'#e8edf0',fg:'#3a8ee0'});logo.position.set(0,1.3,-.39);g.add(logo);}
   const st=new THREE.Group();st.position.y=k==='cups'?.26:.33;g.add(st);const tag=sprite(1.4,.4);tag.position.set(0,1.9,0);g.add(tag);return [k,{g,st,tag}];}));
@@ -313,6 +318,7 @@ export function createArcadeScene(canvas,getState){
    v.work.visible=st.working;const p=st.timer/stationTime(s,id);if(v.g.userData.fx){const T=stationTime(s,id)*v.def.baskets;for(const f of v.g.userData.fx)f.T=T;animateFryer(v.g.userData.fx,st.baskets??[],dt);}else if(v.g.userData.anim){const [fx,fn]=v.g.userData.anim;fn(fx,st.working,p);}else if(v.b==='butcher')v.work.position.y=.8+(st.working?Math.abs(Math.sin(time*9))*.2:0);
    animPuffs(v.g.userData.broken,!!st.broken,1.6,.25);
    if(st.broken)pill(v.tag,`🔧 PANNE ${Math.round(Math.min(1,st.broken.fix/REPAIR)*100)} %`,{bg:'#e8483aee',fg:'#fff'});else pill(v.tag,`${v.def.name}${stationTime(s,id)<v.def.time-1e-9?' ⚡':''} ${st.out}/${cap.outCap}`);}
+  drawWar(s);
   for(const [k,v] of Object.entries(sources)){const open=sourceOpen(s,k);v.g.visible=open;if(!open)continue;const n=s.sources[k].n;stackOf(v.st,repeat(SOURCES[k].item,n),k==='cups'?{cols:4,rows:2,step:.3,dstep:.3}:{cols:4,rows:3,step:.36,dstep:.34});const late=s.sources[k].late>0;pill(v.tag,late?`🚚 retard ${Math.ceil(s.sources[k].late)} s`:`${ICON[SOURCES[k].item]} ${n}/${sourceCap(s,k)}`,late?{bg:'#f6b94aee'}:{});marketTag(v,k,s.mkt?.news?.[GOOD_OF[k]]);}
   for(const [k,v] of Object.entries(shelves)){const open=shelfOpen(s,k);v.g.visible=open;v.pad.visible=v.pad.userData.icon.visible=open;if(!open)continue;stackOf(v.st,repeat(k,s.shelves[k]),{cols:4,rows:2,step:.33,dstep:.36});pill(v.tag,`${ICON[k]} ${s.shelves[k]}/${shelfCap(s,k)}`);}
   mega.visible=!!s.unlocked.megaphone;if(mega.visible){const ready=s.rushCool<=0;megaPad.material=mat(s.rush>0?'#e8483a':ready?'#f6c945':'#c9b98a');pill(megaTag,s.rush>0?`RUSH ${Math.ceil(s.rush)} s`:ready?'📣 Rush prêt':`Recharge ${Math.ceil(s.rushCool)} s`,s.rush>0?{bg:'#e8483aee',fg:'#fff'}:{});horn.scale.setScalar(s.rush>0?1+Math.abs(Math.sin(time*8))*.15:1);}
