@@ -13,7 +13,7 @@ export function drawDiag(box,D){const y=box.parentElement?.scrollTop??0;box.text
  if(D.list?.length){box.append(el('div','grp',D.listTitle??'Liste'));for(const r of D.list){const d=el('div','dr'),top=el('div','top');top.append(el('span',null,r.label),el('span',null,r.value));d.append(top,el('small',null,r.note));box.append(d);}}
  if(box.parentElement)box.parentElement.scrollTop=y;}
 // read(): the diagnosis of the moment. The button sits right after `after` in the dock; opening it closes the other panels, and the other way round.
-export function mountDiag({after,read,onOpen}){document.head.append(Object.assign(el('style'),{textContent:DIAG_CSS}));const dock=after.parentElement,phone=matchMedia('(max-width:600px)');
+export function mountDiag({after,read,onOpen}){document.head.append(Object.assign(el('style'),{textContent:DIAG_CSS}));const dock=after.parentElement,phone=matchMedia('(max-width:900px)');
  const b=el('button');b.id='diag';b.type='button';b.title='Diagnostic : où ça coince ?';b.setAttribute('aria-label','Diagnostic');const label=()=>{b.textContent=DIAG_ICON+(phone.matches?'':' Diagnostic');};label();phone.addEventListener?.('change',label);after.after(b);
  const p=el('section','panel');p.id='diagpanel';p.hidden=true;p.setAttribute('aria-label','Diagnostic');const hd=el('header'),x=el('button',null,'✕'),box=el('div');x.type='button';x.setAttribute('aria-label','Fermer');hd.append(el('b',null,DIAG_ICON+' Diagnostic : où ça coince ?'),x);p.append(hd,box);document.body.append(p);
  const draw=()=>drawDiag(box,read());x.onclick=()=>{p.hidden=true;};dock.addEventListener('click',e=>{if(!b.contains(e.target))p.hidden=true;});

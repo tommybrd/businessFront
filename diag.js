@@ -19,7 +19,7 @@ function whyShort(E,s,k){const [id,,up]=CHAIN[k],S=s.stations[id],M=E.STATIONS[i
  const ripe=s.plots.filter(p=>p.ripe&&E.plotOpen(s,p)&&(p.zone===3)===(k==='salad')).length;return ripe>=3?`${ripe} parcelles sont mûres : il manque des bras pour récolter.`:`Pas assez de ${LOW[k]} : agrandissez les cultures.`;}
 export function arcadeDiag(s,E){const rows=[],staff=L=>s.helpers.filter(h=>L.includes(h.loop)).length;
  for(const [k,[,icon,,,,loops]] of Object.entries(CHAIN)){if(!E.shelfOpen(s,k))continue;const short=s.short[k]??0,n=s.shelves[k],cap=E.shelfCap(s,k),work=staff(loops),belts=E.BELT_LEGS.some(l=>loops.includes(l)&&E.beltLevel(s,l));
-  rows.push(row(k,icon,E.SHELVES[k].name,`${n}/${cap} au comptoir · vide ${pct(short)} du temps`,short*1.25,n>=cap*.5&&short<.24?'Le comptoir est bien garni.':n>0&&short<.24?'Le comptoir suit la demande.':whyShort(E,s,k),work||!belts?work:null));}
+  rows.push(row(k,icon,E.SHELVES[k].name,`${n}/${cap} prêts · vide ${pct(short)}`,short*1.25,n>=cap*.5&&short<.24?'Le comptoir est bien garni.':n>0&&short<.24?'Le comptoir suit la demande.':whyShort(E,s,k),work||!belts?work:null));}
  const w=E.avgWait(s),L=s.lastDay,lost=L?.lost??0,came=(L?.served??0)+lost,left=came?lost/came:0;
  rows.push(row('wait','⏱️','Attente des clients',`${Math.round(w)} s en moyenne`,Math.max(w/E.PATIENCE*.9,left*2),`Un client part au bout de ${E.PATIENCE} s.${lost?` Hier, ${pl(lost,'client')} sur ${came} sont partis sans être servis.`:''} Caisses, bornes et produits prêts la raccourcissent.`));
  const c=E.cleanliness(s),T=s.unlocked.terrace?s.tables:[],dirty=T.filter(t=>t.dirty).length;
