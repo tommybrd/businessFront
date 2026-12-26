@@ -75,7 +75,8 @@ console.log('\n— SaaSFront : règles');
   // A robot on a fixed mission stays on it, even when it is calm; only « Autonome » moves it.
   const po = S.createSaas(); po.money = 1e6; po.users = 80; po.tickets = 200; S.manage(po, 'hire', 'robot:bugs'); const r = po.helpers[0]; S.GAME.crew.assign(po, r.id, 'bugs'); run(S, S.stepSaas, po, 25);
   assert(r.loop === 'bugs' && r.at === 'bugs' && !r.autoMode, `un robot à mission fixe reste à son poste (poste ${r.loop}, travaille à ${r.at})`);
-  const au = S.createSaas(); au.money = 1e6; au.users = 80; au.tickets = 300; S.manage(au, 'hire', 'robot:dev'); const ar = au.helpers[0]; S.GAME.crew.assign(au, ar.id, 'auto'); run(S, S.stepSaas, au, 20); assert(ar.autoMode && ar.loop === 'support', `un robot autonome choisit le poste qui manque (${ar.loop})`);
+  const alone = servers => { const au = S.createSaas(); au.money = 1e6; au.users = 80; au.tickets = 300; au.levels.servers = servers; S.manage(au, 'hire', 'robot:dev'); const ar = au.helpers[0]; S.GAME.crew.assign(au, ar.id, 'auto'); run(S, S.stepSaas, au, 20); return ar; };
+  { const calm = alone(12), full = alone(0); assert(calm.autoMode && calm.loop === 'support', `un robot autonome choisit le poste qui manque (${calm.loop})`); assert(full.loop === 'ops', 'mais les serveurs d’abord quand une panne menace'); }
   // Long run with every lever: nothing goes negative or infinite.
   const lr = S.createSaas(); lr.money = 1e9; for (const k of Object.keys(S.LEVELS)) while (S.buy(lr, k)); for (let i = 0; i < 25; i++) S.manage(lr, 'hire', 'robot'); lr.plan = 3; run(S, S.stepSaas, lr, 1800);
   assert(['users', 'bugs', 'tickets', 'opsQ', 'leads', 'money', 'rep'].every(k => Number.isFinite(lr[k]) && lr[k] >= 0) && lr.rep <= 5, 'une longue partie à fond : aucun compteur négatif ni infini'); }
@@ -103,4 +104,10 @@ console.log('\n— TubeFront : règles');
   let days = 0; const tt = T.createTube(); run(T, T.stepTube, tt, C.DAY * 12, (st) => { if (st.trend) days++; }); assert(days > 0, 'des tendances apparaissent au fil des jours');
   const lr = T.createTube(); lr.money = 1e9; for (const k of Object.keys(T.LEVELS)) while (T.buy(lr, k)); for (let i = 0; i < 25; i++) T.manage(lr, 'hire', 'robot'); run(T, T.stepTube, lr, 1800);
   assert(['subs', 'views', 'ideas', 'raw', 'cut', 'comments', 'money'].every(k => Number.isFinite(lr[k]) && lr[k] >= 0) && lr.videos.length <= 40, 'une longue partie à fond : aucun compteur négatif ni infini'); }
+console.log('\n— Robots autonomes de SaaSFront');
+{ const big = S.createSaas(); big.money = 1e12; Object.assign(big.levels, { mkt: 12, ci: 6, helpdesk: 9, servers: 30, infra: 10, cdn: 8, qa: 8, crm: 6, drip: 4, bot: 6, trial: 3 }); Object.assign(big, { features: 200, plan: 1, users: 2000, leads: 8037, ql: 1798, dm: 865, bugs: 270, tickets: 1576 });
+  for (let i = 0; i < 22; i++) S.manage(big, 'hire', 'robot'); for (const h of big.helpers) { h.vit = 4; S.assignMission(big, h.id, 'auto'); } big.player.x = 9.9; big.player.z = 7;
+  const seen = {}; let down = 0, moves = 0, was = null; run(S, S.stepSaas, big, C.DAY * 10, st => { for (const h of st.helpers) seen[h.loop] = (seen[h.loop] ?? 0) + .1 / (C.DAY * 10); if (st.down) down++; const now = st.helpers.map(h => h.loop); if (was) moves += now.filter((l, i) => l !== was[i]).length; was = now; });
+  assert(['bugs', 'support', 'ops', 'qualif', 'demo', 'sales'].every(k => seen[k] >= .8), `22 robots et 8 000 prospects en attente : tous les postes sont tenus (${Object.entries(seen).map(([k, v]) => k + ' ' + v.toFixed(1)).join(', ')})`);
+  assert(big.bugs < 15 && !down, `les bugs sont résorbés (270 → ${Math.round(big.bugs)}), aucune panne`); assert(moves / 22 / 10 < 3, `un robot change de poste ${(moves / 220).toFixed(1)} fois par jour au plus : il ne court pas sans arrêt`); }
 console.log('\ndesk : tout est bon');

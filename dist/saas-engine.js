@@ -49,6 +49,7 @@ export const opsCap=s=>Math.round((30+20*s.levels.servers+8*s.levels.infra)*(s.p
 const loadMul=s=>.9**s.levels.infra*.92**s.levels.cdn*(1+.08*b(s.modules.api)+.15*b(s.modules.ai))*(s.partners.cloud?.8:1);
 const opsGrowth=s=>s.users*.012*loadMul(s);
 const eff=s=>1+.15*s.levels.ci;
+const ticketRate=s=>s.users*.004*TICKET_WORK*(.88**s.levels.helpdesk)*(1-.4*b(s.modules.ai))*(s.partners.outsource?.5:1)*(1+.05*Math.min(s.bugs,12)),bugRate=s=>s.users*.0004*.85**s.levels.qa*(1+loc(s)/150);
 export const conversion=s=>clamp(.2+.025*Math.min(s.features,24)+.08*b(s.modules.mobile)-.08*s.plan,.08,.8)*(s.down?.3:1);
 export const leadRate=s=>(.05+.02*s.features)*(1+.3*s.levels.mkt)*(1+.25*b(s.modules.api))*(1+.2*b(s.modules.market))*(s.partners.reseller?1.6:1)*(.6+.16*s.rep)*(s.boost>0?3:1)*(s.down?0:1)*(s.share??1);
 export const arpu=s=>PLANS[s.plan].arpu*(1+.2*b(s.modules.market))*(s.partners.integrator&&s.plan>=2?1.25:1);
@@ -74,8 +75,21 @@ function work(s,loop,units){
  return 0;}
 export const backlog=(s,loop)=>loop==='dev'?1e9:loop==='bugs'?s.bugs*BUG_WORK:loop==='support'?s.tickets:loop==='ops'?s.opsQ:loop==='qualif'?s.leads*QUAL_WORK:loop==='demo'?s.ql*DEMO_WORK:loop==='sales'?s.dm*CLOSE_WORK:0;
 export const pressure=(s,loop)=>loop==='dev'?.3:loop==='bugs'?s.bugs/8:loop==='support'?s.tickets/(TICKET_WORK*6):loop==='ops'?s.opsQ/opsCap(s):loop==='qualif'?s.leads/16:loop==='demo'?s.ql/8:loop==='sales'?s.dm/6:0;
-// The station that needs hands most, counting the robots already there.
-function mostNeeded(s,h){let best='dev',bv=-1;for(const m of MISSIONS){if(m.id==='rest')continue;const n=s.helpers.filter(o=>o!==h&&o.loop===m.id).length,v=pressure(s,m.id)/(1+.6*n);if(v>bv){bv=v;best=m.id;}}return best;}
+// Where an autonomous robot goes. Each station asks for hands in units of work per second: what comes in, plus what waits, to be cleared in a minute
+// or so, less what the machines do. The queues of the sales funnel can hold thousands, so what each station may ask for is capped to a share of the
+// crew: bugs, support and servers always get theirs (a small crew does not run after a lone bug, nor to servers that are nearly idle). A sale nearly made is worth more than a new prospect, so the end of the funnel comes first.
+const WORTH={ops:3,support:1,bugs:4,sales:2,demo:1.5,qualif:1,dev:1};
+export function needOf(s,loop,power){const upTo=(share,v)=>Math.min(power*share,Math.max(0,v)),load=s.opsQ/opsCap(s);
+ if(loop==='ops')return load<.1?0:opsGrowth(s)+(load>.25?s.opsQ/30:0);
+ if(loop==='support')return upTo(Math.max(.2,.6/power),ticketRate(s)+s.tickets/90);
+ if(loop==='bugs')return power<4&&s.bugs<1?0:upTo(1,(bugRate(s)+s.bugs/90)*BUG_WORK/eff(s));
+ if(loop==='qualif')return upTo(.6,(leadRate(s)+s.leads/60)*QUAL_WORK-s.levels.crm*1.5);
+ if(loop==='demo')return upTo(.6,s.ql/20*DEMO_WORK-s.levels.bot*1.2);
+ if(loop==='sales')return upTo(.6,s.dm/10*CLOSE_WORK);
+ return loop==='dev'?power*(s.features<24?.35:.02):0;}
+// The station that needs hands most, counting the robots already there; a robot does not leave its station for a small difference.
+function mostNeeded(s,h){const own=h?speedOf(h):1,hands={},power=s.helpers.reduce((t,o)=>t+(o.loop==='rest'?0:speedOf(o)),h?0:1);for(const o of s.helpers)if(o!==h)hands[o.loop]=(hands[o.loop]??0)+speedOf(o);
+ let best='dev',bv=-1;for(const m of MISSIONS){if(m.id==='rest')continue;const n=hands[m.id]??0,need=needOf(s,m.id,power),v=WORTH[m.id]*need/(n+own*.5)*(n>=need?.1:1)*(h?.loop===m.id?1.3:1);if(v>bv){bv=v;best=m.id;}}return best;}
 export const crew=makeCrew({missions:MISSIONS,stations:STATIONS,dock:DOCK,work,backlog,pressure,mostNeeded});
 export const manage=(s,a,k,n)=>crew.manage(s,a,k,n);
 export const {missionsFor,hirePrice,hireBlock,upgradePrice,upgradeBlock,assign:assignMission,workload}=crew;
@@ -84,8 +98,7 @@ function sim(s,dt){const L=s.levels,users=s.users,M=s.modules,P=s.partners;
  if(L.crm)qualify(s,L.crm*1.5*dt);
  if(L.bot)demoStage(s,L.bot*1.2*dt);
  if(L.trial&&s.leads>0){const n=Math.min(s.leads,L.trial*.04*dt),c=conversion(s)*.5;s.leads-=n;{const j=n*c*room(s);s.users+=j;s.today.joined+=j;}}
- s.tickets+=users*.004*TICKET_WORK*(.88**L.helpdesk)*(1-.4*b(M.ai))*(P.outsource?.5:1)*(1+.05*Math.min(s.bugs,12))*dt;
- s.bugs+=users*.0004*.85**L.qa*(1+loc(s)/150)*dt;
+ s.tickets+=ticketRate(s)*dt;s.bugs+=bugRate(s)*dt;
  s.opsQ+=opsGrowth(s)*dt;
  const cap=opsCap(s);if(!s.down&&s.opsQ>cap){s.down=true;s.downFor=0;s.today.down++;popup(s,'🔥 Panne des serveurs !',STATIONS.ops.x,STATIONS.ops.z,'bad');}else if(s.down&&s.opsQ<cap*.5){s.down=false;popup(s,'✅ Serveurs rétablis',STATIONS.ops.x,STATIONS.ops.z,'info');}
  if(s.down)s.downFor+=dt;
