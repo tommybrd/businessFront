@@ -1,4 +1,4 @@
-// The « 🎯 Piloter » panel, the same at the HQ and in every business: what waits for an answer, the market of raw materials with the reserves,
+// The « 🎯 Piloter » panel of the HQ (the games only have the « Entreprises » menu of companies.js): what waits for an answer, the market of raw materials with the reserves,
 // and the state of each business. It only shows what pilot.js and holding.js say, and passes the player's choices on.
 import * as HO from './holding.js';
 import * as MK from './market.js';
@@ -25,8 +25,8 @@ const CSS=`#copanel{color-scheme:light;position:fixed;right:12px;bottom:max(64px
 @media(max-width:600px){#copanel{padding:12px}#copanel .op{padding-left:0}#ptabs i{display:block;line-height:1.2}#copanel #ptabs button{font-size:12.5px}#psum b{font-size:14px}#ptoast{right:12px;max-width:none;bottom:auto;top:max(70px,calc(env(safe-area-inset-top) + 70px))}}`;
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),{usd,pc,days}=P,nf=(v,d=0)=>v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const TABS=[['todo','📥','À décider'],['mkt','📈','Marché'],['cos','🏢','Entreprises']];
-// button: the « Piloter » button of the dock. current: the business of this page (null at the HQ). session(): code of the game played with others.
-export function mountPilot({button,current=null,session=()=>null,onOpen}){
+// button: the « Piloter » button of the dock. session(): code of the game played with others.
+export function mountPilot({button,session=()=>null,onOpen}){
  const st=document.createElement('style');st.textContent=CSS;document.head.append(st);button.classList.add('pilbtn');
  const panel=document.createElement('section');panel.id='copanel';panel.hidden=true;panel.setAttribute('aria-label','Piloter le groupe');
  panel.innerHTML='<header><b>🎯 Piloter le groupe</b><button type="button" data-p="close" aria-label="Fermer">✕</button></header><div id="ptabs" role="tablist"></div><div id="psum"></div><div id="pbody"></div>';document.body.append(panel);
@@ -34,7 +34,7 @@ export function mountPilot({button,current=null,session=()=>null,onOpen}){
  const $=id=>document.getElementById(id);let tab='todo',sel,good,co=null,list=[],V=null,down=false,last={},tt=0,q={};
  const toast=t=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(tt);tt=setTimeout(()=>toastEl.hidden=true,4200);};
  panel.addEventListener('pointerdown',()=>down=true);for(const e of ['pointerup','pointercancel'])addEventListener(e,()=>down=false);
- const link=(id,cls,label)=>id===current?'':`<a class="${cls}" href="${hrefOf(COMPANIES.find(c=>c.id===kindOf(id)).href,id)}">${label}</a>`;
+ const link=(id,cls,label)=>`<a class="${cls}" href="${hrefOf(COMPANIES.find(c=>c.id===kindOf(id)).href,id)}">${label}</a>`;
  const status=(m,k)=>{const n=MK.eventNext(m,k),e=MK.eventOn(m,k);if(n)return ['am',`${n.short?'Pénurie':'Hausse'} dans ${MK.left(n.from-m.t)} : ${pc(n.m-1)}`];if(e)return [e.m>1?'bad':'ok',`${e.m>1?(e.short?'Pénurie':'Hausse'):'Promotion'}, encore ${MK.left(e.to-m.t)}`];return ['','Prix habituel'];};
  const VIEW={
   todo(){if(sel===undefined||(sel&&!list.some(d=>d.id===sel)))sel=list[0]?.id;const done=V.m.done;
@@ -57,10 +57,10 @@ export function mountPilot({button,current=null,session=()=>null,onOpen}){
     +`<p>Les entreprises puisent dans la réserve quand le prix du jour dépasse celui payé, et la remboursent au QG à ce prix. Une réserve ne se revend pas.${m.saved>=1?` Économisé jusqu’ici : ${usd(m.saved)}.`:''}</p>`;},
   cos(){const ids=Object.keys(V.rows).sort((a,b)=>COMPANIES.findIndex(c=>c.id===kindOf(a))-COMPANIES.findIndex(c=>c.id===kindOf(b))),code=session(),G=HO.groupReport().syn,m=V.money;
    return `<p>Recettes et bénéfice après impôt par an, au rythme actuel. Touchez une entreprise pour lui envoyer de l’argent ou y entrer.</p>${code?`<div class="done"><b>👥 Partie à plusieurs en cours (code ${esc(code)}).</b> Elle vous suit d’une entreprise à l’autre.</div>`:''}`
-    +ids.map(id=>{const r=V.rows[id],o=r.o,y=r.year,on=co===id,w=list.filter(d=>(d.who??[d.b]).includes(id)).length,x=P.extraOf(V,id),here=id===current,C=COMPANIES.find(c=>c.id===kindOf(id)),step=Math.max(1000,10**Math.floor(Math.log10(Math.max(1000,m,r.money))-1));
-     return `<div class="it"><button type="button" class="hd" data-p="co|${id}" aria-expanded="${on}"><i>${iconOf(id)}</i><span><b>${esc(labelOf(id))}</b>${here?' <small class="ok" style="display:inline">· vous êtes ici</small>':''}<small>${o?`${C.day??'Jour'} ${o.day??1}${o.rep!=null?` · avis ${nf(+o.rep,1)} ★`:''}${o.helpers?.length?` · ${o.helpers.length} robot${o.helpers.length>1?'s':''}`:''}`:'Pas encore ouverte'}</small><small class="${w?'am':'ok'}">${w?`${w} décision${w>1?'s':''} en attente`:o?'Tout va bien':''}</small></span><span class="v">${y.n?`${usd(y.revenue)} / an<small class="${y.net<0?'bad':'ok'}">bénéfice ${usd(y.net)} · ${nf(y.share(y.net)*100)} %</small>`:`${usd(r.money)}<small>en caisse</small>`}</span></button>`
+    +ids.map(id=>{const r=V.rows[id],o=r.o,y=r.year,on=co===id,w=list.filter(d=>(d.who??[d.b]).includes(id)).length,x=P.extraOf(V,id),C=COMPANIES.find(c=>c.id===kindOf(id)),step=Math.max(1000,10**Math.floor(Math.log10(Math.max(1000,m,r.money))-1));
+     return `<div class="it"><button type="button" class="hd" data-p="co|${id}" aria-expanded="${on}"><i>${iconOf(id)}</i><span><b>${esc(labelOf(id))}</b><small>${o?`${C.day??'Jour'} ${o.day??1}${o.rep!=null?` · avis ${nf(+o.rep,1)} ★`:''}${o.helpers?.length?` · ${o.helpers.length} robot${o.helpers.length>1?'s':''}`:''}`:'Pas encore ouverte'}</small><small class="${w?'am':'ok'}">${w?`${w} décision${w>1?'s':''} en attente`:o?'Tout va bien':''}</small></span><span class="v">${y.n?`${usd(y.revenue)} / an<small class="${y.net<0?'bad':'ok'}">bénéfice ${usd(y.net)} · ${nf(y.share(y.net)*100)} %</small>`:`${usd(r.money)}<small>en caisse</small>`}</span></button>`
       +(on?`<div class="op">${o?`<div class="ln"><span>En caisse</span><b>${usd(r.money)}${r.pend?` (${r.pend>0?'+':''}${usd(r.pend)} en route)`:''}</b></div>${y.n?`<div class="ln"><span>Matières premières aujourd’hui</span><b class="${x>=1?'bad':x<=-1?'ok':''}">${Math.abs(x)<1?'prix habituel':(x>0?'+':'')+usd(x)+' / jour'}</b></div>`:''}`:''}<div class="lk">${o?`<button type="button" class="lt" data-p="send|${id}|${step}" ${m>=step?'':'disabled'}>Envoyer ${usd(step)}</button><button type="button" class="lt" data-p="send|${id}|${-step}" ${r.money>=step?'':'disabled'}>Rapatrier ${usd(step)}</button>`:''}${link(id,'go','Entrer')}</div></div>`:'')+'</div>';}).join('')
-    +`<h3>Échanges du groupe</h3><p>${G.burger>1?`🌴→🍔 Les vacanciers du camping remplissent BurgerFront : affluence ${pc(G.burger-1)}.`:'🌴→🍔 Un camping classé 3★ ou plus enverra ses vacanciers chez BurgerFront.'}<br>${G.menu>1?`🍔→🌴 Le menu BurgerFront au restaurant du camping : repas vendus ${pc(G.menu-1)}.`:'🍔→🌴 Dès le 3ᵉ jour de BurgerFront, son menu s’affiche au restaurant du camping.'}</p>${current?'<p>Pour ouvrir une autre entreprise, choisissez un bureau libre au QG.</p>':''}`;}};
+    +`<h3>Échanges du groupe</h3><p>${G.burger>1?`🌴→🍔 Les vacanciers du camping remplissent BurgerFront : affluence ${pc(G.burger-1)}.`:'🌴→🍔 Un camping classé 3★ ou plus enverra ses vacanciers chez BurgerFront.'}<br>${G.menu>1?`🍔→🌴 Le menu BurgerFront au restaurant du camping : repas vendus ${pc(G.menu-1)}.`:'🍔→🌴 Dès le 3ᵉ jour de BurgerFront, son menu s’affiche au restaurant du camping.'}</p>`;}};
  const put=(id,html)=>{if(last[id]===html)return;last[id]=html;$(id).innerHTML=html;};
  function draw(force=false){V=HO.pilotView();list=P.decisions(V);
   const n=list.length;put2(n);if(panel.hidden||(!force&&down))return;
@@ -68,8 +68,8 @@ export function mountPilot({button,current=null,session=()=>null,onOpen}){
   put('ptabs',TABS.map(([k,i,t])=>`<button type="button" role="tab" data-p="tab|${k}" aria-selected="${tab===k}"><i>${i}</i> ${t}${k==='todo'&&n?` (${n})`:''}</button>`).join(''));
   put('psum',[['Trésorerie',usd(S.money)],['Bénéfice / an',S.net==null?'à venir':usd(S.net),S.net<0?'bad':''],['Matières / jour',Math.abs(S.extra)<1?'normal':(S.extra>0?'+':'')+usd(S.extra),S.extra>=1?'bad':S.extra<=-1?'ok':''],['Réserves',S.stock>=1?usd(S.stock):'aucune']].map(([t,v,c])=>`<div><span>${t}</span><b class="${c??''}">${v}</b></div>`).join(''));
   put('pbody',VIEW[tab]());$('pbody').scrollTop=y;if(a&&document.activeElement?.dataset?.p!==a)[...panel.querySelectorAll('[data-p]')].find(b=>b.dataset.p===a)?.focus({preventScroll:true});}
- const phone=matchMedia('(max-width:600px)');let badge='';
- function put2(n){const h=(current&&phone.matches?'🎯':'🎯 Piloter')+(n?`<u>${n}</u>`:'');if(h===badge)return;badge=h;button.innerHTML=h;button.setAttribute('aria-label',`Piloter le groupe${n?`, ${n} décision${n>1?'s':''} en attente`:''}`);}
+ let badge='';
+ function put2(n){const h='🎯 Piloter'+(n?`<u>${n}</u>`:'');if(h===badge)return;badge=h;button.innerHTML=h;button.setAttribute('aria-label',`Piloter le groupe${n?`, ${n} décision${n>1?'s':''} en attente`:''}`);}
  const A={close:()=>api.close(),tab:k=>{tab=k;$('pbody').scrollTop=0;},sel:k=>{sel=sel===k?null:k;},good:k=>{good=good===k?null:k;},co:k=>{co=co===k?null:k;},late:k=>{P.postpone(k);sel=undefined;},
   do:(k,j)=>{const r=P.decide(list.find(d=>d.id===k),+j);sel=undefined;$('pbody').scrollTop=0;toast(r??'Trop tard, l’occasion est passée.');},
   q:(k,n)=>{const use=V.uses[k]??0,room=Math.floor(MK.room(V.m,k,use)*2)/2,c=Math.min(q[k]??4,room);q[k]=Math.max(1,Math.min(room,c+ +n));},
