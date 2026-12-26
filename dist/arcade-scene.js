@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
 import {zoom,initZoom} from './zoom.js';
 import {STATIONS,SHELVES,SOURCES,REGISTERS,KIOSKS,PICKUP,COWS,PASTURE,kioskAt,tableAt,pickupSpot,pickupCap,DOOR,PRODUCTS,registerOpen,stationTime,stationCaps,shelfCap,sourceCap,sourceOpen,shelfOpen,cowCount,kioskCount,hasTerminal,
- inZone,outZone,shelfZone,stationOpen,visibleUnlocks,MEGAPHONE,adsLevel,PATIENCE,MISSIONS,KIOSK_ORDER,TABLES,SINK,DESK,DOCK,DRIVE,hourOf,OPEN,billsDue,REPAIR,TECH_DELAY,SAFE,ATM,BUY_DELAY,plotOpen,BELT_LEGS,beltLevel,beltEnds,beltItem,beltAvailable} from './arcade-engine.js';
+ inZone,outZone,shelfZone,stationOpen,visibleUnlocks,MEGAPHONE,adsLevel,PATIENCE,MISSIONS,KIOSK_ORDER,TABLES,SINK,DESK,DOCK,DRIVE,hourOf,washLevel,billsDue,REPAIR,TECH_DELAY,SAFE,ATM,BUY_DELAY,plotOpen,BELT_LEGS,beltLevel,beltEnds,beltItem,beltAvailable} from './arcade-engine.js';
 
 // Low-poly view of the arcade game: stacks, trays, shelves, cash and unlock tiles show the simulated counts.
 export function createArcadeScene(canvas,getState){
@@ -276,12 +276,25 @@ export function createArcadeScene(canvas,getState){
  // Network play: the other players, each with a colour and a name; `focus` is the guest this screen belongs to (null: the host).
  const GUEST_LOOK=[['#f08a3c','#b85a14'],['#8e5fd0','#5d3aa0'],['#3cb878','#1f7a4a'],['#e2587a','#a8324e']],guests=new Map();let focus=null;
  const nameTag=g=>{const tag=sprite(1.9,.45);tag.position.set(0,2,0);g.add(tag);return tag;},hostTag=nameTag(player);hostTag.visible=false;
+ // Spots on the floor (one mesh per spot, four shapes) and the scrubber with the wet track it leaves.
+ const spots=new Map(),spotMat=['#6b4420','#a8301c','#7a5a22','#5b3a1c'].map(c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.42,depthWrite:false}));
+ const spotGeo=[0,1,2,3].map(v=>{const list=[],disc=(x,y,r,sx=1,sy=1,rz=0)=>list.push(part(new THREE.CircleGeometry(1,10),{x,y,sx:r*sx,sy:r*sy,rz}));
+  if(v===3)for(let i=0;i<7;i++)disc((i-3)*.3,i%2?.13:-.13,.11,1.25,.6);
+  else{const sh=new THREE.Shape(),p=Array.from({length:12},(_,i)=>{const a=i/12*Math.PI*2,q=.42*(.65+.5*rnd());return new THREE.Vector2(Math.cos(a)*q,Math.sin(a)*q);});sh.moveTo(p[0].x,p[0].y);sh.splineThru([...p.slice(1),p[0]]);list.push(part(new THREE.ShapeGeometry(sh)));for(let i=0;i<4;i++){const a=rnd()*6.28;disc(Math.cos(a)*.62,Math.sin(a)*.62,.05+.07*rnd());}}
+  return merge(list);});
+ const washer=new THREE.Group();scene.add(washer);washer.visible=false;box(washer,.95,.5,1.15,0,.42,0,'#2f9e4f');box(washer,.75,.28,.7,0,.8,-.1,'#e9eef0');box(washer,.5,.12,.06,0,.84,.28,'#26343f');box(washer,1.15,.1,.12,0,.14,-.68,'#26343f');const brushes=[-.28,.28].map(x=>{const b=cyl(washer,.36,.14,x,.16,.72,'#4aa3df');box(b,.3,1.1,1.7,0,0,0,'#8fd0f5',false);return b;});
+ const track=Array.from({length:18},()=>{const w=new THREE.Mesh(new THREE.CircleGeometry(.62,14),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}));w.rotation.x=-Math.PI/2;w.renderOrder=1;w.visible=false;scene.add(w);return w;});let trackI=0,trackAt=[0,0];
+ function floorCare(s,dt){const dirt=s.dirt??[],ids=new Set();for(const d of dirt){ids.add(d.id);if(spots.has(d.id))continue;const w=new THREE.Mesh(spotGeo[d.k%4],spotMat[(d.id+d.k)%4]);w.rotation.x=-Math.PI/2;w.rotation.z=d.id*2.4;w.position.set(d.x,.128+(d.id%5)*.0006,d.z);w.renderOrder=2;w.scale.setScalar(.01);w.userData.to=.8+(d.id%7)*.07;scene.add(w);spots.set(d.id,w);}
+  for(const [id,w] of spots){if(ids.has(id)){if(w.scale.x<w.userData.to)w.scale.setScalar(Math.min(w.userData.to,w.scale.x+dt*2));}else{w.scale.multiplyScalar(Math.max(0,1-dt*9));if(w.scale.x<.05){scene.remove(w);spots.delete(id);}}}
+  const L=washLevel(s),m=s.washer;washer.visible=L>0&&!!m;for(const w of track)if(w.visible){w.material.opacity-=dt*.12;if(w.material.opacity<=0)w.visible=false;}if(!washer.visible)return;
+  washer.position.set(m.x,.08,m.z);washer.rotation.y=m.heading;washer.scale.setScalar(1+.025*Math.min(L,12));if(m.moving){for(const b of brushes)b.rotation.y+=dt*9;
+   if(Math.hypot(m.x-trackAt[0],m.z-trackAt[1])>.5){trackAt=[m.x,m.z];const w=track[trackI++%track.length];w.position.set(m.x,.126,m.z);w.material.opacity=.38;w.visible=true;}}}
  const DAYC={clear:new THREE.Color('#9fd46a'),ground:new THREE.Color('#a9db6e'),sun:new THREE.Color('#fff4e0')},NIGHTC={clear:new THREE.Color('#22324a'),ground:new THREE.Color('#3f5d55'),sun:new THREE.Color('#9fb4ff')},DUSK=new THREE.Color('#ffb070'),tmpC=new THREE.Color();
  // Light of the day: bright from 9:00 to 19:00, warm at dusk, dark blue at night (the kitchen stays readable).
- function daylight(s){const h=hourOf(s),n=s.clock>=OPEN?1:h>=20?(h-20)/3*.8:h<9?(9-h)*.25:0,dusk=h>=18&&s.clock<OPEN?Math.min(1,(h-18)/2)*(1-n):0;
+ function daylight(s){const h=hourOf(s),n=h>=23||h<5?1:h<8?1-(h-5)*.25:h<9?(9-h)*.25:h>=20?(h-20)/3*.8:0,dusk=h>=18?Math.min(1,(h-18)/2)*(1-n):0;
   sun.intensity=2.6*(1-.65*n);hemi.intensity=2.1*(1-.5*n);sun.color.copy(DAYC.sun).lerp(DUSK,dusk*.6).lerp(NIGHTC.sun,n);
   renderer.setClearColor(tmpC.copy(DAYC.clear).lerp(NIGHTC.clear,n));ground.material.color.copy(DAYC.ground).lerp(NIGHTC.ground,n);}
- function sync(dt){const s=getState();time+=dt;daylight(s);
+ function sync(dt){const s=getState();time+=dt;daylight(s);floorCare(s,dt);
   animate(player,s.player,time);stackOf(player.userData.back,s.player.carry,carryLayout(s.player.carry.length));
   s.cashiers.forEach((c,i)=>{cashiers[i].visible=!!c;if(c){animate(cashiers[i],{...c,moving:false,heading:0},time);cashiers[i].scale.setScalar(1+.03*(c.vit??0));}});
   for(const h of s.helpers){let g=helpers.get(h.id);if(!g){g=h.robot?robotModel(chainColor(h.loop)):person(chainColor(h.loop),{hat:'#ffffff'});const tag=sprite(1.7,.45);tag.position.set(0,h.robot?1.7:2,0);g.add(tag);g.userData.tag=tag;helpers.set(h.id,g);}animate(g,h,time);g.scale.setScalar(1+.03*(h.vit??0));g.userData.band2.visible=h.auto>=2;g.userData.band3.visible=h.auto>=3;if(h.robot){const f=(h.batt??1)/(h.battMax??1);g.userData.lamp.material=mat(h.charging?'#5fe0ff':f>.5?'#4fbf5a':f>.15?'#f0a830':'#e8483a');}

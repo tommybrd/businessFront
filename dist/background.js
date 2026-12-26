@@ -6,7 +6,7 @@ import {kindOf,keyOf,knownIds} from './instances.js';
 const KEYLOCK='flux-bg-lock-v1',STILL={x:0,z:0},ME=Math.random().toString(36).slice(2),STEP=.1,MAXCATCH=20;
 const waitBills=s=>{for(const b of s.bills??[])b.due=Math.max(b.due,s.t+60);};
 export const ENGINES={
- arcade:{mod:()=>import('./arcade-engine.js'),load:(m,j)=>m.loadArcade(j),step:(m,s,dt)=>m.stepArcade(s,dt,STILL),guard:s=>{s.eventTimer=Math.max(s.eventTimer??0,60);if(s.event&&s.event.kind!=='inspection')s.event=null;waitBills(s);}},
+ arcade:{mod:()=>import('./arcade-engine.js'),load:(m,j)=>m.loadArcade(j),step:(m,s,dt)=>m.stepArcade(s,dt,STILL),guard:s=>{s.away=true;s.eventTimer=Math.max(s.eventTimer??0,60);if(s.event&&s.event.kind!=='inspection')s.event=null;waitBills(s);}},
  camping:{mod:()=>import('./camping-engine.js'),load:(m,j)=>m.loadCamping(j),step:(m,s,dt)=>m.stepCamping(s,dt,STILL),guard:s=>{s.eventTimer=Math.max(s.eventTimer??0,60);waitBills(s);}},
  saas:{mod:()=>import('./saas-engine.js'),load:(m,j)=>m.GAME.load(JSON.parse(j)),step:(m,s,dt)=>m.GAME.step(s,dt,STILL)},
  tube:{mod:()=>import('./tube-engine.js'),load:(m,j)=>m.GAME.load(JSON.parse(j)),step:(m,s,dt)=>m.GAME.step(s,dt,STILL)},
