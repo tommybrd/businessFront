@@ -14,13 +14,14 @@ export const STATIONS={dev:{x:-6.5,z:-3.2,label:'Développement',icon:'⌨️'},
 export const BOUNDS={x0:-10.5,x1:10.5,z0:-7.2,z1:7.2},DOCK=[0,5.2];
 export const PLANS=[{name:'Starter',arpu:3.5},{name:'Pro',arpu:7.5},{name:'Business',arpu:15},{name:'Enterprise',arpu:32}],PLAN_COST=[300,900,2500];
 // Prospects nobody calls back go cold (about 1 % per second, ~75 % per day): the backlog has no hard limit, it settles where inflow meets what is lost.
-// The sales funnel: every prospect is qualified (40 % are junk), gets a demo (70 % go on) and is then closed. Robots, the director and machines (CRM, chatbot) all work the same piles.
+// The sales funnel: every prospect is qualified (40 % are junk), gets a demo (70 % go on) and is then closed. Robots, the director and machines (CRM, chatbot, e-signature) all work the same piles.
 const COLD_TIME=120,FEATURE_WORK=45,BUG_WORK=14,TICKET_WORK=8,QUAL_WORK=2,DEMO_WORK=5,CLOSE_WORK=3,JUNK=.4,DEMO_PASS=.7,GHOST_LIFE=DAY*1.5;
 // A prospect nobody answers is lost, and the deeper in the funnel it was, the worse the word of mouth (x1 unanswered, x2 qualified but no demo, x3 demo done but never closed): `ghost` fades over ~1.5 days and drags the satisfaction (so the lead flow) down.
 export const ghostPenalty=s=>clamp((s.ghost??0)*.01,0,1.5);
-export const LEVELS={crm:{name:'CRM avec scoring',icon:'🔎',group:'Automatisation commerciale',desc:'Qualifie automatiquement 0,75 prospect par seconde par niveau, sans robot',base:180,growth:1.5},
+export const LEVELS={crm:{name:'CRM avec scoring',icon:'🔎',group:'Automatisation commerciale',desc:'Qualifie les prospects sans robot, de plus en plus vite à chaque niveau',base:180,growth:1.5},
  drip:{name:'Relances automatiques',icon:'📧',group:'Automatisation commerciale',desc:'Les prospects refroidissent 35 % moins vite par niveau',base:160,growth:1.5},
- bot:{name:'Chatbot commercial',icon:'💬',group:'Automatisation commerciale',desc:'Fait des démos en continu : 0,24 prospect par seconde par niveau',base:220,growth:1.5},
+ bot:{name:'Chatbot commercial',icon:'💬',group:'Automatisation commerciale',desc:'Fait des démos sans robot, de plus en plus vite à chaque niveau',base:220,growth:1.5},
+ sign:{name:'Signature électronique',icon:'✍️',group:'Automatisation commerciale',desc:'Conclut les contrats sans robot, de plus en plus vite à chaque niveau',base:240,growth:1.5},
  trial:{name:'Essai gratuit en libre-service',icon:'🆓',group:'Automatisation commerciale',desc:'Transforme seul 0,04 prospect par seconde par niveau en client (conversion à moitié)',base:260,growth:1.55},
  mkt:{name:'Marketing',icon:'📣',desc:'+30 % de prospects par niveau',base:120,growth:1.5},
  ci:{name:'Intégration continue',icon:'⚙️',desc:'Code et corrections +15 % plus efficaces',base:150,growth:1.5},
@@ -41,8 +42,13 @@ export const PARTNERS={reseller:{name:'Revendeur partenaire',icon:'🤝',setup:4
  integrator:{name:'Intégrateur d’entreprises',icon:'🏭',setup:1500,fee:'10 % des recettes',desc:'+25 % de revenu par client dès l’offre Business'},
  outsource:{name:'Support externalisé',icon:'🎧',setup:500,fee:'22 $ par jour',desc:'Traite la moitié des tickets sans vous'}};
 const FEES={cloud:18,outsource:22},COMMISSION={reseller:.12,integrator:.1},b=x=>x?1:0;
+// The sales machines, in prospects (or contracts) handled per second: each level adds its share and makes the whole machine POWER times faster, so that a
+// grown company can keep up with the prospects its product attracts. What they sell is still bounded by those prospects, the churn and the market.
+const POWER=1.12,RATE={crm:.75,bot:.24,sign:.35};
+export const machineRate=(k,L)=>L>0?RATE[k]*L*POWER**(L-1):0;
+export const rateText=(k,L)=>{const v=machineRate(k,L);return v>=100?fmtN(v):v.toLocaleString('fr-FR',{maximumFractionDigits:v<10?2:1});};
 export function createSaas(){return {schema:1,money:100,day:1,clock:0,report:0,t:0,player:{x:0,z:5.2,heading:0,moving:false,working:null},helpers:[],nextId:1,popups:[],
- users:3,leads:4,ql:0,dm:0,ghost:0,stats:{q:0,d:0,c:0},devP:0,features:0,bugs:0,tickets:0,opsQ:0,rep:3,down:false,plan:0,boost:0,eventTimer:DAY*2,levels:{mkt:0,ci:0,helpdesk:0,servers:0,infra:0,cdn:0,qa:0,crm:0,drip:0,bot:0,trial:0},modules:{},partners:{},downFor:0,
+ users:3,leads:4,ql:0,dm:0,ghost:0,stats:{q:0,d:0,c:0},devP:0,features:0,bugs:0,tickets:0,opsQ:0,rep:3,down:false,plan:0,boost:0,eventTimer:DAY*2,levels:{mkt:0,ci:0,helpdesk:0,servers:0,infra:0,cdn:0,qa:0,crm:0,drip:0,bot:0,sign:0,trial:0},modules:{},partners:{},downFor:0,
  lastDay:null,today:{revenue:0,joined:0,churned:0,shipped:0,down:0,fees:0,cold:0}};}
 export const loc=s=>+(2+1.1*s.features+Object.keys(MODULES).reduce((n,k)=>n+(s.modules[k]?MODULES[k].loc:0),0)).toFixed(1);
 export const opsCap=s=>Math.round((30+20*s.levels.servers+8*s.levels.infra)*(s.partners.cloud?1.6:1));
@@ -51,7 +57,9 @@ const opsGrowth=s=>s.users*.012*loadMul(s);
 const eff=s=>1+.15*s.levels.ci;
 const ticketRate=s=>s.users*.004*TICKET_WORK*(.88**s.levels.helpdesk)*(1-.4*b(s.modules.ai))*(s.partners.outsource?.5:1)*(1+.05*Math.min(s.bugs,12)),bugRate=s=>s.users*.0004*.85**s.levels.qa*(1+loc(s)/150);
 export const conversion=s=>clamp(.2+.025*Math.min(s.features,24)+.08*b(s.modules.mobile)-.08*s.plan,.08,.8)*(s.down?.3:1);
-export const leadRate=s=>(.05+.02*s.features)*(1+.3*s.levels.mkt)*(1+.25*b(s.modules.api))*(1+.2*b(s.modules.market))*(s.partners.reseller?1.6:1)*(.6+.16*s.rep)*(s.boost>0?3:1)*(s.down?0:1)*(s.share??1);
+// Every feature brings prospects, but a product with hundreds of them hardly gets any more famous with the next one (FAME: where that settles).
+const FAME=250;
+export const leadRate=s=>(.05+.02*soft(s.features,FAME))*(1+.3*s.levels.mkt)*(1+.25*b(s.modules.api))*(1+.2*b(s.modules.market))*(s.partners.reseller?1.6:1)*(.6+.16*s.rep)*(s.boost>0?3:1)*(s.down?0:1)*(s.share??1);
 export const arpu=s=>PLANS[s.plan].arpu*(1+.2*b(s.modules.market))*(s.partners.integrator&&s.plan>=2?1.25:1);
 export const income=s=>s.down?0:s.users*arpu(s)/DAY;
 // Realistic ceilings: the market counts 20 million client companies (the last ones ever harder to win) and is worth at most 1 Md$ a day.
@@ -83,10 +91,10 @@ const WORTH={ops:3,support:1,bugs:4,sales:2,demo:1.5,qualif:1,dev:1};
 export function needOf(s,loop,power){const upTo=(share,v)=>Math.min(power*share,Math.max(0,v)),load=s.opsQ/opsCap(s),room=next=>clamp(1.5-next/(power*20),0,1);
  if(loop==='ops')return load<.1?0:opsGrowth(s)+(load>.25?s.opsQ/30:0);
  if(loop==='support')return upTo(Math.max(.2,.6/power),ticketRate(s)+s.tickets/90);
- if(loop==='bugs')return power<4&&s.bugs<1?0:upTo(1,(bugRate(s)+s.bugs/90)*BUG_WORK/eff(s));
- if(loop==='qualif')return upTo(.6,(leadRate(s)+s.leads/60)*QUAL_WORK-s.levels.crm*1.5)*room(s.ql*DEMO_WORK);
- if(loop==='demo')return upTo(.6,s.ql/20*DEMO_WORK-s.levels.bot*1.2)*room(s.dm*CLOSE_WORK);
- if(loop==='sales')return upTo(.6,s.dm/10*CLOSE_WORK);
+ if(loop==='bugs')return power<4&&s.bugs<1?0:upTo(1,(bugRate(s)+s.bugs/20)*BUG_WORK/eff(s));
+ if(loop==='qualif')return upTo(.6,(leadRate(s)+s.leads/60)*QUAL_WORK-machineRate('crm',s.levels.crm)*QUAL_WORK)*room(s.ql*DEMO_WORK);
+ if(loop==='demo')return upTo(.6,s.ql/20*DEMO_WORK-machineRate('bot',s.levels.bot)*DEMO_WORK)*room(s.dm*CLOSE_WORK);
+ if(loop==='sales')return upTo(.6,s.dm/10*CLOSE_WORK-machineRate('sign',s.levels.sign)*CLOSE_WORK);
  return loop==='dev'?power*(s.features<24?.35:.02):0;}
 // The station that needs hands most, counting the robots already there; a robot does not leave its station for a small difference.
 function mostNeeded(s,h){const own=h?speedOf(h):1,hands={},power=s.helpers.reduce((t,o)=>t+(o.loop==='rest'?0:speedOf(o)),h?0:1);for(const o of s.helpers)if(o!==h)hands[o.loop]=(hands[o.loop]??0)+speedOf(o);
@@ -96,8 +104,7 @@ export const manage=(s,a,k,n)=>crew.manage(s,a,k,n);
 export const {missionsFor,hirePrice,hireBlock,upgradePrice,upgradeBlock,assign:assignMission,workload}=crew;
 function sim(s,dt){const L=s.levels,users=s.users,M=s.modules,P=s.partners;
  {const ct=COLD_TIME*(1+.35*L.drip),c0=s.leads*dt/ct,c1=s.ql*dt/(ct*2),c2=s.dm*dt/(ct*2);s.leads+=leadRate(s)*dt-c0;s.ql-=c1;s.dm-=c2;s.today.cold=(s.today.cold??0)+c0+c1+c2;s.ghost=(s.ghost??0)*Math.max(0,1-dt/GHOST_LIFE)+c0+2*c1+3*c2;}
- if(L.crm)qualify(s,L.crm*1.5*dt);
- if(L.bot)demoStage(s,L.bot*1.2*dt);
+ qualify(s,machineRate('crm',L.crm)*QUAL_WORK*dt);demoStage(s,machineRate('bot',L.bot)*DEMO_WORK*dt);closeStage(s,machineRate('sign',L.sign)*CLOSE_WORK*dt);
  if(L.trial&&s.leads>0){const n=Math.min(s.leads,L.trial*.04*dt),c=conversion(s)*.5;s.leads-=n;{const j=n*c*room(s);s.users+=j;s.today.joined+=j;}}
  s.tickets+=ticketRate(s)*dt;s.bugs+=bugRate(s)*dt;
  s.opsQ+=opsGrowth(s)*dt;
@@ -118,7 +125,7 @@ export function loadSaas(raw){const s={...createSaas(),...raw};s.player={...crea
  for(const k of ['users','leads','ql','dm','ghost','devP','features','bugs','tickets','opsQ','rep','money','boost'])if(!Number.isFinite(s[k]))s[k]=createSaas()[k];s.helpers=Array.isArray(s.helpers)?s.helpers:[];s.popups=[];s.plan=clamp(s.plan|0,0,PLANS.length-1);s.nextId=Math.max(s.nextId||1,1+Math.max(0,...s.helpers.map(h=>h.id|0)));
  for(const k of Object.keys(LEVELS))s.levels[k]=clamp(s.levels[k]|0,0,999);s.modules={...(raw?.modules??{})};for(const k of Object.keys(s.modules))if(!MODULES[k]||!s.modules[k])delete s.modules[k];s.partners={...(raw?.partners??{})};for(const k of Object.keys(s.partners))if(!PARTNERS[k]||!s.partners[k])delete s.partners[k];if(!Number.isFinite(s.downFor))s.downFor=0;return crew.fix(s);}
 // ---- Upgrades (bought in the "Entreprise" panel): levels without limit, one-off product modules, partner contracts ----
-export function upgrades(s){const out=Object.entries(LEVELS).sort((x,y)=>(x[1].group?1:0)-(y[1].group?1:0)).map(([id,L])=>{const n=s.levels[id],price=cost(L.base,L.growth,n);return {id,group:L.group??'Infrastructure et équipe',name:L.name,icon:L.icon,desc:L.desc,level:n,price,why:'',afford:s.money>=price,priceAt:k=>cost(L.base,L.growth,n+k),spent:()=>{let t=0;for(let i=0;i<n;i++)t+=cost(L.base,L.growth,i);return t;}};});
+export function upgrades(s){const out=Object.entries(LEVELS).sort((x,y)=>(x[1].group?1:0)-(y[1].group?1:0)).map(([id,L])=>{const n=s.levels[id],price=cost(L.base,L.growth,n);return {id,group:L.group??'Infrastructure et équipe',name:L.name,icon:L.icon,desc:RATE[id]?`${L.desc} : ${rateText(id,n)} par seconde → ${rateText(id,n+1)}`:L.desc,level:n,price,why:'',afford:s.money>=price,priceAt:k=>cost(L.base,L.growth,n+k),spent:()=>{let t=0;for(let i=0;i<n;i++)t+=cost(L.base,L.growth,i);return t;}};});
  const pp=s.plan>=PLANS.length-1?null:PLAN_COST[s.plan];out.push({id:'plan',spent:()=>PLAN_COST.slice(0,s.plan).reduce((t,v)=>t+v,0),group:'Offre commerciale',name:'Offre : '+PLANS[s.plan].name+(pp==null?'':' → '+PLANS[s.plan+1].name),icon:'💳',desc:pp==null?'Toutes les offres sont ouvertes':`Chaque client paie ${PLANS[s.plan+1].arpu} $ par jour au lieu de ${PLANS[s.plan].arpu} $, mais convertit moins`,level:s.plan,max:PLANS.length-1,price:pp,why:pp==null?'niveau maximum':'',afford:pp!=null&&s.money>=pp});
  for(const [id,M] of Object.entries(MODULES)){const own=!!s.modules[id];out.push({id:'mod:'+id,spent:()=>own?M.price:0,group:'Le logiciel (modules)',name:M.name,icon:M.icon,desc:M.desc+` · +${M.loc} kLOC`,level:own?1:0,max:1,price:own?null:M.price,why:own?'Livré':'',afford:!own&&s.money>=M.price,owned:own});}
  for(const [id,P] of Object.entries(PARTNERS)){const own=!!s.partners[id];out.push({id:'par:'+id,spent:()=>own?P.setup:0,group:'Partenaires (contrats)',name:P.name,icon:P.icon,desc:`${P.desc} · coût : ${P.fee}`,level:own?1:0,max:1,price:own?null:P.setup,why:own?'Contrat actif':'',afford:!own&&s.money>=P.setup,owned:own,cancel:own?'stop:'+id:null,priceLabel:own?null:`Signer · ${P.setup} $`});}
@@ -139,7 +146,7 @@ export function hint(s){const o=outage(s);
  if(!s.features)return 'Placez-vous sur le poste ⌨️ Développement pour coder votre première fonctionnalité.';
  if(o.load>.75)return `⚠️ Les serveurs sont chargés à ${Math.round(o.load*100)} % : au-delà de 100 %, panne. Ajoutez des serveurs ou un robot sur 🖥️.`;
  if(s.tickets/TICKET_WORK>6)return '🎧 Le support déborde : un robot au support, un Assistant IA ou un partenaire.';if(s.bugs>8)return '🐞 Les bugs s’accumulent : corrigez-les avant que les clients partent.';
- if(s.leads>10)return '🔎 Des prospects attendent : un robot à la Qualification, puis aux Démos et au Closing (ou un CRM) fait avancer l’entonnoir.';if(s.ql>8||s.dm>6)return '🎯 Les dossiers s’accumulent dans l’entonnoir : équilibrez les robots entre Qualification, Démos et Closing.';if(!s.helpers.length)return 'Embauchez un robot dans 🤖 Équipe : il tient un poste à votre place.';return 'Ouvrez 📊 Diagnostic pour voir où ça coince, et 🏢 Mon entreprise pour investir.';}
+ if(s.leads>10)return '🔎 Des prospects attendent : un robot à la Qualification, puis aux Démos et au Closing (ou un CRM) fait avancer l’entonnoir.';if(s.ql>8||s.dm>6)return '🎯 Les dossiers s’accumulent dans l’entonnoir : équilibrez les robots, ou montez le 💬 Chatbot (démos) et la ✍️ Signature électronique (contrats).';if(!s.helpers.length)return 'Embauchez un robot dans 🤖 Équipe : il tient un poste à votre place.';return 'Ouvrez 📊 Diagnostic pour voir où ça coince, et 🏢 Mon entreprise pour investir.';}
 // What can be sold now: is the software online, room for more customers, and the contracts ready to sign (diag.js).
 export function diagnostics(s){const o=outage(s),dm=Math.round(s.dm),left=Math.max(0,1-o.load);
  return saleDiag([saleRow('ops','💻','Le logiciel',o.down?'en panne':'en vente',o.down?0:1,o.down?'bad':'ok',o.down?`Arrêté depuis ${o.since} s : aucune vente possible.`:'En ligne, les clients peuvent s’en servir.'),

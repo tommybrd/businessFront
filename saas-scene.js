@@ -1,6 +1,6 @@
 // Furniture of the SaaS office (fixed decor, drawn once by biz-scene.js): a desk per job, a server room, a sales wall.
 export const COLORS={dev:'#4a90e8',bugs:'#3fbf6a',support:'#f2a33a',ops:'#8e5fd0',sales:'#e86fa8',qualif:'#4aa3e8',demo:'#8e5fd0'};
-import {outage,loc,tierOf,TIERS} from './saas-engine.js';
+import {outage,loc,tierOf,TIERS,rateText} from './saas-engine.js';
 import {plant} from './models.js';
 import {createStacks} from './stacks.js';
 export function saasDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,sign,B}=a;
@@ -50,8 +50,9 @@ export function saasDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,s
   {id:'ops',x:S.ops.x+2.7,y:.14,z:S.ops.z-.4,w:.25,h:.2,d:.25,color:'#4a90e8',max:20,nd:5,hd:4,axis:'z',count:St=>Math.ceil(20*Math.min(1,St.opsQ/outage(St).cap)),icon:'🖥️',sub:'requêtes',title:St=>{const o=outage(St);return [`🖥️ file ${o.queue}/${o.cap}`,St.down?'PANNE':'requêtes en attente'];},out:St=>[S.ops.x+.6,1.2,S.ops.z-.55],staffed:staffed('ops'),lx:.4,lz:-.2}],
   [{get:St=>St.features,from:[S.dev.x,1.05,S.dev.z-.9],to:towerTop,color:'#6fd0ff',w:.5,h:.2,d:.5}]);
  // ---- Sales automation: machines that work the funnel without robots; one cabinet per kind, more pips lit per level ----
- const MACH=[{k:'crm',z:-1.6,c:'#4aa3e8',icon:'🔎',name:'CRM',rate:L=>`qualifie ${(L*.75).toFixed(2)}/s`},{k:'bot',z:.1,c:'#b98af2',icon:'💬',name:'Chatbot',rate:L=>`démos ${(L*.24).toFixed(2)}/s`},
-  {k:'drip',z:1.8,c:'#f2a33a',icon:'📧',name:'Relances',rate:L=>`refroidissement −${Math.round(100-100/(1+.35*L))} %`},{k:'trial',z:3.5,c:'#4fd08a',icon:'🆓',name:'Essai gratuit',rate:L=>`conversion directe ${(L*.04).toFixed(2)}/s`}].map(m=>{
+ const MACH=[{k:'crm',z:-1.9,c:'#4aa3e8',icon:'🔎',name:'CRM',rate:L=>`qualifie ${rateText('crm',L)}/s`},{k:'bot',z:-.3,c:'#b98af2',icon:'💬',name:'Chatbot',rate:L=>`démos ${rateText('bot',L)}/s`},
+  {k:'sign',z:1.3,c:'#e86fa8',icon:'✍️',name:'Signature',rate:L=>`contrats ${rateText('sign',L)}/s`},{k:'drip',z:2.9,c:'#f2a33a',icon:'📧',name:'Relances',rate:L=>`refroidissement −${Math.round(100-100/(1+.35*L))} %`},
+  {k:'trial',z:4.5,c:'#4fd08a',icon:'🆓',name:'Essai gratuit',rate:L=>`conversion directe ${(L*.04).toFixed(2)}/s`}].map(m=>{
   // Cabinets line the east wall, turned toward the room, away from where the robots stand.
   const mg=new THREE.Group();mg.visible=false;mg.position.set(B.x1-.8,0,m.z);mg.rotation.y=-Math.PI/2;live.add(mg);box(mg,1.3,1.3,.8,0,.65,0,'#34465a');glow(mg,1,.5,.02,0,.95,.42,m.c);box(mg,1.5,.08,.55,0,1.34,0,'#5b6a73',false);
   const fo=[0,1,2].map(()=>box(mg,.28,.05,.2,0,1.42,0,'#e86fa8',false)),pips=[];for(let n=0;n<8;n++)pips.push(glow(mg,.11,.11,.03,-.56+n*.16,.3,.42,m.c));
