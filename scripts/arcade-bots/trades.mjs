@@ -16,6 +16,10 @@ const buttons = rows => rows.flatMap(r => r.buttons ?? []);
 for (const k of KINDS) {
   const E = await import(`../../dist/${k}-engine.js`), G = E.GAME, P = PLAYERS[k];
   console.log('\n— ' + G.name);
+  // A robot must reach every room of every floor and come back, at any speed: it once went up and down for ever in front of the lift.
+  if (k === 'hotel') { let stuck = 0, n = 0; const spots = [[E.LINEN.x, E.LINEN.z + .8], [E.KITCHEN.x, E.KITCHEN.z + .8]]; for (let i = 0; i < E.COLS * E.FLOORS; i++) { const p = E.slotPos(i); spots.push([p.x, p.z + .6], [p.x + 1.15, p.z + .9]); }
+    for (const st of [.06, .36, 1.2]) for (const a of spots) for (const b of spots) { let [x, z] = a, i = 0; for (; i < 3000; i++) { const q = Math.hypot(b[0] - x, b[1] - z) > .15 ? E.way(x, z, ...b) : null, [u, v] = q ?? b, d = Math.hypot(u - x, v - z); if (d < .15) { if (q) i = 3000; break; } const m = Math.min(d, st); x += (u - x) / d * m; z += (v - z) / d * m; } n++; if (i >= 3000) stuck++; }
+    assert(!stuck, `${n} trajets de robot entre tous les étages, aucun bloqué à l’ascenseur`); }
   const c = COMPANIES.find(x => x.id === k);
   assert(c && c.key === E.KEY && I.BASE[k] === E.KEY && BG.ENGINES[k] && MA.SECTORS[k] && F.FIXED[k] && CATS.services.covers.includes(k), 'au catalogue, au groupe, en arrière-plan, aux fusions, aux comptes et aux achats');
   const s = G.create();
