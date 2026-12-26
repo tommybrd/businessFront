@@ -1,4 +1,4 @@
-import {openElsewhere,settleClosed} from './holding.js';
+import {openElsewhere,settleClosed,setActor} from './holding.js';
 import {kindOf,keyOf,knownIds} from './instances.js';
 // Every business keeps running while you are anywhere on the site (at the HQ or in another business): the page you are on plays the others,
 // in real time, straight from their saves. Only one page per device does it (a small lock), a business that is open in another tab is left to
@@ -6,7 +6,7 @@ import {kindOf,keyOf,knownIds} from './instances.js';
 const KEYLOCK='flux-bg-lock-v1',STILL={x:0,z:0},ME=Math.random().toString(36).slice(2),STEP=.1,MAXCATCH=20;
 const waitBills=s=>{for(const b of s.bills??[])b.due=Math.max(b.due,s.t+60);};
 export const ENGINES={
- arcade:{mod:()=>import('./arcade-engine.js'),load:(m,j)=>m.loadArcade(j),step:(m,s,dt)=>m.stepArcade(s,dt,STILL),guard:s=>{s.away=true;s.eventTimer=Math.max(s.eventTimer??0,60);if(s.event&&s.event.kind!=='inspection')s.event=null;waitBills(s);}},
+ arcade:{mod:()=>import('./arcade-engine.js'),load:(m,j)=>m.loadArcade(j),step:(m,s,dt)=>m.stepArcade(s,dt,STILL),guard:s=>{s.away=true;s.eventTimer=Math.max(s.eventTimer??0,60);if(s.event&&s.event.kind!=='inspection')s.event=null;waitBills(s);},act:(m,s,c)=>m.manage(s,...c)},
  camping:{mod:()=>import('./camping-engine.js'),load:(m,j)=>m.loadCamping(j),step:(m,s,dt)=>m.stepCamping(s,dt,STILL),guard:s=>{s.eventTimer=Math.max(s.eventTimer??0,60);waitBills(s);}},
  saas:{mod:()=>import('./saas-engine.js'),load:(m,j)=>m.GAME.load(JSON.parse(j)),step:(m,s,dt)=>m.GAME.step(s,dt,STILL)},
  tube:{mod:()=>import('./tube-engine.js'),load:(m,j)=>m.GAME.load(JSON.parse(j)),step:(m,s,dt)=>m.GAME.step(s,dt,STILL)},
@@ -27,5 +27,9 @@ export async function tickBackground(now=Date.now(),sec=null){if(busy)return [];
     E.guard?.(s);for(let t=0,i=0;t<dt;t+=STEP,i++){E.step(m,s,Math.min(STEP,dt-t));if(i%10===9)E.guard?.(s);}E.guard?.(s);settleClosed(id,s);
     const out=JSON.stringify(s);if(read(K)==null){delete cache[id];continue;}localStorage.setItem(K,out);c.raw=out;ran.push(id);}catch{delete cache[id];}}}
  finally{busy=false;}return ran;}
-export function startBackground(id=null){current=id;for(const k of Object.keys(last))delete last[k];clearInterval(timer);timer=setInterval(()=>tickBackground(),1000);
+// The engine of a kind once loaded (null while it loads), and an order from the « Piloter » panel (pilot.js) played on a state of that kind.
+export function engineOf(kind){const m=mods[kind];if(!m&&ENGINES[kind])ENGINES[kind].mod().then(x=>{mods[kind]??=x;},()=>{});return m??null;}
+export const actOn=(kind,s,cmd)=>{const m=engineOf(kind),E=ENGINES[kind];if(!m)return false;return !!(E.act?E.act(m,s,cmd):m.GAME?.act?.(s,cmd[0]));};
+export const playSave=(id,cmd,fund=0)=>raw=>{const k=kindOf(id),m=engineOf(k);if(!m)return null;const s=ENGINES[k].load(m,raw);s.money+=fund;return actOn(k,s,cmd)?JSON.stringify(s):null;};
+export function startBackground(id=null){current=id;setActor((i,s,cmd)=>actOn(kindOf(i),s,cmd));if(id)engineOf(kindOf(id));for(const k of Object.keys(last))delete last[k];clearInterval(timer);timer=setInterval(()=>tickBackground(),1000);
  addEventListener('pagehide',()=>{clearInterval(timer);try{const l=JSON.parse(read(KEYLOCK)||'null');if(l?.by===ME)localStorage.removeItem(KEYLOCK);}catch{}});}

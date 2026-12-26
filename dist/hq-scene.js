@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
 import {zoom,initZoom} from './zoom.js';
-import {OWN,LOBBY,ROOM_W,BACK,WALL,CONSOLE,BANK,BUY,MA,doorOf,roomsOf,roomKey,CONTROL,roomX,slotsOf,lobbyOf,expandCost} from './hq-engine.js';
+import {COLD,DEPOT,STORE,OWN,LOBBY,ROOM_W,BACK,WALL,CONSOLE,BANK,BUY,MA,doorOf,roomsOf,roomKey,CONTROL,roomX,slotsOf,lobbyOf,expandCost} from './hq-engine.js';
 import {kindOf} from './instances.js';
 import {createEstate,PLOTS} from './hq-estate.js';
 import {money as fmtM,num as fmtN} from './money.js';
@@ -30,7 +30,7 @@ export function createHqScene(canvas,getState,getInfo){
  function buildHall(L){if(hall){scene.remove(hall);hall.traverse(o=>{o.geometry?.dispose?.();});}hall=new THREE.Group();scene.add(hall);hallW=L.x1;const w=L.x1-L.x0,d=L.z1-L.z0,c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');for(let i=0;i<8;i++)for(let j=0;j<8;j++){x.fillStyle=(i+j)%2?'#e9edf0':'#d6dde2';x.fillRect(i*32,j*32,32,32);}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/4,d/4);t.colorSpace=THREE.SRGBColorSpace;const f=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({map:t,roughness:.6}));f.rotation.x=-Math.PI/2;f.position.set((L.x0+L.x1)/2,0,(L.z0+L.z1)/2);f.receiveShadow=true;hall.add(f);
   box(hall,w+1,.5,.5,(L.x0+L.x1)/2,.25,L.z1+.1,'#7d8e99');for(const [a,b] of [[L.z0,-4.6],[-1.6,L.z1]])box(hall,.5,.5,b-a,L.x0-.2,.25,(a+b)/2,'#7d8e99');box(hall,.5,.5,d,L.x1+.2,.25,(L.z0+L.z1)/2,'#7d8e99');}
- {buildHall(LOBBY);
+ {buildHall(lobbyOf(getState()));
   const rug=new THREE.Mesh(new THREE.PlaneGeometry(7,7),new THREE.MeshStandardMaterial({color:'#2b6fd6',roughness:.9}));rug.rotation.x=-Math.PI/2;rug.position.set(CONSOLE.x,.02,CONSOLE.z);rug.receiveShadow=true;scene.add(rug);
   const logo=sign(7,1.2);logo.userData.set('🏛️ MARKETFRONT','Siège du groupe',{bg:'#ffffff00',fg:'#7d8e99',subfg:'#9aa8b1'});logo.position.set(0,.05,6.6);logo.material.depthTest=true;scene.add(logo);
   for(const px of [-12.8,-9,9,12.8]){cyl(fixed,.5,.5,px,.25,7.6,'#8a5a3a');ball(fixed,.75,px,1.2,7.6,'#3f9a4f');}
@@ -163,6 +163,15 @@ export function createHqScene(canvas,getState,getInfo){
  const buyPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),new THREE.MeshStandardMaterial({color:'#f2a33a',emissive:'#f2a33a',emissiveIntensity:.5,roughness:.5}));buyPad.scale.set(1.6,1,1.6);buyPad.position.set(BUY.x,.05,BUY.z);scene.add(buyPad);
  const buyMat=new THREE.Mesh(new THREE.PlaneGeometry(4,3),new THREE.MeshStandardMaterial({color:'#dfe6ea',roughness:.9}));buyMat.rotation.x=-Math.PI/2;buyMat.position.set(BUY.x,.02,BUY.z-1);buyMat.receiveShadow=true;scene.add(buyMat);
  const sheets=[];for(let i=0;i<36;i++){const m=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#f6f8fa',roughness:.8}));m.scale.set(.55,.035,.4);const pile=i%3,lvl=Math.floor(i/3);m.position.set(BUY.x-1.4+pile*.75,1.03+lvl*.04,BUY.z-2.55);m.rotation.y=((i*37)%7-3)*.05;m.visible=false;scene.add(m);sheets.push(m);}
+ // ---- Reserves of raw materials: a cold room and a warehouse, one crate for each day kept (8 at most drawn for a product, the sign gives the true figure) ----
+ {const g=new THREE.Group(),{x,z}=COLD;box(g,3.4,.1,2.4,x,.05,z,'#cfe3ee');box(g,3.4,1.7,.14,x,.85,z-1.2,'#f4f8fa');for(const d of [-1.7,1.7]){box(g,.14,1.7,2.4,x+d,.85,z,'#f4f8fa');box(g,.2,.16,2.5,x+d,1.76,z,'#2b8fd6');}box(g,3.5,.16,.2,x,1.76,z-1.2,'#2b8fd6');box(g,.9,.5,.5,x+1,2.05,z-1.1,'#9fb3bf');
+  const r=DEPOT;box(g,3.6,.06,2.2,r.x,.04,r.z,'#c9d1d6');for(const dx of [-1.75,0,1.75])for(const dz of [-.7,.5])box(g,.1,2.3,.1,r.x+dx,1.15,r.z+dz,'#2b6fd6');for(const y of [.25,1.2])for(const dz of [-.7,.5])box(g,3.6,.1,.1,r.x,y,r.z+dz,'#e08a1f');scene.add(g);bakeGroup(g);}
+ const CRATE={viande:'#d9534a',lait:'#dfeaf2',poulet:'#f0c08e',bois:'#c98f4e',acier:'#9aa8b1',emb:'#d8b98a',farine:'#f1e6c8',grain:'#7a4a28'},crates={};
+ ['viande','lait','poulet'].forEach((k,i)=>{crates[k]=Array.from({length:8},(_,j)=>box(scene,.7,.38,.7,COLD.x-1.2+i*.9,.31+(j>>1)*.42,COLD.z+(j%2?-.55:.35),CRATE[k]));});
+ ['bois','acier','emb','farine','grain'].forEach((k,i)=>{crates[k]=Array.from({length:8},(_,j)=>box(scene,.58,.33,.5,DEPOT.x-1.4+i*.7,(j>3?1.42:.47)+(j%4>>1)*.36,DEPOT.z+(j%2?-.42:.2),CRATE[k]));});
+ const coldSign=sign(3.2,.86),depotSign=sign(3.2,.86);coldSign.position.set(COLD.x,2.9,COLD.z-1);depotSign.position.set(DEPOT.x,3.1,DEPOT.z-.6);scene.add(coldSign,depotSign);
+ const storePad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),new THREE.MeshStandardMaterial({color:'#2b8fd6',emissive:'#2b8fd6',emissiveIntensity:.5,roughness:.5}));storePad.scale.set(1.3,1,1.3);storePad.position.set(STORE.x,.05,STORE.z);scene.add(storePad);
+ function drawStores(I){for(const [k,L] of Object.entries(crates)){const n=Math.min(8,Math.ceil((I?.res?.[k]??0)-.05));L.forEach((m,j)=>{m.visible=j<n;});}coldSign.userData.set('❄️ Chambre froide',I?.lines?.fresh??'vide');depotSign.userData.set('📦 Entrepôt',I?.lines?.dry??'vide');storePad.material.emissiveIntensity=.4+.25*Math.sin(t*3+1);}
  // ---- M&A counter, at the front of the hall: a low counter with a ticker screen and a bell, the pad in front of it ----
  {const g=new THREE.Group(),bx=MA.x,bz=MA.z+1.25;box(g,3.6,.8,.7,bx,.4,bz,'#3b2f5c');box(g,3.8,.1,.9,bx,.85,bz,'#e8e2f4');box(g,.5,.25,.5,bx-1.3,1,bz,'#c9a227');scene.add(g);bakeGroup(g);}
  const maScreen=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#12212b',emissive:'#7a5cd6',emissiveIntensity:.8}));maScreen.scale.set(1.6,.5,.05);maScreen.position.set(MA.x+.6,1.2,MA.z+1.1);maScreen.rotation.x=-.5;scene.add(maScreen);
@@ -185,8 +194,8 @@ export function createHqScene(canvas,getState,getInfo){
    pad.material.emissiveIntensity=.35+.25*Math.sin(t*3+i);});
   {const n=slotsOf(S),sg=signAt(n),pad=padAt(n),d=doorOf(n);sg.position.set(roomX(n),4.7,WALL-.2);pad.position.set(d.x,.1,d.z);sg.userData.set('🏗️ Agrandir le QG',`+1 bureau · ${fmtM(expandCost(S))}`,{bg:'#a1792d'});pad.material.color.set('#f2b233');pad.material.emissive.set('#f2b233');pad.material.emissiveIntensity=.35+.25*Math.sin(t*3+n);}
   life(dt,S,I,roomsOf(S));ownFx(I.own?.log);estate.update(I.own,t);
-  maSign.userData.set('🤝 Fusions & acquisitions',I.ma??'Valeur · cession · bourse · rachats',{bg:'#5b3fb0'});maPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+2);maScreen.material.emissiveIntensity=.6+.3*Math.sin(t*7);
-  consoleSign.userData.set('📊 Salle de contrôle',I.console??'Vue du groupe',{bg:'#2b6fd6'});conPad.material.emissiveIntensity=.4+.25*Math.sin(t*3);bankSign.userData.set('🏦 Banque du groupe',I.bank??'Épargne · crédit · bourse',{bg:'#2f7d4a'});{const B=I.buy??{line:'Factures · fournisseurs',n:0,late:0};buySign.userData.set('🧾 Direction des achats',B.line,{bg:B.late?'#b3261e':'#c2771c'});buyPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+2);sheets.forEach((m,i)=>{m.visible=i<Math.min(36,B.n*2);m.material.color.set(i<B.late*2?'#f3b2ad':'#f6f8fa');});}bankPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+1);coin.rotation.y=t*1.6;coin.position.y=2.4+Math.sin(t*2)*.08;coin.scale.setScalar(1+coinKick*.6);
+  drawStores(I.stores);maSign.userData.set('🤝 Fusions & acquisitions',I.ma??'Valeur · cession · bourse · rachats',{bg:'#5b3fb0'});maPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+2);maScreen.material.emissiveIntensity=.6+.3*Math.sin(t*7);
+  consoleSign.userData.set('📊 Salle de contrôle',I.console??'Vue du groupe',{bg:'#2b6fd6'});conPad.material.emissiveIntensity=.4+.25*Math.sin(t*3);bankSign.userData.set('🏦 Banque du groupe',I.bank??'Épargne · crédit · bourse',{bg:'#2f7d4a'});{const B=I.buy??{line:'Factures · fournisseurs',n:0,late:0};buySign.userData.set('🧾 Direction des achats',B.line,{bg:B.late?'#b3261e':B.news?'#a35f0e':'#c2771c'});buyPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+2);sheets.forEach((m,i)=>{m.visible=i<Math.min(36,B.n*2);m.material.color.set(i<B.late*2?'#f3b2ad':'#f6f8fa');});}bankPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+1);coin.rotation.y=t*1.6;coin.position.y=2.4+Math.sin(t*2)*.08;coin.scale.setScalar(1+coinKick*.6);
   const p=S;let da=p.face-face;da=Math.atan2(Math.sin(da),Math.cos(da));face+=da*Math.min(1,dt*12);hero.rotation.y=face;
   const moving=I.moving;bob=moving?bob+dt*12:0;hero.position.set(p.x,Math.abs(Math.sin(bob))*.08,p.z);
   const cx=camera.userData.x??p.x,cz=camera.userData.z??p.z,nx=cx+(p.x-cx)*Math.min(1,dt*4),nz=cz+(p.z-cz)*Math.min(1,dt*4);camera.userData.x=nx;camera.userData.z=nz;

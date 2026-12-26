@@ -37,15 +37,23 @@ export const GOODS=Object.keys(EL),STEP=.05,PMIN=.6,PMAX=1.6,PROMO_CUT=.8;
 export const sells=(s,k)=>!NEEDS[k]||!!s.unlocked[NEEDS[k]];
 export const priceSet=(s,k)=>s.prices?.[k]??1;
 export const priceMul=(s,k)=>priceSet(s,k)*(s.promo===k?PROMO_CUT:1);
+// During a shortage the competitors raise their prices too (`s.mkt.ref`, from market.js): customers compare with what the others ask that day.
+export const rivals=(s,k)=>s.mkt?.ref?.[k]??1;
+export const priceRel=(s,k)=>priceMul(s,k)/rivals(s,k);
+// Following the competitors: the price goes up with theirs, then comes back by itself when the shortage ends.
+export function followRivals(s){const up=s.mkt?.up;if(!up&&!s.upped)return;for(const k of GOODS){const want=up?.[k]??0,had=s.upped?.[k]??0;if(!want===!had)continue;const p=priceSet(s,k);
+  if(want){const v=clamp(r2(p+want),PMIN,PMAX);s.prices[k]=v;(s.upped??={})[k]=r2(v-p)||.001;}else{s.prices[k]=clamp(r2(p-had),PMIN,PMAX);delete s.upped[k];}}}
+// Share of the takings a product usually makes, among those on sale.
+export const shareOf=(s,k)=>{let t=0;for(const g of GOODS)if(sells(s,g))t+=MIX[g]*BASE[g];return sells(s,k)?MIX[k]*BASE[k]/t:0;};
 // Share of the usual sales at factor r of the market price (above 1 when it is cheaper).
 export const demand=(k,r)=>Math.max(.05,1-EL[k]*(r-1));
 // How dear the whole menu is compared with the market (1 = the same): word gets around, so it also moves the number of visitors.
-export const priceIndex=s=>{let a=0,b=0;for(const k of GOODS)if(sells(s,k)){const w=MIX[k]*BASE[k];a+=w*priceMul(s,k);b+=w;}return b?a/b:1;};
+export const priceIndex=s=>{let a=0,b=0;for(const k of GOODS)if(sells(s,k)){const w=MIX[k]*BASE[k];a+=w*priceRel(s,k);b+=w;}return b?a/b:1;};
 export const priceDraw=s=>clamp(1-.2*(priceIndex(s)-1),.7,1.1);
 // What one visitor orders once the prices are seen: some units are given up, some are added when it is cheap.
-export function shop(s,wants,rnd=Math.random){let n=0;for(const k of GOODS){const d=demand(k,priceMul(s,k));let q=0;for(let i=0;i<(wants[k]??0);i++){if(d>=1)q+=1+(rnd()<d-1?1:0);else if(rnd()<d)q++;}wants[k]=q;n+=q;}return n;}
+export function shop(s,wants,rnd=Math.random){let n=0;for(const k of GOODS){const d=demand(k,priceRel(s,k));let q=0;for(let i=0;i<(wants[k]??0);i++){if(d>=1)q+=1+(rnd()<d-1?1:0);else if(rnd()<d)q++;}wants[k]=q;n+=q;}return n;}
 // Sales history: for each price tried, visitors seen and money ordered (the promotion days are left out).
-export function recordOrder(s,wants,priceOf){for(const k of GOODS){if(!sells(s,k)||s.promo===k)continue;const H=s.hist[k]??={},key=Math.round(priceSet(s,k)*100),e=H[key]??={n:0,v:0,t:0};
+export function recordOrder(s,wants,priceOf){for(const k of GOODS){if(!sells(s,k)||s.promo===k||rivals(s,k)!==1)continue;const H=s.hist[k]??={},key=Math.round(priceSet(s,k)*100),e=H[key]??={n:0,v:0,t:0};
   e.n++;e.v+=(wants[k]??0)*priceOf(k);e.t=Math.round(s.t);if(e.n>600){e.n/=2;e.v/=2;}const keys=Object.keys(H);if(keys.length>5){keys.sort((a,b)=>H[a].t-H[b].t);delete H[keys[0]];}}}
 export const HIST_MIN=40;
 export function historyOf(s,k,visitors){const list=Object.entries(s.hist?.[k]??{}).map(([key,e])=>({r:key/100,n:e.n,v:e.n?e.v/e.n*visitors:0,sure:e.n>=HIST_MIN})).sort((a,b)=>a.r-b.r),sure=list.filter(x=>x.sure);
@@ -117,7 +125,7 @@ function stepFloor(s,dt,walk){
 // ---- One step of everything above. `walk(body,[x,z],dt,stop)` moves a body in a straight line.
 const ease=(v,to,dt,days)=>v+(to-v)*(1-Math.exp(-dt/(DAY*days)));
 function charge(s,amount,k){if(!(amount>0))return true;if(s.money<amount)return false;s.money-=amount;s.today.own=(s.today.own??0)+amount;s.today[k]=(s.today[k]??0)+amount;return true;}
-export function stepManage(s,dt,walk){const a=s.ads,open=isOpen(s),L=openLen(s);
+export function stepManage(s,dt,walk){followRivals(s);const a=s.ads,open=isOpen(s),L=openLen(s);
  if(open){const c=adsCost(s);a.off=c>0&&!charge(s,c*dt/L,'ads');charge(s,nightCost(s)*dt/L,'night');}
  charge(s,WASH.day*washLevel(s)*dt/DAY,'wash');
  a.aff.eff=ease(a.aff.eff,a.off?a.aff.free:a.aff.l,dt,.4);if(Math.abs(a.aff.eff-a.aff.l)<.02)a.aff.eff=a.off?a.aff.eff:a.aff.l;a.net.heat=ease(a.net.heat,a.net.l>0&&!a.off?.45:1,dt,1.5);
@@ -131,7 +139,7 @@ export function fixManage(s){s.prices??={};s.hist??={};s.hours??={open:8,close:2
 export const MANAGE=['price','market','hours','ad','promo','wash'];
 export function act(s,action,k,n){
  if(action==='price'){if(!GOODS.includes(k)||!Number.isInteger(n)||!sells(s,k))return false;const v=clamp(r2(priceSet(s,k)+n*STEP),PMIN,PMAX);if(v===priceSet(s,k))return false;s.prices[k]=v;return true;}
- if(action==='market'){s.prices={};return true;}
+ if(action==='market'){s.prices={};delete s.upped;return true;}
  if(action==='hours')return (k==='open'||k==='close')&&(n===1||n===-1)&&setHours(s,k,n);
  if(action==='ad'){if(!Object.hasOwn(ADS,k??'')||(n!==1&&n!==-1))return false;const c=s.ads[k],l=c.l+n;if(l<(c.free??0))return false;if(n>0&&s.money<adCost(s,k,l)-adCost(s,k))return false;c.l=l;return true;}
  if(action==='promo'){const v=GOODS.includes(k)&&sells(s,k)?k:null;if(v===s.promo)return false;s.promo=v;return true;}
@@ -144,5 +152,5 @@ export function forecast(s,{hours=nextHours(s),priceOf}={}){let w=0;for(let h=ho
  const ads={off:false,net:s.ads.net,aff:{...s.ads.aff,eff:s.ads.aff.l}},m=visitMul(s)*adsMul(s,ads)/adsMul(s)*(s.syn?.burger??1)*(s.share??1);
  const perSec=1.2*OPEN/REF_HOURS*m*w,visitors=perSec/((s.unlocked.burger?3.2:4.5)+1),cars=s.unlocked.drive?perSec/18:0;
  const L=s.lastDay,seen=L?(L.served??0)+(L.lost??0):0,kept=seen>20?clamp(L.served/seen,.3,1):1;
- let basket=0;for(const k of GOODS)if(sells(s,k)){const r=priceMul(s,k);basket+=(k==='fries'&&!s.unlocked.burger?2:MIX[k])*demand(k,r)*priceOf(k);}
+ let basket=0;for(const k of GOODS)if(sells(s,k)){const r=priceMul(s,k);basket+=(k==='fries'&&!s.unlocked.burger?2:MIX[k])*demand(k,r/rivals(s,k))*priceOf(k);}
  const total=visitors+cars;return {visitors:total,basket,revenue:total*kept*basket*1.05,own:adsCost(s)+nightCost(s,hours)+WASH.day*washLevel(s)};}
