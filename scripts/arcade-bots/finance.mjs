@@ -56,6 +56,7 @@ assert(HO.setPay('camping', F.perDay(50000), .1) && Math.abs(F.perYear(HO.finVie
 HO.setPay('camping', 300, .1);
 g.lastDay = { revenue: 3000, bills: 200 }; g.day = 5; HO.syncMoney(g, 'camping');
 const V = HO.finView(), bk = g.fin.last;
+assert(V.rows.camping.cash === Math.max(0, Math.floor(g.money)) && g.money < 5000, 'comptes : le cash affiché est celui de la caisse');
 assert(V.rows.camping.year.n === 1 && V.rows.camping.year.revenue === 12 * bk.revenue && Math.abs(V.rows.camping.year.share(V.rows.camping.year.revenue) - 1) < 1e-9, `comptes annuels : CA ${M.money(V.rows.camping.year.revenue)} / an (1 mois connu × 12)`);
 { let L = []; for (let d = 1; d <= 15; d++) L = F.pushYear(L, { day: d, revenue: d * 100, ebe: 10, grace: d <= 2 }); const y = F.yearOf(L);
   assert(L.length === 12 && L[0].day === 4 && y.n === 12 && y.revenue === (4 + 15) * 12 / 2 * 100 && F.yearOf([]).n === 0 && F.yearOf([{ day: 3, revenue: 500 }, { day: 4, revenue: 700 }]).revenue === 7200, 'année glissante : 12 derniers mois, projection si moins'); }
