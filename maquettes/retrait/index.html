@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maquette Retrait BurgerFront</title>
+<meta name="claude:search" content="Maquette interactive d’un jeu de restaurant : deux améliorations pour réduire la file des commandes à emporter, un comptoir avec des bras robots et un mur de casiers. On change de niveau pour voir la scène, l’attente et la file avant et après. Autres noms : prototype, tycoon, click and collect.">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fb866;color:#26343f;font:15px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
+button{font:inherit;color:inherit;border:0;cursor:pointer}button:focus-visible{outline:3px solid #2b6fd6;outline-offset:2px}
+#stage{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:max(100vw,calc(100vh*890/556));aspect-ratio:890/556}
+#stage img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .25s}#stage img.on{opacity:1}
+.tile{position:absolute;width:11.5%;height:15%;transform:translate(-50%,-50%);background:none;border-radius:12px}.tile:hover{box-shadow:0 0 0 4px #e0a93a}
+.brand,.chip,#dock button{background:#fffffff0;border-radius:14px;box-shadow:0 3px 0 #0002;font-weight:900}
+.brand{position:fixed;top:12px;left:12px;padding:7px 12px}.brand small,.chip small{display:block;font-size:13px;font-weight:700;color:#4c5b64}
+.hud{position:fixed;top:12px;right:12px;display:flex;gap:8px}.chip{padding:7px 13px;font-size:19px;white-space:nowrap}
+.good{color:#1f7a3a}.bad{color:#b3271a}
+#ctl{position:fixed;left:12px;bottom:16px;background:#26343ff2;color:#fff;border-radius:16px;padding:11px 12px;font-weight:700}
+#ctl p{margin:0 0 8px;font-size:14px}#steps{display:flex;flex-wrap:wrap;gap:6px}#ctl button{background:#ffffff26;border-radius:10px;padding:8px 12px;font-weight:800;min-height:44px}#ctl [aria-pressed=true]{background:#fff;color:#26343f}
+#more{position:fixed;right:12px;bottom:16px;background:#2b6fd6;color:#fff;border-radius:12px;padding:10px 16px;font-weight:800;min-height:48px;box-shadow:0 3px 0 #0003}
+#panel{position:fixed;right:12px;top:84px;bottom:76px;width:min(440px,calc(100vw - 24px));background:#fff;border-radius:16px;box-shadow:0 8px 30px #0004;padding:14px 18px;overflow:auto;overscroll-behavior:contain}
+#panel header{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:900}#panel header button{background:#eef2f4;border-radius:10px;width:44px;height:44px}
+h2{font-size:16px;margin:18px 0 4px}p{margin:4px 0}ul{margin:4px 0;padding-left:20px}li{margin:3px 0}
+.bars{display:grid;gap:7px;margin:8px 0}.bars div{display:grid;grid-template-columns:128px minmax(0,1fr) 46px;gap:8px;align-items:center;font-size:14px;font-weight:700}.bars i{display:block;height:18px;border-radius:5px;background:#2f9e4f}.bars i.r{background:#d8432f}.bars b{text-align:right;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{padding:6px 4px;border-top:1px solid #dfe5e9;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{font-weight:700;color:#4c5b64;border:0}
+.note{font-size:13px;color:#4c5b64}
+@media(max-width:700px){#stage{width:max(100vw,calc(100vh*375/812));aspect-ratio:375/812}.tile,.brand{display:none}.hud{left:8px;right:8px;top:8px;gap:5px}.chip{flex:1;font-size:16px;padding:5px 7px}
+ #ctl{left:8px;right:8px;bottom:8px;padding:9px}#ctl p{font-size:13px;margin-bottom:6px;padding-right:86px}#steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#ctl button{padding:6px 4px;font-size:13px}#more{right:16px;bottom:118px;min-height:44px;padding:8px 14px}#panel{left:8px;right:8px;width:auto;top:70px;bottom:176px;padding:12px 14px}.bars div{grid-template-columns:112px minmax(0,1fr) 42px}}
+@media(prefers-reduced-motion:reduce){#stage img{transition:none}}
+</style></head><body>
+<div id="stage"><button class="tile" data-t="c" style="left:88.8%;top:68%" aria-label="Case du comptoir de retrait"></button><button class="tile" data-t="l" style="left:16%;top:32%" aria-label="Case des casiers de retrait"></button></div>
+<div class="brand">BURGERFRONT<small>Maquette, chiffres simulés</small></div><div class="hud" id="hud"></div>
+<div id="ctl"><p id="say"></p><div id="steps"></div></div><button id="more" aria-expanded="false" aria-controls="panel">Détail</button>
+<section id="panel" aria-label="Détail de la maquette" hidden><header>Retrait des commandes<button id="close" aria-label="Fermer">✕</button></header>
+<h2>🛍️ Comptoir de retrait</h2><p>Aujourd’hui, une seule main sert toutes les bornes. Chaque niveau ajoute un bras robot, qui prépare une commande de plus en même temps.</p>
+<h2>🗄️ Casiers de retrait</h2><p>Chaque niveau ajoute 4 casiers et prépare lui aussi une commande de plus. Porte verte : commande prête. Le client y va seulement si c’est plus rapide que le comptoir, et sa patience baisse deux fois moins vite.</p>
+<h2>Attente moyenne en plein rush</h2><div class="bars" id="bars"></div><p class="note">12 bornes, rayons pleins. Il reste toujours environ 9 s : le temps de marcher et de recevoir sa commande.</p>
+<h2>Et avec 16 bornes et encore plus de monde</h2><table><thead><tr><th>Niveaux achetés</th><th>Attente</th><th>Partis</th></tr></thead><tbody id="big"></tbody></table><p class="note">C’est là que les niveaux suivants servent.</p>
+<h2>Prix, en $</h2><table><thead><tr><th>Niveau</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody id="price"></tbody></table>
+<h2>Dans le jeu</h2><ul><li>Deux cases au sol, comme les autres améliorations, dès que les bornes sont ouvertes.</li><li>Niveaux illimités. L’écran montre 6 bras et 20 casiers au plus ; l’étiquette donne le vrai niveau.</li><li>Aucun robot à recruter.</li><li>La case « Sac », cachée par les casiers, est décalée à côté.</li><li>Les rayons doivent suivre : un comptoir rapide ne sert à rien s’ils sont vides.</li></ul></section>
+<script>{
+const $=i=>document.getElementById(i),usd=v=>v<1e4?v.toLocaleString('fr-FR')+' $':(v/1e3).toLocaleString('fr-FR',{maximumFractionDigits:1})+' k $';
+// Measured with the game's own simulation, one more rule added: [wait s, % who leave angry, people waiting], then the same with 16 kiosks.
+const ST=[['00','Aujourd’hui',[54.5,37,47],[58,63]],['10','Comptoir niv. 1',[14.6,0,13],[36.3,2]],['01','Casiers niv. 1',[14.4,0,12],[34.4,9]],['11','Les deux niv. 1',[10.9,0,10],[14.6,0]],['33','Les deux niv. 3',[9.4,0,8],[9.8,0]],['55','Les deux niv. 5',[9.3,0,8],[9.7,0]]];
+const cost=(b,n)=>Array.from({length:n},(_,i)=>Math.round(b*1.6**i)).reduce((a,c)=>a+c,0),phone=matchMedia('(max-width:700px)');let at=0;
+function pics(){for(const i of document.querySelectorAll('#stage img'))i.remove();for(const [k,t] of ST){const i=new Image();i.src=(phone.matches?'m':'d')+k+'.jpg';i.alt='Restaurant : '+t;$('stage').prepend(i);}draw();}
+function draw(){const [k,t,[w,l,q]]=ST[at],spent=cost(900,+k[0])+cost(1200,+k[1]);for(const i of document.querySelectorAll('#stage img')){const on=i.src.endsWith(k+'.jpg');i.classList.toggle('on',on);i.setAttribute('aria-hidden',!on);}
+ $('hud').innerHTML=[['Attente',Math.round(w)+' s',w>30],['En file',q,q>30],['Partis',l+' %',l>0]].map(([a,v,b])=>`<div class="chip"><small>${a}</small><span class="${b?'bad':'good'}">${v}</span></div>`).join('');
+ $('say').textContent=spent?`Coût total : ${usd(spent)}`:'Choisissez une amélioration';$('steps').innerHTML=ST.map(([,n],i)=>`<button data-i="${i}" aria-pressed="${i===at}">${n}</button>`).join('');}
+$('bars').innerHTML=ST.slice(0,5).map(([,n,[w]])=>`<div><span>${n}</span><i class="${w>30?'r':''}" style="width:${w/54.5*100}%"></i><b>${Math.round(w)} s</b></div>`).join('');
+$('big').innerHTML=ST.slice(0,5).map(([,n,,[w,l]])=>`<tr><td>${n}</td><td>${Math.round(w)} s</td><td class="${l?'bad':'good'}">${l} %</td></tr>`).join('');
+$('price').innerHTML=[['Comptoir',900],['Casiers',1200]].map(([n,b])=>`<tr><td>${n}</td>${[0,1,2,3,4].map(i=>`<td>${usd(Math.round(b*1.6**i)).replace(' $','')}</td>`).join('')}</tr>`).join('');
+const show=o=>{$('panel').hidden=!o;$('more').setAttribute('aria-expanded',o);$('more').textContent=o?'Voir la scène':'Détail';};
+$('more').addEventListener('click',()=>show($('panel').hidden));$('close').addEventListener('click',()=>show(false));
+$('steps').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;at=+b.dataset.i;draw();$('steps').children[at].focus();});
+for(const b of document.querySelectorAll('.tile'))b.addEventListener('click',()=>{at=at===0?(b.dataset.t==='c'?1:2):at<3?3:Math.min(5,at+1);draw();});
+phone.addEventListener('change',pics);pics();
+}</script></body></html>
