@@ -2,6 +2,7 @@
 // advance, promotions, reserves kept at the HQ (cold room, warehouse), blocked prices. holding.js keeps the record and moves the money.
 // The clock is a day of the HQ (DAY seconds, like a night at the bank): it only runs while a page of the group is open.
 // Quantities are counted in dollars at the usual price: 100 of meat is what 100 $ buys on an ordinary day.
+import {gameNow} from './speed.js';
 export const DAY=300,NOTICE=2,LOCK_DAYS=10,LOCK=1.08,KEEP=12;
 // st: where it is kept (fresh: cold room, dry: warehouse, none: cannot be stored).
 export const GOODS={viande:{n:'Viande',i:'🥩',st:'fresh'},carbu:{n:'Carburant',i:'⛽'},bois:{n:'Bois et tuiles',i:'🪵',st:'dry'},acier:{n:'Acier',i:'🔩',st:'dry'},elec:{n:'Électricité',i:'⚡'},emb:{n:'Emballages',i:'🥤',st:'dry'},
@@ -28,8 +29,8 @@ export const EVENTS=[{k:'viande',m:1.6,days:4,short:1,why:'Un gros éleveur arr�
  {k:'emb',m:1.35,days:4,why:'Le carton manque partout.'},{k:'emb',m:.78,days:3,why:'Un fabricant change de logo et solde l’ancien.'},{k:'lait',m:1.4,days:4,short:1,why:'Canicule : les vaches donnent moins.'},{k:'lait',m:.8,days:2,why:'Trop de lait cette semaine.'},
  {k:'poulet',m:1.5,days:4,short:1,why:'Grippe aviaire dans la région.'},{k:'farine',m:1.45,days:4,why:'Mauvaise récolte de blé.'},{k:'farine',m:.78,days:3,why:'Moisson record.'},{k:'grain',m:1.4,days:4,why:'Gel au Brésil.'},{k:'grain',m:.8,days:3,why:'Un torréfacteur ferme et solde ses sacs.'}];
 const pos=v=>Number.isFinite(v)&&v>0?v:0,obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
-export const newMkt=(now=Date.now())=>({t:0,at:now,next:NOTICE+.15,nid:1,ev:[],res:{},lock:{},lv:{fresh:1,dry:1},follow:{},ans:{},seen:{},done:[],no:[],saved:0});
-export function fixMkt(m,now=Date.now()){if(!m||typeof m!=='object')return newMkt(now);const d=newMkt(now);m.t=pos(m.t);m.at=Number.isFinite(m.at)?m.at:now;m.next=Number.isFinite(m.next)?m.next:m.t+NOTICE;m.nid=Math.max(1,m.nid|0);m.saved=+m.saved||0;
+export const newMkt=(now=gameNow())=>({t:0,at:now,next:NOTICE+.15,nid:1,ev:[],res:{},lock:{},lv:{fresh:1,dry:1},follow:{},ans:{},seen:{},done:[],no:[],saved:0});
+export function fixMkt(m,now=gameNow()){if(!m||typeof m!=='object')return newMkt(now);const d=newMkt(now);m.t=pos(m.t);m.at=Number.isFinite(m.at)?m.at:now;m.next=Number.isFinite(m.next)?m.next:m.t+NOTICE;m.nid=Math.max(1,m.nid|0);m.saved=+m.saved||0;
  m.ev=(Array.isArray(m.ev)?m.ev:[]).filter(e=>e&&GOODS[e.k]&&Number.isFinite(e.from)&&Number.isFinite(e.to)&&e.m>0);for(const k of ['res','lock','follow','ans','seen'])m[k]=obj(m[k]);
  for(const [k,r] of Object.entries(m.res))if(!GOODS[k]?.st||!(r?.q>0)||!(r.pay>0))delete m.res[k];for(const [k,l] of Object.entries(m.lock))if(!GOODS[k]||!(l?.to>m.t))delete m.lock[k];
  m.lv={fresh:Math.max(1,m.lv?.fresh|0),dry:Math.max(1,m.lv?.dry|0)};m.done=Array.isArray(m.done)?m.done.slice(0,5):[];m.no=Array.isArray(m.no)?m.no.slice(-40):[];return {...d,...m};}

@@ -1,5 +1,6 @@
 // Zoom shared by every scene (orthographic cameras): mouse wheel / trackpad pinch, two-finger pinch on touch screens, + / − keys and two small buttons.
 // The scenes only ask `zoom()` (1 = the default view) and divide their view size by it; the level is remembered per page.
+import {mountSpeed} from './speed-ui.js';
 const MIN=.6,MAX=2.8,page=(typeof location!=='undefined'?location.pathname.split('/').pop():'')||'index';
 const KEY='flux-zoom-v1:'+page,clamp=v=>Math.max(MIN,Math.min(MAX,v));
 let Z=1;try{Z=clamp(parseFloat(localStorage.getItem(KEY))||1);}catch{}
@@ -17,7 +18,7 @@ export function initZoom(canvas){if(typeof document==='undefined'||document.getE
  const mk=(txt,label,f)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.title=label;b.setAttribute('aria-label',label);b.addEventListener('click',f);return b;};
  const lvl=document.createElement('small');lvl.title='Niveau de zoom (toucher pour revenir à 100 %)';lvl.style.cursor='pointer';lvl.addEventListener('click',()=>setZoom(1));
  const show=()=>{lvl.textContent=Math.round(Z*100)+' %';};show();subs.add(show);
- box.append(mk('+','Zoom avant',()=>setZoom(Z*1.25)),lvl,mk('−','Zoom arrière',()=>setZoom(Z/1.25)));document.body.append(box);
+ box.append(mk('+','Zoom avant',()=>setZoom(Z*1.25)),lvl,mk('−','Zoom arrière',()=>setZoom(Z/1.25)));mountSpeed(box);document.body.append(box);
  // On a phone the counters fill the whole width on several rows: the buttons go right under them.
  const place=()=>{const h=document.querySelector('.hud')?.getBoundingClientRect();box.style.top=h&&h.height&&h.left<56?Math.round(h.bottom+8)+'px':'';};
  place();addEventListener('resize',place);const hud=document.querySelector('.hud');if(hud&&typeof ResizeObserver!=='undefined')new ResizeObserver(place).observe(hud);else setTimeout(place,800);

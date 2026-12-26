@@ -4,6 +4,7 @@
 // A month lasts 90 seconds, like a day in the games, so a year of 12 months goes by in 18 minutes: nothing here may compound by itself.
 // Funds and flats pay their income out in cash, prices swing around a fixed value, every fund has a ceiling, and the tax on fortunes takes
 // more and more: that keeps yields between 2 and 8 % a year and the total bounded, however long the game runs.
+import {gameNow} from './speed.js';
 export const MONTH=90,YEAR=12,FLAT=.30;
 const pos=v=>Number.isFinite(v)&&v>0?v:0,int=v=>Math.floor(pos(v)),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 // ---- Investments ----
@@ -36,15 +37,15 @@ export const FORTUNE_TAX=[[2e6,0],[1e7,.005],[1e8,.01],[1e9,.02],[Infinity,.03]]
 // (never more than what the investments bring in: a fortune stops growing by itself, it is not eaten up)
 export function fortuneTax(x){let t=0,lo=0;for(const [hi,r] of FORTUNE_TAX){if(x<=lo)break;t+=(Math.min(x,hi)-lo)*r;lo=hi;}return t;}
 // ---- The record ----
-export const newOwn=(now=Date.now())=>({at:now,month:0,save:0,funds:Object.fromEntries(Object.keys(FUNDS).map(k=>[k,{q:0,cost:0,p:100,hist:[100]}])),flats:Object.fromEntries(Object.keys(REALTY).map(k=>[k,{n:0,cost:0,renov:0,empty:0,works:0,net:0}])),
+export const newOwn=(now=gameNow())=>({at:now,month:0,save:0,funds:Object.fromEntries(Object.keys(FUNDS).map(k=>[k,{q:0,cost:0,p:100,hist:[100]}])),flats:Object.fromEntries(Object.keys(REALTY).map(k=>[k,{n:0,cost:0,renov:0,empty:0,works:0,net:0}])),
  goods:Object.fromEntries(Object.keys(GOODS).map(k=>[k,{l:0,v:0}])),loss:0,due:0,late:0,done:{},hist:[],log:[],last:null,tot:{in:0,tax:0,life:0}});
-export function fixOwn(o,now=Date.now()){const d=newOwn(now);if(!o||typeof o!=='object')return d;o.at=Number.isFinite(o.at)?o.at:now;o.month=int(o.month);o.save=Math.min(SAVE.cap,pos(o.save));
+export function fixOwn(o,now=gameNow()){const d=newOwn(now);if(!o||typeof o!=='object')return d;o.at=Number.isFinite(o.at)?o.at:now;o.month=int(o.month);o.save=Math.min(SAVE.cap,pos(o.save));
  for(const [part,def] of [['funds',FUNDS],['flats',REALTY],['goods',GOODS]]){const src=o[part]&&typeof o[part]==='object'?o[part]:{};o[part]={};for(const k of Object.keys(def))o[part][k]={...d[part][k],...(src[k]&&typeof src[k]==='object'?src[k]:{})};}
  for(const f of Object.values(o.funds)){f.q=pos(f.q);f.cost=pos(f.cost);f.p=clamp(+f.p||100,20,400);if(!Array.isArray(f.hist)||!f.hist.length)f.hist=[f.p];f.hist=f.hist.filter(Number.isFinite).slice(-36);}
  for(const f of Object.values(o.flats)){for(const k of ['n','renov','empty'])f[k]=int(f[k]);f.cost=pos(f.cost);f.works=pos(f.works);f.net=Number.isFinite(f.net)?f.net:0;}
  for(const g of Object.values(o.goods)){g.l=int(g.l);g.v=g.l?pos(g.v):0;}
  for(const k of ['loss','due','late'])o[k]=pos(o[k]);o.done=o.done&&typeof o.done==='object'?o.done:{};o.tot={...d.tot,...(o.tot??{})};for(const k of ['hist','log'])o[k]=Array.isArray(o[k])?o[k]:[];o.last=o.last&&typeof o.last==='object'?o.last:null;return o;}
-const say=(o,kind,amount,text,now=Date.now())=>{o.log.push([now,kind,Math.round(amount),text]);if(o.log.length>20)o.log.shift();};
+const say=(o,kind,amount,text,now=gameNow())=>{o.log.push([now,kind,Math.round(amount),text]);if(o.log.length>20)o.log.shift();};
 // ---- What it is all worth ----
 export const fundValue=(o,k)=>o.funds[k].q*o.funds[k].p,flatValue=(o,k)=>o.flats[k].n*REALTY[k].price;
 const total=(def,f)=>Object.keys(def).reduce((t,k)=>t+f(k),0);
@@ -90,7 +91,7 @@ export const goodCost=(o,k)=>Math.round(Math.max(stepPrice(k,o.goods[k].l+1)*.1,
 export const flatCost=k=>Math.round(REALTY[k].price*(1+NOTARY));
 export const renovCost=(o,k)=>Math.round(.04*REALTY[k].price*Math.max(1,o.flats[k].n)*1.25**o.flats[k].renov/100)*100;
 export const locked=(o,k)=>prestige(o)<(REALTY[k].pres??0);
-export function act(o,w,action,k,n=1,now=Date.now()){const done=(kind,amount,text)=>{say(o,kind,amount,text,now);goals(o,w,now);return true;};if(!(n>0))return false;
+export function act(o,w,action,k,n=1,now=gameNow()){const done=(kind,amount,text)=>{say(o,kind,amount,text,now);goals(o,w,now);return true;};if(!(n>0))return false;
  if(action==='save'){const v=Math.floor(Math.min(n,w.me,SAVE.cap-o.save));if(v<=0)return false;w.me-=v;o.save+=v;return done('save',-v,'🐷 Versement sur le livret');}
  if(action==='unsave'){const v=Math.min(n,o.save);if(v<=0)return false;o.save-=v;w.me+=v;return done('save',v,'🐷 Retrait du livret');}
  if(action==='fund'&&FUNDS[k]){const f=o.funds[k],v=Math.floor(Math.min(n,w.me,FUNDS[k].cap-f.cost));if(v<10)return false;w.me-=v;f.q+=v*(1-FEE)/f.p;f.cost+=v;return done('fund',-v,`${FUNDS[k].icon} ${FUNDS[k].name} : placement`);}
@@ -124,4 +125,4 @@ function settleDebt(o,w,now){const pay=()=>{const p=Math.min(pos(w.me),o.due);w.
  if(!pay()){w.me+=o.save;o.save=0;}for(const k of Object.keys(FUNDS))if(!pay())sellFund(o,w,k,1);for(const k of Object.keys(REALTY))while(!pay()&&o.flats[k].n)sellFlat(o,w,k,Math.max(1,Math.ceil(o.due/REALTY[k].price)),.2);
  pay();o.due=0;o.late=0;}
 // Time only goes by while a page of the game is open: after an absence, at most one month is counted (no bills pile up while away).
-export function tick(o,w,now=Date.now(),r=Math.random){if(!(now>=o.at)){o.at=now;return 0;}const n=Math.floor((now-o.at)/1000/MONTH);if(!n)return 0;if(n>1)o.at=now;else o.at+=MONTH*1000;month(o,w,r,now);return 1;}
+export function tick(o,w,now=gameNow(),r=Math.random){if(!(now>=o.at)){o.at=now;return 0;}const n=Math.floor((now-o.at)/1000/MONTH);if(!n)return 0;if(n>1)o.at=now;else o.at+=MONTH*1000;month(o,w,r,now);return 1;}

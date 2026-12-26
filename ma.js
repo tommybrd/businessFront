@@ -8,6 +8,7 @@
 //  - Acquisitions: competitors to buy. Their customers join the business of the same kind (more demand, without limit), their cash
 //    comes with them; when the group has no business of that kind yet, the competitor becomes it, in a free office.
 //  - The M&A desk has three lines of levels, without limit: analysts (better bids), network (more deals), lawyers (shorter audits).
+import {gameNow} from './speed.js';
 import {kindOf} from './instances.js';
 export const SECTORS={
  arcade:{label:'Restauration',margin:.35,mult:14,names:['Burger du Port','Snack Gourmand','Grill Express','Le Bun d’Or','Frites & Co','Le Comptoir à Burgers']},
@@ -32,8 +33,8 @@ export const dealDiscount=m=>.2*(1-.88**lv(m,'lawyers'));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const gauss=r=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r());
 
-export const newMa=(now=Date.now())=>({level:{analysts:0,network:0,lawyers:0},share:{},out:{},list:{},sale:{},deals:[],dealAt:0,tickAt:now,days:{},seq:1,done:[]});
-export function fixMa(m,now=Date.now()){if(!m||typeof m!=='object')m=newMa(now);const d=newMa(now);for(const k of Object.keys(d))m[k]??=d[k];
+export const newMa=(now=gameNow())=>({level:{analysts:0,network:0,lawyers:0},share:{},out:{},list:{},sale:{},deals:[],dealAt:0,tickAt:now,days:{},seq:1,done:[]});
+export function fixMa(m,now=gameNow()){if(!m||typeof m!=='object')m=newMa(now);const d=newMa(now);for(const k of Object.keys(d))m[k]??=d[k];
  m.level={...d.level,...m.level};for(const k of Object.keys(DESK))m.level[k]=Math.max(0,m.level[k]|0);
  for(const [id,v] of Object.entries(m.share))if(!(v>=0))delete m.share[id];for(const [id,v] of Object.entries(m.out))if(!(v>0))delete m.out[id];
  if(!Array.isArray(m.deals))m.deals=[];if(!Array.isArray(m.done))m.done=[];return m;}
@@ -59,10 +60,10 @@ export function valuation(m,id,o,floor=0){const S=SECTORS[kindOf(id)]??{margin:.
 export const owned=(m,id)=>1-(m.out[id]??0)-(m.list[id]?m.list[id].float/SHARES:0);
 
 // ---- Sale ----
-export function startSale(m,id,now=Date.now()){if(m.sale[id])return false;m.sale[id]={at:now,ready:now+auditTime(m)*1000,bids:[],round:0};return true;}
+export function startSale(m,id,now=gameNow()){if(m.sale[id])return false;m.sale[id]={at:now,ready:now+auditTime(m)*1000,bids:[],round:0};return true;}
 export function cancelSale(m,id){if(!m.sale[id])return false;delete m.sale[id];return true;}
 // Bids appear once the audit is over, and a new round replaces them when they expire. `value` is today's valuation.
-export function saleBids(m,id,value,now=Date.now(),rand=Math.random){const S=m.sale[id];if(!S||now<S.ready)return S?[]:null;
+export function saleBids(m,id,value,now=gameNow(),rand=Math.random){const S=m.sale[id];if(!S||now<S.ready)return S?[]:null;
  if(!S.bids.length||now>S.bids[0].until){S.round++;const n=2+Math.floor(rand()*3),until=now+BID_LIFE*1000;S.bids=[];
   for(let i=0;i<n;i++)S.bids.push({id:m.seq++,who:['Fonds d’investissement','Concurrent','Groupe familial','Entrepreneur','Groupe coté'][Math.floor(rand()*5)],price:Math.round(value*(.85+.3*rand()+bidBonus(m))),until});
   S.bids.sort((a,b)=>b.price-a.price);}
@@ -82,10 +83,10 @@ export function buyBack(m,id,frac,value,pay){frac=Math.min(frac,m.out[id]??0);if
 // Stock market: the price of one share at the IPO (a premium when the business grows), what floating `frac` brings in.
 export const ipoPrice=(m,v)=>Math.round(v.value/SHARES*clamp(1.05+.25*v.growth+bidBonus(m),.9,1.5)*100)/100;
 export const canList=(m,id,v)=>!m.list[id]&&!m.sale[id]&&!v.empty&&v.value>=IPO_MIN;
-export function ipo(m,id,frac,v,now=Date.now()){frac=Math.round(frac*100)/100;if(!canList(m,id,v)||!(frac>=.1)||frac>room(m,id)+1e-9)return 0;const p=ipoPrice(m,v),n=Math.round(SHARES*frac);
+export function ipo(m,id,frac,v,now=gameNow()){frac=Math.round(frac*100)/100;if(!canList(m,id,v)||!(frac>=.1)||frac>room(m,id)+1e-9)return 0;const p=ipoPrice(m,v),n=Math.round(SHARES*frac);
  m.list[id]={float:n,price:p,hist:[p],fair:v.value/SHARES,at:now};return Math.round(n*p*(1-IPO_FEE));}
 // Share prices move every few seconds: they drift back towards the value of the business and wander with the market (same clock as the bank).
-export function tickMarket(m,now=Date.now(),fair={},rand=Math.random){const steps=Math.min(Math.floor((now-m.tickAt)/1000/TICK),720);if(steps<=0){if(now<m.tickAt)m.tickAt=now;return 0;}
+export function tickMarket(m,now=gameNow(),fair={},rand=Math.random){const steps=Math.min(Math.floor((now-m.tickAt)/1000/TICK),720);if(steps<=0){if(now<m.tickAt)m.tickAt=now;return 0;}
  for(const [id,L] of Object.entries(m.list)){if(fair[id]>0)L.fair=fair[id];for(let i=0;i<steps;i++){L.price=Math.max(.01,Math.round(L.price*Math.exp(.04*Math.log(L.fair/L.price)+.025*gauss(rand))*100)/100);L.hist.push(L.price);}if(L.hist.length>60)L.hist.splice(0,L.hist.length-60);}
  m.tickAt+=steps*TICK*1000;if(now-m.tickAt>TICK*720*1000)m.tickAt=now;return steps;}
 // Selling more shares on the market (2 % below the price) or buying them back (2 % above). n shares.
@@ -97,7 +98,7 @@ export function buyShares(m,id,n,pay){const L=m.list[id];n=Math.min(Math.floor(n
 // ---- Acquisitions ----
 // The list of competitors for sale, renewed every few minutes. `sizeOf(kind)` gives the daily revenue of the group's business of that kind
 // (or a small default), so that deals stay in proportion with the game.
-export function refreshDeals(m,now=Date.now(),sizeOf=()=>200,rand=Math.random){m.deals=m.deals.filter(d=>d.until>now);
+export function refreshDeals(m,now=gameNow(),sizeOf=()=>200,rand=Math.random){m.deals=m.deals.filter(d=>d.until>now);
  if(m.deals.length&&now-m.dealAt<DEAL_EVERY*1000/(1+.25*lv(m,'network')))return false;m.dealAt=now;
  const kinds=Object.keys(SECTORS);while(m.deals.length<dealCount(m)){const kind=kinds[Math.floor(rand()*kinds.length)],S=SECTORS[kind],base=Math.max(80,sizeOf(kind));
   const rev=Math.round(base*(.25+.9*rand())),q=.75+.6*rand(),cash=Math.round(rev*(1+3*rand())),clients=Math.round((.04+.16*rand())*100)/100;

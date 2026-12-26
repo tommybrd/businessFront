@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
 import {zoom,initZoom} from './zoom.js';
+import {gameNow} from './speed.js';
 import {COLD,DEPOT,STORE,OWN,LOBBY,ROOM_W,BACK,WALL,CONSOLE,BANK,BUY,MA,doorOf,roomsOf,roomKey,CONTROL,roomX,slotsOf,lobbyOf,expandCost} from './hq-engine.js';
 import {kindOf} from './instances.js';
 import {createEstate,PLOTS} from './hq-estate.js';
@@ -178,7 +179,7 @@ export function createHqScene(canvas,getState,getInfo){
  const maSign=sign(4.4,1);maSign.position.set(MA.x,2.5,MA.z+1.6);maSign.scale.multiplyScalar(.8);scene.add(maSign);
  const maPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),new THREE.MeshStandardMaterial({color:'#7a5cd6',emissive:'#7a5cd6',emissiveIntensity:.5,roughness:.5}));maPad.scale.set(1.3,1,1.3);maPad.position.set(MA.x,.05,MA.z);scene.add(maPad);
  // ---- The director's own estate, left of the hall ----
- const estate=createEstate({THREE,scene,box,cyl,ball,sign,mat,geo,bake:bakeGroup});let ownAt=Date.now();
+ const estate=createEstate({THREE,scene,box,cyl,ball,sign,mat,geo,bake:bakeGroup});let ownAt=gameNow();
  // Personal money really spent or received: it flies between the director and what was bought (or the bank for investments).
  function ownFx(log){if(!Array.isArray(log))return;let top=ownAt;for(const [ts,kind,amt] of log){if(!(ts>ownAt))continue;top=Math.max(top,ts);if(!amt)continue;const me={get x(){return hero.position.x},get z(){return hero.position.z}},P=PLOTS[kind]??(kind==='flat'?{x:OWN.x,z:OWN.z-1.5}:BANK),to={x:P.x,z:P.z};if(amt<0)flyBills(me,to,amt);else flyBills(to,me,amt);}ownAt=top;}
  // ---- The player ----

@@ -6,6 +6,8 @@
 // The host's game is the only real one; guests hold a copy of it that runs between two snapshots and rolls no dice.
 import {hostRoom,joinRoom,cleanCode,netError} from './arcade-net.js';
 import {syncMoney} from './holding.js';
+import {RATES,rate,play} from './speed.js';
+import {followHost} from './speed-ui.js';
 export const GAMES={
  arcade:{name:'BurgerFront',icon:'🍔',key:'flux-arcade-v1',load:()=>import('./arcade-engine.js'),create:'createArcade',read:'loadArcade',step:'stepArcade',valid:s=>Array.isArray(s.plots)},
  camping:{name:'CampingFront',icon:'🌴',key:'flux-camping-v1',load:()=>import('./camping-engine.js'),create:'createCamping',read:'loadCamping',step:'stepCamping',valid:s=>s.game==='camping'&&Array.isArray(s.pitches)&&Array.isArray(s.campers)}};
@@ -72,16 +74,16 @@ export function createRoom(cfg){
   for(const p of R){const li=document.createElement('li'),self=h?!!p.h:!!p.id&&p.id===net.me;li.textContent=`${GAMES[p.g].icon} ${p.n}${p.h?' · hôte':''}${self?' · vous':''}`;list.append(li);}}
  // ---- Called by the page ----
  function frame(dt,now){lastFrame=stepAt=now;const s=cfg.get();
-  if(guest()){if(s.replica){const g=E.guestOf(s,net.me);if(g)g.input=cfg.input();try{E[G.step](s,dt);}catch{leave('La partie a été interrompue.');}}return;}
-  E[G.step](s,dt,cfg.input());if(net)share(now);}
+  if(guest()){if(s.replica){const v=RATES.includes(s.pace)?s.pace:1,g=E.guestOf(s,net.me);followHost(v);if(g)g.input=cfg.input();try{play(s,dt,v,(q,d)=>E[G.step](q,d));}catch{leave('La partie a été interrompue.');}}return;}
+  followHost(null);play(s,dt,rate(),(q,d)=>E[G.step](q,d,cfg.input()));if(net)share(now);}
  // Several times a second, even when the page is in the background (where frames stop): a guest reports its stick and position; the
  // host keeps both businesses running for the others and lets go of guests it no longer hears.
  setInterval(()=>{if(!net)return;const now=performance.now();render();if(now-beatAt>5000){beatAt=now;session();}
   if(guest()){const g=E.guestOf(cfg.get(),net.me);if(g&&net.me){if(document.hidden)g.input=STILL;net.room.send({t:'in',ix:g.input.x,iz:g.input.z,x:g.x,z:g.z,h:g.heading});}if(!net.retrying&&now-net.heard>15000)lost(net);return;}
   for(const [id,t] of net.seen)if(now-t>15000){net.seen.delete(id);net.room.kick(id);}
   let moved=false;
-  if((document.hidden||now-lastFrame>250)&&net.room.size){const inp=document.hidden?STILL:cfg.input();let el=Math.min(2,(now-stepAt)/1000);stepAt=now;while(el>1e-3){const d=Math.min(.1,el);E[G.step](cfg.get(),d,inp);el-=d;}moved=true;}
-  if(other?.guests.length){let el=Math.min(2,(now-otherAt)/1000);otherAt=now;while(el>1e-3){const d=Math.min(.1,el);otherE[GO.step](other,d,STILL);el-=d;}otherDirty=true;moved=true;if(now-moneyAt>500){moneyAt=now;syncMoney(other,O);}}else otherAt=now;
+  if((document.hidden||now-lastFrame>250)&&net.room.size){const inp=document.hidden?STILL:cfg.input();const el=Math.min(2,(now-stepAt)/1000);stepAt=now;play(cfg.get(),el,rate(),(q,d)=>E[G.step](q,d,inp));moved=true;}
+  if(other?.guests.length){const el=Math.min(2,(now-otherAt)/1000);otherAt=now;play(other,el,rate(),(q,d)=>otherE[GO.step](q,d,STILL));otherDirty=true;moved=true;if(now-moneyAt>500){moneyAt=now;syncMoney(other,O);}}else otherAt=now;
   if(moved)share(now);if(otherDirty&&now-saveAt>3000){saveAt=now;saveOther();}},80);
  // ---- Panel buttons ----
  try{$('mname').value=localStorage.getItem(G.key+'-name')??localStorage.getItem('flux-arcade-v1-name')??'';}catch{}$('mname').addEventListener('change',()=>{try{localStorage.setItem(G.key+'-name',myName());}catch{}});
