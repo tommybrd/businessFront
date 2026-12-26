@@ -5,6 +5,7 @@ import {DAY,movePlayer,tickClock,stepPopups,popup,clamp} from './biz-core.js';
 import {makeWorkers,makeGoals} from './biz-jobs.js';
 import * as K from './biz-kit.js';
 import {money as fmtM,num as fmtN} from './money.js';
+import {places,saleRow,saleDiag} from './diag.js';
 export const KEY='flux-btp-v1';
 export const BOUNDS={x0:-15,x1:15,z0:-10,z1:10},LOTS=4,HALF=DAY/2;
 export const lotPos=i=>({x:i%2?7:-7.2,z:i<2?1.6:-6.6});
@@ -96,9 +97,10 @@ export const hud=s=>{const A=s.sites.filter(Boolean),u=A.slice().sort((a,b)=>a.d
  {id:'net',label:s.event?EVENTS[s.event.k].name:s.next?`Dans ${s.next.day-s.day} j`:'Agences',value:s.event?EVENTS[s.event.k].icon:s.next?EVENTS[s.next.k].icon+' '+EVENTS[s.next.k].name:'×'+fmtN(K.siteCount(s)),title:'Événement, ou taille du groupe'}];};
 export function hint(s){const r=K.refundHint(s);if(r)return r;const m=s.sites.find(x=>x?.miss);if(m)return `${MATS[m.miss].icon} Il manque de quoi acheter ${MATS[m.miss].name.toLowerCase()} : le chantier attend.`;const A=s.sites.filter(Boolean),stop=A.filter(x=>{const c=current(x);return c.length&&c.every(k=>slowed(s,k)===0);});if(A.length&&stop.length===A.length)return `${SKY[skyNow(s)].icon} ${SKY[skyNow(s)].name} : chantiers à l’arrêt encore ${Math.ceil(s.half)} s. Profitez-en pour acheter ou répondre aux offres.`;
  if(freeLot(s)>=0&&s.offers.length)return `📑 Un terrain est libre et ${s.offers.length} projet${s.offers.length>1?'s attendent':' attend'} une réponse.`;const late=A.find(x=>x.due-s.t<DAY*.5&&progress(x)<.8);if(late)return `⏱️ ${TYPES[late.t].name} : la date approche. Mettez-la en ⭐ priorité ou en ⏩ heures sup.`;return GOALS.text(s)||'';}
-export function diagnostics(s){const mk=Object.fromEntries(Object.entries(MACHINES).map(([k,m])=>[m,K.machineRate(n(s,k))])),rows=K.jobRows(s,W,Object.fromEntries(ORDER.map(k=>[k,STAGES[k].bad.length?`Craint ${STAGES[k].bad.filter(w=>w!=='storm').map(w=>SKY[w].name.toLowerCase()).join(' et ')}.`:'Se fait par tous les temps.'])),mk);const L=s.lastDay,A=s.sites.filter(Boolean),late=A.filter(x=>s.t>x.due).length,ex=L?.express??0;
- for(const r of rows)if(slowed(s,r.id)===0){r.status='warn';r.value+=' · météo';}rows.push({id:'late',icon:'⏱️',label:'Délais',value:`${late} chantier(s) en retard`,ratio:late?1:0,status:late?'bad':'ok',note:late?'8 % de pénalité par jour de retard ; au bout de 2 jours le client résilie.':'Tout est dans les temps.'},{id:'mats',icon:'🧱',label:'Matériaux',value:`${ex} achat(s) express hier`,ratio:Math.min(1,ex/8),status:ex>5?'warn':'ok',note:ex?'Payés 35 % trop cher : remplissez le dépôt quand les prix sont bas.':'Le stock suit.'});
- return K.diagnose(s,rows,[['Terrains occupés',`${A.length} / ${1+n(s,'lots')}`],['Chances au prix juste',K.pct(winOf(s,'fair'))],['Chantiers livrés',s.served],['Accidents hier',L?.hurt??0]]);}
+// What the company can sell now: free lots, projects to win, and the buildings about to be handed over (diag.js).
+export function diagnostics(s){const L=s.lastDay,lots=1+n(s,'lots'),A=s.sites.filter(Boolean),free=lots-A.length,rows=[places('lots','🚧','Terrains',free,A.length,0,{sold:'occupé'}),saleRow('offers','📑','Projets à gagner',fmtN(s.offers.length),s.offers.length/3,s.offers.length?'ok':'warn',s.offers.length?'Des clients attendent votre prix.':'Aucun client en ce moment, un appel d’offres arrivera.')];
+ for(const x of A){const p=progress(x),d=(x.due-s.t)/DAY;rows.push(saleRow('s'+x.id,TYPES[x.t].icon,`${TYPES[x.t].name} · ${x.who}`,`${K.pct(p)} fini`,p,d<0?'bad':d<.5&&p<.8?'warn':'ok',d<0?'En retard : 8 % de pénalité par jour.':`À livrer dans ${Math.max(1,Math.ceil(d))} jour${Math.ceil(d)>1?'s':''}, reste ${fmtM(Math.max(0,x.value-x.paid)*K.sites(s))} à encaisser.`));}
+ return saleDiag(rows,[['Chances au prix juste',K.pct(winOf(s,'fair'))],['Chantiers livrés',s.served],['Accidents hier',L?.hurt??0]],'Les livraisons sont dans les temps.');}
 // Upgrade tiles (biz-tiles.js) along the site road and by the depot; the machines at work on a lot when it is touched.
 export const TILES={tools:[-1.1,5],safe:[1.1,5],lots:s=>{const p=lotPos(1+n(s,'lots'));return [p.x,p.z];},store:[2.3,7.1],digger:[-1.1,2.8],mixer:[1.1,2.8],crane:[-1.1,.6],roofer:[1.1,.6],fitter:[-1.1,-1.6],sprayer:[1.1,-1.6],cert:[7.3,7.1]};
 export const gear=()=>['tools','digger','mixer','crane','roofer','fitter','sprayer'];

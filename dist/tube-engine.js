@@ -3,6 +3,7 @@
 // works by standing on a station; robots take over each one. Pure JSON state (see biz-core.js for the crew, the clock and the director).
 import {DAY,makeCrew,movePlayer,playerWork,tickClock,stepPopups,popup,clamp,cost,AUTO_NAMES,UPG,HIRE,speedOf,PLAYER_WORK,soft,earn} from './biz-core.js';
 import {money as fmtM,num as fmtN} from './money.js';
+import {goods,saleRow,saleDiag} from './diag.js';
 export {DAY,AUTO_NAMES,UPG,HIRE,speedOf};
 export const KEY='flux-tube-v1';
 export const MISSIONS=[
@@ -100,19 +101,10 @@ export const hud=s=>[{id:'subs',label:'Abonnés',value:fmtN(Math.floor(s.subs)),
 export function hint(s){if(!s.published&&s.ideas<1)return 'Placez-vous sur 💡 Idées pour trouver une idée, puis passez au 🎥 Plateau.';if(s.comments/COMMENT_WORK>6)return '💬 Les commentaires s’accumulent : l’audience se refroidit, répondez-y.';
  if(s.trend)return `📈 Tendance ${s.trend.name} : publiez vite pour en profiter.`;if(s.cut>=qcap(s))return '🖼️ Des vidéos montées attendent la publication.';if(!s.helpers.length)return 'Embauchez un robot dans 🤖 Équipe : il tient un poste de la chaîne à votre place.';return 'Surveillez la charge de chaque poste dans 🤖 Équipe.';}
 export const reportLines=s=>s.lastDay?[['Recettes',fmtM(s.lastDay.revenue)],['Vues',fmtN(s.lastDay.views)],['Nouveaux abonnés','+'+fmtN(s.lastDay.subs)],['Vidéos publiées',s.lastDay.videos],['Frais de partenaires',fmtM(s.lastDay.fees??0)],['Sponsors',fmtM(s.lastDay.sponsors)],['Abonnés',fmtN(s.lastDay.total)],...(s.lastDay.sat>0?[['Marché saturé (manque à gagner)','−'+fmtM(s.lastDay.sat)]]:[])]:[];
-// Throughput of a station per minute: staff there (robots and the director) plus the machine of that stage.
-const WORKS={idea:IDEA_WORK,film:FILM_WORK,edit:EDIT_WORK,thumb:THUMB_WORK,community:1};
-export const cadence=(s,id)=>{const m=Object.entries(MACHINES).find(([,x])=>x.loop===id),u=s.helpers.filter(h=>h.loop===id).reduce((a,h)=>a+speedOf(h),0)+(s.player.working===id?PLAYER_WORK:0)+(m?L(s)[m[0]]*m[1].rate:0);return u/WORKS[id]*60;};
-// The diagnostic panel: the production line stage by stage (how full each queue is, who works there), the bottleneck, and the videos online.
-export function diagnostics(s){const staff=id=>s.helpers.filter(h=>h.loop===id&&h.loop!=='rest').length+(s.player.working===id?1:0),st=r=>r>=1?'bad':r>=.75?'warn':'ok';
- const ro=(id,icon,label,value,ratio,note)=>({id,icon,label,value,ratio,status:st(ratio),staff:staff(id),note});
- const rows=[ro('idea','💡','Idées',`${s.ideas}/${qcap(s)} en réserve · ${cadence(s,'idea').toFixed(1)}/min`,s.ideas>=qcap(s)?1:0,s.ideas>=qcap(s)?'Réserve pleine : le tournage ne les consomme pas assez vite.':s.ideas<1?'Plus d’idée : le plateau est à l’arrêt tant que personne n’en trouve.':'Une idée met ~30 s à trouver.'),
-  ro('film','🎥','Tournage',`${s.ideas} idée(s) en attente · ${cadence(s,'film').toFixed(1)}/min`,s.ideas/qcap(s),s.raw>=qcap(s)?'Bloqué : les rushs ne partent pas au montage.':'Transforme une idée en rushs (~60 s). Aides : PC de montage, studio pro.'),
-  ro('edit','✂️','Montage',`${s.raw} rush(s) en attente · ${cadence(s,'edit').toFixed(1)}/min`,s.raw/qcap(s),s.cut>=qcap(s)?'Bloqué : les montages attendent la publication.':'Monte les rushs (~50 s). Aides : PC de montage, monteur freelance.'),
-  ro('thumb','🖼️','Publication',`${s.cut} montage(s) en attente · ${cadence(s,'thumb').toFixed(1)}/min`,s.cut/qcap(s),'Miniature, titre et mise en ligne (~20 s) : la vidéo commence à rapporter.'),
-  ro('community','💬','Communauté',`${Math.round(s.comments)} commentaire(s)`,s.comments/(COMMENT_WORK*8),`Répond à ${(cadence(s,'community')/60).toFixed(1)} commentaires/s (il en arrive ${(s.subs*.00008*COMMENT_WORK*(1+.5*b(s.modules.live))).toFixed(1)}/s). Sans réponse, un commentaire disparaît en ~1 jour et l’audience se refroidit (fidélité ${Math.round(loyalty(s)*100)} %).`)];
- const worst=rows.filter(r=>r.id!=='idea').sort((a,b)=>b.ratio-a.ratio)[0],head=worst.ratio>=.75?`Goulot d’étranglement : ${worst.icon} ${worst.label} (${worst.value})${worst.staff?'':' — personne n’y travaille'}`:s.ideas<1?'Aucune idée en réserve : la chaîne tourne à vide.':'La chaîne est fluide.';
+// What earns money now: the videos ready to go online, and those people still watch (diag.js).
+export function diagnostics(s){const cap=qcap(s),fresh=s.videos.filter(v=>v.age<2*DAY).length,rows=[goods('cut','🎬','Vidéos prêtes à publier',s.cut,cap,0,s.cut?'Il ne reste qu’à les mettre en ligne.':'Aucune vidéo d’avance.'),
+  saleRow('live','▶️','Vidéos récentes en ligne',fmtN(fresh),fresh/6,!fresh?'bad':fresh<3?'warn':'ok',fresh?'Moins de 2 jours : ce sont elles qui rapportent le plus.':'Les anciennes ne rapportent presque plus.')];
  const list=s.videos.slice().sort((a,c)=>a.age-c.age).slice(0,8).map(v=>({label:`🎞️ Vidéo n°${v.id}${v.boost>=4?' 🚀':v.boost>1?' 📈':''}`,value:fmtN(dayViews(s,v))+' vues/j',note:`${(v.age/DAY).toFixed(1)} j · qualité ×${v.q.toFixed(2)}`}));
- return {headline:head,rows,list,listTitle:'Vidéos en ligne (les plus récentes)',summary:[['Abonnés',fmtN(s.subs)+' ('+TIERS[tierOf(s)]+')'],['Vues / jour',fmtN(viewsPerDay(s))],['RPM',rpm(s)+' $ / 1000 vues'],['Fidélité',Math.round(loyalty(s)*100)+' %']]};}
+ return saleDiag(rows,[['Abonnés',fmtN(s.subs)+' ('+TIERS[tierOf(s)]+')'],['Vues / jour',fmtN(viewsPerDay(s))],['RPM',rpm(s)+' $ / 1000 vues'],['Fidélité',Math.round(loyalty(s)*100)+' %']],'La chaîne a des vidéos d’avance.',{list,listTitle:'Vidéos en ligne (les plus récentes)'});}
 export const GAME={id:'tube',key:KEY,name:'TubeFront',tagline:'Chaîne YouTube',icon:'🎬',bg:'#f6d3d0',missions:MISSIONS,stations:STATIONS,bounds:BOUNDS,dock:DOCK,create:createTube,load:loadTube,step:stepTube,manage,assign:assignMission,crew,upgrades,buy,hud,hint,reportLines,workload,pressure,backlog,diagnostics,
  dayLabel:'Jour',upgradesTitle:'🎬 Ma chaîne',upgradesHelp:'Investissez : matériel sans limite, nouveaux formats et contrats de partenaires. Tout se paie avec la caisse de l’entreprise (le QG peut vous envoyer de l’argent).'};

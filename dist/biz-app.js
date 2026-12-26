@@ -56,7 +56,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  ${(game.panels??[]).map(p=>`<section id="p-${p.id}" class="panel" hidden aria-label="${p.title}"><header><b>${p.icon} ${p.title}</b><button aria-label="Fermer">✕</button></header><p>${p.help??''}</p><div class="cards"></div></section>`).join('')}
  <section id="teampanel" class="panel" hidden aria-label="Mon équipe"><header><b>🤖 Mon équipe</b><button id="teamclose" aria-label="Fermer">✕</button></header><p>Pas de limite d’effectif. 📊 La barre de charge montre la part du temps où chaque robot travaille vraiment : en dessous de 35 % il est sous-utilisé, au-dessus de 85 % il est saturé. 🧠 Dans la liste de missions, « Autonome » laisse le robot choisir seul le poste où l’on manque de bras (gratuit, pour tous les robots). Vous pouvez aussi toucher un robot dans la scène.</p><div id="teamlist"></div><div id="hirebar"></div></section>
  <section id="uppanel" class="panel" hidden aria-label="${game.upgradesTitle}"><header><b>${game.upgradesTitle}</b><button id="upclose" aria-label="Fermer">✕</button></header><p>${game.upgradesHelp}</p><div id="uplist"></div></section>
- <section id="diagpanel" class="panel" hidden aria-label="Diagnostic"><header><b>${DIAG_ICON} Diagnostic : où ça coince ?</b><button id="diagclose" aria-label="Fermer">✕</button></header><div id="diagbody"></div></section>
+ <section id="diagpanel" class="panel" hidden aria-label="Diagnostic"><header><b>${DIAG_ICON} Diagnostic : le stock à vendre</b><button id="diagclose" aria-label="Fermer">✕</button></header><div id="diagbody"></div></section>
  <div id="stick" hidden><div id="knob"></div></div>`;
  let state;try{const raw=localStorage.getItem(game.key);state=raw?game.load(JSON.parse(raw)):game.create();}catch{state=game.create();}
  const scene=createBizScene(canvas,game,()=>state,decor);
@@ -97,7 +97,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
    if(u.priceAt){const pl=TEAM.levelPlan(u.priceAt,S.money);if(pl.n>=2){const m=el('button','maxbuy',`⏫ Max +${pl.n} · ${fmt(pl.total)} $`);m.type='button';m.onclick=()=>{let k=0;while(k<pl.n&&game.buy(S,u.id))k++;upKey='';renderUp();};col.append(m);}}
    if(u.cancel){const c=el('button','stop','Résilier');c.type='button';c.onclick=()=>{if(game.buy(S,u.cancel)){upKey='';renderUp();}};col.append(c);}
    d.append(tx,col);box.append(d);}}
- // ---- Diagnostic panel: the stages of the business, their queues, who works there and the bottleneck ----
+ // ---- Diagnostic panel: what the business can sell right now ----
  function renderDiag(){if(game.diagnostics)drawDiag($('diagbody'),game.diagnostics(state));}
  const panels=['teampanel','uppanel','diagpanel',...(game.panels??[]).map(p=>'p-'+p.id)],closeAll=except=>{for(const id of panels)if(id!==except)$(id).hidden=true;scene.setShowMissions(!$('teampanel').hidden);};
  $('team').addEventListener('click',()=>{const p=$('teampanel');closeAll('teampanel');p.hidden=!p.hidden;scene.setShowMissions(!p.hidden);teamKey='';renderTeam();loads();});$('teamclose').addEventListener('click',()=>{$('teampanel').hidden=true;scene.setShowMissions(false);});

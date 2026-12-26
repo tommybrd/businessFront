@@ -25,12 +25,12 @@ console.log('— SaaSFront : infrastructure, modules, partenaires');
   const m0 = s.money; run(S.stepSaas, s, 20); assert(s.today.fees > 0, 'les contrats coûtent (commission / frais journaliers)');
   const c1 = S.opsCap(s); assert(S.buy(s, 'par:cloud') && S.opsCap(s) > c1 * 1.5, 'l’hébergeur cloud augmente la capacité');
   assert(S.buy(s, 'stop:cloud') && !s.partners.cloud && S.opsCap(s) <= c1, 'un contrat peut être résilié');
-  const d = S.GAME.diagnostics(s); assert(d.rows.length === 7 && d.rows.every(r => r.note && r.status) && typeof d.headline === 'string', 'diagnostic : une ligne par poste avec explication');
+  const d = S.GAME.diagnostics(s); assert(d.rows.length === 3 && d.rows.every(r => r.note && r.status) && typeof d.headline === 'string', 'diagnostic : ce qui peut se vendre');
   assert(S.TIERS[S.tierOf({ users: 5 })] === 'Garage' && S.TIERS[S.tierOf({ users: 900 })] === 'Licorne', 'paliers de taille de l’entreprise');
   const save = JSON.parse(JSON.stringify(s)), back = S.GAME.load(save); assert(back.modules.api && back.partners.reseller && back.levels.servers === s.levels.servers, 'modules, partenaires et niveaux survivent à la sauvegarde');
   const old = S.GAME.load({ money: 50, levels: { mkt: 2, infra: 3 } }); assert(old.modules && old.partners && old.levels.servers === 0 && S.opsCap(old) > 0, 'une ancienne sauvegarde est migrée'); }
 console.log('— SaaSFront : bottleneck headline');
-{ const s = S.createSaas(); s.features = 3; s.tickets = S.GAME.diagnostics(s) && 8 * 12; s.bugs = 1; const d = S.GAME.diagnostics(s); assert(/Support/.test(d.headline), 'le goulot est désigné : ' + d.headline); }
+{ const s = S.createSaas(); s.features = 3; s.dm = 0; const d = S.GAME.diagnostics(s); assert(/Contrats prêts à signer/.test(d.headline) && !d.rows.some(r => /Support|bugs/.test(r.label)), 'ce qui manque à vendre est nommé, pas les étapes : ' + d.headline); }
 
 console.log('— TubeFront');
 { const s = T.createTube(); s.money = 1e9; s.subs = 2000; for (let i = 0; i < 20; i++) T.buy(s, 'cam'); assert(s.levels.cam === 20, 'matériel sans limite');
@@ -40,7 +40,7 @@ console.log('— TubeFront');
   assert(T.buy(s, 'mod:merch') && T.buy(s, 'mod:shorts') && T.buy(s, 'mod:live'), 'formats lançables'); const m0 = s.money; run(T.stepTube, s, 30); assert(s.today.fees > 0 && s.today.revenue > 0, 'revenus (goodies) et frais de partenaires');
   assert(T.buy(s, 'stop:studio') && !s.partners.studio, 'résiliation');
   s.partners.brand = true; s.today.videos = 1; const mm = s.money; run(T.stepTube, s, C.DAY); assert(s.money > mm, 'le contrat de marque paie à la fin du jour');
-  const d = T.GAME.diagnostics(s); assert(d.rows.length === 5 && d.list.length >= 1 && typeof d.headline === 'string', 'diagnostic de la chaîne et liste des vidéos');
+  const d = T.GAME.diagnostics(s); assert(d.rows.length === 2 && d.list.length >= 1 && typeof d.headline === 'string', 'diagnostic de la chaîne et liste des vidéos');
   const back = T.GAME.load(JSON.parse(JSON.stringify(s))); assert(back.partners.agency && back.modules.merch && back.levels.cam === 20, 'sauvegarde complète');
   const old = T.GAME.load({ money: 80, levels: { cam: 3 } }); assert(old.modules && old.partners, 'ancienne sauvegarde migrée'); }
 console.log('— Prospects : pas de plafond, ils refroidissent');
@@ -64,7 +64,7 @@ console.log('— Entonnoir commercial : qualification, démos, closing, machines
   const tr = mk(); tr.leads = 200; tr.levels.trial = 20; const u1 = tr.users; run(S.stepSaas, tr, 30); assert(tr.users > u1 && tr.today.joined > 0, 'l’essai gratuit convertit directement des prospects');
   const full = mk(); full.levels.crm = 15; full.levels.bot = 15; full.levels.trial = 5; for (const l of ['qualif', 'demo', 'sales']) S.manage(full, 'hire', 'robot:' + l); const u2 = full.users; run(S.stepSaas, full, 200);
   assert(full.users > u2 && Number.isFinite(full.leads) && full.leads >= 0 && full.ql >= 0 && full.dm >= 0, 'la chaîne complète tourne sans valeur aberrante');
-  const d = S.diagnostics(full), ids = d.rows.map(r => r.id); assert(['qualif', 'demo', 'sales'].every(i => ids.includes(i)) && d.rows.find(r => r.id === 'qualif').note.includes('capacité'), 'le diagnostic détaille chaque étage de l’entonnoir (arrivées / capacité)');
+  const d = S.diagnostics(full), ids = d.rows.map(r => r.id); assert(ids.includes('sales') && !ids.includes('qualif'), 'le diagnostic montre les contrats prêts à signer, pas l’entonnoir');
   const up = S.GAME.upgrades(full).filter(x => x.group === 'Automatisation commerciale'); assert(up.length === 4 && up.every(x => x.price > 0), 'quatre machines d’automatisation à acheter, niveaux sans limite');
   const old = S.GAME.load({ money: 50, leads: 30, levels: { mkt: 2 } }); assert(old.ql === 0 && old.dm === 0 && old.levels.crm === 0, 'une ancienne sauvegarde est migrée vers l’entonnoir'); }
 console.log('— Cycle de vie : un prospect sans réponse est perdu et ternit l’image');
@@ -82,7 +82,7 @@ console.log('— TubeFront : automatisation de la production');
   q.levels.queue = 5; q.levels.mIdea = 10; run(T.stepTube, q, 200); assert(q.ideas > 4 && q.ideas <= T.qcap(q), `une grande file permet d’accumuler plus de 4 idées (${q.ideas}/${T.qcap(q)})`);
   const m = mk(); m.subs = 3000; m.comments = 300; m.levels.mMod = 20; run(T.stepTube, m, 100); const n = mk(); n.subs = 3000; n.comments = 300; run(T.stepTube, n, 100); assert(m.comments < n.comments && m.ghost < n.ghost, 'la modération automatique répond aux commentaires et limite les pertes');
   const g = mk(); g.subs = 5000; run(T.stepTube, g, 300); assert(g.ghost > 0 && T.ghostPenalty(g) > 0 && T.loyalty(g) < 1.05 && T.loyalty(g) >= .5, `des commentaires sans réponse se perdent et ternissent la fidélité (${Math.round(T.loyalty(g) * 100)} %)`);
-  const d = T.diagnostics(a); assert(d.rows.every(r => r.note) && d.rows[0].value.includes('/min'), 'le diagnostic donne la cadence de chaque poste');
+  const d = T.diagnostics(a); assert(d.rows.some(r => r.id === 'cut' && r.fill <= 1), 'le diagnostic montre les vidéos prêtes à publier');
   const up = T.GAME.upgrades(a).filter(x => x.group === 'Automatisation de la production'); assert(up.length === 6 && up.every(x => x.price > 0), 'six options d’automatisation, niveaux sans limite');
   const old = T.GAME.load({ money: 50, levels: { cam: 2 } }); assert(old.levels.queue === 0 && old.levels.mMod === 0 && old.ghost === 0, 'une ancienne sauvegarde est migrée'); }
 console.log('— Zoom');

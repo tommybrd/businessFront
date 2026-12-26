@@ -5,6 +5,7 @@ import {DAY,makeCrew,movePlayer,tickClock,stepPopups,popup,clamp,soft,LOAD_WINDO
 import {makeGoals} from './biz-jobs.js';
 import * as K from './biz-kit.js';
 import {money as fmtM,num as fmtN} from './money.js';
+import {saleRow,saleDiag} from './diag.js';
 export const KEY='flux-logi-v1';
 export const BOUNDS={x0:-25,x1:25,z0:-17,z1:15};
 // Places: the depot (0), the towns (zone 0..3 opens with the network level) and two plain crossroads. Roads join them.
@@ -122,10 +123,10 @@ export const hud=s=>{const late=s.orders.filter(o=>o.left<15).length;return [{id
  {id:'ev',label:s.event?'Aujourd’hui':s.next?`Dans ${s.next.day-s.day} j`:'Météo',value:s.event?EVENTS[s.event.k].icon+' '+EVENTS[s.event.k].name:s.next?EVENTS[s.next.k].icon+' '+EVENTS[s.next.k].name:'☀️ Dégagé',title:'Événement en cours ou annoncé'},{id:'net',label:'Dépôts',value:'×'+fmtN(K.siteCount(s)),title:'Taille du groupe'}];};
 export function hint(s){const r=K.refundHint(s);if(r)return r;const p=s.player;if(p.cargo.length&&!near(p,NODES[0],3.4)){const o=p.cargo.slice().sort((a,b)=>a.left-b.left)[0];return `🚐 À bord : ${[...new Set(p.cargo.map(o=>NODES[o.to].name))].join(', ')} · le plus pressé : ${NODES[o.to].name} (${Math.max(0,Math.round(o.left))} s)`;}
  if(s.raw+s.orders.length>=depotCap(s)*.9)return '🏢 Le dépôt déborde : il faut des véhicules, des camions ou des rayonnages.';return GOALS.text(s)||(K.complaint(s)?`💬 Plainte fréquente : ${K.complaint(s)}`:'');}
-export function diagnostics(s){const cap=depotCap(s),q=s.raw+s.orders.length,st=r=>r>=1?'bad':r>=.7?'warn':'ok',ld=s.helpers.filter(h=>h.load!=null),load=ld.length?ld.reduce((t,h)=>t+h.load,0)/ld.length:0,late=s.lastDay?.late??0,sv=s.lastDay?.served??0,so=Math.min(1.2,ordersPerDay(s)/DAY/sortRate(s)),lr=sv?late/sv*2.5:0;
- return K.diagnose(s,[{id:'depot',icon:'🏢',label:'Dépôt',value:`${q} / ${cap}`,ratio:q/cap,status:st(q/cap),note:'Plein, il refuse les commandes : rayonnages, ou plus de véhicules pour le vider.'},{id:'sort',icon:'🔀',label:'Tri',value:`${s.raw} à trier`,ratio:s.raw>4?so:so*.6,status:st(s.raw>4?so:so*.6),note:`${fmtN(sortRate(s)*DAY)} colis triés par jour pour ${fmtN(ordersPerDay(s))} reçus.`},
-  {id:'fleet',icon:'🚚',label:'Véhicules',value:`${s.helpers.length} · occupés à ${K.pct(load)}`,ratio:s.helpers.length?load*(s.orders.length>8?1.1:.7):.8,status:st(s.helpers.length?load*(s.orders.length>8?1.1:.7):.8),note:s.helpers.length?'Tous sur la route et des colis qui attendent : ajoutez un chauffeur ou passez en 🚛.':'Vous livrez seul : engagez un chauffeur.'},{id:'late',icon:'⏱️',label:'Retards',value:`${late} hier sur ${sv}`,ratio:Math.min(1.2,lr),status:st(lr),note:'Un retard paie moins et coûte des étoiles : scooters ou drones pour ⚡, caissons froids pour 🧊.'}],
-  [['Commandes / jour',fmtN(ordersPerDay(s))],['Refusées ou perdues hier',s.lastDay?.lost??0],['Villes desservies',towns(s).length],['Carburant hier',fmtM(s.lastDay?.bills??0)]]);}
+// The parcels ready to be delivered, kind by kind, and the room left for new orders (diag.js).
+export function diagnostics(s){const cap=depotCap(s),q=s.raw+s.orders.length,free=Math.max(0,cap-q),rows=Object.entries(KINDS).map(([k,T])=>[k,T,s.orders.filter(o=>o.kind===k)]).map(([k,T,O])=>{const late=O.filter(o=>o.left<15).length;return saleRow(k,T.icon,`${T.name} prêts à livrer`,fmtN(O.length),O.length?1-late/O.length:1,late?(late/O.length>.5?'bad':'warn'):'ok',!O.length?'Aucun en attente.':late?`${late} à livrer dans moins de 15 secondes.`:'Tous dans les temps.');});
+ rows.push(saleRow('depot','🏢','Place pour de nouvelles commandes',`${fmtN(free)} / ${fmtN(cap)}`,free/cap,free<1?'bad':free/cap<.25?'warn':'ok',free<1?'Dépôt plein : les commandes sont refusées.':'Le dépôt peut encore en recevoir.'));
+ return saleDiag(rows,[['Commandes / jour',fmtN(ordersPerDay(s))],['Refusées ou perdues hier',s.lastDay?.lost??0],['Livrées en retard hier',s.lastDay?.late??0],['Villes desservies',towns(s).length]],'Les colis prêts partent à l’heure.');}
 const VIEW=[{x0:-10,x1:11,z0:-6.5,z1:11},{x0:-20,x1:20,z0:-6.5,z1:11},{x0:-20,x1:20,z0:-14,z1:11},{x0:-23,x1:23,z0:-16,z1:14}];
 // Upgrade tiles (biz-tiles.js) in the workshop yard south of the depot; what the depot can be upgraded with when touched.
 export const YARD={x0:-3.6,x1:5.4,z0:7.2,z1:11.9},TILES={sort:[-2.4,8.4],racks:[-.2,8.4],motor:[2,8.4],hold:[4.2,8.4],dock:[-2.4,10.7],drones:[-.2,10.7],price:[2,10.7],eco:[4.2,10.7]};

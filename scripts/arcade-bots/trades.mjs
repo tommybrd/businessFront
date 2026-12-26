@@ -19,7 +19,7 @@ for (const k of KINDS) {
   const c = COMPANIES.find(x => x.id === k);
   assert(c && c.key === E.KEY && I.BASE[k] === E.KEY && BG.ENGINES[k] && MA.SECTORS[k] && F.FIXED[k] && CATS.services.covers.includes(k), 'au catalogue, au groupe, en arrière-plan, aux fusions, aux comptes et aux achats');
   const s = G.create();
-  assert(s.money > 0 && G.hud(s).length === 5 && G.hint(s).length > 0 && G.upgrades(s).length >= 12 && G.panels.length >= 1 && G.diagnostics(s).rows.length >= 3, 'une nouvelle partie : compteurs, objectif, améliorations, panneaux du métier, diagnostic');
+  assert(s.money > 0 && G.hud(s).length === 5 && G.hint(s).length > 0 && G.upgrades(s).length >= 12 && G.panels.length >= 1 && G.diagnostics(s).rows.length >= 1, 'une nouvelle partie : compteurs, objectif, améliorations, panneaux du métier, diagnostic');
   // By hand, without any robot: the first two days already sell something.
   run(G, s, 200, { play: P.play, manage() {} });
   assert(s.served > 0 && s.lastDay.revenue > 0 && s.goal >= 1, `à la main, sans robot : ${s.served} ventes, ${M.money(s.lastDay.revenue)} par jour, objectif ${s.goal} atteint`);

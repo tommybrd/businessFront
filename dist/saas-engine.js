@@ -3,6 +3,7 @@
 // leads and a better conversion. Pure JSON state (see biz-core.js for the crew, the clock and the director).
 import {DAY,makeCrew,movePlayer,playerWork,tickClock,stepPopups,popup,clamp,cost,AUTO_NAMES,UPG,HIRE,speedOf,PLAYER_WORK,soft,earn} from './biz-core.js';
 import {money as fmtM,num as fmtN} from './money.js';
+import {saleRow,saleDiag} from './diag.js';
 export {DAY,AUTO_NAMES,UPG,HIRE,speedOf};
 export const KEY='flux-saas-v1';
 export const MISSIONS=[
@@ -126,25 +127,11 @@ export function hint(s){const o=outage(s);
  if(s.tickets/TICKET_WORK>6)return '🎧 Le support déborde : un robot au support, un Assistant IA ou un partenaire.';if(s.bugs>8)return '🐞 Les bugs s’accumulent : corrigez-les avant que les clients partent.';
  if(s.leads>10)return '🔎 Des prospects attendent : un robot à la Qualification, puis aux Démos et au Closing (ou un CRM) fait avancer l’entonnoir.';if(s.ql>8||s.dm>6)return '🎯 Les dossiers s’accumulent dans l’entonnoir : équilibrez les robots entre Qualification, Démos et Closing.';if(!s.helpers.length)return 'Embauchez un robot dans 🤖 Équipe : il tient un poste à votre place.';return 'Ouvrez 📊 Diagnostic pour voir où ça coince, et 🏢 Mon entreprise pour investir.';}
 export const reportLines=s=>s.lastDay?[['Recettes (nettes)',fmtM(s.lastDay.revenue)],['Frais de partenaires',fmtM(s.lastDay.fees??0)],...(s.lastDay.sat>0?[['Marché saturé (manque à gagner)','−'+fmtM(s.lastDay.sat)]]:[]),['Nouveaux clients','+'+s.lastDay.joined],['Clients partis','−'+s.lastDay.churned],['Prospects perdus (sans réponse)',s.lastDay.cold??0],['Fonctionnalités livrées',s.lastDay.shipped],['Pannes',s.lastDay.down],['Clients',s.lastDay.users],['Satisfaction','★ '+s.lastDay.rep]]:[];
-// Funnel stages: arrivals vs. throughput (prospects per second) of the staff at the station plus the machines (CRM, chatbot).
-const stageCap=(s,id,work,machine)=>{const u=s.helpers.filter(h=>h.loop===id).reduce((a,h)=>a+speedOf(h),0)+(s.player.working===id?PLAYER_WORK:0);return u/work+machine;};
-export function funnelRates(s){const L=s.levels,inflow=leadRate(s)*(1+0);
- const q=stageCap(s,'qualif',QUAL_WORK,L.crm*.75),d=stageCap(s,'demo',DEMO_WORK,L.bot*.24),c=stageCap(s,'sales',CLOSE_WORK,0);
- return {inflow,q,d,c,qIn:inflow,dIn:Math.min(inflow,q)*(1-JUNK),cIn:Math.min(inflow,q)*(1-JUNK)*DEMO_PASS};}
-function funnelRows(s,ro){const F=funnelRates(s),f=x=>x.toFixed(2),cool=Math.round((s.leads+s.ql+s.dm)*DAY/COLD_TIME);
- const lab=(c,i)=>`Arrivées ${f(i)}/s · capacité ${f(c)}/s`;
- return [ro('qualif','🔎','Qualification',`${Math.round(s.leads)} prospects`,s.leads/16,`${lab(F.q,F.qIn)}. 40 % des prospects sont écartés ici. Sans réponse, un prospect finit par se perdre (~${cool} par jour au rythme actuel) et ternit l’image de l’entreprise (satisfaction −${ghostPenalty(s).toFixed(1)} ★ en ce moment) ; plus il était avancé dans l’entonnoir, plus c’est grave. Aides : robots Qualification, CRM avec scoring, Relances automatiques, Marketing (plus d’arrivées).`),
-  ro('demo','🎯','Démos',`${Math.round(s.ql)} qualifiés`,s.ql/8,`${lab(F.d,F.dIn)}. 70 % des démos aboutissent ; un prospect qualifié laissé sans démo compte double dans l’image perdue. Aides : robots Démos, Chatbot commercial.`),
-  ro('sales','🤝','Closing',`${Math.round(s.dm)} dossiers à conclure`,s.dm/6,`${Math.round(conversion(s)*100)} % des prospects deviennent clients au total. ${lab(F.c,F.cIn)}. Aides : robots Closing, fonctionnalités, application mobile, offre moins chère, Essai gratuit (conversion directe).`)];}
-// The diagnostic panel: one row per stage of the business with how full its queue is, who works there, and what the bottleneck is.
-export function diagnostics(s){const o=outage(s),staff=id=>s.helpers.filter(h=>h.loop===id&&h.loop!=='rest').length+(s.player.working===id?1:0),st=r=>r>=1?'bad':r>=.6?'warn':'ok';
- const ro=(id,icon,label,value,ratio,note)=>({id,icon,label,value,ratio:Math.min(1.2,ratio),status:st(ratio),staff:staff(id),note});
- const rows=[ro('dev','⌨️','Développement',`${s.features} fonctionnalités`,0,`Le logiciel pèse ${loc(s)} kLOC : plus il est gros, plus il crée de bugs (+${Math.round(loc(s)/1.5)} %). Chaque fonctionnalité apporte des prospects et de la conversion.`),
-  ro('bugs','🐞','Qualité',`${s.bugs.toFixed(1)} bugs`,s.bugs/12,'Les bugs font partir des clients et baissent la satisfaction. Aides : robots Qualité, Tests automatiques, Intégration continue.'),
-  ro('support','🎧','Support',`${Math.round(s.tickets/TICKET_WORK)} tickets en attente`,s.tickets/(TICKET_WORK*6),'Au-delà de 6 tickets, les clients partent. Aides : robots Support, Aide en ligne, Assistant IA, Support externalisé.'),
-  ro('ops','🖥️','Serveurs',`${o.queue}/${o.cap} (${Math.round(o.load*100)} %)`,o.load,o.down?`PANNE depuis ${o.since} s : revenu coupé, prospects perdus. La file doit retomber sous ${o.target}. Elle se vide de ${o.drain.toFixed(1)}/s et grossit de ${o.growth.toFixed(1)}/s${o.eta!=null?` : retour dans ~${o.eta} s.`:o.drain>0?' : l’équipe ne suffit pas, la file ne redescend pas.':' : tant que personne n’est aux serveurs, elle ne redescend pas.'}`:`La charge grossit de ${o.growth.toFixed(1)}/s avec les clients et se vide de ${o.drain.toFixed(1)}/s. Aides : Serveurs, Optimisation, CDN, Hébergeur cloud, robots sur 🖥️.`),
-  ...funnelRows(s,ro)];
- const worst=rows.filter(r=>r.id!=='dev').sort((a,b)=>b.ratio-a.ratio)[0],head=worst.ratio>=.6?`Goulot d’étranglement : ${worst.icon} ${worst.label} (${worst.value})${worst.staff?'':' — personne n’y travaille'}`:'Aucun goulot : tout est fluide.';
- return {headline:head,rows,summary:[['Image commerciale',ghostPenalty(s)<.05?'🙂 saine':`😠 −${ghostPenalty(s).toFixed(1)} ★ (prospects restés sans réponse)`],['Clients',fmt(s.users)+' ('+TIERS[tierOf(s)]+')'],['Revenu',fmt(s.users*arpu(s))+' $ / jour'],['Logiciel',`${loc(s)} kLOC · ${Object.keys(s.modules).length} module(s)`],['Partenaires',Object.keys(s.partners).length?Object.keys(s.partners).map(k=>PARTNERS[k].icon).join(' '):'aucun']]};}
+// What can be sold now: is the software online, room for more customers, and the contracts ready to sign (diag.js).
+export function diagnostics(s){const o=outage(s),dm=Math.round(s.dm),left=Math.max(0,1-o.load);
+ return saleDiag([saleRow('ops','💻','Le logiciel',o.down?'en panne':'en vente',o.down?0:1,o.down?'bad':'ok',o.down?`Arrêté depuis ${o.since} s : aucune vente possible.`:'En ligne, les clients peuvent s’en servir.'),
+  saleRow('room','👥','Place pour de nouveaux clients',`${Math.round(left*100)} %`,left,left<=0?'bad':left<.3?'warn':'ok',left<.3?'Les serveurs sont presque pleins : la panne menace.':'Les serveurs peuvent en accueillir d’autres.'),
+  saleRow('sales','🤝','Contrats prêts à signer',fmt(dm),dm/6,dm?'ok':'warn',dm?'Démonstration faite : il ne reste qu’à conclure.':'Aucun prospect prêt à signer.')],
+  [['Image commerciale',ghostPenalty(s)<.05?'🙂 saine':`😠 −${ghostPenalty(s).toFixed(1)} ★ (prospects restés sans réponse)`],['Clients',fmt(s.users)+' ('+TIERS[tierOf(s)]+')'],['Revenu',fmt(s.users*arpu(s))+' $ / jour'],['Prospects en cours',fmt(s.leads+s.ql+s.dm)]],'Tout est prêt à vendre.');}
 export const GAME={id:'saas',key:KEY,name:'SaaSFront',tagline:'Logiciel SaaS',icon:'💻',bg:'#cfe3f7',missions:MISSIONS,stations:STATIONS,bounds:BOUNDS,dock:DOCK,create:createSaas,load:loadSaas,step:stepSaas,manage,assign:assignMission,crew,upgrades,buy,hud,hint,reportLines,workload,pressure,backlog,diagnostics,
  dayLabel:'Jour',upgradesTitle:'🏢 Mon entreprise',upgradesHelp:'Investissez : niveaux sans limite, modules du logiciel et contrats de partenaires. Tout se paie avec la caisse de l’entreprise (le QG peut vous envoyer de l’argent).'};
