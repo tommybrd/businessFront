@@ -3,6 +3,7 @@
 const CSS=`
 html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{overscroll-behavior:none;-webkit-touch-callout:none}
 #dock button,#cobtn,#qgbtn,.panel button,#teampanel button,#copanel button{box-sizing:border-box}
+:where(#dock)>button{border:0;border-radius:12px;background:#ffffffe8;padding:9px 13px;font:inherit;font-size:14px;font-weight:800;color:#26343f;cursor:pointer;box-shadow:0 3px 0 #0002;white-space:nowrap}
 button,select,a,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .panel,#teampanel,#copanel{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .hud{right:max(12px,env(safe-area-inset-right))}.brand{left:max(12px,env(safe-area-inset-left))}
@@ -11,7 +12,10 @@ button,select,a,label,summary{touch-action:manipulation;-webkit-tap-highlight-co
 @media(pointer:coarse){#dock button,#cobtn,#qgbtn,.panel button,#teampanel button,#copanel button{min-height:42px}.panel select,#teampanel select,#copanel select{min-height:42px;font-size:16px}input,textarea{font-size:16px}}
 @media(pointer:coarse){#hint{bottom:max(76px,calc(env(safe-area-inset-bottom) + 76px))}#reset{bottom:max(64px,calc(env(safe-area-inset-bottom) + 64px))}}
 @media(max-width:900px){.brand{display:none}#hint{bottom:max(76px,calc(env(safe-area-inset-bottom) + 76px))!important}#reset{bottom:max(64px,calc(env(safe-area-inset-bottom) + 64px))}}
+@media(min-width:601px) and (max-width:900px){#dock{gap:5px}#dock>button,#dock>a{padding:9px 7px;font-size:13px}}
 @media(max-width:600px){
+ /* Every button of the dock stays on screen: they share the width, the ones with a name take more. */
+ #dock{gap:5px}#dock>button,#dock>a{flex:1 1 auto;min-width:0;padding:10px 2px;text-align:center;white-space:nowrap}
  .hud{left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right))}
  #dock{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));justify-content:flex-end}
  #hint{bottom:max(84px,calc(env(safe-area-inset-bottom) + 84px))!important;left:50%!important;max-width:calc(100vw - 24px)!important;font-size:13.5px!important;padding:8px 12px!important}
