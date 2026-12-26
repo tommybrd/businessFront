@@ -12,7 +12,7 @@ button,select,a,label,summary{touch-action:manipulation;-webkit-tap-highlight-co
 @media(pointer:coarse){#dock button,#cobtn,#qgbtn,.panel button,#teampanel button,#copanel button{min-height:42px}.panel select,#teampanel select,#copanel select{min-height:42px;font-size:16px}input,textarea{font-size:16px}}
 @media(pointer:coarse){#hint{bottom:max(76px,calc(env(safe-area-inset-bottom) + 76px))}#reset{bottom:max(64px,calc(env(safe-area-inset-bottom) + 64px))}}
 @media(max-width:900px){.brand{display:none}#hint{bottom:max(76px,calc(env(safe-area-inset-bottom) + 76px))!important}#reset{bottom:max(64px,calc(env(safe-area-inset-bottom) + 64px))}}
-@media(min-width:601px) and (max-width:900px){#dock{gap:5px}#dock>button,#dock>a{padding:9px 7px;font-size:13px}}
+@media(min-width:601px) and (max-width:900px){#dock{gap:5px}#dock>button,#dock>a{padding:9px 7px;font-size:13px}#dock.many>button span{display:none}}
 @media(max-width:600px){
  /* Every button of the dock stays on screen: they share the width, the ones with a name take more. */
  #dock{gap:5px}#dock>button,#dock>a{flex:1 1 auto;min-width:0;padding:10px 2px;text-align:center;white-space:nowrap}
