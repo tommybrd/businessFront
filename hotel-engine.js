@@ -32,7 +32,10 @@ export const shop=K.makeShop(LEVELS,OPTIONS);const {n,has}=shop;
 const NEED={desk:5,clean:9,service:4,fix:9},ASKS=[['🍽️','meal','repas jamais arrivé'],['🧺','linen','serviettes jamais apportées']];
 export const cor=f=>-GAP*f+2.3,laneOf=z=>z>-1.7?0:Math.min(FLOORS-1,Math.ceil((-1.7-z)/GAP));
 // Walking inside: out to the corridor, along it, by the lift to another floor, then in by the door. null: straight ahead.
-export function way(x,z,tx,tz){const a=laneOf(z),b=laneOf(tz),ca=cor(a),inR=z<ca-1;if(a!==b){if(inR)return [x,ca];if(Math.abs(x-LIFT)>.2)return [LIFT,a?ca:Math.max(ca,Math.min(z,3))];return [LIFT,cor(b)];}
+// Between two floors, whoever stands in the lift stays in it until the corridor of the floor they go to.
+export function way(x,z,tx,tz){const a=laneOf(z),b=laneOf(tz),ca=cor(a),inR=z<ca-1,lift=Math.abs(x-LIFT)<=.2;
+ if(a!==b)return lift?[LIFT,cor(b)]:inR?[x,ca]:[LIFT,a?ca:Math.max(ca,Math.min(z,3))];
+ if(lift&&Math.abs(z-ca)>.2&&Math.abs(tx-LIFT)>.2)return [LIFT,ca];
  if(Math.abs(x-tx)<.8)return null;if(inR)return [x,ca];if(tz<ca-1)return [tx,ca];return null;}
 export const MISSIONS=[{id:'desk',label:'Accueil : enregistrer les clients',icon:'🛎️'},{id:'clean',label:'Ménage des chambres',icon:'🧹'},{id:'service',label:'Service en chambre',icon:'🍽️'},{id:'fix',label:'Réparations',icon:'🔧'},{id:'rest',label:'Pause',icon:'💤'}];
 export const W=makeWorkers({missions:MISSIONS,dock:[-6,6.6],sources:{linen:LINEN,meal:KITCHEN},way,mult:(s,m)=>m==='clean'?1+.15*n(s,'laundry'):1,done,ok:(s,j)=>j.m!=='desk'||!!nextGuest(s)});
