@@ -77,14 +77,15 @@ export const backlog=(s,loop)=>loop==='dev'?1e9:loop==='bugs'?s.bugs*BUG_WORK:lo
 export const pressure=(s,loop)=>loop==='dev'?.3:loop==='bugs'?s.bugs/8:loop==='support'?s.tickets/(TICKET_WORK*6):loop==='ops'?s.opsQ/opsCap(s):loop==='qualif'?s.leads/16:loop==='demo'?s.ql/8:loop==='sales'?s.dm/6:0;
 // Where an autonomous robot goes. Each station asks for hands in units of work per second: what comes in, plus what waits, to be cleared in a minute
 // or so, less what the machines do. The queues of the sales funnel can hold thousands, so what each station may ask for is capped to a share of the
-// crew: bugs, support and servers always get theirs (a small crew does not run after a lone bug, nor to servers that are nearly idle). A sale nearly made is worth more than a new prospect, so the end of the funnel comes first.
+// crew: bugs, support and servers always get theirs (a small crew does not run after a lone bug, nor to servers that are nearly idle). A sale nearly made is worth more than a new prospect, so the end of the funnel comes first,
+// and nobody feeds a step whose own queue already overflows (`room`: the work waiting there, in seconds of the whole crew).
 const WORTH={ops:3,support:1,bugs:4,sales:2,demo:1.5,qualif:1,dev:1};
-export function needOf(s,loop,power){const upTo=(share,v)=>Math.min(power*share,Math.max(0,v)),load=s.opsQ/opsCap(s);
+export function needOf(s,loop,power){const upTo=(share,v)=>Math.min(power*share,Math.max(0,v)),load=s.opsQ/opsCap(s),room=next=>clamp(1.5-next/(power*20),0,1);
  if(loop==='ops')return load<.1?0:opsGrowth(s)+(load>.25?s.opsQ/30:0);
  if(loop==='support')return upTo(Math.max(.2,.6/power),ticketRate(s)+s.tickets/90);
  if(loop==='bugs')return power<4&&s.bugs<1?0:upTo(1,(bugRate(s)+s.bugs/90)*BUG_WORK/eff(s));
- if(loop==='qualif')return upTo(.6,(leadRate(s)+s.leads/60)*QUAL_WORK-s.levels.crm*1.5);
- if(loop==='demo')return upTo(.6,s.ql/20*DEMO_WORK-s.levels.bot*1.2);
+ if(loop==='qualif')return upTo(.6,(leadRate(s)+s.leads/60)*QUAL_WORK-s.levels.crm*1.5)*room(s.ql*DEMO_WORK);
+ if(loop==='demo')return upTo(.6,s.ql/20*DEMO_WORK-s.levels.bot*1.2)*room(s.dm*CLOSE_WORK);
  if(loop==='sales')return upTo(.6,s.dm/10*CLOSE_WORK);
  return loop==='dev'?power*(s.features<24?.35:.02):0;}
 // The station that needs hands most, counting the robots already there; a robot does not leave its station for a small difference.
