@@ -1,6 +1,7 @@
 // The pay & taxes panel of the HQ: the player's own pay in each business (a fixed part and a share of the profit), dividends and the
 // player's own account, the accounts of each business's last day (charges, pay, corporate tax), and the levels that lower charges and taxes.
 // Everything is read from and written to holding.js / finance.js.
+import {holdDraw} from './hold.js';
 import {finView,setPay,finOpt,payDividend,contribute} from './holding.js';
 import {kindOf,labelOf,iconOf} from './instances.js';
 import {OPT,optCost,optMult,SOCIAL,FLAT,IS,FIXED,perYear,perDay} from './finance.js';
@@ -10,7 +11,7 @@ const TABS=[['pay','💼 Ma paie'],['books','📊 Comptes'],['opt','📒 Optimis
 const nameOf=id=>`${iconOf(id)} ${labelOf(id)}`,pct=v=>Math.round(v*100)+' %',pc=v=>Number.isFinite(v)?(v*100).toLocaleString('fr-FR',{maximumFractionDigits:Math.abs(v)<.1?1:0})+' %':'—';
 const FIXES=[0,12e3,24e3,36e3,50e3,75e3,100e3,150e3,250e3,500e3,1e6,2.5e6,5e6,10e6],SHARES=[0,.05,.1,.15,.2,.3,.4,.5];
 export function mountFin({panel,tabs,body,onChange}){let tab='pay',key='';
- const draw=force=>{const V=finView(),k=JSON.stringify([tab,Math.floor(V.money),Math.floor(V.me),V.opt,Object.values(V.rows).map(r=>[r.pay,r.book?.day,r.owed,r.year?.n])]);if(!force&&k===key)return;key=k;
+ const held=holdDraw(panel),draw=force=>{if(!force&&held())return;const V=finView(),k=JSON.stringify([tab,Math.floor(V.money),Math.floor(V.me),V.opt,Object.values(V.rows).map(r=>[r.pay,r.book?.day,r.owed,r.year?.n])]);if(!force&&k===key)return;key=k;
   tabs.textContent='';for(const [id,label] of TABS){const x=el('button',null,label);x.type='button';x.setAttribute('aria-pressed',id===tab);x.onclick=()=>{tab=id;draw(true);};tabs.append(x);}
   body.textContent='';const again=()=>{onChange?.();draw(true);};
   const btn=(label,fn,ok=true,cls='btn')=>{const x=el('button',cls,label);x.type='button';x.disabled=!ok;x.onclick=()=>{fn();again();};return x;};

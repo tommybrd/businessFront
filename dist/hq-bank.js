@@ -1,5 +1,6 @@
 // The bank panel of the HQ: transfers between the HQ treasury and each business, the group's savings and loan, the market, and the bank's levels.
 // Everything is read from and written to holding.js; nothing here knows the rules of a business.
+import {holdDraw} from './hold.js';
 import {accounts,transfer,setSweep,ledger,holdingMoney,bank,bankDo,bankLevel,groupRevenue,bankWorth} from './holding.js';
 import {kindOf,labelOf,iconOf,validId} from './instances.js';
 import {listed,rate,loanLimit,portfolio,levelCost,LEVELS,LOAN_RATE,STOCK_EVERY,savingsCap} from './bank.js';
@@ -10,7 +11,7 @@ const TABS=[['transfers','💸 Virements'],['savings','🏦 Épargne et crédit'
 function spark(hist){const w=84,h=34,mn=Math.min(...hist),mx=Math.max(...hist),ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('width',w);svg.setAttribute('height',h);
  const pl=document.createElementNS(ns,'polyline');pl.setAttribute('points',hist.map((v,i)=>`${(i/Math.max(1,hist.length-1)*w).toFixed(1)},${(h-2-(v-mn)/Math.max(.01,mx-mn)*(h-4)).toFixed(1)}`).join(' '));pl.setAttribute('fill','none');pl.setAttribute('stroke',hist[hist.length-1]>=hist[0]?'#2f9e4f':'#e8483a');pl.setAttribute('stroke-width','2');svg.append(pl);return svg;}
 export function mountBank({panel,tabs,body,onChange}){let tab='transfers',key='';
- const draw=force=>{const h=holdingMoney()??0,A=accounts(),b=bank(),k=JSON.stringify([tab,Math.floor(h),A,b.savings,b.debt,b.level,Object.values(b.stocks).map(s=>[s.owned,Math.round(s.price)]),ledger().length]);if(!force&&k===key)return;key=k;
+ const held=holdDraw(panel),draw=force=>{if(!force&&held())return;const h=holdingMoney()??0,A=accounts(),b=bank(),k=JSON.stringify([tab,Math.floor(h),A,b.savings,b.debt,b.level,Object.values(b.stocks).map(s=>[s.owned,Math.round(s.price)]),ledger().length]);if(!force&&k===key)return;key=k;
   tabs.textContent='';for(const [id,label] of TABS){const x=el('button',null,label);x.type='button';x.setAttribute('aria-pressed',id===tab);x.onclick=()=>{tab=id;draw(true);};tabs.append(x);}
   body.textContent='';const again=()=>{onChange?.();draw(true);};
   const btn=(label,fn,ok=true)=>{const x=el('button',null,label);x.type='button';x.disabled=!ok;x.onclick=()=>{fn();again();};return x;};
