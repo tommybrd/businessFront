@@ -27,7 +27,7 @@ export const expandCost=s=>Math.round(1500*1.7**(slotsOf(s)-SLOTS)/10)*10;
 export function expandHq(s,spend){if(!spend(expandCost(s)))return false;s.slots=slotsOf(s)+1;s.rooms.push(null);return true;}
 // ---- Control room: what the console of the lobby shows, level by level (the player buys them with the group account) ----
 export const CONTROL=[
- {name:'Écran d’historique',desc:'La courbe de la fortune du groupe, jour après jour.'},
+ {name:'Écran d’historique',desc:'La courbe de la valorisation du groupe, jour après jour.'},
  {name:'Alertes',desc:'Factures en retard, entreprises à l’arrêt, avis qui chutent : tout ce qui demande votre visite.'},
  {name:'Prévisions',desc:'Recettes du groupe par jour et temps pour atteindre le prochain palier.'},
  {name:'Détails par entreprise',desc:'Réputation, factures en attente et clients perdus de chaque entreprise.'}];
