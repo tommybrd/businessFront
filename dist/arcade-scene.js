@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
 import {zoom,initZoom} from './zoom.js';
 import {rivalSign} from './rival-sign.js';
+import {studio,look,kit,person as makePerson,robot as makeRobot,pose,release,loaded} from './models.js';
 import {STATIONS,SHELVES,SOURCES,REGISTERS,KIOSKS,PICKUP,COWS,PASTURE,kioskAt,tableAt,pickupSpot,pickupCap,DOOR,PRODUCTS,registerOpen,stationTime,stationCaps,shelfCap,sourceCap,sourceOpen,shelfOpen,cowCount,kioskCount,hasTerminal,
  inZone,outZone,shelfZone,stationOpen,visibleUnlocks,MEGAPHONE,adsLevel,PATIENCE,MISSIONS,KIOSK_ORDER,TABLES,SINK,DESK,DOCK,DRIVE,hourOf,washLevel,billsDue,REPAIR,TECH_DELAY,SAFE,ATM,BUY_DELAY,plotOpen,BELT_LEGS,beltLevel,beltEnds,beltItem,beltAvailable,ITEMS,market} from './arcade-engine.js';
 const WAR_AT=[2.2,.55,-1.1];
@@ -12,11 +13,9 @@ export function createArcadeScene(canvas,getState){
  initZoom(canvas);
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor('#9fd46a');
  const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-12,12,9,-9,.1,200),sun=new THREE.DirectionalLight('#fff4e0',2.6);const small=matchMedia('(max-width:700px),(pointer:coarse)').matches;sun.castShadow=true;sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,far:120});sun.shadow.normalBias=.03;const hemi=new THREE.HemisphereLight('#ffffff','#7a9a5a',2.1);scene.add(sun,sun.target,hemi);
- const mats=new Map(),mat=c=>{if(!mats.has(c))mats.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.85}));return mats.get(c);};
+ const mats=new Map(),mat=c=>{if(!mats.has(c))mats.set(c,look(c));return mats.get(c);};
+ const {box,cyl,ball}=kit(mat);studio(renderer,scene,hemi);
  const geo={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,16),sphere:new THREE.SphereGeometry(1,12,10),cap:new THREE.CapsuleGeometry(.28,.5,4,10)};
- function box(p,w,h,d,x,y,z,c,shadow=true){const m=new THREE.Mesh(geo.box,mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;p.add(m);return m;}
- function cyl(p,r,h,x,y,z,c){const m=new THREE.Mesh(geo.cyl,mat(c));m.scale.set(r,h,r);m.position.set(x,y,z);m.castShadow=true;p.add(m);return m;}
- function ball(p,r,x,y,z,c,sy=1){const m=new THREE.Mesh(geo.sphere,mat(c));m.scale.set(r,r*sy,r);m.position.set(x,y,z);m.castShadow=true;p.add(m);return m;}
  function sprite(w,h,cw=256){const c=document.createElement('canvas');c.width=cw;c.height=Math.round(cw*h/w);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map,depthTest:false,transparent:true}));s.scale.set(w,h,1);s.renderOrder=20;let last='';s.userData.draw=(key,paint)=>{if(key===last)return;last=key;const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);paint(ctx,c.width,c.height);map.needsUpdate=true;};return s;}
  function pill(s,text,{bg='#ffffffee',fg='#2b3a44',size=.5}={}){s.userData.draw(text+bg+fg,(ctx,w,h)=>{ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(4,4,w-8,h-8,h/2-4);ctx.fill();ctx.fillStyle=fg;ctx.font=`800 ${Math.round(h*size)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,w/2,h/2+2,w-16);});}
  const repeat=(k,n)=>Array.from({length:Math.max(0,n)},()=>k);
@@ -28,13 +27,15 @@ export function createArcadeScene(canvas,getState){
  const B=()=>new THREE.BoxGeometry(1,1,1),C=(t=1,b=1,seg=14)=>new THREE.CylinderGeometry(t,b,1,seg),S=(ws=12,hs=8,phi=Math.PI)=>new THREE.SphereGeometry(1,ws,hs,0,Math.PI*2,0,phi);
  let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
  const potatoGeo=(()=>{const g=new THREE.IcosahedronGeometry(.15,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const k=.9+rnd()*.2;p.setXYZ(i,p.getX(i)*k*1.15,p.getY(i)*k*.78,p.getZ(i)*k*.9);}g.computeVertexNormals();return part(g,{y:.12});})();
+ // A leaf of lettuce: a disc whose edge waves.
+ const WAVY=(()=>{const g=new THREE.CylinderGeometry(.225,.215,.02,36,1),P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i);if(Math.hypot(x,z)>.1)P.setY(i,P.getY(i)+.018*Math.sin(Math.atan2(z,x)*9));}g.computeVertexNormals();return g;})();
  const MODELS={
   potato:[[potatoGeo,'#c4935a']],
   fries:[[part(C(.165,.12,4),{y:.12,sy:.24,ry:Math.PI/4}),'#d8342a'],[merge([part(B(),{y:.2,sx:.25,sy:.035,sz:.18}),...Array.from({length:10},(_,i)=>part(B(),{x:-.09+(i%5)*.045,z:i<5?-.035:.035,y:.27+((i*7)%5)*.012,sx:.032,sy:.17+((i*3)%4)*.02,sz:.032,rz:((i%3)-1)*.12,rx:((i*5)%3-1)*.08}))]),'#f4c542']],
   raw:[[part(C(.17,.17),{y:.035,sy:.06}),'#e8737c'],[merge([0,1,2].map(i=>part(B(),{x:-.07+i*.07,y:.067,sx:.025,sy:.004,sz:.22,ry:.5}))),'#f8dede']],
   steak:[[part(C(.17,.16),{y:.035,sy:.06}),'#6b3a24'],[merge([0,1,2].map(i=>part(B(),{x:-.07+i*.07,y:.067,sx:.03,sy:.004,sz:.26,ry:.7}))),'#2b160c']],
-  burger:[[part(C(.19,.18),{y:.035,sy:.07}),'#d9953f'],[part(C(.2,.2),{y:.1,sy:.06}),'#5a2e1a'],[part(B(),{y:.135,sx:.34,sy:.02,sz:.34,ry:Math.PI/4}),'#f5c234'],[part(C(.215,.215),{y:.152,sy:.022}),'#6cbf3d'],
-   [part(S(14,8,Math.PI/2),{y:.163,sx:.2,sy:.13,sz:.2}),'#e0a24a'],[merge(Array.from({length:8},(_,i)=>{const a=i*2.4,r=.06+(i%3)*.04;return part(S(5,4),{x:Math.cos(a)*r,z:Math.sin(a)*r,y:.163+Math.sqrt(Math.max(0,1-(r/.2)**2))*.13,sx:.018,sy:.01,sz:.01,ry:a});})),'#fbf0d0']],
+  burger:[[part(C(.19,.18),{y:.035,sy:.07}),'#d9953f'],[part(C(.2,.2),{y:.1,sy:.06}),'#5a2e1a'],[part(B(),{y:.135,sx:.34,sy:.02,sz:.34,ry:Math.PI/4}),'#f5c234'],[part(WAVY,{y:.155}),'#6fb544'],[part(C(.165,.165,16),{x:.02,y:.166,sy:.02}),'#d8402e'],
+   [part(S(18,10,Math.PI/2),{y:.168,sx:.205,sy:.13,sz:.205}),'#dd9a42'],[merge(Array.from({length:8},(_,i)=>{const a=i*2.4,r=.06+(i%3)*.04;return part(S(5,4),{x:Math.cos(a)*r,z:Math.sin(a)*r,y:.163+Math.sqrt(Math.max(0,1-(r/.2)**2))*.13,sx:.018,sy:.01,sz:.01,ry:a});})),'#fbf0d0']],
   cup:[[part(new THREE.CylinderGeometry(.12,.09,1,14,1,true),{y:.13,sy:.26}),'#f4f2ea']],
   soda:[[part(C(.12,.09),{y:.13,sy:.26}),'#d8342a'],[merge([part(C(.125,.125),{y:.27,sy:.025}),part(C(.015,.015,6),{y:.36,x:.03,sy:.18,rz:.15}),part(B(),{y:.15,sx:.2,sy:.06,sz:.02,z:.11})]),'#fafafa']],
   beef:[[part(new THREE.CapsuleGeometry(.11,.16,4,8),{y:.12,rz:Math.PI/2,sz:1.1}),'#b8323a'],[merge([part(C(.035,.035,8),{y:.12,sy:.44,rz:Math.PI/2}),part(S(8,6),{x:.24,y:.12,sx:.05,sy:.05,sz:.05}),part(S(8,6),{x:-.24,y:.12,sx:.05,sy:.05,sz:.05})]),'#f4efe4']],
@@ -76,7 +77,7 @@ export function createArcadeScene(canvas,getState){
    for(const m of e.meshes)m.setMatrixAt(e.n,T.matrix);e.n++;heights.set(cell,y+H[k]);}
   for(const e of pool.values())for(const m of e.meshes){m.count=e.n;m.visible=e.n>0;m.instanceMatrix.needsUpdate=true;if(e.n)m.computeBoundingSphere();}}
  // Takes a model out of the scene and frees what belonged to it alone (label textures, instanced stacks); shared geometries and materials stay.
- function drop(g){scene.remove(g);g.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isSprite||(o.isMesh&&o.material.isMeshBasicMaterial&&o.material.map)){o.material.map.dispose();o.material.dispose();if(o.isMesh)o.geometry.dispose();}});}
+ function drop(g){scene.remove(g);release(g);g.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isSprite||(o.isMesh&&o.material.isMeshBasicMaterial&&o.material.map)){o.material.map.dispose();o.material.dispose();if(o.isMesh)o.geometry.dispose();}});}
  const carryLayout=n=>n<=10?{}:n<=24?{cols:2,step:.36}:{cols:2,rows:2,step:.36,dstep:.34};
  // Flat icon painted on a pad: what goes there (input) or what comes out of it.
  const ICON={chicken:'🍗',nuggets:'🍗',lettuce:'🥬',salad:'🥗',beans:'🫘',coffee:'☕',potato:'🥔',fries:'🍟',raw:'🥩',steak:'🍖',burger:'🍔',cup:'🥛',soda:'🥤',beef:'🐄',milk:'🍼',icecream:'🍦',tray:'🍽️'};
@@ -84,17 +85,10 @@ export function createArcadeScene(canvas,getState){
  function textPlane(text,w,h,{bg='#26343f',fg='#fff',font='900 64px system-ui'}={}){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const ctx=c.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle=fg;ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,c.width/2,c.height/2+4,c.width-30);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map,roughness:.6}));}
 
  // Characters.
- function person(color,{hat=null}={}){const g=new THREE.Group(),body=new THREE.Mesh(geo.cap,mat(color));body.position.y=.62;body.castShadow=true;g.add(body);ball(g,.24,0,1.25,0,'#f0c9a8');if(hat)box(g,.42,.12,.42,0,1.47,0,hat);
-  const back=new THREE.Group();back.position.set(0,.85,-.38);g.add(back);g.userData.back=back;g.userData.body=body;scene.add(g);return g;}
+ const person=(color,{hat=null}={})=>{const g=makePerson({shirt:color,hat});scene.add(g);return g;};
  // Robot: wheeled box with a screen face and an antenna light, a tray on its back for the load; accent colour per chain.
- function robotModel(accent){const g=new THREE.Group(),body=new THREE.Group();body.position.y=.62;g.add(body);
-  for(const x of [-.24,.24])for(const z of [-.18,.18]){const w=cyl(g,.11,.08,x,.11,z,'#3d454b');w.rotation.z=Math.PI/2;}
-  box(body,.62,.5,.5,0,-.2,0,'#d5dde1');box(body,.64,.08,.52,0,-.42,0,accent);box(body,.46,.3,.4,0,.2,0,'#e9eef0');box(body,.36,.14,.02,0,.22,.21,'#2b3a44');
-  for(const x of [-.08,.08])box(body,.06,.05,.01,x,.23,.222,'#5fe0ff',false);cyl(body,.02,.22,0,.46,0,'#8a959b');const lamp=ball(body,.05,0,.6,0,accent);
-  const back=new THREE.Group();back.position.set(0,.27,-.32);g.add(back);
-  // Levels show on the robot: a gold band for automation 2, a cyan one for 3; the bigger it is, the faster.
-  const band2=box(body,.66,.05,.54,0,-.02,0,'#f4c542',false),band3=box(body,.48,.05,.42,0,.4,0,'#5fe0ff',false);band2.visible=band3.visible=false;g.userData={back,body,lamp,robot:true,band2,band3};scene.add(g);return g;}
- function animate(g,a,t){g.position.set(a.x,0,a.z);g.rotation.y=a.heading;g.userData.body.position.y=.62+(a.moving?Math.abs(Math.sin(t*12))*(g.userData.robot?.02:.07):0);if(g.userData.lamp)g.userData.lamp.visible=!a.moving||Math.sin(t*10)>0;}
+ const robotModel=accent=>{const g=makeRobot(accent,1.06,mat);scene.add(g);return g;};
+ function animate(g,a,t){g.position.set(a.x,0,a.z);g.rotation.y=a.heading;pose(g,t,{move:!!a.moving,carry:loaded(g)});if(g.userData.lamp)g.userData.lamp.visible=!a.moving||Math.sin(t*10)>0;}
  const chainColor=loop=>/cash/i.test(loop)?'#2f7d4f':/fries|potato/i.test(loop)?'#f0a830':/soda|cup/i.test(loop)?'#3a8ee0':/farm|beef|butcher/i.test(loop)?'#7a5a3a':/dessert|milk|ice/i.test(loop)?'#e86fa8':/salad|garden/i.test(loop)?'#4fae4f':/coffee|beans/i.test(loop)?'#6b4a2f':/nugget|chicken/i.test(loop)?'#e8c04a':'#d8432f';
 
  // Ground, restaurant floor, counter, field, kitchen.
@@ -301,7 +295,7 @@ export function createArcadeScene(canvas,getState){
  const DAYC={clear:new THREE.Color('#9fd46a'),ground:new THREE.Color('#a9db6e'),sun:new THREE.Color('#fff4e0')},NIGHTC={clear:new THREE.Color('#22324a'),ground:new THREE.Color('#3f5d55'),sun:new THREE.Color('#9fb4ff')},DUSK=new THREE.Color('#ffb070'),tmpC=new THREE.Color();
  // Light of the day: bright from 9:00 to 19:00, warm at dusk, dark blue at night (the kitchen stays readable).
  function daylight(s){const h=hourOf(s),n=h>=23||h<5?1:h<8?1-(h-5)*.25:h<9?(9-h)*.25:h>=20?(h-20)/3*.8:0,dusk=h>=18?Math.min(1,(h-18)/2)*(1-n):0;
-  sun.intensity=2.6*(1-.65*n);hemi.intensity=2.1*(1-.5*n);sun.color.copy(DAYC.sun).lerp(DUSK,dusk*.6).lerp(NIGHTC.sun,n);
+  sun.intensity=2.15*(1-.65*n);hemi.intensity=2.1*(1-.5*n);scene.environmentIntensity=.3*(1-.55*n);sun.color.copy(DAYC.sun).lerp(DUSK,dusk*.6).lerp(NIGHTC.sun,n);
   renderer.setClearColor(tmpC.copy(DAYC.clear).lerp(NIGHTC.clear,n));ground.material.color.copy(DAYC.ground).lerp(NIGHTC.ground,n);}
  function sync(dt){const s=getState();time+=dt;daylight(s);floorCare(s,dt);
   animate(player,s.player,time);stackOf(player.userData.back,s.player.carry,carryLayout(s.player.carry.length));

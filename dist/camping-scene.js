@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
 import {zoom,initZoom} from './zoom.js';
 import {rivalSign} from './rival-sign.js';
+import {studio,look,kit,person as makePerson,robot as makeRobot,pose,release,loaded} from './models.js';
 import {PITCHES,KINDS,GARDEN,doorOf,RECEPTION,SHOP,SHELVES,SOURCES,SANIT,DUMP,POOL,STAGE,ELEC,DESK,GATE,ROAD_Z,ROAD_END,visibleUnlocks,pitchOpen,sourceOpen,shelfOpen,shelfCap,sourceCap,sanitCap,cabins,dumpCap,hourOf,OPEN,PATIENCE,MISSIONS,billsDue,REPAIR,EVENTS,SHOWS,shelfZone,zoneOf,RACK_KINDS,OVEN,ovenCap,ITEMS,BUY_DELAY,INSPECT_LEN,LOISIRS,SHUTTLE_SLOTS,BIKES,PADDLES,BASINS,BASIN_ORDER,TECH,SPA,BAR,LIFE_CHAIR,LOUNGERS,loungeCount,guardedBasins,waterIssue,WATER_TEXT,INCIDENTS,barCap,TIERS,BOREHOLE,tankCap,powerLoad,powerCap,CLUB,RESTO,MACH} from './camping-engine.js';
 import {money as fmtM,num as fmtN} from './money.js';
 
@@ -11,13 +12,11 @@ export function createCampingScene(canvas,getState){
  initZoom(canvas);
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor('#9fd46a');
  const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-12,12,9,-9,.1,200),sun=new THREE.DirectionalLight('#fff4e0',2.6);const small=matchMedia('(max-width:700px),(pointer:coarse)').matches;sun.castShadow=true;sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,far:120});sun.shadow.normalBias=.03;const hemi=new THREE.HemisphereLight('#ffffff','#7a9a5a',2.1);scene.add(sun,sun.target,hemi);
- const mats=new Map(),mat=c=>{if(!mats.has(c))mats.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.85}));return mats.get(c);};
+ const mats=new Map(),mat=c=>{if(!mats.has(c))mats.set(c,look(c));return mats.get(c);};
+ const {box,cyl,ball}=kit(mat);studio(renderer,scene,hemi);
  const geo={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,16),sphere:new THREE.SphereGeometry(1,12,10),cap:new THREE.CapsuleGeometry(.28,.5,4,10),pyr:new THREE.ConeGeometry(1,1,4)};
  // A see-through striped awning: shorter and clear enough to read the counter and the goods under it.
  function awning(p,cx,c1,c2){for(let i=0;i<9;i++){const m=box(p,.5,.06,1.1,cx-2+i*.5,2.5,5.45,i%2?c1:c2,false);m.rotation.x=-.12;m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.45;m.material.depthWrite=false;}}
- function box(p,w,h,d,x,y,z,c,shadow=true){const m=new THREE.Mesh(geo.box,mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;p.add(m);return m;}
- function cyl(p,r,h,x,y,z,c){const m=new THREE.Mesh(geo.cyl,mat(c));m.scale.set(r,h,r);m.position.set(x,y,z);m.castShadow=true;p.add(m);return m;}
- function ball(p,r,x,y,z,c,sy=1){const m=new THREE.Mesh(geo.sphere,mat(c));m.scale.set(r,r*sy,r);m.position.set(x,y,z);m.castShadow=true;p.add(m);return m;}
  function sprite(w,h,cw=256){const c=document.createElement('canvas');c.width=cw;c.height=Math.round(cw*h/w);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map,depthTest:false,transparent:true}));s.scale.set(w,h,1);s.renderOrder=20;let last='';s.userData.draw=(key,paint)=>{if(key===last)return;last=key;const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);paint(ctx,c.width,c.height);map.needsUpdate=true;};return s;}
  function pill(s,text,{bg='#ffffffee',fg='#2b3a44',size=.5}={}){s.userData.draw(text+bg+fg,(ctx,w,h)=>{ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(4,4,w-8,h-8,h/2-4);ctx.fill();ctx.fillStyle=fg;ctx.font=`800 ${Math.round(h*size)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,w/2,h/2+2,w-16);});}
  function textPlane(text,w,h,{bg='#26343f',fg='#fff',font='900 64px system-ui'}={}){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const ctx=c.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle=fg;ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,c.width/2,c.height/2+4,c.width-30);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map,roughness:.6}));}
@@ -50,18 +49,13 @@ export function createCampingScene(canvas,getState){
   for(const c of [...group.children])group.remove(c);const per=cols*rows,heights=new Map();
   list.slice(0,max).forEach((k,i)=>{const cell=i%per,col=cell%cols,row=Math.floor(cell/cols),y=heights.get(cell)??0,m=itemMesh(k);m.position.set((col-(cols-1)/2)*step,y,(row-(rows-1)/2)*dstep);m.rotation.y=((i*37)%7-3)*.1;group.add(m);heights.set(cell,y+(H[k]??.2));});}
  const carryLayout=n=>n<=10?{}:{cols:2,step:.36};
- function drop(g){scene.remove(g);g.traverse(o=>{if(o.isSprite||(o.isMesh&&o.material.isMeshBasicMaterial&&o.material.map)){o.material.map.dispose();o.material.dispose();if(o.isMesh)o.geometry.dispose();}});}
+ function drop(g){scene.remove(g);release(g);g.traverse(o=>{if(o.isSprite||(o.isMesh&&o.material.isMeshBasicMaterial&&o.material.map)){o.material.map.dispose();o.material.dispose();if(o.isMesh)o.geometry.dispose();}});}
 
  // Characters.
  // A robot of the team: the accent colour shows its job, a gold band its automation, and the bigger it is the faster.
- function robotModel(accent){const g=new THREE.Group(),body=new THREE.Group();body.position.y=.62;g.add(body);
-  for(const x of [-.24,.24])for(const z of [-.18,.18]){const w=cyl(g,.11,.08,x,.11,z,'#3d454b');w.rotation.z=Math.PI/2;}
-  box(body,.62,.5,.5,0,-.2,0,'#d5dde1');const acc=box(body,.64,.08,.52,0,-.42,0,accent);box(body,.46,.3,.4,0,.2,0,'#e9eef0');box(body,.36,.14,.02,0,.22,.21,'#2b3a44');
-  for(const x of [-.08,.08])box(body,.06,.05,.01,x,.23,.222,'#5fe0ff',false);cyl(body,.02,.22,0,.46,0,'#8a959b');ball(body,.05,0,.6,0,'#5fe0ff');
-  const band2=box(body,.66,.05,.54,0,-.02,0,'#f4c542',false);band2.visible=false;const back=new THREE.Group();back.position.set(0,.3,-.34);g.add(back);g.userData={back,body,accent:acc,band2,robot:true};scene.add(g);return g;}
- function person(color,{hat=null}={}){const g=new THREE.Group(),body=new THREE.Mesh(geo.cap,mat(color));body.position.y=.62;body.castShadow=true;g.add(body);ball(g,.24,0,1.25,0,'#f0c9a8');if(hat)box(g,.42,.12,.42,0,1.47,0,hat);
-  const back=new THREE.Group();back.position.set(0,.85,-.38);g.add(back);g.userData.back=back;g.userData.body=body;scene.add(g);return g;}
- function animate(g,a,t){g.position.set(a.x,0,a.z);g.rotation.y=a.heading;g.userData.body.position.y=.62+(a.moving?Math.abs(Math.sin(t*12))*.07:0);}
+ const robotModel=accent=>{const g=makeRobot(accent,1.06,mat);scene.add(g);return g;};
+ const person=(color,{hat=null}={})=>{const g=makePerson({shirt:color,hat});scene.add(g);return g;};
+ function animate(g,a,t){g.position.set(a.x,0,a.z);g.rotation.y=a.heading;pose(g,t,{move:!!a.moving,carry:loaded(g)});if(g.userData.lamp)g.userData.lamp.visible=!a.moving||Math.sin(t*10)>0;}
  const JOB={clean:'#6ab04c',sanit:'#3a8ee0',shop:'#f0a830',pool:'#2fc7d8',fix:'#d8432f',rest:'#9aa4ab'};
 
  // Ground, alley, lanes, road and gate.
@@ -271,11 +265,11 @@ export function createCampingScene(canvas,getState){
  let night=0;
  // Light of the day: bright from 8:00 to 19:00, warm at dusk, dark blue after lights out (the paths stay readable).
  function daylight(s){const h=hourOf(s),n=s.clock>=OPEN?1:h>=20.5?(h-20.5)/2.5*.8:h<8?(8-h)*.25:0,dusk=h>=18&&s.clock<OPEN?Math.min(1,(h-18)/2)*(1-n):0;night=n;
-  sun.intensity=2.6*(1-.65*n);hemi.intensity=2.1*(1-.5*n);sun.color.copy(DAYC.sun).lerp(DUSK,dusk*.6).lerp(NIGHTC.sun,n);
+  sun.intensity=2.15*(1-.65*n);hemi.intensity=2.1*(1-.5*n);scene.environmentIntensity=.3*(1-.55*n);sun.color.copy(DAYC.sun).lerp(DUSK,dusk*.6).lerp(NIGHTC.sun,n);
   renderer.setClearColor(tmpC.copy(DAYC.clear).lerp(NIGHTC.clear,n));ground.material.color.copy(DAYC.ground).lerp(NIGHTC.ground,n);for(const l of lamps)l.material.emissiveIntensity=Math.min(1,n*1.6);}
  const lvlOf=(s,id)=>s.levels[id]??0;
  // The mascot costume: whoever stands on the pad at the kids' club wears a big yellow head.
- function mask(g,a){if(!g.userData.mask){const m=ball(g,.46,0,1.4,0,'#f6c945',.95);box(g,.18,.16,.1,0,1.35,.42,'#e8483a',false);m.visible=false;g.userData.mask=m;g.userData.nose=g.children[g.children.length-1];}g.userData.mask.visible=g.userData.nose.visible=!!a.costume;}
+ function mask(g,a){if(!g.userData.mask){const m=ball(g,.4,0,1.42,0,'#f6c945',.95);box(g,.18,.16,.1,0,1.38,.37,'#e8483a',false);m.visible=false;g.userData.mask=m;g.userData.nose=g.children[g.children.length-1];}g.userData.mask.visible=g.userData.nose.visible=!!a.costume;}
  const MOODFACE=m=>m<30?'😡':m<45?'😕':'';
  const cashList=v=>{const n=Math.min(18,Math.floor(v/20));return [...repeat('bundle',n),...(v-n*20>=1&&n<18?['bundle']:[])];};
 

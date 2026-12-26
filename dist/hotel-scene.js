@@ -1,6 +1,7 @@
 // HotelFront seen from above without its roof: the lobby in front, then one row of rooms per floor, the lift on the right. Rooms are drawn from
 // the state (type, renovation, dirty bed, breakdown); services bought appear on the terrace; guests carry their wish above their head.
 import {COLS,FLOORS,GAP,LIFT,DESK,LINEN,KITCHEN,DOOR,GUESTS,TYPES,slotPos,openSlots,cor} from './hotel-engine.js';
+import {plant} from './models.js';
 import {createCrowd,createKeyed,createMarks} from './biz-people.js';
 const RUG={std:'#7fa8d8',fam:'#f2b45a',biz:'#5a7396',duo:'#e58aa8',suite:'#9a6fd0'},BED={std:'#4a90e8',fam:'#f2a33a',biz:'#34506e',duo:'#d8486a',suite:'#6d3fb0'};
 export function hotelDecor(api){const {THREE,scene,group:F,mat,box,cyl,ball,glow,sign,emoji}=api,crowd=createCrowd(api),keyed=createKeyed(api),marks=createMarks({THREE,scene,crowd}),L=(txt,x,y,z,bg='#26343f',w=2.6)=>{const s=sign(w*1.3,.73);s.userData.set(txt,'',{bg});s.position.set(x,y,z);scene.add(s);return s;};
@@ -9,7 +10,7 @@ export function hotelDecor(api){const {THREE,scene,group:F,mat,box,cyl,ball,glow
  box(F,3.4,1,.8,DESK.x,.5,DESK.z-.2,'#8a5a3a');box(F,3.6,.1,1,DESK.x,1.05,DESK.z-.2,'#f4e2b8');ball(F,.12,DESK.x+1.2,1.2,DESK.z-.1,'#d4b04a',.7);box(F,.5,.35,.08,DESK.x-.8,1.3,DESK.z-.3,'#1b2a33');
  box(F,2,1.8,.7,LINEN.x-.6,.9,LINEN.z-1.1,'#cfd6dc');for(let i=0;i<6;i++)box(F,.5,.16,.45,LINEN.x-1.3+(i%3)*.7,.75+Math.floor(i/3)*.6,LINEN.z-.95,['#ffffff','#bfe0f5','#f6d3d0'][i%3],false);box(F,1,.7,.7,LINEN.x+.9,.35,LINEN.z-.8,'#e8c98f');
  box(F,3.2,1,.8,KITCHEN.x,.5,KITCHEN.z-.8,'#c9ced3');box(F,3.2,.08,.9,KITCHEN.x,1.04,KITCHEN.z-.8,'#8f9aa3');cyl(F,.28,.3,KITCHEN.x-.9,1.2,KITCHEN.z-.8,'#d8392c');cyl(F,.32,.06,KITCHEN.x+.5,1.12,KITCHEN.z-.8,'#ffffff');
- box(F,2.2,.45,.9,-6,.25,4.4,'#8e5fd0');box(F,2.2,.7,.25,-6,.6,4,'#7a4cc0');cyl(F,.5,.35,-6,.2,5.7,'#8a5a3a');for(const x of [-8.3,1.2]){cyl(F,.28,.5,x,.25,3.9,'#b5653a');ball(F,.5,x,.95,3.9,'#3f8f4a',1.3);}
+ box(F,2.2,.45,.9,-6,.25,4.4,'#8e5fd0');box(F,2.2,.7,.25,-6,.6,4,'#7a4cc0');cyl(F,.5,.35,-6,.2,5.7,'#8a5a3a');for(const x of [-8.3,1.2]){plant(F,x,3.9,mat,1.1);}
  box(F,23.4,.04,1.5,.4,.035,cor(0),'#c9566a',false);
  box(F,1.7,2.4,1.3,LIFT+.9,1.2,.2,'#9aa8b1');box(F,1.8,.04,GAP*FLOORS+2,LIFT,.03,-GAP*(FLOORS-1)/2+1.4,'#b9aecb',false);
  L('🛎️ Accueil',DESK.x,2.1,DESK.z-.4);L('🧺 Linge',LINEN.x,2.5,LINEN.z-1.2,'#3f8fa8',2.1);L('🍽️ Cuisine',KITCHEN.x,2.1,KITCHEN.z-.8,'#b0483a',2.3);
@@ -22,7 +23,7 @@ export function hotelDecor(api){const {THREE,scene,group:F,mat,box,cyl,ball,glow
   const bed=(x,ww)=>{box(g,ww,.3,1.6,x,.22,-.6,'#a87a4a');box(g,ww,.18,1.5,x,.45,-.58,'#ffffff');box(g,ww+.1,.75,.12,x,.5,-1.36,'#8a5a3a');const b=box(g,ww*.98,.1,.95,x,.58,-.3,BED[r.type]);if(dirty){b.rotation.y=.5;b.position.z+=.35;}else box(g,ww*.7,.12,.32,x,.6,-1.1,'#ffffff');};bed(bx,bw);if(r.type==='fam'){bed(.75,.8);ball(g,.16,1.35,.25,.7,'#e8483a');}
   if(r.type==='biz'){box(g,1,.6,.5,1.15,.35,-.9,'#7a5a3a');box(g,.45,.32,.05,1.15,.85,-1,'#1b2a33',false);}if(r.type==='duo'){ball(g,.13,1.3,.75,-1.1,'#d8486a');cyl(g,.05,.6,1.3,.35,-1.1,'#3f8f4a');}
   if(r.type==='suite'){box(g,1.2,.4,.6,-1,.25,.8,'#f4c542');cyl(g,.25,.45,1.2,.3,.7,'#ffffff');cyl(g,.4,.35,1.25,.2,-.9,'#e8f4fa');}
-  if(r.level>=1)cyl(g,.16,.3,-1.45,.2,-1.15,'#b5653a');if(r.level>=1)ball(g,.26,-1.45,.6,-1.15,'#3f9a4a',1.3);if(r.level>=3)box(g,.8,.45,.04,1,.8,-1.42,'#f4c542',false);if(r.level>=5)for(const x of [-1,1])box(g,1.1,.08,.16,x*1.2,1.13,d/2,'#f4c542',false);}
+  if(r.level>=1)plant(g,-1.45,-1.15,mat,.62);if(r.level>=3)box(g,.8,.45,.04,1,.8,-1.42,'#f4c542',false);if(r.level>=5)for(const x of [-1,1])box(g,1.1,.08,.16,x*1.2,1.13,d/2,'#f4c542',false);}
  // Terrace: what the hotel offers
  const EXTRA={pool:g=>{box(g,5,.12,6,17,.03,-1,'#e8d9c0',false);box(g,3.6,.08,4.4,17,.1,-1,'#38b0e0',false);for(const z of [-2.4,0])box(g,.6,.2,1.3,14.95,.2,z,'#ffffff');cyl(g,.05,1.8,14.95,.9,-1.2,'#8a5a3a');cyl(g,.9,.08,14.95,1.8,-1.2,'#e8483a');},
   spa:g=>{box(g,4,.12,4,17,.03,-8,'#cfe8df',false);cyl(g,1.2,.5,17,.3,-8,'#8a5a3a');cyl(g,1.05,.1,17,.56,-8,'#7fd8e8');for(const x of [15.6,18.4]){cyl(g,.15,.8,x,.4,-9.4,'#3f8f4a');}},

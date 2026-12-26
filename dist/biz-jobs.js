@@ -1,6 +1,7 @@
 // Jobs in space: the shared "who does what, where" of the hands-on businesses (HotelFront, CaféFront, GymFront, BuildFront). A job is a task at a
 // place ({m: mission, x, z, w: work left, item?: what to bring from its source}). Robots pick the best job of their mission (any job when
-// autonomous), fetch what it needs, walk there and do it; the director does it by standing there. Each business decides which jobs exist and
+// autonomous), fetch what it needs, walk there and do it; the director does it by standing there. A source marked `one` gives what is really
+// waiting there (a dough, a tray): never more than there are jobs for it. Each business decides which jobs exist and
 // what finishing one does: nothing here knows about hotels or ovens. Pure JSON state (s.jobs, s.helpers, s.player), no DOM.
 import {makeCrew,speedOf,DAY,LOAD_WINDOW,PLAYER_WORK,popup} from './biz-core.js';
 export const REACH=1.55,CARRY=3;
@@ -23,21 +24,23 @@ export function makeWorkers({missions,dock,sources={},mult=()=>1,done,ok=()=>tru
  function choose(s,h){let best=null,bv=-1e9;for(const j of s.jobs){if(j.by||!ok(s,j)||(!h.autoMode&&j.m!==h.loop))continue;const src=j.item?sources[j.item]:null,d=src?Math.hypot(src.x-h.x,src.z-h.z)+Math.hypot(src.x-j.x,src.z-j.z):Math.hypot(j.x-h.x,j.z-h.z),v=j.pri*12+Math.min(20,j.t*.4)-d*.5;if(v>bv){bv=v;best=j;}}return best;}
  function go(h,x,z,dt){if(way&&Math.hypot(x-h.x,z-h.z)>.15){const q=way(h.x,h.z,x,z);if(q){walk(h,q[0],q[1],dt);return false;}}return walk(h,x,z,dt);}
  function walk(h,x,z,dt){const dx=x-h.x,dz=z-h.z,d=Math.hypot(dx,dz);if(d<.15){h.moving=false;return true;}const st=Math.min(d,walkOf(h)*dt);h.x+=dx/d*st;h.z+=dz/d*st;h.heading=Math.atan2(dx,dz);h.moving=true;return false;}
- function step(s,dt){for(const j of s.jobs)j.t+=dt;{const k=Math.exp(-dt/DAY);for(const m of ids){const f=flow(s,m);f.i*=k;f.o*=k;}}let idle=0;
+ function step(s,dt){for(const j of s.jobs)j.t+=dt;{const k=Math.exp(-dt/DAY);for(const m of ids){const f=flow(s,m);f.i*=k;f.o*=k;}}let idle=0;for(const j of s.jobs)if(j.by&&j.by!=='me'&&!s.helpers.some(h=>h.id===j.by))j.by=null;
   for(const h of s.helpers){let busy=0;if(h.loop==='rest'){if(h.job){const j=s.jobs.find(x=>x.id===h.job);if(j&&j.by===h.id)j.by=null;h.job=null;h.carry=null;}h.moving=false;h.load=null;continue;}
    let j=h.job?s.jobs.find(x=>x.id===h.job):null;if(j&&(j.by!==h.id||!ok(s,j))){if(j.by===h.id)j.by=null;j=null;}if(!j){h.job=null;h.carry=null;j=choose(s,h);if(j){j.by=h.id;h.job=j.id;if(h.autoMode)h.loop=j.m;}}
    if(j){busy=1;const src=j.item?sources[j.item]:null;if(src&&h.carry!==src.icon){if(go(h,src.x+((h.id%3)-1)*.5,src.z+.8,dt))h.carry=src.icon;}
     else if(go(h,j.x+((h.id%3)-1)*.25,j.z,dt)){j.w-=speedOf(h)*mult(s,j.m,j)*dt;if(j.w<=0){h.job=null;h.carry=null;finish(s,j,h);}}}
    else{const k=idle++;go(h,dock[0]+((k%6)-2.5)*.85,dock[1]+Math.floor(k/6)*.8,dt);}
    const l=h.load??.5;h.load=l+(busy-l)*(1-Math.exp(-dt/LOAD_WINDOW));h.at=h.loop;}}
- // The director: picks what a source gives by standing next to it (three at a time), and does the nearest job within reach.
- function player(s,dt){const p=s.player;p.working=null;
-  for(const [k,S] of Object.entries(sources))if(Math.hypot(p.x-S.x,p.z-S.z)<REACH&&(p.carry?.item!==k||p.carry.n<CARRY)&&waitItem(s,k)){p.carry={item:k,n:CARRY,icon:S.icon};popup(s,`${S.icon} ×${CARRY}`,p.x,p.z);break;}
+ // The director: picks what a source gives by standing next to it (three at a time), and does the nearest job within reach. What they already
+ // hold is kept while it is of use right here, and hands full of something that comes from no source (a hot tray) stay full until it is put down.
+ function player(s,dt){const p=s.player;p.working=null;const near=j=>Math.hypot(p.x-j.x,p.z-j.z)<REACH;if(p.carry&&!sources[p.carry.item]&&!s.jobs.some(j=>j.item===p.carry.item))p.carry=null;
+  const hold=p.carry&&(!sources[p.carry.item]||s.jobs.some(j=>j.item===p.carry.item&&ok(s,j)&&near(j)));
+  for(const [k,S] of Object.entries(sources)){if(!near(S)||(hold&&p.carry.item!==k))continue;const w=waitItem(s,k),q=S.one?Math.min(CARRY,w):w?CARRY:0;if(q>(p.carry?.item===k?p.carry.n:0)){p.carry={item:k,n:q,icon:S.icon};popup(s,`${S.icon} ×${q}`,p.x,p.z);break;}}
   let best=null,bd=REACH;for(const j of s.jobs){if(!ok(s,j)||(j.item&&!(p.carry?.item===j.item&&p.carry.n>0)))continue;const d=Math.hypot(p.x-j.x,p.z-j.z);if(d<bd){bd=d;best=j;}}
   if(!best)return null;p.working=best.m;best.w-=PLAYER_WORK*1.5*mult(s,best.m,best)*dt;if(best.w<=0){if(best.item&&--p.carry.n<=0)p.carry=null;finish(s,best,p);}return best;}
- const waitItem=(s,k)=>s.jobs.some(j=>j.item===k);
- // A machine: `units` of work on the oldest jobs of a mission, wherever they are, without anybody.
- function machine(s,m,units){let g=0;while(units>0&&g++<40){let j=null;for(const x of s.jobs)if(x.m===m&&ok(s,x)&&(!j||x.t>j.t))j=x;if(!j)return;const u=Math.min(units,j.w);j.w-=u;units-=u;if(j.w<=1e-9)finish(s,j,null);}}
+ const waitItem=(s,k)=>s.jobs.reduce((n,j)=>n+(j.item===k&&ok(s,j)?1:0),0);
+ // A machine: `units` of work on the oldest jobs of a mission (only those `f` accepts), wherever they are, without anybody.
+ function machine(s,m,units,f=null){let g=0;while(units>0&&g++<40){let j=null;for(const x of s.jobs)if(x.m===m&&ok(s,x)&&(!f||f(x))&&(!j||x.t>j.t))j=x;if(!j)return;const u=Math.min(units,j.w);j.w-=u;units-=u;if(j.w<=1e-9)finish(s,j,null);}}
  function fix(s){s.jobs=Array.isArray(s.jobs)?s.jobs.filter(j=>j&&ids.includes(j.m)&&Number.isFinite(j.x)&&Number.isFinite(j.z)&&j.w>0):[];for(const j of s.jobs)j.by=null;crew.fix(s);for(const h of s.helpers){h.job=null;h.carry=null;}if(s.player.carry&&!sources[s.player.carry.item])s.player.carry=null;return s;}
  return {crew,add,drop,has,step,player,machine,fix,waiting,pressure,flow,missions};}
 // Milestones that lead the first hours: one at a time, each with a reward. list: [{t: text, n: target, v(s): progress, r: reward $}].

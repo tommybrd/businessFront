@@ -1,6 +1,7 @@
 // Furniture of the YouTuber's studio (fixed decor, drawn once by biz-scene.js): idea wall, film set, editing desk, publishing desk, community corner.
 export const COLORS={idea:'#f2c542',film:'#e8483a',edit:'#4a90e8',thumb:'#3fbf6a',community:'#e86fa8'};
 import {TIERS,tierOf,MACHINES,qcap} from './tube-engine.js';
+import {plant} from './models.js';
 import {createStacks} from './stacks.js';
 export function tubeDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,sign,B}=a;
  const desk=(x,z,w=3)=>{box(g,w,.12,1.1,x,.85,z,'#e6d2b8');box(g,.1,.85,.9,x-w/2+.2,.42,z,'#9d7f5a');box(g,.1,.85,.9,x+w/2-.2,.42,z,'#9d7f5a');};
@@ -19,7 +20,7 @@ export function tubeDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,s
  desk(S.thumb.x,S.thumb.z-.9,3);monitor(S.thumb.x-.4,S.thumb.z-1.1,'#3fbf6a');box(g,.5,.05,.35,S.thumb.x+.8,.93,S.thumb.z-.9,'#26343f');chair(S.thumb.x,S.thumb.z-.1);
  // Community: a corner sofa and a phone
  box(g,2.6,.5,1,S.community.x,.35,S.community.z-.8,'#e86fa8');box(g,2.6,.8,.3,S.community.x,.9,S.community.z-1.2,'#d8559a');box(g,.36,.04,.2,S.community.x+.4,.7,S.community.z-.7,'#26343f',false);glow(g,.3,.02,.16,S.community.x+.4,.73,S.community.z-.7,'#38e0f0');
- for(const [x,z] of [[B.x0+.2,B.z1-.4],[B.x1-.2,B.z0+.4]]){cyl(g,.3,.5,x,.25,z,'#8a5a3a');ball(g,.55,x,.95,z,'#3f9a4f');}
+ for(const [x,z] of [[B.x0+.2,B.z1-.4],[B.x1-.2,B.z0+.4]]){plant(g,x,z,a.mat,1.15);}
  // The play buttons on the back wall turn silver then gold with the audience
  const plaques=[0,1,2].map(i=>{const m=box(g,1.2,.9,.08,-2.2+i*2.2,2.6,B.z0-1.3,'#9aa8b1',false);m.userData.keep=true;return m;});
  const logo=emoji('🎬',2);logo.position.set(0,3.55,B.z0-1.2);g.add(logo);
@@ -56,7 +57,7 @@ export function tubeDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,s
   const mg=new THREE.Group();mg.visible=false;mg.position.set(B.x1-.8,0,m.z);mg.rotation.y=-Math.PI/2;live.add(mg);box(mg,1.3,1.3,.8,0,.65,0,'#34465a');glow(mg,1,.5,.02,0,.95,.42,m.c);box(mg,1.5,.08,.55,0,1.34,0,'#5b6a73',false);
   const fo=[0,1,2].map(()=>box(mg,.28,.05,.2,0,1.42,0,m.c,false)),pips=[];for(let n=0;n<8;n++)pips.push(glow(mg,.11,.11,.03,-.56+n*.16,.3,.42,m.c));
   const sg=sign(2.4,.75);sg.position.set(0,2.35,0);mg.add(sg);return {...m,mg,fo,pips,sg};});
- return {colors:COLORS,dynamic(St,t){stk.update(St,t);
+ return {look:{shirt:'#d8453a',seed:3},colors:COLORS,dynamic(St,t){stk.update(St,t);
   for(const m of MACH){const L=St.levels[m.k]|0;m.mg.visible=L>0;if(!L)continue;m.sg.userData.set(`${m.icon} ${m.name} · niveau ${L}`,`${(L*MACHINES[m.k].rate).toFixed(1)} unités/s`,{bg:m.c+'ee',fg:m.c==='#f2c542'?'#26343f':'#fff',subfg:'#f4f8fb'});
    m.pips.forEach((p,i)=>{p.visible=i<Math.min(8,L);p.material.emissive.set(Math.sin(t*3+i)>-.5?m.c:'#1b2a38');});
    m.fo.forEach((f,i)=>{f.position.x=-.62+(((t*(.4+.08*Math.min(L,8))+i/3)%1)*1.24);});}const lvl=St.subs>=100000?3:St.subs>=10000?2:St.subs>=1000?1:0;if(lvl!==last){last=lvl;plaques.forEach((p,i)=>{p.material=p.material.clone();p.material.color.set(i<lvl?(i===2?GOLD:SILVER):'#7d8e99');});}

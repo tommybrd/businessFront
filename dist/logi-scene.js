@@ -1,8 +1,9 @@
 // LogiFront's map: the depot, the roads and the towns of the open zones, the vehicles of the fleet, drones, roadworks and the weather.
 import {YARD,NODES,ROADS,VEH,KINDS,towns} from './logi-engine.js';
+import {firTree} from './models.js';
 import {createKeyed} from './biz-people.js';
 const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);};
-export function logiDecor(api){const {THREE,scene,group:F,mat,box,cyl,ball,sign,sun,hemi,renderer}=api,keyed=createKeyed(api),cone=new THREE.ConeGeometry(1,1,4),tree=new THREE.ConeGeometry(1,1,7);
+export function logiDecor(api){const {THREE,scene,group:F,mat,box,cyl,ball,sign,sun,hemi,renderer}=api,keyed=createKeyed(api),cone=new THREE.ConeGeometry(1,1,4),tree=firTree();
  const put=(g,geo,c,x,y,z,a,b,d,ry=0)=>{const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(a,b,d);m.rotation.y=ry;m.castShadow=true;g.add(m);return m;};
  // Sea on the left, a lake at the back, forests away from the roads
  {const sea=new THREE.Mesh(new THREE.PlaneGeometry(40,90),new THREE.MeshStandardMaterial({color:'#4fb3dc',roughness:.35}));sea.rotation.x=-Math.PI/2;sea.position.set(-41.5,.0,0);scene.add(sea);box(F,2,.06,90,-21.6,0,0,'#ecd9a4',false);cyl(F,3.6,.05,3.6,.02,-17.4,'#4fb3dc');cyl(F,4,.03,3.6,.01,-17.4,'#ecd9a4');}
@@ -44,4 +45,4 @@ export function logiDecor(api){const {THREE,scene,group:F,mat,box,cyl,ball,sign,
   const next=cg.length?cg.slice().sort((a,b)=>a.left-b.left)[0].to:0;goal.visible=!!cg.length||Math.hypot(P.x,P.z-2)>5;goal.position.set(NODES[next].x,.12,NODES[next].z);goal.scale.setScalar(1+.08*Math.sin(t*4));
   S.drones.forEach((d,i)=>{const g=drones[i]??=drone(),N=NODES[d.to??0],k=d.T>0?d.t/d.T:0,f=k<.5?k*2:2-k*2;g.visible=true;g.userData.p.visible=!!d.o;const px=-3+(i%7)*1,pz=-.3+Math.floor(i/7)*.6;g.position.set(px+(N.x-px)*f,2.1+Math.min(1,f*6,8*(1-Math.abs(1-f)))*2.2+Math.sin(t*3+i)*.06,pz+(N.z-pz)*f);});for(let i=S.drones.length;i<drones.length;i++)drones[i].visible=false;
   const storm=S.event?.k==='storm',heat=S.event?.k==='heat';drops.visible=storm;if(storm)for(let i=0;i<260;i++){M4.makeTranslation(-24+rnd(i)*50+Math.sin(t)*.3,12-((t*16+rnd(i+60)*12)%12),-17+rnd(i+300)*33);drops.setMatrixAt(i,M4);}drops.instanceMatrix.needsUpdate=storm;
-  sun.intensity+=((storm?1:heat?3:2.5)-sun.intensity)*.03;hemi.intensity+=((storm?1:1.6)-hemi.intensity)*.03;renderer.setClearColor(storm?'#8fa9b8':heat?'#f6dfae':'#bfe3f2');}};}
+  sun.intensity+=((storm?1:heat?2.7:2.2)-sun.intensity)*.03;hemi.intensity+=((storm?1:1.6)-hemi.intensity)*.03;renderer.setClearColor(storm?'#8fa9b8':heat?'#f6dfae':'#bfe3f2');}};}
