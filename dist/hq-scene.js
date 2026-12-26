@@ -17,10 +17,11 @@ export function createHqScene(canvas,getState,getInfo){
  const mats=new Map(),mat=c=>{if(!mats.has(c))mats.set(c,look(c));return mats.get(c);},{box,cyl,ball}=kit(mat);studio(renderer,scene,hemi);
  const geo={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,18),sphere:new THREE.SphereGeometry(1,14,10),cone:new THREE.ConeGeometry(1,1,4)};
  // A flat canvas drawing used as a sign: redrawn only when its text changes.
+ const trend=g=>Math.abs(g)<.005?'stable':`${g>0?'▲':'▼'} ${Math.min(999,Math.round(Math.abs(g)*100))} %`;
  function sign(w,h,cw=512){const c=document.createElement('canvas');c.width=cw;c.height=Math.round(cw*h/w);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map,depthTest:false,transparent:true}));s.scale.set(w,h,1);s.renderOrder=20;let key='';
-  s.userData.set=(title,sub,{bg='#26343f',fg='#fff',subfg='#cfe3ee'}={})=>{const k=title+'|'+sub+bg;if(k===key)return;key=k;const x=c.getContext('2d'),W=c.width,H=c.height;x.clearRect(0,0,W,H);x.fillStyle=bg;x.beginPath();x.roundRect(4,4,W-8,H-8,H*.22);x.fill();
-   x.textAlign='center';x.textBaseline='middle';x.fillStyle=fg;x.font=`900 ${Math.round(H*(sub?.4:.5))}px system-ui`;x.fillText(title,W/2,sub?H*.36:H/2,W-30);if(sub){x.fillStyle=subfg;x.font=`700 ${Math.round(H*.24)}px system-ui`;x.fillText(sub,W/2,H*.74,W-30);}map.needsUpdate=true;};
+  s.userData.set=(title,sub,{bg='#26343f',fg='#fff',subfg='#cfe3ee',big=0}={})=>{const k=title+'|'+sub+bg;if(k===key)return;key=k;const x=c.getContext('2d'),W=c.width,H=c.height;x.clearRect(0,0,W,H);x.fillStyle=bg;x.beginPath();x.roundRect(4,4,W-8,H-8,H*.22);x.fill();
+   x.textAlign='center';x.textBaseline='middle';x.fillStyle=fg;x.font=`900 ${Math.round(H*(sub?.4:.5))}px system-ui`;x.fillText(title,W/2,sub?H*.36:H/2,W-30);if(sub){x.fillStyle=subfg;x.font=`${big?800:700} ${Math.round(H*(big?.3:.24))}px system-ui`;x.fillText(sub,W/2,H*.74,W-30);}map.needsUpdate=true;};
   return s;}
  const emoji=(e,size=1.6)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.font='96px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(e,64,72);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:true}));s.scale.set(size,size,1);return s;};
@@ -187,7 +188,7 @@ export function createHqScene(canvas,getState,getInfo){
  function update(dt){t+=dt;const S=getState(),I=getInfo();resize();if(roomKey(S)!==builtKey)build();if(S.control!==conLevel)buildConsole(S.control);
   roomsOf(S).forEach((r,i)=>{const sg=signAt(i),pad=padAt(i),d=doorOf(i),cx=roomX(i);sg.position.set(cx,4.7,WALL-.2);pad.position.set(d.x,.1,d.z);
    const inf=I.rooms?.[r.id];
-   if(r.state==='open'){const rate=Math.round(rl(i).rate*60);if(inf?.war)sg.userData.set(r.company.icon+' '+r.name,inf.war.t,{bg:inf.war.ok?'#26343f':inf.war.on?'#b3261e':'#a35f0e',subfg:'#fff'});else sg.userData.set(r.company.icon+' '+r.name,(inf?.line??r.company.kind)+(inf?.workers?' · 🤖 '+inf.workers:'')+(rate>=1?' · +'+fmtM(rate)+'/min':''),{bg:inf?.down?'#b3261e':inf?.late?'#a1792d':'#26343f'});pad.material.color.set('#2f9e4f');pad.material.emissive.set('#2f9e4f');}
+   if(r.state==='open'){const y=inf?.year,loss=y?.n&&y.net<0;if(inf?.war)sg.userData.set(r.company.icon+' '+r.name,inf.war.t,{bg:inf.war.ok?'#26343f':inf.war.on?'#b3261e':'#a35f0e',subfg:'#fff'});else sg.userData.set(r.company.icon+' '+r.name,y?.n?`${loss?'Perte':'Bénéfice'} ${fmtM(Math.abs(y.net))} / an${y.growth==null?'':` · CA ${trend(y.growth)}`}`:(inf?.line??r.company.kind)+(inf?.started?' · bénéfice à venir':''),{big:y?.n?1:0,subfg:y?.n?'#fff':undefined,bg:inf?.down||loss?'#b3261e':inf?.late?'#a1792d':'#26343f'});pad.material.color.set('#2f9e4f');pad.material.emissive.set('#2f9e4f');}
    else{sg.userData.set('🏗️ Bureau libre','Choisissez l’entreprise à ouvrir',{bg:'#6b7a84'});pad.material.color.set('#9aa8b1');pad.material.emissive.set('#6b7a84');}
    pad.material.emissiveIntensity=.35+.25*Math.sin(t*3+i);});
   {const n=slotsOf(S),sg=signAt(n),pad=padAt(n),d=doorOf(n);sg.position.set(roomX(n),4.7,WALL-.2);pad.position.set(d.x,.1,d.z);sg.userData.set('🏗️ Agrandir le QG',`+1 bureau · ${fmtM(expandCost(S))}`,{bg:'#a1792d'});pad.material.color.set('#f2b233');pad.material.emissive.set('#f2b233');pad.material.emissiveIntensity=.35+.25*Math.sin(t*3+n);}

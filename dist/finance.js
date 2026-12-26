@@ -86,6 +86,8 @@ export function finLines(s){const b=s?.fin?.last;if(!b)return [];if(b.grace)retu
 export const YEAR_KEYS=['revenue','opex','sat','buy','fixed','staff','upkeep','ebe','salary','social','result','is'];
 export function pushYear(list,b){const L=Array.isArray(list)?list:[];if(b&&!b.grace){const o={day:b.day};for(const k of YEAR_KEYS)o[k]=Math.round(+b[k]||0);L.push(o);while(L.length>MONTHS)L.shift();}return L;}
 export function yearOf(list){const L=(Array.isArray(list)?list:[]).filter(b=>b&&!b.grace),n=L.length,y={n,scale:n?MONTHS/n:0};
- for(const k of YEAR_KEYS)y[k]=n?L.reduce((t,b)=>t+(+b[k]||0),0)*MONTHS/n:0;y.net=y.result-y.is;y.share=v=>y.revenue>0?v/y.revenue:NaN;return y;}
+ for(const k of YEAR_KEYS)y[k]=n?L.reduce((t,b)=>t+(+b[k]||0),0)*MONTHS/n:0;y.net=y.result-y.is;
+ // Growth: turnover of the latest months against as many months before them (6 against 6 on a full year), once 4 months are known.
+ const k=Math.min(MONTHS/2,Math.floor(n/2)),rev=l=>l.reduce((t,b)=>t+(+b.revenue||0),0),was=rev(L.slice(n-2*k,n-k));y.span=k;y.growth=k>=2&&was>0?rev(L.slice(n-k))/was-1:null;y.share=v=>y.revenue>0?v/y.revenue:NaN;return y;}
 // The average monthly turnover of a business from its rolling year (or `fallback`, its last day, when it has no closed month yet).
 export const avgMonth=(list,fallback=0)=>{const y=yearOf(list);return y.n?y.revenue/MONTHS:pos(fallback);};

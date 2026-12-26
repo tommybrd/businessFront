@@ -25,7 +25,7 @@ export function createBizScene(canvas,game,getState,decor){
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:true}));s.scale.set(size,size,1);return s;};
  // ---- Room: floor, back and left walls ----
  const B=game.bounds,fixed=new THREE.Group(),W=B.x1-B.x0+3,D=B.z1-B.z0+3,cxr=(B.x0+B.x1)/2,czr=(B.z0+B.z1)/2;scene.add(fixed);
- if(game.outdoor){const f=new THREE.Mesh(new THREE.PlaneGeometry(W+70,D+70),new THREE.MeshStandardMaterial({color:new THREE.Color(game.floor??'#a9cf86').multiplyScalar(.9),roughness:1}));f.rotation.x=-Math.PI/2;f.position.set(cxr,-.02,czr);f.receiveShadow=true;scene.add(f);}
+ if(game.outdoor){const f=new THREE.Mesh(new THREE.PlaneGeometry(W+70,D+70),new THREE.MeshStandardMaterial({color:new THREE.Color(game.floor??'#a9cf86').multiplyScalar(.76),roughness:1}));f.rotation.x=-Math.PI/2;f.position.set(cxr,-.02,czr);f.receiveShadow=true;scene.add(f);}
  else{const f=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({color:new THREE.Color(game.floor??'#e4e9ee').multiplyScalar(.84),roughness:.8}));f.rotation.x=-Math.PI/2;f.position.set(cxr,0,czr);f.receiveShadow=true;scene.add(f);
   box(fixed,W,3.6,.3,cxr,1.8,B.z0-1.5,game.wall??'#f2f4f6');box(fixed,.3,3.6,D,B.x0-1.5,1.8,czr,game.wall2??'#e6eaee');box(fixed,W,.2,.3,cxr,.1,B.z0-1.3,'#9aa8b1',false);}
  const api={THREE,scene,sun,hemi,renderer,camera,group:fixed,mat,box,cyl,ball,glow,sign,emoji,B,stations:game.stations};

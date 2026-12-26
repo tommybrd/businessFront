@@ -14,6 +14,12 @@ const grain=m=>{m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#in
    .replace('#include <color_fragment>','#include <color_fragment>\n{float a=vGrain.y*13.+vGrain.z*17.,g=gN(vec2(vGrain.x*1.3,a))*.6+gN(vec2(vGrain.x*3.1+7.,a*2.7))*.4;diffuseColor.rgb*=.8+.36*g;}');};m.customProgramCacheKey=()=>'grain';return m;};
 export const kindOfColor=c=>{C.set(c).getHSL(HSL,THREE.SRGBColorSpace);const h=HSL.h*360,{s,l}=HSL;if(s<.2&&l>.5&&l<.82&&(s<.04||(h>185&&h<225)))return 'steel';if(h>16&&h<41&&s>.2&&s<.7&&l>.22&&l<.66)return 'wood';if(l<.26)return 'dark';if(s>.55&&l<.72)return 'paint';return 'plain';};
 const KIND={steel:{metalness:.42,roughness:.36},wood:{roughness:.68},dark:{roughness:.45},paint:{roughness:.5},plain:{roughness:.82}};
+// Grass: soft light and dark patches with short blades, so that a large field does not read as one flat colour. `size` is the side of the ground.
+export const GRASS='#84ab58';
+export function grassMap(size,tile=16){const n=512,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');x.fillStyle='#e6e6e6';x.fillRect(0,0,n,n);let q=7;const R=()=>(q=q*16807%2147483647)/2147483647,wrap=(u,v,r,f)=>{for(const du of [-n,0,n])for(const dv of [-n,0,n])if(u+du>-r&&u+du<n+r&&v+dv>-r&&v+dv<n+r)f(u+du,v+dv);};
+ for(let i=0;i<46;i++){const r=40+R()*80,light=i%2;wrap(R()*n,R()*n,r,(u,v)=>{const g=x.createRadialGradient(u,v,0,u,v,r);g.addColorStop(0,light?'#ffffff40':'#9fa88a38');g.addColorStop(1,light?'#ffffff00':'#9fa88a00');x.fillStyle=g;x.fillRect(u-r,v-r,2*r,2*r);});}
+ for(let i=0;i<2600;i++){const h=4+R()*6,s=(R()-.5)*4,col=R()<.5?'#ffffff66':'#7c8a6266';x.strokeStyle=col;x.lineWidth=1.6;wrap(R()*n,R()*n,12,(u,v)=>{x.beginPath();x.moveTo(u,v);x.lineTo(u+s,v-h);x.stroke();});}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(size/tile,size/tile);t.anisotropy=8;return t;}
 export function look(c,o={}){const k=o.roughness===undefined?kindOfColor(c):'plain',m=new THREE.MeshStandardMaterial({color:c,...KIND[k],...o});return k==='wood'&&!o.map?grain(m):m;}
 // ---- Shapes: boxes with softened edges (unit size, to be scaled by w,h,d), foliage, firs ----
 const boxes=new Map();
