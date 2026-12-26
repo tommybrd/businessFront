@@ -2,6 +2,8 @@
 // the farm and the deliveries to the machines and the shelves, serves customers, collects cash and spends it on unlock
 // tiles. Helpers and robots take over the same loops. Every chain can be scaled up forever through levelled upgrades.
 // The simulation runs in real seconds; the 3D view only draws this state.
+import {DAY,OPEN,isOpen,hourOf,dayMul,openHours,openLen,drainMul,restHours,REF_HOURS,CLEAN_OK,priceMul,visitMul,shop,recordOrder,review,cleanliness,wipe,stepManage,openDay,fixManage,foldAds,act,MANAGE} from './arcade-manage.js';
+export * from './arcade-manage.js';
 export const SAVE_SCHEMA=2,RADIUS=1.05,PLAYER_R=.32;
 export const ITEMS={potato:{name:'Pomme de terre'},fries:{name:'Frites',price:4},raw:{name:'Steak cru'},steak:{name:'Steak grillé'},burger:{name:'Burger',price:9},
  cup:{name:'Gobelet'},soda:{name:'Soda',price:3},beef:{name:'Bœuf'},milk:{name:'Lait'},icecream:{name:'Glace',price:6},tray:{name:'Plateau sale'},
@@ -60,9 +62,6 @@ export const UNLOCKS=[
  {id:'shoes',name:'Baskets',price:70,pos:[-4.4,1.2],after:'bag'},
  {id:'terminal1',name:'Terminal CB',price:90,pos:[8.4,-1.2],after:'cashier'},
  {id:'megaphone',name:'Mégaphone',price:50,pos:MEGAPHONE,after:'cashier'},
- {id:'ads1',name:'Pub niveau 1',price:80,pos:[11.8,5.8],after:'megaphone'},
- {id:'ads2',name:'Pub niveau 2',price:200,pos:[11.8,5.8],after:'ads1'},
- {id:'ads3',name:'Pub niveau 3',price:450,pos:[11.8,5.8],after:'ads2'},
  {id:'water',name:'Arrosage',price:120,pos:[-10.8,-10.4],after:'helper'},
  {id:'fastFryer',name:'Friteuse turbo',price:180,pos:[-5,-9.8],after:'helper'},
  {id:'meat2',name:'Livraison viande +',price:160,pos:[2.2,-10.4],after:'helper2'},
@@ -88,8 +87,7 @@ export const STAFF_IDS=['cashier','helper','helper2','helper3','helper4','sodaHe
 // Levelled upgrades: bought again and again, each level dearer (price = base × growth^level). This is the endless scale.
 export const LEVELS=[
  {id:'sac',name:'Sac',after:'bag',base:150,growth:1.6,pos:[-4.4,-1.6],tip:'+6 objets portés'},
- {id:'pub',name:'Pub',after:'ads3',base:700,growth:1.6,pos:[11.8,5.8],tip:'+20 % de clients'},
- {id:'prix',name:'Recettes premium',after:'burger',base:400,growth:1.8,pos:[13.6,-1],tip:'+10 % sur les prix'},
+ {id:'prix',name:'Recettes premium',after:'burger',base:400,growth:1.8,pos:[13.6,-1],tip:'+10 % sur les prix du marché'},
  {id:'stock',name:'Stockage',after:'shelf2',base:300,growth:1.7,pos:[-3.6,3],tip:'+50 % de stock partout'},
  {id:'cuisine',name:'Cuisine rapide',after:'fastKitchen',base:500,growth:1.7,pos:[.25,-10.8],tip:'Machines 15 % plus rapides'},
  {id:'lvFryer',name:'Friteuse',after:'fastFryer',base:300,growth:1.45,pos:[-2,BACK_ROW],tip:'+25 % de capacité et de cadence'},
@@ -176,7 +174,9 @@ export const growTime=(s,p)=>(s.unlocked.water?3.5:6)*(p?.zone===3?.85**lvl(s,'s
 export const COW_TIME=14;
 export const cowCount=s=>s.unlocked.farm?2+lvl(s,'cows'):0;
 export const kioskCount=s=>lvl(s,'kiosk');
-export const price=(s,k)=>ITEMS[k].price*(1+.1*lvl(s,'prix'));
+// Market price (raised by the premium recipes) and the price really asked (the player's factor and the promotion, see arcade-manage.js).
+export const market=(s,k)=>ITEMS[k].price*(1+.1*lvl(s,'prix'));
+export const price=(s,k)=>market(s,k)*priceMul(s,k);
 const playerCap=s=>(s.unlocked.bag?12:6)+6*lvl(s,'sac');
 // The whole team is robots. A robot has two levels of its own: speed (faster, carries more, battery lasts longer: `vit`, 0 to 8) and
 // automation (`auto`: 1 runs the one leg it is given, 2 runs a whole chain, 3 chooses by itself the chain that needs it most).
@@ -190,14 +190,9 @@ const WAITING=['queue','kiosk','pickup'];
 export const avgWait=s=>{const w=[...s.waits,...s.customers.filter(c=>WAITING.includes(c.phase)).map(c=>c.wait)];return w.length?w.reduce((a,b)=>a+b,0)/w.length:0;};
 const leftAfter=(s,c)=>{s.waits.push(Math.round(c.wait*10)/10);if(s.waits.length>20)s.waits.shift();};
 export const RUSH={length:25,cooldown:85,boost:2.2};
-export const adsLevel=s=>['ads1','ads2','ads3'].filter(id=>s.unlocked[id]).length;
-export const traffic=s=>(1+.35*adsLevel(s)+.2*lvl(s,'pub'))*(.6+.16*s.rep)*(s.rush>0?RUSH.boost:1)*dayMul(s)*(s.syn?.burger??1)*(s.share??1);
-// The day: the restaurant opens at 8:00 and closes at 23:00 (OPEN seconds), then the night lasts NIGHT seconds with no
-// new customers. Footfall peaks at lunch and dinner. A report of the day is kept when it ends.
-export const OPEN=280,NIGHT=20,DAY=OPEN+NIGHT;
-export const hourOf=s=>s.clock<OPEN?8+15*s.clock/OPEN:23+9*(s.clock-OPEN)/NIGHT;
-export const isOpen=s=>s.clock<OPEN;
-export const dayMul=s=>{if(!isOpen(s))return 0;const h=hourOf(s);return 1.2*(.55+1.1*Math.exp(-(((h-12.8)/1.1)**2))+.95*Math.exp(-(((h-19.8)/1.1)**2)));};
+export const traffic=s=>visitMul(s)*(s.rush>0?RUSH.boost:1)*dayMul(s)*(s.syn?.burger??1)*(s.share??1);
+// The day (see arcade-manage.js): open from s.hours.open to s.hours.close, then a short night with no new customers. Footfall peaks at lunch
+// and dinner. A report of the day is kept when it ends.
 
 export function createArcade(){const s={schema:SAVE_SCHEMA,t:0,money:10,piles:[0,0],fees:0,cardSales:0,cashSales:0,nextId:1,served:0,
  player:{id:0,role:'player',x:-6.4,z:-4.6,heading:0,carry:[],cap:6,speed:4.2,cool:0,moving:false},
@@ -209,13 +204,13 @@ export function createArcade(){const s={schema:SAVE_SCHEMA,t:0,money:10,piles:[0
  for(const [x,z,k] of SERRE)s.plots.push(plot(s.plots.length,x,z,3,k));
  COWS.forEach(([x,z],i)=>s.cows.push({id:i,x,z,grow:Math.random()*.5,ready:false}));
  return fill(s);}
-const newDay=()=>({revenue:0,served:0,tips:0,lost:0,bills:0});
+const newDay=()=>({revenue:0,served:0,tips:0,lost:0,bills:0,came:0,dear:0,own:0});
 // Fields added since the first saves get their defaults here, for new games and loaded ones alike.
-function fill(s){s.guests=[];delete s.replica;if(!s.plots.some(p=>p.zone===3))for(const [x,z] of [[-12.8,-13],[-11.2,-13],[-12.8,-14.8],[-11.2,-14.8]])s.plots.push(plot(s.plots.length,x,z,3));if(!s.plots.some(p=>p.tier))for(const [x,z,k] of SERRE)s.plots.push(plot(s.plots.length,x,z,3,k));for(const id of Object.keys(STATIONS))s.stations[id]??={in:0,out:0,timer:0,working:false};for(const k of Object.keys(SOURCES))s.sources[k]??={n:0,timer:0};
+function fill(s){s.guests=[];delete s.replica;fixManage(s);if(!s.plots.some(p=>p.zone===3))for(const [x,z] of [[-12.8,-13],[-11.2,-13],[-12.8,-14.8],[-11.2,-14.8]])s.plots.push(plot(s.plots.length,x,z,3));if(!s.plots.some(p=>p.tier))for(const [x,z,k] of SERRE)s.plots.push(plot(s.plots.length,x,z,3,k));for(const id of Object.keys(STATIONS))s.stations[id]??={in:0,out:0,timer:0,working:false};for(const k of Object.keys(SOURCES))s.sources[k]??={n:0,timer:0};
  for(const [base,ids] of Object.entries(EXTRA)){const k=ids.filter(id=>s.unlocked[id]).length;if(k)s.levels[LINE[base]]=Math.max(s.levels[LINE[base]]??0,4*k);
   for(const id of ids){const o=s.stations[id];if(o){const b=s.stations[base],c=stationCaps(s,base);b.in=Math.min(c.inCap,b.in+(o.in??0));b.out=Math.min(c.outCap,b.out+(o.out??0));delete s.stations[id];}for(const h of s.helpers)if(h.station===id)h.station=null;if(s.event?.id===id)s.event=null;}}
  for(const k of Object.keys(SHELVES))s.shelves[k]??=0;for(const c of s.customers)for(const k of PRODUCTS){c.wants[k]??=0;c.got[k]??=0;}
- s.clock??=OPEN*.15;s.day??=1;s.today??=newDay();s.lastDay??=null;s.report??=0;s.bills??=[];s.supply??=0;s.deskCool??=0;s.event??=null;s.eventTimer??=120;
+ s.clock??=OPEN*.15;s.day??=1;s.today={...newDay(),...s.today};s.lastDay??=null;s.report??=0;s.bills??=[];s.supply??=0;s.deskCool??=0;s.event??=null;s.eventTimer??=120;
  s.tables??=TABLES.map(()=>({by:null,dirty:false}));s.short??={};for(const k of PRODUCTS)s.short[k]??=0;s.safe??=0;s.capsules??=[];s.tubeTimer??=0;
  s.drive??={pad:[],cars:[],timer:8,pick:0};syncGrowth(s);
  // The team is robots only: an old human becomes a robot of automation 2 (it ran whole chains), an old robot keeps its leg and takes the level of the former global "Robots" upgrade.
@@ -291,6 +286,8 @@ function interact(s,a,dt){a.cool-=dt;if(a.cool>0)return;let did=false;const room
 export const driveNeed=(s,k)=>{let n=0;for(const c of s.drive.cars)if(c.phase==='queue')n+=c.wants[k]-c.got[k];for(const x of s.drive.pad)if(x===k)n--;return n;};
 
 function playerExtras(s,a,dt){
+ // Walking over a spot on the floor wipes it.
+ if(s.dirt.length&&a.moving&&wipe(s,a.x,a.z,.8)&&cleanliness(s)>=100)popup(s,'✨ Sol impeccable',a.x,a.z,'info');
  // Office desk: standing there pays the bills, oldest first, as long as the account covers them.
  s.deskCool-=dt;if(s.deskCool<=0&&near(a,DESK,1.7)){const b=s.bills[0];if(b&&wallet(s)>=b.amount){spend(s,b.amount);s.today.bills+=b.amount;s.bills.shift();s.deskCool=.35;popup(s,`🧾 ${b.label} −${b.amount} $`,DESK[0],DESK[1],'info');}}
  // A broken machine is repaired by standing next to it for a moment.
@@ -412,7 +409,7 @@ function fire(s,kind,id){
  if(kind==='cashier'){const c=s.cashiers[id];if(!c)return false;s.money+=Math.round((c.paid??0)*HIRE.refund);s.cashiers[id]=null;return true;}
  const i=s.helpers.findIndex(h=>h.id===id);if(i<0)return false;const h=s.helpers[i];if(h.cashAmt){s.safe+=h.cashAmt;h.cashAmt=0;h.carry=[];}putBack(s,h.carry);s.money+=Math.round((h.paid??0)*HIRE.refund);s.helpers.splice(i,1);return true;}
 // One entry point for the panel and for network guests: ('hire', 'robot'|'cashier' or 'robot:fries'), ('fire', 'helper'|'cashier', id), ('upgrade', 'vit'|'auto'|'cashier', id).
-export function manage(s,action,k,n){if(action==='belt')return buyBelt(s,k);if(action==='hire'&&typeof k==='string'){const [kind,loop]=k.split(':');return ['robot','cashier'].includes(kind)&&hire(s,kind,loop);}
+export function manage(s,action,k,n){if(MANAGE.includes(action))return act(s,action,k,n);if(action==='belt')return buyBelt(s,k);if(action==='hire'&&typeof k==='string'){const [kind,loop]=k.split(':');return ['robot','cashier'].includes(kind)&&hire(s,kind,loop);}
  if(action==='fire'&&(k==='helper'||k==='cashier')&&Number.isInteger(n))return fire(s,k,n);
  if(action==='upgrade'&&['vit','auto','cashier'].includes(k)&&Number.isInteger(n))return upgrade(s,k,n);return false;}
 function helper(s,loop){const n=s.helpers.length+1,auto=UPG.auto.length+1,h={id:s.nextId++,role:'helper',robot:'robot',name:'Robot '+n,auto,vit:0,loop,step:0,x:-5,z:-9.8,heading:0,carry:[],cool:0,moving:false,idle:0,wants:null};const r=robotStats(s,h);return {...h,...r,batt:r.battMax,paid:0};}
@@ -436,7 +433,7 @@ function stepHelper(s,h,dt){if(h.loop==='rest'){h.moving=false;return;}const x=h
 function stepHelperCore(s,h,dt){if(h.loop==='rest'){h.moving=false;return;}
  // Robots: the battery drains while they move; when low (and their hands are empty, or it is flat) they go and charge.
  if(h.robot){if(h.charging){if(move(h,DOCK,dt,.35)){h.batt=Math.min(h.battMax,h.batt+dt*h.battMax/CHARGE_TIME);if(h.batt>=h.battMax)h.charging=false;}return;}
-  if(h.moving)h.batt=Math.max(0,h.batt-dt);if((h.batt<=.15*h.battMax&&!h.carry.length)||h.batt<=0){h.charging=true;h.step=0;h.idle=0;h.station=null;return;}}
+  if(h.moving)h.batt=Math.max(0,h.batt-dt*drainMul(s));if((h.batt<=.15*h.battMax&&!h.carry.length)||h.batt<=0){h.charging=true;h.step=0;h.idle=0;h.station=null;return;}}
  const st=LOOPS[h.loop][h.step],[kind,id]=st.go.split(':');
  if(kind==='driveTake'){stepDriveTake(s,h,dt);return;}if(kind==='tills'||kind==='safe'){stepCash(s,h,kind,dt);return;}const t=target(s,h);
  h.wants=st.take??(kind==='field'?'potato':kind==='garden'?'lettuce':kind==='cows'?'beef':kind==='tables'?'tray':null);
@@ -496,9 +493,14 @@ const waiting=s=>s.customers.filter(c=>WAITING.includes(c.phase));
 export const hasTerminal=(s,r)=>!!s.unlocked[r?'terminal2':'terminal1'];
 const done=c=>PRODUCTS.every(k=>c.got[k]>=c.wants[k]);
 const bill=(s,c)=>PRODUCTS.reduce((t,k)=>t+c.got[k]*price(s,k),0);
+// What a customer will judge besides the wait: what it pays against the market, and what is missing on the shelves as it comes in.
+function looks(s,wants){let paid=0,ref=0,kinds=0,miss=0;for(const k of PRODUCTS)if(wants[k]){paid+=wants[k]*price(s,k);ref+=wants[k]*market(s,k);kinds++;if(!s.shelves[k])miss++;}return {dear:ref?Math.round(paid/ref*100)/100:1,miss:kinds?miss/kinds:0};}
 function spawnCustomer(s){const burger=s.unlocked.burger&&Math.random()<.55?1+Math.floor(Math.random()*2):0,fries=burger&&Math.random()<.4?0:1+Math.floor(Math.random()*(burger?2:3)),soda=s.unlocked.soda&&Math.random()<.5?1+(Math.random()<.3?1:0):0,icecream=s.unlocked.dessert&&Math.random()<.35?1:0;
  const nuggets=s.unlocked.nuggets&&Math.random()<.3?1:0,salad=s.unlocked.salad&&Math.random()<.25?1:0,coffee=s.unlocked.coffee&&Math.random()<(hourOf(s)<11?.55:.1)?1:0;
- const c={id:s.nextId++,x:DOOR[0]-3+Math.random()*2,z:DOOR[1]+2,heading:Math.PI,wants:{fries,burger,soda,icecream,nuggets,salad,coffee},got:{fries:0,burger:0,soda:0,icecream:0,nuggets:0,salad:0,coffee:0},card:Math.random()<.55,wait:0,look:Math.floor(Math.random()*6),pick:0,moving:false,speed:2.6,order:0};
+ const wants={fries,burger,soda,icecream,nuggets,salad,coffee},units=shop(s,wants);s.today.came++;recordOrder(s,wants,k=>price(s,k));
+ const c={id:s.nextId++,x:DOOR[0]-3+Math.random()*2,z:DOOR[1]+2,heading:Math.PI,wants,got:{fries:0,burger:0,soda:0,icecream:0,nuggets:0,salad:0,coffee:0},card:Math.random()<.55,wait:0,look:Math.floor(Math.random()*6),pick:0,moving:false,speed:2.6,order:0,...looks(s,wants)};
+ // Too dear for this one: it reads the menu and walks away.
+ if(!units){s.today.dear++;c.phase='leave';c.happy=false;c.dear=Math.max(c.dear,1.35);review(s,c,{lost:true,patience:PATIENCE});popup(s,'🏷️ Trop cher',c.x,c.z-1,'bad');s.customers.push(c);return;}
  const nk=kioskCount(s),kq=k=>s.customers.filter(x=>x.phase==='kiosk'&&x.kiosk===k).length;
  const k=nk?[...Array(nk).keys()].sort((a,b)=>kq(a)-kq(b))[0]:-1;
  if(k>=0&&kq(k)<KIOSK_QUEUE&&Math.random()<Math.min(.75,.3*nk)){c.phase='kiosk';c.kiosk=k;c.card=true;}
@@ -510,7 +512,7 @@ function collect(s,amount,where,[x,z],tag=''){s.today.revenue+=amount;
  else{s.piles[where]+=amount;s.cashSales+=amount;popup(s,`💵 +${Math.round(amount)} $${tag}`,x,z);}}
 // A customer served in less than FAST_WAIT seconds leaves a tip of TIP on top of the bill.
 export const FAST_WAIT=15,TIP=.1;
-function pay(s,c,where,[x,z]){const fast=c.wait<FAST_WAIT,amount=bill(s,c)*(fast?1+TIP:1);s.served++;s.today.served++;if(fast)s.today.tips=(s.today.tips??0)+1;s.rep=Math.min(5,s.rep+.08);c.phase='leave';c.happy=true;leftAfter(s,c);
+function pay(s,c,where,[x,z]){const fast=c.wait<FAST_WAIT,amount=bill(s,c)*(fast?1+TIP:1);s.served++;s.today.served++;if(fast)s.today.tips=(s.today.tips??0)+1;review(s,c,{patience:PATIENCE});c.phase='leave';c.happy=true;leftAfter(s,c);
  // Some customers eat on the terrace when a clean table is free; they leave a dirty tray behind.
  if(s.unlocked.terrace&&Math.random()<.45){const i=s.tables.findIndex(t=>!t.by&&!t.dirty);if(i>=0){s.tables[i].by=c.id;c.phase='eat';c.table=i;c.eat=EAT_TIME;}}
  collect(s,amount,where,[x,z],fast?' ⚡':'');}
@@ -522,10 +524,10 @@ function stepCustomers(s,dt){const pos=[0,0],kpos=Array.from({length:kioskCount(
   else if(c.phase==='kiosk'){const k=c.kiosk,i=kpos[k]++;move(c,kioskSpot(s,k,i),dt,.05);c.wait+=dt;
    if(i===0&&!c.moving){c.heading=Math.PI;if(atPickup<pickupCap(s)){c.order+=dt;if(c.order>=KIOSK_ORDER){c.phase='pickup';c.ordered=s.t;atPickup++;}}}}
   else if(c.phase==='pickup'){const spot=pickupSpot(Math.min(pi++,pickupCap(s)-1));move(c,spot,dt,.05);c.wait+=dt;if(!c.moving){c.heading=Math.PI;pickupHead.push(c);}}
-  else if(c.phase==='eat'){const T=tableAt(s,c.table);if(move(c,[T[0],T[1]-.7],dt,.05)){c.heading=Math.PI;c.eat-=dt;if(c.eat<=0){s.tables[c.table].by=null;s.tables[c.table].dirty=true;s.rep=Math.min(5,s.rep+.03);c.phase='leave';}}}
+  else if(c.phase==='eat'){const T=tableAt(s,c.table);if(move(c,[T[0],T[1]-.7],dt,.05)){c.heading=Math.PI;c.eat-=dt;if(c.eat<=0){s.tables[c.table].by=null;s.tables[c.table].dirty=true;c.phase='leave';}}}
   else{move(c,EXIT,dt,.2);if(Math.hypot(c.x-EXIT[0],c.z-EXIT[1])<.3)gone=true;}
   if(WAITING.includes(c.phase)&&c.wait>PATIENCE){const part=bill(s,c),where=c.phase==='queue'&&!(c.card&&hasTerminal(s,c.reg))?c.reg:'card';if(c.phase==='pickup')atPickup--;
-   c.phase='leave';c.happy=part>0;s.lost++;s.today.lost++;s.rep=Math.max(0,s.rep-(part>0?.2:.35));leftAfter(s,c);
+   c.phase='leave';c.happy=part>0;s.lost++;s.today.lost++;review(s,c,{lost:true,patience:PATIENCE});leftAfter(s,c);
    if(part>0)collect(s,part,where,[c.x,c.z],' 😕');else popup(s,'😠 −★',c.x,c.z,'bad');}}
  // Pickup counter: orders are handed over one item at a time, oldest order first, as soon as the shelves have the goods.
  s.pickupTimer-=dt;if(s.pickupTimer<=0&&pickupHead.length){for(const c of pickupHead.sort((a,b)=>a.ordered-b.ordered)){const k=PRODUCTS.find(k=>c.got[k]<c.wants[k]&&s.shelves[k]>0);if(!k)continue;s.shelves[k]--;c.got[k]++;s.pickupTimer=PICKUP_STEP;if(done(c))pay(s,c,'card',[c.x,c.z-1.2]);break;}}
@@ -543,11 +545,11 @@ const SUPPLY={meat:.5,cups:.15,milk:.4};
 // Day clock: at closing time a popup; when the night ends the day report is kept and the morning bills arrive.
 function stepDay(s,dt){const was=isOpen(s);s.clock+=dt;s.report=Math.max(0,s.report-dt);
  if(was&&!isOpen(s))popup(s,'🌙 Fermeture, plus de nouveaux clients',s.player.x,s.player.z,'info');
- if(s.clock>=DAY){s.clock-=DAY;bankNight(s);s.lastDay={day:s.day,...s.today};s.report=10;s.day++;s.today=newDay();issueBills(s);popup(s,`☀️ Jour ${s.day}`,s.player.x,s.player.z,'info');}
+ if(s.clock>=DAY){s.clock-=DAY;openDay(s);if(restHours(s)>=3)for(const h of s.helpers)h.batt=h.battMax;bankNight(s);s.lastDay={day:s.day,...s.today};s.report=10;s.day++;s.today=newDay();issueBills(s);popup(s,`☀️ Jour ${s.day}`,s.player.x,s.player.z,'info');}
  for(const b of s.bills)if(!b.late&&s.t>b.due){b.late=true;b.amount=Math.round(b.amount*LATE_FEE);s.rep=Math.max(0,s.rep-.3);popup(s,`🧾 Retard : ${b.label} +25 %`,DESK[0],DESK[1],'bad');}}
 export const machinesCount=s=>Object.keys(STATIONS).filter(id=>stationOpen(s,id)).length+Math.round(Object.values(LINE).reduce((n,l)=>n+lvl(s,l),0)/2)+openRegisters(s).length+kioskCount(s);
 // Prices of electricity and supplies follow the contracts negotiated by the HQ's purchasing department (`s.proc`, written by holding.js).
-function issueBills(s){const L=s.lastDay,P=s.proc??{},list=[['Loyer',Math.round(15+.04*(L?.revenue??0)),null],['Électricité',Math.round(4*machinesCount(s)*(P.energy??1)),'energy'],['Fournisseurs',Math.round(s.supply*(P.goods??1)),'goods']];s.supply=0;
+function issueBills(s){const L=s.lastDay,P=s.proc??{},list=[['Loyer',Math.round(15+.04*(L?.revenue??0)),null],['Électricité',Math.round(4*machinesCount(s)*openHours(s)/REF_HOURS*(P.energy??1)),'energy'],['Fournisseurs',Math.round(s.supply*(P.goods??1)),'goods']];s.supply=0;
  for(const [label,amount,cat] of list)if(amount>0)s.bills.push({id:s.nextId++,label,amount,cat,due:s.t+BILL_DELAY,late:false});}
 export const billsDue=s=>s.bills.reduce((t,b)=>t+b.amount,0);
 // Unforeseen events, once the restaurant runs: a machine breaks down, a delivery is late, or a hygiene inspection comes.
@@ -562,19 +564,20 @@ function stepEvents(s,dt){const ev=s.event;
  const kinds=['panne','retard','inspection'],kind=kinds[Math.floor(Math.random()*3)];
  if(kind==='panne'){const ids=Object.keys(STATIONS).filter(id=>stationOpen(s,id)&&id!=='butcher');const id=ids[Math.floor(Math.random()*ids.length)];s.stations[id].broken={fix:0};s.event={kind,id,label:`🔧 Panne : ${STATIONS[id].name} — allez la réparer`};}
  else if(kind==='retard'){const ks=Object.keys(SOURCES).filter(k=>sourceOpen(s,k));if(!ks.length){s.eventTimer=20;return;}const k=ks[Math.floor(Math.random()*ks.length)];s.sources[k].late=45;s.event={kind,k,t:45,label:`🚚 Livraison en retard : ${SOURCES[k].name}`};}
- else s.event={kind,t:40,label:'🧑‍⚕️ Inspection : machines, étagères, tables et factures'};
+ else s.event={kind,t:40,label:'🧑‍⚕️ Inspection : sol, tables, machines, étagères et factures'};
  popup(s,s.event.label.split(' —')[0].split(' :')[0],s.player.x,s.player.z,'bad');}
-export const inspectionOk=s=>!Object.values(s.stations).some(st=>st.broken)&&!s.tables.some(t=>t.dirty)&&!s.bills.some(b=>b.late)&&Object.keys(SHELVES).every(k=>!shelfOpen(s,k)||s.shelves[k]>0);
+export const inspectionOk=s=>cleanliness(s)>=CLEAN_OK&&!Object.values(s.stations).some(st=>st.broken)&&!s.tables.some(t=>t.dirty)&&!s.bills.some(b=>b.late)&&Object.keys(SHELVES).every(k=>!shelfOpen(s,k)||s.shelves[k]>0);
 // Drive: cars come up the road, queue, and the first one takes its order from the pad (card payment, +10 % tip).
 function stepDrive(s,dt){const D=s.drive;if(!s.unlocked.drive)return;
  D.timer-=dt;if(!s.replica&&isOpen(s)&&D.timer<=0&&D.cars.filter(c=>c.phase==='queue').length<DRIVE.maxCars){D.timer=(14+Math.random()*8)/Math.max(.2,traffic(s));
   const fries=1+Math.floor(Math.random()*2),burger=s.unlocked.burger&&Math.random()<.6?1+Math.floor(Math.random()*2):0,soda=s.unlocked.soda&&Math.random()<.6?1+Math.floor(Math.random()*2):0,icecream=s.unlocked.dessert&&Math.random()<.3?1:0;
-  D.cars.push({id:s.nextId++,z:16,phase:'queue',wants:{fries,burger,soda,icecream,nuggets:s.unlocked.nuggets&&Math.random()<.3?1:0,salad:s.unlocked.salad&&Math.random()<.2?1:0,coffee:s.unlocked.coffee&&Math.random()<(hourOf(s)<11?.5:.1)?1:0},got:{fries:0,burger:0,soda:0,icecream:0,nuggets:0,salad:0,coffee:0},wait:0,look:Math.floor(Math.random()*5),moving:false});}
+  const wants={fries,burger,soda,icecream,nuggets:s.unlocked.nuggets&&Math.random()<.3?1:0,salad:s.unlocked.salad&&Math.random()<.2?1:0,coffee:s.unlocked.coffee&&Math.random()<(hourOf(s)<11?.5:.1)?1:0};s.today.came++;
+  if(shop(s,wants))D.cars.push({id:s.nextId++,z:16,phase:'queue',...looks(s,wants),wants,got:{fries:0,burger:0,soda:0,icecream:0,nuggets:0,salad:0,coffee:0},wait:0,look:Math.floor(Math.random()*5),moving:false});}
  let i=0;D.pick-=dt;
  for(const c of D.cars){if(c.phase==='queue'){const tz=DRIVE.stop+i*DRIVE.gap,head=i===0;i++;const d=tz-c.z;c.moving=Math.abs(d)>.05;c.z+=Math.sign(d)*Math.min(Math.abs(d),5*dt);c.wait+=dt;
    if(head&&!c.moving&&D.pick<=0){const k=PRODUCTS.find(k=>c.got[k]<c.wants[k]&&D.pad.includes(k));if(k){D.pad.splice(D.pad.indexOf(k),1);c.got[k]++;D.pick=.3;}}
-   if(done(c)){const amount=bill(s,c)*1.1,fee=amount*CARD_FEE;s.money+=amount-fee;s.fees+=fee;s.cardSales+=amount;s.served++;s.today.served++;s.today.revenue+=amount;s.rep=Math.min(5,s.rep+.06);c.phase='leave';popup(s,`🚗 +${Math.round(amount-fee)} $`,DRIVE.road,c.z,'card');}
-   else if(c.wait>DRIVE.patience){const part=bill(s,c);c.phase='leave';s.lost++;s.today.lost++;s.rep=Math.max(0,s.rep-(part>0?.1:.2));if(part>0)collect(s,part,'card',[DRIVE.road,c.z],' 😕');else popup(s,'🚗 😠 −★',DRIVE.road,c.z,'bad');}}
+   if(done(c)){const amount=bill(s,c)*1.1,fee=amount*CARD_FEE;s.money+=amount-fee;s.fees+=fee;s.cardSales+=amount;s.served++;s.today.served++;s.today.revenue+=amount;review(s,c,{patience:DRIVE.patience,inside:false});c.phase='leave';popup(s,`🚗 +${Math.round(amount-fee)} $`,DRIVE.road,c.z,'card');}
+   else if(c.wait>DRIVE.patience){const part=bill(s,c);c.phase='leave';s.lost++;s.today.lost++;review(s,c,{lost:true,patience:DRIVE.patience,inside:false});if(part>0)collect(s,part,'card',[DRIVE.road,c.z],' 😕');else popup(s,'🚗 😠 −★',DRIVE.road,c.z,'bad');}}
   else{c.moving=true;c.z-=7*dt;}}
  D.cars=D.cars.filter(c=>c.z>-26);}
 // Pneumatic tubes: every few seconds the cash of each till is sucked into a capsule that flies to the safe.
@@ -615,7 +618,7 @@ export function stepArcade(s,dt,input){dt=Math.min(dt,.1);s.t+=dt;const p=s.play
  for(let i=0;i<cowCount(s);i++){const c=s.cows[i];if(!c.ready){c.grow+=dt/COW_TIME;if(c.grow>=1){c.grow=1;c.ready=true;}}}
  for(const [id,def] of Object.entries(STATIONS)){const st=s.stations[id],y=def.yield??1;if(st.broken){st.working=false;continue;}if(def.baskets){stepBaskets(s,id,st,dt);continue;}st.working=stationOpen(s,id)&&st.in>0&&st.out+y<=stationCaps(s,id).outCap;if(st.working){st.timer+=dt;if(st.timer>=stationTime(s,id)){st.timer=0;st.in--;st.out+=y;}}else st.timer=0;}
  for(const k of Object.keys(SOURCES)){const src=s.sources[k];if(src.late>0){src.late-=dt;continue;}if(sourceOpen(s,k)&&src.n<sourceCap(s,k)){src.timer+=dt;if(src.timer>=sourceEvery(s,k)){src.timer=0;src.n++;s.supply+=SUPPLY[k];}}}
- stepDay(s,dt);stepEvents(s,dt);stepDrive(s,dt);stepTubes(s,dt);
+ stepDay(s,dt);stepManage(s,dt,move);stepEvents(s,dt);stepDrive(s,dt);stepTubes(s,dt);
  s.rush=Math.max(0,s.rush-dt);s.rushCool=Math.max(0,s.rushCool-dt);
  const room=MAX_QUEUE*openRegisters(s).length+(KIOSK_QUEUE+2)*kioskCount(s)+(s.unlocked.terrace?s.tables.length:0);
  s.spawnTimer-=dt;if(!s.replica&&isOpen(s)&&s.spawnTimer<=0&&waiting(s).length<room){spawnCustomer(s);s.spawnTimer=((s.unlocked.burger?3.2:4.5)+Math.random()*2)/Math.max(.05,traffic(s));}
@@ -630,6 +633,7 @@ export function loadArcade(json){const o=typeof json==='string'?JSON.parse(json)
  if(o.schema!==1)throw Error('Sauvegarde illisible.');
  const s=createArcade();s.money=(o.money??0)+(Array.isArray(o.piles)?o.piles.reduce((a,b)=>a+b,0):o.pile??0);s.served=o.served??0;s.rep=o.rep??2.5;s.lost=o.lost??0;
  for(const id of [...STAFF_IDS,...UNLOCKS.map(u=>u.id)])if(o.unlocked?.[id]){s.unlocked[id]=true;applyUnlock(s,id);}
+ foldAds(s);if(o.unlocked)for(const id of ['ads1','ads2','ads3'])if(o.unlocked[id]){s.ads.aff.l++;s.ads.aff.free++;s.ads.aff.eff++;}
  s.shelves.fries=Math.min(o.shelves?.fries??0,shelfCap(s,'fries'));s.shelves.burger=Math.min(o.shelves?.burger??0,shelfCap(s,'burger'));
  s.player.x=-6.4;s.player.z=-4.6;return s;}
 export const carried=count;
