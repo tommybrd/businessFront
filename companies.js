@@ -3,7 +3,7 @@
 // (its doors, or « 🎯 Piloter » → « Entreprises »).
 export const COMPANIES=[
  {id:'arcade',name:'BurgerFront',icon:'🍔',kind:'Restaurant-ferme',href:'./arcade.html',key:'flux-arcade-v1',cost:0,floor:'#f0a43a',intro:'Cultivez, grillez, servez : un restaurant de burgers sans fin.'},
- {id:'camping',name:'CampingFront',icon:'🌴',kind:'Camping du Paradis ★★★',href:'./camping.html',key:'flux-camping-v1',cost:500,floor:'#8fd16a',day:'Épisode',intro:'Soleil, ragots et karaoké : dirigez un camping de vacances, façon sitcom.'},
+ {id:'camping',name:'CampingFront',icon:'🌴',kind:'Camping du Paradis ★★★',href:'./camping.html',key:'flux-camping-v1',cost:500,floor:'#7dae58',day:'Épisode',intro:'Soleil, ragots et karaoké : dirigez un camping de vacances, façon sitcom.'},
  {id:'saas',name:'SaaSFront',icon:'💻',kind:'Logiciel SaaS',href:'./saas.html',key:'flux-saas-v1',cost:900,floor:'#9fc2e8',intro:'Codez, corrigez, supportez : faites grossir une start-up de logiciel par abonnement.'},
  {id:'tube',name:'TubeFront',icon:'🎬',kind:'Chaîne YouTube',href:'./tube.html',key:'flux-tube-v1',cost:700,floor:'#e8a8a0',intro:'Idées, tournage, montage, publication : devenez youtubeur et grimpez en abonnés.'},
  {id:'logi',name:'LogiFront',icon:'🚚',kind:'Logistique & livraison',href:'./logi.html',key:'flux-logi-v1',cost:800,floor:'#a9bccb',intro:'Une carte, onze villes, des délais : conduisez, composez vos tournées et choisissez vos véhicules.'},

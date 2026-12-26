@@ -12,7 +12,7 @@ export function createEstate({THREE,scene,box,cyl,ball,sign,mat,geo,bake}){
  const pool=(g,x,z,w,d)=>{box(g,w+.7,.1,d+.7,x,.05,z,'#efe6d6',false);box(g,w,.06,d,x,.11,z,'#3fb6e6',false);};
  const flag=(g,x,y,z)=>{cyl(g,.04,1,x,y+.5,z,'#59646b');box(g,.5,.3,.04,x+.27,y+.8,z,'#2b6fd6');};
  // ---- The ground: grass, the drive from the hall, the lake ----
- {const g=new THREE.Group(),E=ESTATE,w=E.x1-E.x0+3,x=(E.x0+E.x1)/2-1.5;box(g,w,.1,28,x,-.09,-2.5,'#a5cf84',false);box(g,E.x1-E.x0+.6,.04,E.z1-E.z0-1.2,(E.x0+E.x1)/2+.3,.0,(E.z0+E.z1)/2,'#e3d3b2',false);
+ {const g=new THREE.Group(),E=ESTATE,w=E.x1-E.x0+3,x=(E.x0+E.x1)/2-1.5;box(g,w,.1,28,x,-.09,-2.5,'#86b062',false);box(g,E.x1-E.x0+.6,.04,E.z1-E.z0-1.2,(E.x0+E.x1)/2+.3,.0,(E.z0+E.z1)/2,'#e3d3b2',false);
   const L=PLOTS.boat;box(g,12.6,.06,7.6,L.x,-.03,L.z+.4,'#e8d9ae',false);box(g,11.6,.06,6.6,L.x,.02,L.z+.4,'#5db7e2',false);for(const [tx,tz] of [[-38,-13],[-37.5,-6],[-24.4,-14.6],[-15.8,-13],[-16,.8],[-24.2,9.4],[-15.6,9]])tree(g,tx,tz,1.1);
   for(let i=0;i<5;i++)for(const z of [E.z0-.3,E.z1+.3])ball(g,.32,E.x0+3+i*4.2,.25,z,'#4a9a52',.8);cyl(g,.7,.12,-25,.06,OWN.z-0,'#d8c79c');scene.add(g);bake(g);}
  // ---- The four plots ----

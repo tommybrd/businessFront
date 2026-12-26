@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
 import {zoom,initZoom} from './zoom.js';
 import {rivalSign} from './rival-sign.js';
-import {studio,look,kit,person as makePerson,robot as makeRobot,pose,release,loaded} from './models.js';
+import {GRASS,grassMap,studio,look,kit,person as makePerson,robot as makeRobot,pose,release,loaded} from './models.js';
 import {PITCHES,KINDS,GARDEN,doorOf,RECEPTION,SHOP,SHELVES,SOURCES,SANIT,DUMP,POOL,STAGE,ELEC,DESK,GATE,ROAD_Z,ROAD_END,visibleUnlocks,pitchOpen,sourceOpen,shelfOpen,shelfCap,sourceCap,sanitCap,cabins,dumpCap,hourOf,OPEN,PATIENCE,MISSIONS,billsDue,REPAIR,EVENTS,SHOWS,shelfZone,zoneOf,RACK_KINDS,OVEN,ovenCap,ITEMS,BUY_DELAY,INSPECT_LEN,LOISIRS,SHUTTLE_SLOTS,BIKES,PADDLES,BASINS,BASIN_ORDER,TECH,SPA,BAR,LIFE_CHAIR,LOUNGERS,loungeCount,guardedBasins,waterIssue,WATER_TEXT,INCIDENTS,barCap,TIERS,BOREHOLE,tankCap,powerLoad,powerCap,CLUB,RESTO,MACH} from './camping-engine.js';
 import {money as fmtM,num as fmtN} from './money.js';
 
@@ -59,13 +59,13 @@ export function createCampingScene(canvas,getState){
  const JOB={clean:'#6ab04c',sanit:'#3a8ee0',shop:'#f0a830',pool:'#2fc7d8',fix:'#d8432f',rest:'#9aa4ab'};
 
  // Ground, alley, lanes, road and gate.
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshStandardMaterial({color:'#a9db6e',roughness:.85}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshStandardMaterial({color:GRASS,map:grassMap(160),roughness:.95}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  // Everything fixed (paths, road, gate, lamp posts, trees, palms, flamingos) goes in `decor`, merged into a few meshes once built.
  const decor=new THREE.Group();scene.add(decor);
- box(decor,2,.05,43,0,.03,-12.5,'#eadcb8',false);
- for(const [x0,x1,z] of [[-14,0,2.15],[-14,0,-1.85],[-14,0,-5.85],[-14,0,-9.85],[-14,0,-15.85],[0,33.5,-5.85],[0,33.5,-9.85],[14.4,33.5,-15],[-14,0,-21.85],[-14,8,-27.85]])box(decor,x1-x0,.04,1.3,(x0+x1)/2,.03,z,'#eadcb8',false);
+ box(decor,2,.05,43,0,.03,-12.5,'#d2c096',false);
+ for(const [x0,x1,z] of [[-14,0,2.15],[-14,0,-1.85],[-14,0,-5.85],[-14,0,-9.85],[-14,0,-15.85],[0,33.5,-5.85],[0,33.5,-9.85],[14.4,33.5,-15],[-14,0,-21.85],[-14,8,-27.85]])box(decor,x1-x0,.04,1.3,(x0+x1)/2,.03,z,'#d2c096',false);
  box(decor,72,.05,2.6,8,.03,ROAD_Z,'#59646b',false);for(let x=-18;x<36;x+=2.4)box(decor,1.2,.01,.12,x,.06,ROAD_Z,'#f4f1ea',false);
- box(decor,12,.04,3.2,0,.02,7.2,'#eadcb8',false);
+ box(decor,12,.04,3.2,0,.02,7.2,'#d2c096',false);
  let gateSign=()=>{},gateStars=1;
  {const g=new THREE.Group();g.position.set(GATE[0],0,GATE[1]);decor.add(g);for(const x of [-2.1,2.1])box(g,.22,2.6,.22,x,1.3,0,'#8a5a35');box(g,4.5,.6,.16,0,2.7,0,'#1aa6a6');
   const gc=document.createElement('canvas');gc.width=512;gc.height=60;const gt=new THREE.CanvasTexture(gc);gt.colorSpace=THREE.SRGBColorSpace;
@@ -86,7 +86,7 @@ export function createCampingScene(canvas,getState){
  bakeGroup(decor);
 
  // Reception: an open kiosk under a striped awning, a card terminal once bought, and the pad where the cash piles up.
- const recep=new THREE.Group();scene.add(recep);{const g=recep,[x,z]=RECEPTION.pos;box(g,2.6,1,.7,x,.5,z,'#c98a4a');box(g,2.7,.08,.8,x,1.04,z,'#eadcb8');
+ const recep=new THREE.Group();scene.add(recep);{const g=recep,[x,z]=RECEPTION.pos;box(g,2.6,1,.7,x,.5,z,'#c98a4a');box(g,2.7,.08,.8,x,1.04,z,'#d2c096');
   for(const dx of [-1.2,1.2])box(g,.1,2.4,.1,x+dx,1.2,z-1.1,'#8a5a35');for(const dx of [-1.2,1.2])box(g,.1,2.4,.1,x+dx,1.2,z+.35,'#8a5a35');
   for(let i=0;i<8;i++){const m=box(g,.34,.08,1.6,x-1.2+i*.34+.17,2.45,z-.38,i%2?'#ffffff':'#1ec8c8',false);m.rotation.x=-.12;m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.4;m.material.depthWrite=false;} // see-through: the reception robot stays visible under it
   const sign=textPlane('BIENVENUE AU PARADIS · tente 24 $',2.5,.4,{bg:'#1aa6a6',font:'900 38px system-ui'});sign.position.set(x,1.9,z+.36);g.add(sign);
@@ -101,7 +101,7 @@ export function createCampingScene(canvas,getState){
 
  // Shop: a wooden hut with a counter; bread and ice creams are displayed on it, and put there by whoever restocks the pads.
  const shop=new THREE.Group();scene.add(shop);{const g=shop;box(g,4.8,2,.95,-5.7,1,3.0,'#c98a4a');box(g,5.2,.2,1.4,-5.7,2.1,3.0,'#2f7d4f');const t=textPlane('ÉPICERIE DU PARADIS',3.3,.4,{bg:'#f4f1ea',fg:'#8a3a2a',font:'900 40px system-ui'});t.position.set(-5.7,1.55,3.5);g.add(t);
-  box(g,4.8,1,.7,-5.75,.5,5.6,'#d9a35a');box(g,4.9,.08,.8,-5.75,1.04,5.6,'#eadcb8');for(const dx of [-2.3,2.3])box(g,.1,2.4,.1,-5.75+dx,1.2,6.0,'#8a5a35');
+  box(g,4.8,1,.7,-5.75,.5,5.6,'#d9a35a');box(g,4.9,.08,.8,-5.75,1.04,5.6,'#d2c096');for(const dx of [-2.3,2.3])box(g,.1,2.4,.1,-5.75+dx,1.2,6.0,'#8a5a35');
   awning(g,-5.75,'#ffffff','#ff8fa3');
   box(g,.6,.4,.4,SHOP.till[0],1.28,SHOP.till[1],'#3d454b');
   box(g,1.2,.04,1.2,SHOP.serve[0],.06,SHOP.serve[1],'#7fb7d9',false);padIcon(g,'🛒',SHOP.serve[0],SHOP.serve[1],.09);
@@ -112,7 +112,7 @@ export function createCampingScene(canvas,getState){
   const sg=textPlane('FOUR À PAIN',1.4,.3,{bg:'#f4f1ea',fg:'#8a3a2a'});sg.position.set(ox,1.2,oz+.62);g.add(sg);
   for(const [pad,ic,key] of [[OVEN.inPad,'🍞','in'],[OVEN.outPad,'🥖','out']]){box(g,1.1,.04,1.1,pad[0],.06,pad[1],key==='in'?'#f08a3a':'#5cc46a',false);padIcon(g,ic,pad[0],pad[1],.09);const st=new THREE.Group();st.position.set(pad[0],.1,pad[1]);g.add(st);bakery.userData[key]=st;}
   const tg=sprite(1.9,.42);tg.position.set(ox,2.9,oz);g.add(tg);bakery.userData.tag=tg;
-  box(g,5,1,.7,-10.6,.5,5.6,'#d9a35a');box(g,5.1,.08,.8,-10.6,1.04,5.6,'#eadcb8');for(const dx of [-2.4,2.4])box(g,.1,2.4,.1,-10.6+dx,1.2,6.0,'#8a5a35');
+  box(g,5,1,.7,-10.6,.5,5.6,'#d9a35a');box(g,5.1,.08,.8,-10.6,1.04,5.6,'#d2c096');for(const dx of [-2.4,2.4])box(g,.1,2.4,.1,-10.6+dx,1.2,6.0,'#8a5a35');
   awning(g,-10.6,'#ffffff','#f0c040');
   const bs=textPlane('BOULANGERIE · PAIN CHAUD',3.4,.4,{bg:'#8a3a2a',fg:'#ffe9b8',font:'900 40px system-ui'});bs.position.set(-10.6,2.95,5.5);g.add(bs);
   for(const dx of [-1.3,0,1.3]){const c=box(g,.8,.22,.5,-11.2+dx*.4,1.2,5.6,'#b98a52');c.visible=dx===0;}}
@@ -133,7 +133,7 @@ export function createCampingScene(canvas,getState){
   const st=new THREE.Group();st.position.y=k==='ice'?.95:k==='bread'?.33:['drink','cream','gas','souv','ph','towel','pdrink','pice','rpotato','rmeat'].includes(k)?.45:.55;g.add(st);const tag=sprite(1.6,.4);tag.position.set(0,k==='ice'?1.9:1.6,0);g.add(tag);return [k,{g,st,tag}];}));
  // Green spaces: lawns whose grass grows taller and taller, trees whose canopy thickens, flower beds that wilt without water.
  const garden=new THREE.Group();scene.add(garden);garden.visible=false;const FLOWER=['#ff6fa5','#ffd43b','#b06ae8','#ff8a3d'];
- const lawnV=GARDEN.lawns.map(([x,z,w,d])=>{const g=new THREE.Group();g.position.set(x,0,z);garden.add(g);box(g,w,.05,d,0,.04,0,'#63c24d',false);const tufts=[];for(let i=0;i<Math.round(w*d*2.4);i++){const f=box(g,.07,1,.07,(Math.random()-.5)*(w-.3),0,(Math.random()-.5)*(d-.3),i%3?'#3f9a38':'#7cd45a',false);f.userData.r=.6+.4*Math.random();tufts.push(f);}
+ const lawnV=GARDEN.lawns.map(([x,z,w,d])=>{const g=new THREE.Group();g.position.set(x,0,z);garden.add(g);box(g,w,.05,d,0,.04,0,'#4f983b',false);const tufts=[];for(let i=0;i<Math.round(w*d*2.4);i++){const f=box(g,.07,1,.07,(Math.random()-.5)*(w-.3),0,(Math.random()-.5)*(d-.3),i%3?'#3f9a38':'#7cd45a',false);f.userData.r=.6+.4*Math.random();tufts.push(f);}
   const tag=sprite(1.9,.42);tag.position.set(0,1.3,0);g.add(tag);return {tufts,tag,key:''};});
  const treeV=GARDEN.trees.map(([x,z])=>{const g=new THREE.Group();g.position.set(x,0,z);garden.add(g);cyl(g,.2,1.7,0,.85,0,'#8a5a35');const crown=ball(g,1,0,2.4,0,'#3f9a38');const tag=sprite(1.9,.42);tag.position.set(0,3.9,0);g.add(tag);return {crown,tag,key:''};});
  const bedV=GARDEN.beds.map(([x,z])=>{const g=new THREE.Group();g.position.set(x,0,z);garden.add(g);box(g,1.7,.3,.9,0,.15,0,'#7a4e2e');const fl=[];for(let i=0;i<8;i++){const b=ball(g,.17,-.7+(i%4)*.46,.4,i<4?-.22:.22,FLOWER[i%4]);fl.push(b);}const tag=sprite(1.9,.42);tag.position.set(0,1.4,0);g.add(tag);return {fl,tag,key:''};});
@@ -176,8 +176,8 @@ export function createCampingScene(canvas,getState){
  function lodgeModel(){const g=new THREE.Group();box(g,3.4,.15,2.6,0,.1,.1,'#c9a46a',false);const b=new THREE.Mesh(geo.pyr,mat('#e8dcc0'));b.scale.set(1.9,1.5,1.9);b.position.set(0,.95,-.2);b.rotation.y=Math.PI/4;b.castShadow=true;g.add(b);const d=box(g,.7,.9,.03,0,.55,.78,'#6b4428',false);d.userData.base='#6b4428';g.userData.glow=[d];return g;}
  function cabaneModel(){const g=new THREE.Group();cyl(g,.35,3,-.6,1.5,-.4,'#7a4a2a');cyl(g,.3,3,.8,1.5,-.4,'#7a4a2a');ball(g,1.7,0,3.4,-.4,'#3d8a36',.55);box(g,2.6,.15,2,0,2.3,0,'#c9a46a');box(g,1.8,1.1,1.4,0,2.95,-.1,'#d9a35a');box(g,2.1,.18,1.7,0,3.6,-.1,'#8a4a2a');const w=box(g,.4,.4,.04,0,3,.62,'#7fb7d9',false);w.userData.base='#7fb7d9';g.userData.glow=[w];box(g,.2,2.2,.1,1.3,1.1,.9,'#8a5a35');return g;}
  function ownerModel(){const g=new THREE.Group();box(g,3,1.4,1.7,0,.75,-.3,'#d9e3d0');box(g,3.3,.18,2,0,1.6,-.3,'#8a4a2a');box(g,.7,1.1,.04,-.8,.6,.57,'#6b4428',false);const w=box(g,.6,.5,.04,.6,.95,.57,'#7fb7d9',false);w.userData.base='#7fb7d9';g.userData.glow=[w];box(g,3.2,.04,.04,0,.35,1.4,'#c98a4a');for(const x of [-1.5,-.5,.5,1.5])box(g,.06,.5,.06,x,.25,1.4,'#c98a4a');for(const [x,c] of [[-1,'#ff4d6d'],[.2,'#f6c945'],[1.1,'#ff8fa3']])ball(g,.14,x,.2,1.2,c);return g;}
- function mobilModel(){const g=new THREE.Group();box(g,3,1.5,1.8,0,.8,-.3,'#d9a35a');box(g,3.3,.2,2.1,0,1.65,-.3,'#8a4a2a');box(g,.7,1.1,.04,-.8,.65,.62,'#6b4428',false);g.userData.glow=[];for(const x of [.3,1.05]){const w=box(g,.5,.5,.04,x,1,.62,'#7fb7d9',false);w.userData.base='#7fb7d9';g.userData.glow.push(w);}box(g,3.1,.08,.8,0,.1,.9,'#eadcb8',false);box(g,.7,.45,.7,1.1,.3,1.1,'#e8483a');return g;}
- const pitches=[],makePitch=(P,i)=>{const g=new THREE.Group();g.position.set(P.x,0,P.z);scene.add(g);const patch=box(g,3,.03,2.5,0,.03,0,P.kind==='tent'?'#9ccf63':'#e2d3a8',false);  let unit=new THREE.Group();g.add(unit);
+ function mobilModel(){const g=new THREE.Group();box(g,3,1.5,1.8,0,.8,-.3,'#d9a35a');box(g,3.3,.2,2.1,0,1.65,-.3,'#8a4a2a');box(g,.7,1.1,.04,-.8,.65,.62,'#6b4428',false);g.userData.glow=[];for(const x of [.3,1.05]){const w=box(g,.5,.5,.04,x,1,.62,'#7fb7d9',false);w.userData.base='#7fb7d9';g.userData.glow.push(w);}box(g,3.1,.08,.8,0,.1,.9,'#d2c096',false);box(g,.7,.45,.7,1.1,.3,1.1,'#e8483a');return g;}
+ const pitches=[],makePitch=(P,i)=>{const g=new THREE.Group();g.position.set(P.x,0,P.z);scene.add(g);const patch=box(g,3,.03,2.5,0,.04,0,P.kind==='tent'?'#6d9a45':'#c9b98c',false);box(g,3.2,.03,2.7,0,.025,0,P.kind==='tent'?'#cfc191':'#a8976a',false);  let unit=new THREE.Group();g.add(unit);
   const trash=new THREE.Group();trash.position.set(.5,0,1.4);g.add(trash);const tag=sprite(1.5,.42);tag.position.set(0,2.4,.3);g.add(tag);
   return {g,P,patch,unit,trash,tag,made:null};};
  // Event markers: where somebody must stand for a moment to sort it out.
@@ -205,7 +205,7 @@ export function createCampingScene(canvas,getState){
  const spa=new THREE.Group();scene.add(spa);{const g=spa,[x,z]=SPA.pos;box(g,5.2,2.6,2.4,x,1.3,z,'#e9dcc0');box(g,5.5,.2,2.7,x,2.7,z,'#2f7d4f');const sg=textPlane('SPA · BIEN-ÊTRE',2.6,.36,{bg:'#8a5a35',font:'900 40px system-ui'});sg.position.set(x,2.0,z+1.21);g.add(sg);
   box(g,.9,1.5,.04,x,.75,z+1.21,'#6b4428',false);box(g,1.1,.04,1.1,SPA.pad[0],.06,SPA.pad[1],'#7fb7d9',false);padIcon(g,'🧖',SPA.pad[0],SPA.pad[1],.09);
   spa.userData.steam=Array.from({length:4},(_,i)=>{const m=new THREE.Mesh(geo.sphere,new THREE.MeshStandardMaterial({color:'#fff',transparent:true,opacity:.35,depthWrite:false}));m.userData.i=i;g.add(m);return m;});spa.userData.tag=tagAt(g,x,3.5,z);}
- const bar=new THREE.Group();scene.add(bar);{const g=bar,[x,z]=BAR.pos;box(g,2.4,1.1,1.3,x,.55,z,'#d9a35a');box(g,2.5,.08,1.4,x,1.14,z,'#eadcb8');for(const dx of [-1.1,1.1])box(g,.1,2.2,.1,x+dx,1.1,z+.6,'#8a5a35');const th=new THREE.Mesh(new THREE.ConeGeometry(1.8,.9,10),mat('#c9a050'));th.position.set(x,2.6,z+.3);g.add(th);
+ const bar=new THREE.Group();scene.add(bar);{const g=bar,[x,z]=BAR.pos;box(g,2.4,1.1,1.3,x,.55,z,'#d9a35a');box(g,2.5,.08,1.4,x,1.14,z,'#d2c096');for(const dx of [-1.1,1.1])box(g,.1,2.2,.1,x+dx,1.1,z+.6,'#8a5a35');const th=new THREE.Mesh(new THREE.ConeGeometry(1.8,.9,10),mat('#c9a050'));th.position.set(x,2.6,z+.3);g.add(th);
   const sg=textPlane('BAR DE PLAGE',1.7,.3,{bg:'#1ec8c8',font:'900 38px system-ui'});sg.position.set(x,1.9,z+.7);g.add(sg);box(g,1.1,.04,1.1,BAR.pad[0],.06,BAR.pad[1],'#f08a3a',false);padIcon(g,'🍹',BAR.pad[0],BAR.pad[1],.09);bar.userData.tag=tagAt(g,x,3.3,z);}
  const loungers=LOUNGERS.map(([x,z])=>{const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(g,.7,.12,1.5,0,.24,0,'#f6c945');const rest=box(g,.7,.1,.6,0,.5,-.55,'#f6c945');rest.rotation.x=.7;const tw=box(g,.55,.03,.9,0,.32,.1,'#ff6f61',false);tw.visible=false;return {g,tw};});
  const visitors=new Map(),incM=[0,1].map(()=>{const g=new THREE.Group();scene.add(g);box(g,1.3,.04,1.3,0,.06,0,'#e8483a',false);const tg=sprite(2.4,.5);tg.position.y=1.5;g.add(tg);g.visible=false;return {g,tg};});
@@ -220,7 +220,7 @@ export function createCampingScene(canvas,getState){
  const club=new THREE.Group();scene.add(club);{const g=club,[x,z]=CLUB.pos;box(g,3.2,1.8,2,x,.9,z,'#ffe08a');box(g,3.5,.2,2.3,x,1.9,z,'#ff6f61');const sg=textPlane('CLUB ENFANTS',2.2,.34,{bg:'#3ac0e0',font:'900 38px system-ui'});sg.position.set(x,1.5,z+1.01);g.add(sg);
   for(const [dx,c] of [[-1.7,'#ff4d6d'],[-1.4,'#f6c945'],[1.5,'#3ac0e0'],[1.8,'#8ad06a']]){cyl(g,.02,1.8,x+dx,.9,z+1.2,'#8a959b');ball(g,.28,x+dx,2,z+1.2,c,1.2);}
   box(g,1.1,.04,1.1,CLUB.mascot[0],.06,CLUB.mascot[1],'#ff8fa3',false);padIcon(g,'🐻',CLUB.mascot[0],CLUB.mascot[1],.09);club.userData.tag=tagAt(g,x,2.9,z);}
- const resto=new THREE.Group();scene.add(resto);{const g=resto,cx=RESTO.counter[0];box(g,8.4,1,.9,cx,.5,-29.2,'#d9a35a');box(g,8.6,.08,1,cx,1.04,-29.2,'#eadcb8');for(const dx of [-4,4])box(g,.1,2.4,.1,cx+dx,1.2,-28.8,'#8a5a35');
+ const resto=new THREE.Group();scene.add(resto);{const g=resto,cx=RESTO.counter[0];box(g,8.4,1,.9,cx,.5,-29.2,'#d9a35a');box(g,8.6,.08,1,cx,1.04,-29.2,'#d2c096');for(const dx of [-4,4])box(g,.1,2.4,.1,cx+dx,1.2,-28.8,'#8a5a35');
   for(let i=0;i<14;i++)box(g,.62,.08,1.6,cx-4.1+i*.62+.31,2.45,-29.3,i%2?'#ffffff':'#e8483a',false).rotation.x=-.12;const sg=textPlane('SNACK-BAR DU PARADIS',3.6,.4,{bg:'#8a3a2a',fg:'#ffe9b8',font:'900 40px system-ui'});sg.position.set(cx,2.0,-28.7);g.add(sg);
   box(g,1.2,.04,1.2,RESTO.counter[0],.06,RESTO.counter[1],'#7fb7d9',false);padIcon(g,'🍽️',RESTO.counter[0],RESTO.counter[1],.09);box(g,1.2,.04,1.2,RESTO.pass[0],.06,RESTO.pass[1],'#f08a3a',false);padIcon(g,'🍟',RESTO.pass[0]-.3,RESTO.pass[1],.09,.5);padIcon(g,'🍖',RESTO.pass[0]+.3,RESTO.pass[1],.09,.5);
   resto.userData.pass=new THREE.Group();resto.userData.pass.position.set(cx,1.12,-29.2);g.add(resto.userData.pass);resto.userData.passTag=tagAt(g,cx,3.3,-29.2);
@@ -261,7 +261,7 @@ export function createCampingScene(canvas,getState){
  const nameTag=g=>{const tag=sprite(1.9,.45);tag.position.set(0,2,0);g.add(tag);return tag;},hostTag=nameTag(player);hostTag.visible=false;
  const post=(key,color,hat,at,heading=0)=>{const g=robotModel(color);g.position.set(at[0],0,at[1]);g.rotation.y=heading;g.visible=false;posts[key]=g;};
  post('reception','#e46ab0','#ffffff',[RECEPTION.pos[0]-2,RECEPTION.pos[1]-.2],.4);post('shop','#f0a830','#ffffff',[SHOP.serve[0],SHOP.serve[1]-.4],0);post('stage','#b06ae8','#f6c945',[STAGE.pos[0]+1.1,STAGE.pos[1]+.2],0); // the reception robot stands beside the counter, in the open, so the awning and the counter never hide it
- const DAYC={clear:new THREE.Color('#9fd46a'),ground:new THREE.Color('#a9db6e'),sun:new THREE.Color('#fff4e0')},NIGHTC={clear:new THREE.Color('#22324a'),ground:new THREE.Color('#3f5d55'),sun:new THREE.Color('#9fb4ff')},DUSK=new THREE.Color('#ffb070'),tmpC=new THREE.Color();
+ const DAYC={clear:new THREE.Color('#9dc070'),ground:new THREE.Color(GRASS),sun:new THREE.Color('#fff4e0')},NIGHTC={clear:new THREE.Color('#22324a'),ground:new THREE.Color('#3f5d55'),sun:new THREE.Color('#9fb4ff')},DUSK=new THREE.Color('#ffb070'),tmpC=new THREE.Color();
  let night=0;
  // Light of the day: bright from 8:00 to 19:00, warm at dusk, dark blue after lights out (the paths stay readable).
  function daylight(s){const h=hourOf(s),n=s.clock>=OPEN?1:h>=20.5?(h-20.5)/2.5*.8:h<8?(8-h)*.25:0,dusk=h>=18&&s.clock<OPEN?Math.min(1,(h-18)/2)*(1-n):0;night=n;

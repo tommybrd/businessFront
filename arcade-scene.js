@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
 import {zoom,initZoom} from './zoom.js';
 import {rivalSign} from './rival-sign.js';
-import {studio,look,kit,person as makePerson,robot as makeRobot,pose,release,loaded} from './models.js';
+import {GRASS,grassMap,studio,look,kit,person as makePerson,robot as makeRobot,pose,release,loaded} from './models.js';
 import {STATIONS,SHELVES,SOURCES,REGISTERS,KIOSKS,PICKUP,COWS,PASTURE,kioskAt,tableAt,pickupSpot,pickupCap,DOOR,PRODUCTS,registerOpen,stationTime,stationCaps,shelfCap,sourceCap,sourceOpen,shelfOpen,cowCount,kioskCount,hasTerminal,
  inZone,outZone,shelfZone,stationOpen,visibleUnlocks,MEGAPHONE,adsLevel,PATIENCE,MISSIONS,KIOSK_ORDER,TABLES,SINK,DESK,DOCK,DRIVE,hourOf,washLevel,billsDue,REPAIR,TECH_DELAY,SAFE,ATM,BUY_DELAY,plotOpen,BELT_LEGS,beltLevel,beltEnds,beltItem,beltAvailable,ITEMS,market} from './arcade-engine.js';
 const WAR_AT=[2.2,.55,-1.1];
@@ -92,7 +92,7 @@ export function createArcadeScene(canvas,getState){
  const chainColor=loop=>/cash/i.test(loop)?'#2f7d4f':/fries|potato/i.test(loop)?'#f0a830':/soda|cup/i.test(loop)?'#3a8ee0':/farm|beef|butcher/i.test(loop)?'#7a5a3a':/dessert|milk|ice/i.test(loop)?'#e86fa8':/salad|garden/i.test(loop)?'#4fae4f':/coffee|beans/i.test(loop)?'#6b4a2f':/nugget|chicken/i.test(loop)?'#e8c04a':'#d8432f';
 
  // Ground, restaurant floor, counter, field, kitchen.
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshStandardMaterial({color:'#a9db6e',roughness:.85}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshStandardMaterial({color:GRASS,map:grassMap(160),roughness:.95}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  // Fixed decor (floor, walls, counter, outer fence, drive road and booth) is merged into a few meshes once built.
  const decorA=new THREE.Group();scene.add(decorA);
  box(decorA,22.4,.1,23,6.2,.05,-9,'#f7c97f',false);box(decorA,22.4,2.4,.3,6.2,1.2,-20.4,'#e6eef0');box(decorA,.3,2.4,1.6,-5,1.2,-11.7,'#e6eef0');box(decorA,22.4,.25,.3,6.2,2.5,-20.4,'#5bbf4a',false);
@@ -292,7 +292,7 @@ export function createArcadeScene(canvas,getState){
   const L=washLevel(s),m=s.washer;washer.visible=L>0&&!!m;for(const w of track)if(w.visible){w.material.opacity-=dt*.12;if(w.material.opacity<=0)w.visible=false;}if(!washer.visible)return;
   washer.position.set(m.x,.08,m.z);washer.rotation.y=m.heading;washer.scale.setScalar(1+.025*Math.min(L,12));if(m.moving){for(const b of brushes)b.rotation.y+=dt*9;
    if(Math.hypot(m.x-trackAt[0],m.z-trackAt[1])>.5){trackAt=[m.x,m.z];const w=track[trackI++%track.length];w.position.set(m.x,.126,m.z);w.material.opacity=.38;w.visible=true;}}}
- const DAYC={clear:new THREE.Color('#9fd46a'),ground:new THREE.Color('#a9db6e'),sun:new THREE.Color('#fff4e0')},NIGHTC={clear:new THREE.Color('#22324a'),ground:new THREE.Color('#3f5d55'),sun:new THREE.Color('#9fb4ff')},DUSK=new THREE.Color('#ffb070'),tmpC=new THREE.Color();
+ const DAYC={clear:new THREE.Color('#9dc070'),ground:new THREE.Color(GRASS),sun:new THREE.Color('#fff4e0')},NIGHTC={clear:new THREE.Color('#22324a'),ground:new THREE.Color('#3f5d55'),sun:new THREE.Color('#9fb4ff')},DUSK=new THREE.Color('#ffb070'),tmpC=new THREE.Color();
  // Light of the day: bright from 9:00 to 19:00, warm at dusk, dark blue at night (the kitchen stays readable).
  function daylight(s){const h=hourOf(s),n=h>=23||h<5?1:h<8?1-(h-5)*.25:h<9?(9-h)*.25:h>=20?(h-20)/3*.8:0,dusk=h>=18?Math.min(1,(h-18)/2)*(1-n):0;
   sun.intensity=2.15*(1-.65*n);hemi.intensity=2.1*(1-.5*n);scene.environmentIntensity=.3*(1-.55*n);sun.color.copy(DAYC.sun).lerp(DUSK,dusk*.6).lerp(NIGHTC.sun,n);
