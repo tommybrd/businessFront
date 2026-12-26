@@ -86,6 +86,8 @@ export function createRoom(cfg){
   if(other?.guests.length){const el=Math.min(2,(now-otherAt)/1000);otherAt=now;play(other,el,rate(),(q,d)=>otherE[GO.step](q,d,STILL));otherDirty=true;moved=true;if(now-moneyAt>500){moneyAt=now;syncMoney(other,O);}}else otherAt=now;
   if(moved)share(now);if(otherDirty&&now-saveAt>3000){saveAt=now;saveOther();}},80);
  // ---- Panel buttons ----
+ // The other business of the room, for everybody: a guest may not have founded it in its own group, so its HQ has no door to it.
+ for(const id of ['mstop','mleave']){const b=document.createElement('button');b.type='button';b.className='big go';b.textContent=`${GO.icon} Aller à ${GO.name}`;b.addEventListener('click',()=>{location.href=`./${O}.html`;});$(id).before(b);}
  try{$('mname').value=localStorage.getItem(G.key+'-name')??localStorage.getItem('flux-arcade-v1-name')??'';}catch{}$('mname').addEventListener('change',()=>{try{localStorage.setItem(G.key+'-name',myName());}catch{}});
  $('mhost').addEventListener('click',()=>startHost());$('mjoin').addEventListener('click',()=>startJoin($('mcode').value));$('mstop').addEventListener('click',stopHost);$('mleave').addEventListener('click',()=>leave(''));
  $('mcode').addEventListener('keydown',e=>{if(e.key==='Enter')startJoin($('mcode').value);});
