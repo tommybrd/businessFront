@@ -139,6 +139,8 @@ function hint(){if(msg&&performance.now()-msgAt<5000)return msg;const sp=spot,r=
  if(S.rooms.includes(null))return 'Marchez jusqu’à une porte pour entrer dans une entreprise, ou jusqu’au chantier pour en fonder une nouvelle.';
  return 'Chaque porte mène à une entreprise ; le bouton 🏛️ QG de chacune vous ramène ici. La banque est à gauche du hall, les achats à droite, votre propriété tout à gauche.';}
 let hudAt=0;function hud(now){if(now-hudAt<250)return;hudAt=now;refreshRows(now);netWorth0=netWorth();const m=holdingMoney()??0;$('money').textContent=fmt(m);$('worth').textContent=fmt(netWorth0);$('me').textContent=fmt(myMoney());$('count').textContent=`${rows.length}/${slotsOf(S)}`;$('hint').textContent=hint();
+ // On a phone the hint and the action button share the bottom of the screen: the hint sits above the button.
+ {const h=$('hint').style;if(innerWidth<=600&&!$('enter').hidden)h.setProperty('bottom',`${Math.round(innerHeight-$('enter').getBoundingClientRect().top+8)}px`,'important');else h.removeProperty('bottom');}
  if(!$('globalpanel').hidden&&now-gAt>2500){gAt=now;renderGlobal();}if(bankUi.isOpen)bankUi.draw();if(buyUi.isOpen)buyUi.draw();if(maUi.isOpen)maUi.draw();if(finUi.isOpen)finUi.draw();if(now-beatAt>4000){beatAt=now;heartbeat();}}
 let beatAt=0;
 let gAt=0,last=performance.now(),saveAt=0;
