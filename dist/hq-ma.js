@@ -24,7 +24,7 @@ export function mountMa({panel,tabs,body,ctx,onChange}){let tab='value',key='';
   const mine=ids.reduce((t,id)=>t+R[id].value*R[id].owned,0);
   if(!ids.length){body.append(el('p',null,'Aucune entreprise dans le groupe : ouvrez un bureau dans le hall ou rachetez un concurrent (onglet 🛒 Rachats).'));}
   if(tab==='value'){body.append(sum([['Trésorerie du QG',fmt(V.money)],['Valeur des entreprises (part du groupe)',fmt(mine)]]));
-   body.append(el('p',null,'Ce que vaut chaque entreprise : sa trésorerie, la moitié du prix de ses robots, et un multiple de son bénéfice récent selon le secteur, la croissance et la réputation, moins les factures impayées. C’est cette valeur que comptent la Fortune du groupe, les acheteurs et la bourse.'));
+   body.append(el('p',null,'Ce que vaut chaque entreprise : sa trésorerie, la moitié du prix de ses robots, et un multiple de son bénéfice récent selon le secteur, la croissance et la réputation, moins les factures impayées. C’est cette valeur que comptent la Valorisation du groupe, les acheteurs et la bourse.'));
    for(const id of ids){const r=R[id],S=SECTORS[kindOf(id)],d=el('div','xfer');d.append(el('b',null,`${nameOf(id)} · ${fmt(r.value)}${r.owned<1?` · le groupe en détient ${pct(r.owned)}`:''}`));
     if(r.empty){d.append(el('small',null,'Pas encore ouverte : elle vaut son prix sur le papier. Entrez-y pour la faire grandir.'));body.append(d);continue;}
     const lines=[['💰 Trésorerie',r.cash],['🤖 Robots (50 % de leur prix)',r.robots],[`🏪 Fonds de commerce · ${fmt(r.revenue)}/jour × ${pct(r.margin)} de marge × ${r.mult} jours`,r.goodwill],['🧾 Factures impayées',-r.debts]];
@@ -34,7 +34,7 @@ export function mountMa({panel,tabs,body,ctx,onChange}){let tab='value',key='';
     if(r.days.length>1){const w=el('div','btns');w.append(el('span','lab','Recettes'),spark(r.days.map(x=>x[1])));d.append(w);}body.append(d);}
    body.append(el('h3',null,'💡 Faire monter la valeur'));for(const t of ['Des recettes en hausse plusieurs jours de suite (la croissance compte jusqu’à ×1,8).','Une bonne réputation, aucun client ni prospect laissé sans réponse.','Payer les factures (la Direction des achats peut le faire seule).','Racheter des concurrents : leur clientèle s’ajoute à la vôtre.'])body.append(el('div','alert ok',t));}
   else if(tab==='sell'){body.append(sum([['Trésorerie du QG',fmt(V.money)],['Audit des acheteurs',`${auditTime(M)} s`],['Bonus des analystes',`+${pct(bidBonus(M))}`]]));
-   body.append(el('p',null,'Mettez une entreprise en vente : après l’audit, des acheteurs font leurs offres (valables 10 minutes, puis un nouveau tour). La vente libère son bureau et archive sa partie. Ou ouvrez son capital : des investisseurs achètent une part (jusqu’à 49 %, vous gardez le contrôle) ; elle ne compte plus dans votre Fortune.'));
+   body.append(el('p',null,'Mettez une entreprise en vente : après l’audit, des acheteurs font leurs offres (valables 10 minutes, puis un nouveau tour). La vente libère son bureau et archive sa partie. Ou ouvrez son capital : des investisseurs achètent une part (jusqu’à 49 %, vous gardez le contrôle) ; elle ne compte plus dans la Valorisation du groupe.'));
    for(const id of ids){const r=R[id],d=el('div','xfer');d.append(el('b',null,`${nameOf(id)} · valeur ${fmt(r.value)} · détenue à ${pct(r.owned)}`));
     if(r.sale){if(!r.bids?.length)d.append(el('small',null,`🔎 Audit en cours… offres dans ${Math.max(0,Math.ceil((r.sale.ready-now)/1000))} s`));
      else{if(r.open)d.append(el('small','down','Fermez l’onglet où elle est ouverte pour pouvoir la céder.'));

@@ -11,6 +11,7 @@ import * as FIN from './finance.js';
 import * as OWN from './wealth.js';
 import * as MK from './market.js';
 import * as RV from './rivals.js';
+import {equipPaid,robotsPaid,cashAll} from './assets.js';
 const KEY='marketfront-holding',VER=2;
 // Businesses, by id: the key of their save.
 // Businesses: the first instance of each kind (their keys); every instance of the group is in ids() (see instances.js).
@@ -58,15 +59,15 @@ export function syncMoney(s,id){if(!s||s.replica||!Number.isFinite(s.money)||!ke
   if(s.debt>0){b.debt+=s.debt;s.debt=0;any=true;}
   s.bankMoved=true;if(any)note(h,id,0,'Épargne, crédit et actions transférés à la banque du QG');moved=true;}
  // A transfer waiting for this business: positive = cash sent by the HQ (already taken from its treasury), negative = a request to bring cash back.
- const p=h.pend[id];if(p){if(p>0){s.money+=p;note(h,id,p,'Reçu du QG');}else{const take=Math.min(-p,Math.max(0,Math.floor(s.money)));s.money-=take;h.money+=take;note(h,id,-take,'Rapatrié au QG');}delete h.pend[id];moved=true;}
+ const p=h.pend[id];if(p){if(p>0){s.money+=p;hqIn(s,p);note(h,id,p,'Reçu du QG');}else{const take=Math.min(-p,Math.max(0,Math.floor(s.money)));s.money-=take;hqIn(s,-take);h.money+=take;note(h,id,-take,'Rapatrié au QG');}delete h.pend[id];moved=true;}
  // Daily rule: a share of yesterday's takings goes up to the HQ when a new day starts.
  const sw=h.rules[id]?.sweep??0,prev=dayOf.get(s);dayOf.set(s,s.day);
- if(prev!=null&&s.day>prev&&sw>0){const amt=Math.min(Math.floor(s.money),Math.floor((s.lastDay?.revenue??0)*sw));if(amt>0){s.money-=amt;h.money+=amt;note(h,id,-amt,`Versement du jour (${Math.round(sw*100)} % des recettes)`);moved=true;}}
+ if(prev!=null&&s.day>prev&&sw>0){const amt=Math.min(Math.floor(s.money),Math.floor((s.lastDay?.revenue??0)*sw));if(amt>0){s.money-=amt;hqIn(s,-amt);h.money+=amt;note(h,id,-amt,`Versement du jour (${Math.round(sw*100)} % des recettes)`);moved=true;}}
  // Purchasing: the prices negotiated by the HQ, the bills it was asked to pay, and its automatic payment rule.
  s.proc=procFor(h.buy,kindOf(id),countKind);if(applyPay(h,id,s))moved=true;
  // The market of raw materials, and the orders given from the « Piloter » panel of another page.
  live[id]={s,at:now};MK.tick(h.mkt,clock,usesOf(h));RV.tick(h.riv,h.mkt.t,tradesOf(h));
- const q=h.cmds[id];if(q&&actor){delete h.cmds[id];for(const c of q){s.money+=c.fund;if(!actor(id,s,c.cmd)){s.money-=c.fund;h.money+=c.fund;}}moved=true;}
+ const q=h.cmds[id];if(q&&actor){delete h.cmds[id];for(const c of q){s.money+=c.fund;if(!actor(id,s,c.cmd)){s.money-=c.fund;h.money+=c.fund;}else hqIn(s,c.fund);}moved=true;}
  s.share=demandFor(h,id);MA.recordDay(h.ma,id,s);if(closeBooks(h,id,s))moved=true;s.mkt=viewOf(h,id,s);s.riv=rivalView(h,id);
  const r=h.seen[id]??={};r.at=now;r.open=true;r.day=s.day;r.money=Math.round(s.money);
  const out=bankTick(h.bank,clock);if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,'Nuit à la banque');OWN.tick(h.own,h.fin,clock);sample(h,now);write(h);return moved;}
@@ -79,11 +80,11 @@ export function leave(id){const h=raw();if(!h||!h.seen?.[id])return;h.seen[id].o
 // A business that is open applies it itself within a second (`pend`); a closed one is changed in its save at once.
 export function transfer(id,amount){if(!keyOf(id)||!Number.isFinite(amount))return 0;amount=Math.trunc(amount);if(!amount)return 0;const h=hq(),key=keyOf(id),o=peek(key),open=!!h.seen[id]?.open;
  if(amount>0){if(h.money<amount)amount=Math.floor(h.money);if(amount<=0)return 0;h.money-=amount;
-  if(open||!o)h.pend[id]=(h.pend[id]??0)+amount;else{o.money=(o.money||0)+amount;putSave(key,o);note(h,id,amount,'Envoyé par le QG');}
+  if(open||!o)h.pend[id]=(h.pend[id]??0)+amount;else{o.money=(o.money||0)+amount;hqIn(o,amount);putSave(key,o);note(h,id,amount,'Envoyé par le QG');}
   if(open||!o)note(h,id,amount,'Envoyé par le QG (en route)');write(h);return amount;}
  const want=-amount;
  if(open){const have=Math.max(0,Math.floor(o?.money??0)),take=Math.min(want,have);if(take<=0)return 0;h.pend[id]=(h.pend[id]??0)-take;write(h);return -take;}
- if(!o)return 0;const take=Math.min(want,Math.max(0,Math.floor(o.money||0)));if(take<=0)return 0;o.money-=take;putSave(key,o);h.money+=take;note(h,id,-take,'Rapatrié au QG');write(h);return -take;}
+ if(!o)return 0;const take=Math.min(want,Math.max(0,Math.floor(o.money||0)));if(take<=0)return 0;o.money-=take;hqIn(o,-take);putSave(key,o);h.money+=take;note(h,id,-take,'Rapatrié au QG');write(h);return -take;}
 export function setSweep(id,share){if(!keyOf(id))return false;const h=hq();share=Math.max(0,Math.min(1,Math.round(share*100)/100));(h.rules[id]??={}).sweep=share;write(h);return true;}
 export const sweepOf=id=>raw()?.rules?.[id]?.sweep??0;
 // What is on its way (sent but not yet applied by an open business), the last known cash of each business, and the ledger.
@@ -101,7 +102,7 @@ const exists=id=>!!peek(keyOf(id));
 const countKind=k=>ids().filter(id=>kindOf(id)===k&&exists(id)).length;
 const billers=()=>ids().filter(id=>kindOf(id)==='arcade'||kindOf(id)==='camping');
 // Pays one bill of a business state (live or read from its save) out of the HQ treasury; false when the treasury cannot.
-function payIn(h,o,bl){if(h.money<bl.amount)return false;const i=o.bills.indexOf(bl);if(i<0)return false;o.bills.splice(i,1);h.money-=bl.amount;
+function payIn(h,o,bl){if(h.money<bl.amount)return false;const i=o.bills.indexOf(bl);if(i<0)return false;o.bills.splice(i,1);h.money-=bl.amount;hqIn(o,bl.amount);
  if(o.today&&typeof o.today==='object')o.today.bills=(o.today.bills??0)+bl.amount;const c=catOfBill(bl),m=c?o.proc?.[c]??1:1;
  if(c){h.buy.spent[c]=Math.round((h.buy.spent[c]??0)+bl.amount);if(m<1)h.buy.saved=Math.round(h.buy.saved+bl.amount*(1/m-1));}h.buy.paid++;return true;}
 // The automatic rule and the bills queued while the business was open. Returns true when something was paid.
@@ -158,25 +159,38 @@ export function maSellShares(id,n){const h=hq();maTick(h);const got=MA.sellShare
 export function maBuyShares(id,n){const h=hq();maTick(h);const ok=MA.buyShares(h.ma,id,n,maPay(h));if(ok)write(h);return ok;}
 // Buying a competitor. Its cash goes to the business of that kind (straight into its save when it is closed, on its next visit otherwise).
 export function maBuyDeal(dealId,target){const h=hq(),d=MA.buyDeal(h.ma,dealId,maPay(h),target);if(!d)return null;const t=d.target,k=keyOf(t),o=peek(k);RV.joined(h.riv,d.kind,d.clients);
- if(o&&!openElsewhere(t)){o.money=(o.money||0)+d.cash;o.share=demandFor(h,t);putSave(k,o);}else h.pend[t]=(h.pend[t]??0)+d.cash;
+ if(o&&!openElsewhere(t)){o.money=(o.money||0)+d.cash;hqIn(o,d.cash);o.share=demandFor(h,t);putSave(k,o);}else h.pend[t]=(h.pend[t]??0)+d.cash;
  note(h,t,d.cash,`🤝 Rachat de ${d.name} (trésorerie reprise)`);write(h);return d;}
 export function maDesk(k){const h=hq(),ok=MA.deskUp(h.ma,k,maPay(h));if(ok)write(h);return ok;}
 // ---- Accounts: charges, the director's pay, taxes (rules in finance.js) ----
 // When a business starts a new day, its last day is closed: charges and corporate tax leave its cash, the player's pay goes to the player's
 // own account (after income tax). A save seen for the first time starts counting from its current day (nothing is charged backwards).
+// The cash book, kept in the save of the business: one line a month (the last 12) from the cash at its start to the cash at its end. What was
+// taken in, sent or received by the HQ (`hq`) and spent on equipment and robots (`inv`) is known; the rest is what the charges, the pay and
+// the taxes really took. `f.at` is the snapshot at the last close, without what the day already running has earned or paid.
+const hqIn=(o,v)=>{if(o?.fin&&typeof o.fin==='object'&&Number.isFinite(v))o.fin.hq=(o.fin.hq??0)+v;};
+const ownsNow=(id,s)=>{const q=equipPaid(kindOf(id),engine?.(kindOf(id)),s);return q==null?null:q+robotsPaid(s);};
+function cashBook(id,s,f,b){const T=s.today??{},cash=Math.round(cashAll(s)-(+T.revenue||0)+(+T.bills||0)+(+T.fees||0)+(+T.own||0)),own=ownsNow(id,s),was=f.at;
+ if(was&&Number.isFinite(was.cash)){const d=own==null||was.own==null?0:own-was.own,inv=Math.round(d>=0?d:d*.4),hq=Math.round(f.hq??0),rev=b.revenue;
+  f.flow=[...(Array.isArray(f.flow)?f.flow:[]),{day:b.day,start:was.cash,rev,hq,inv,out:was.cash+rev+hq-inv-cash,end:cash}].slice(-FIN.MONTHS);}
+ f.at={cash,own};f.hq=0;}
 function closeBooks(h,id,s){if(!s||s.replica||!Number.isFinite(s.money)||!s.day)return false;const f=s.fin;
  if(!f||typeof f!=='object'||!(f.day>0)){s.fin={day:s.day,carry:0,owed:0,last:null};return false;}if(!(s.day>f.day)||!s.lastDay)return false;
  const F=h.fin,day=s.day-1,X=day<=FIN.GRACE?{extra:0,refund:0}:MK.settleDay(h.mkt,{id,kind:kindOf(id),s,rev:s.lastDay.revenue,mult:FIN.optMult(F.opt,'buy')}),b=FIN.settle({mkt:X.extra,riv:day<=FIN.GRACE?0:RV.ownCost(h.riv,kindOf(id),true)*(s.lastDay.revenue||0),L:s.lastDay,kind:kindOf(id),s,opt:F.opt,avg:FIN.avgMonth(F.year[id],s.lastDay?.revenue),pay:F.pay[id],carry:f.carry,owed:f.owed,cash:Math.max(0,s.money),day,taxRate:g=>FIN.householdRate(F.slips,id,g)});
  s.money-=b.paid;
  // What it took from the reserve of the HQ, paid back at the price the HQ paid.
  const back=r2(Math.min(X.refund,b.paid));if(back>=.5){h.money+=back;note(h,id,-back,'📦 Matières prises dans la réserve du QG');}
- f.day=s.day;f.carry=b.carry;f.owed=b.owed;f.last=b;F.books[id]=b;F.year[id]=FIN.pushYear(F.year[id],b);if(!b.grace)F.slips[id]=b.salary;F.me+=b.net;
+ cashBook(id,s,f,b);f.day=s.day;f.carry=b.carry;f.owed=b.owed;f.last=b;F.books[id]=b;F.year[id]=FIN.pushYear(F.year[id],b);if(!b.grace)F.slips[id]=b.salary;F.me+=b.net;
  const T=F.tot;T.is+=b.is;T.ir+=b.ir;T.social+=b.social;T.salary+=b.salary;T.charges+=b.buy+b.fixed+b.staff+b.upkeep;
  if(b.salary>0)note(h,id,0,`💼 Salaire du directeur : ${Math.round(b.net)} $ net (brut ${Math.round(b.salary)} $)`);return true;}
 // The background runner (background.js) closes the days of the businesses it plays while they are closed.
 export function settleClosed(id,s){const h=hq();const done=closeBooks(h,id,s);if(done)write(h);s.mkt=viewOf(h,id,s);s.share=demandFor(h,id);s.riv=rivalView(h,id);return done;}
 export function finView(){const h=hq(),F=h.fin,rows={};for(const id of ownedIds()){const o=peek(keyOf(id));{const bk=F.books[id]??o?.fin?.last??null;rows[id]={pay:FIN.fixPay(F.pay[id]),book:bk,year:FIN.yearOf(F.year[id]?.length?F.year[id]:FIN.pushYear([],bk)),cash:Math.max(0,Math.floor(stateOf(id)?.money??0)),owed:o?.fin?.owed??0,carry:o?.fin?.carry??0,charges:o?FIN.chargesOf(o,kindOf(id),F.opt,FIN.avgMonth(F.year[id],o.lastDay?.revenue)):null,exists:!!o};}}
  return {money:h.money,me:F.me,opt:F.opt,tot:F.tot,slips:F.slips,rows,cmp:FIN.compare(F.slips),rate:FIN.householdRate(F.slips,null,0)};}
+// The accounts of one business for its own page (bilan-ui.js), read from its live state. `own` is null while its engine is loading.
+export function bilanOf(id,s){const h=hq(),F=h.fin,f=s?.fin??{},L=(Array.isArray(F.year[id])?F.year[id]:[]).filter(b=>b&&!b.grace),k=kindOf(id),v=valOf(h,id);
+ return {kind:k,months:L,year:FIN.yearOf(L),last:L.length?FIN.yearOf(L.slice(-1)):null,grace:!L.length&&(s?.day??1)<=FIN.GRACE,cash:Math.max(0,Math.floor(s?.money??0)),tills:Math.max(0,Math.round(cashAll(s)-Math.max(0,s?.money??0))),
+  robots:robotsPaid(s),equip:equipPaid(k,engine?.(k),s),owed:Math.round(f.owed??0),carry:Math.round(f.carry??0),bills:Math.round((s?.bills??[]).reduce((t,b)=>t+(b?.amount>0?b.amount:0),0)),flow:Array.isArray(f.flow)?f.flow:[],value:v.value};}
 export const myMoney=()=>raw()?hq().fin.me:0;
 // ---- The player's own wealth (rules in wealth.js): investments, way of life, personal fortune ----
 export function ownView(){const h=hq();return {o:h.own,w:h.fin,me:h.fin.me,fortune:OWN.fortune(h.own,h.fin)};}
@@ -189,8 +203,8 @@ export function contribute(n){const h=hq();n=Math.floor(Math.min(n,h.fin.me));if
 // ---- Raw materials: prices, reserves, blocked prices (rules in market.js), and what the « Piloter » panel (pilot.js) reads and does ----
 const r2=v=>Math.round(v*100)/100;
 // The state of the businesses this page is running, given by syncMoney, and who applies the orders (background.js knows the engines).
-const live={};let actor=null;
-export const setActor=fn=>{actor=fn;};
+const live={};let actor=null,engine=null;
+export const setActor=(fn,mod=null)=>{actor=fn;engine=mod;};
 export const liveState=id=>{const l=live[id];return l&&Date.now()-l.at<2500?l.s:null;};
 const stateOf=id=>liveState(id)??peek(keyOf(id));
 // What the group buys of each material in a day of the HQ, from the average turnover of its businesses (read from the saves every 3 seconds).
@@ -223,6 +237,6 @@ export function pilotNote({done,no}){const h=hq();if(done)h.mkt.done=[done,...h.
 // An order given to a business from anywhere, with the money for it (`fund`, taken from the treasury): done at once in the state of this page
 // or in a closed save (`onSave` plays it there), left for the page that runs it otherwise. Returns 'done', 'queued' or null (refused).
 export function command(id,cmd,{fund=0,onLive,onSave}){const h=hq(),k=keyOf(id);if(h.money<fund)return null;const s=liveState(id);
- if(s){h.money-=fund;write(h);s.money+=fund;if(onLive(s,cmd))return 'done';s.money-=fund;h.money+=fund;write(h);return null;}
+ if(s){h.money-=fund;write(h);s.money+=fund;if(onLive(s,cmd)){hqIn(s,fund);return 'done';}s.money-=fund;h.money+=fund;write(h);return null;}
  if(h.seen[id]?.open&&openElsewhere(id)){h.money-=fund;(h.cmds[id]??=[]).push({cmd,fund});write(h);return 'queued';}
  let raw=null;try{raw=localStorage.getItem(k);}catch{}if(!raw)return null;const out=onSave(raw,cmd,fund);if(!out)return null;h.money-=fund;write(h);try{localStorage.setItem(k,out);}catch{return null;}return 'done';}

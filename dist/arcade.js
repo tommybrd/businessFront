@@ -1,4 +1,5 @@
 import {mountDiag} from './diag-ui.js';
+import {mountBilan} from './bilan-ui.js';
 import {arcadeDiag} from './diag.js';
 import './mobile.js';
 import {startBackground} from './background.js';
@@ -82,6 +83,7 @@ $('hands').addEventListener('click',()=>{$('handspanel').hidden=!$('handspanel')
 $('empty').addEventListener('click',doEmpty);$('pickall').addEventListener('click',()=>{doPick('all');renderPicks();});$('picknone').addEventListener('click',()=>{doPick('none');renderPicks();});
 labels();
 mountDiag({after:$('gestion'),read:()=>arcadeDiag(state,ENG),onOpen:()=>scene.setShowMissions(false)});
+const BILAN=mountBilan({after:$('gestion'),id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
 let last=performance.now(),saveAt=0,hudAt=0,holdAt=0,meAt=-1e9;
 const save=()=>{if(guest())return;try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}};
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
@@ -95,7 +97,7 @@ let reportKey='';function hud2(){const s=state,h=hourOf(s)%24,hh=Math.floor(h),m
  const nb=s.bills.length,late=s.bills.some(b=>b.late);$('billchip').hidden=!nb;$('billchip').classList.toggle('late',late);$('bills').textContent=`🧾 ${fmtM(billsDue(s))}${late?' ⚠️':''}`;
  const ev=s.event;$('event').hidden=!ev;if(ev)$('event').textContent=ev.kind==='panne'?ev.label:ev.label+(ev.t?` · ${Math.ceil(ev.t)} s`:'');
  const r=$('report'),L=s.lastDay,show=s.report>0&&L;r.hidden=!show;if(show){const key=JSON.stringify([L,s.fin?.last?.day]);if(key!==reportKey){reportKey=key;r.textContent='';const h2=document.createElement('h2');h2.textContent=`Bilan du jour ${L.day}`;const dl=document.createElement('dl');
-  for(const [k,v] of [['Recettes',`${fmtM(L.revenue)}`],['Clients servis',L.served],['Servis vite ⚡ (+10 %)',L.tips??0],['Clients partis',L.lost],...(L.dear?[['Rebutés par les prix',L.dear]]:[]),['Factures payées',`${fmtM(L.bills)}`],...finLines(s)]){const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;dl.append(dt,dd);}r.append(h2,dl);}}}
+  for(const [k,v] of [['Recettes',`${fmtM(L.revenue)}`],['Clients servis',L.served],['Servis vite ⚡ (+10 %)',L.tips??0],['Clients partis',L.lost],...(L.dear?[['Rebutés par les prix',L.dear]]:[]),['Factures payées',`${fmtM(L.bills)}`],...finLines(s)]){const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;dl.append(dt,dd);}r.append(h2,dl,BILAN.link());}}}
 // Two taps to restart (no browser dialog, which embedded pages cannot show).
 // On a phone the restart button is only an icon; the confirmation text stays explicit.
 const resetLabel=()=>phone.matches?'↺':'↺ Recommencer';$('reset').textContent=resetLabel();phone.addEventListener?.('change',()=>{if(!armed)$('reset').textContent=resetLabel();});

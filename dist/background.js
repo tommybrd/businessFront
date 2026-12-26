@@ -31,6 +31,6 @@ export async function tickBackground(now=Date.now(),sec=null){if(busy)return [];
 // The engine of a kind once loaded (null while it loads), and an order from the « Piloter » panel (pilot.js) played on a state of that kind.
 export function engineOf(kind){const m=mods[kind];if(!m&&ENGINES[kind])ENGINES[kind].mod().then(x=>{mods[kind]??=x;},()=>{});return m??null;}
 export const actOn=(kind,s,cmd)=>{const m=engineOf(kind),E=ENGINES[kind];if(!m)return false;return !!(E.act?E.act(m,s,cmd):m.GAME?.act?.(s,cmd[0]));};
-export const playSave=(id,cmd,fund=0)=>raw=>{const k=kindOf(id),m=engineOf(k);if(!m)return null;const s=ENGINES[k].load(m,raw);s.money+=fund;return actOn(k,s,cmd)?JSON.stringify(s):null;};
-export function startBackground(id=null){current=id;setActor((i,s,cmd)=>actOn(kindOf(i),s,cmd));if(id)engineOf(kindOf(id));for(const k of Object.keys(last))delete last[k];clearInterval(timer);timer=setInterval(()=>tickBackground(),1000);
+export const playSave=(id,cmd,fund=0)=>raw=>{const k=kindOf(id),m=engineOf(k);if(!m)return null;const s=ENGINES[k].load(m,raw);s.money+=fund;if(s.fin&&typeof s.fin==='object')s.fin.hq=(s.fin.hq??0)+fund;return actOn(k,s,cmd)?JSON.stringify(s):null;};
+export function startBackground(id=null){current=id;setActor((i,s,cmd)=>actOn(kindOf(i),s,cmd),engineOf);if(id)engineOf(kindOf(id));for(const k of Object.keys(last))delete last[k];clearInterval(timer);timer=setInterval(()=>tickBackground(),1000);
  addEventListener('pagehide',()=>{clearInterval(timer);try{const l=JSON.parse(read(KEYLOCK)||'null');if(l?.by===ME)localStorage.removeItem(KEYLOCK);}catch{}});}

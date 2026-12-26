@@ -1,4 +1,5 @@
 import {mountDiag} from './diag-ui.js';
+import {mountBilan} from './bilan-ui.js';
 import {campingDiag} from './diag.js';
 import './mobile.js';
 import {startBackground} from './background.js';
@@ -134,6 +135,7 @@ function renderGestion(){const s=state,P=s.pricing,key=JSON.stringify([gTab,P,s.
   if(s.stars>=5)body.append(gel('p','','Cinq étoiles : le camping est classé au plus haut niveau. Bravo, directeur !'));}}
 $('gestion').addEventListener('click',()=>{$('gestionpanel').hidden=!$('gestionpanel').hidden;$('teampanel').hidden=$('handspanel').hidden=$('reviewspanel').hidden=$('multipanel').hidden=true;scene.setShowMissions(false);gKey='';renderGestion();});$('gestionclose').addEventListener('click',()=>$('gestionpanel').hidden=true);
 mountDiag({after:$('gestion'),read:()=>campingDiag(state,ENG),onOpen:()=>scene.setShowMissions(false)});
+const BILAN=mountBilan({after:$('gestion'),id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
 // Guest book: the latest reviews left by campers when they leave.
 let reviewKey='';function renderReviews(){const s=state,key=JSON.stringify(s.reviews.slice(0,3))+s.reviews.length;if(key===reviewKey)return;reviewKey=key;const list=$('reviewlist');list.textContent='';
  $('reviewsum').textContent=s.reviews.length?`Note moyenne du camping : ★ ${s.rep.toFixed(1)} sur 5 · ${s.reviews.length} dernier${s.reviews.length>1?'s':''} avis`:'Pas encore d’avis : ils arrivent quand les premiers campeurs repartent.';
@@ -154,7 +156,7 @@ let reportKey='';function hud2(){const s=state,h=hourOf(s)%24,hh=Math.floor(h),m
  const nb=s.bills.length,late=s.bills.some(b=>b.late);$('billchip').hidden=!nb;$('billchip').classList.toggle('late',late);$('bills').textContent=`🧾 ${fmtM(billsDue(s))}${late?' ⚠️':''}`;
  const ev=s.event,ins=s.inspect.state==='on',ctl=s.aqua.ctrl.t>0,dr=s.water.drought>0;$('event').hidden=!ev&&!ins&&!ctl&&!dr;if(!ev&&!ins&&!ctl&&dr)$('event').textContent=`☀️ Sécheresse : encore ${s.water.drought} jour${s.water.drought>1?'s':''} (voir Gestion > Réseaux)`;else if(ctl)$('event').textContent=`🧪 Contrôle sanitaire de l’eau : ${Math.ceil(s.aqua.ctrl.t)} s`;else if(ins)$('event').textContent=`🧑‍⚕️ Inspection en cours : ${Math.ceil(s.inspect.t)} s — gardez tout propre !`;else if(ev)$('event').textContent=ev.label;
  const r=$('report'),L=s.lastDay,show=s.report>0&&L;r.hidden=!show;if(show){const key=JSON.stringify([L,s.fin?.last?.day]);if(key!==reportKey){reportKey=key;r.textContent='';const h2=document.createElement('h2');h2.textContent=`Épisode ${L.day}`;const ti=document.createElement('p');ti.className='ep';ti.textContent=`« ${L.title??'Un été presque parfait'} »`;const dl=document.createElement('dl');
-  for(const [k,v] of [['Recettes',`${fmtM(L.revenue)}`],['Arrivées',L.arrivals],['Départs',L.departures],['Note des départs',L.stars?`★ ${L.stars.toFixed(1)}`:'—'],['Problèmes réglés',L.fixed],['Campeurs repartis fâchés',L.lost],['Factures payées',`${fmtM(L.bills)}`],...finLines(s)]){const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;dl.append(dt,dd);}r.append(h2,ti,dl);}}}
+  for(const [k,v] of [['Recettes',`${fmtM(L.revenue)}`],['Arrivées',L.arrivals],['Départs',L.departures],['Note des départs',L.stars?`★ ${L.stars.toFixed(1)}`:'—'],['Problèmes réglés',L.fixed],['Campeurs repartis fâchés',L.lost],['Factures payées',`${fmtM(L.bills)}`],...finLines(s)]){const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;dl.append(dt,dd);}r.append(h2,ti,dl,BILAN.link());}}}
 const fmt=v=>fmtM(v);void fmt;void starsOf;void PATIENCE;
 // Two taps to restart (no browser dialog, which embedded pages cannot show).
 const resetLabel=()=>phone.matches?'↺':'↺ Recommencer';$('reset').textContent=resetLabel();phone.addEventListener?.('change',()=>{if(!armed)$('reset').textContent=resetLabel();});

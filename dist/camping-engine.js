@@ -882,7 +882,7 @@ export function manage(s,a,k,n){const P=s.pricing;if(a==='equip')return buyEquip
  if(a==='restrict'){s.water.ban=!s.water.ban;popup(s,s.water.ban?'🚰 Restrictions d’eau : douches courtes':'🚰 Restrictions levées',s.player.x,s.player.z,'info');return true;}
  if(a==='sell'){const R=s.rent[n];if(!R?.tier||s.pitches[RENTAL_PITCH[n]].by!=null)return false;s.money+=resaleValue(R);popup(s,`💰 ${TIERS[R.tier].name} revendu`,s.player.x,s.player.z,'money');s.rent[n]={tier:null,cond:100,broken:null,t:0,fixp:0};return true;}
  if(a==='renovate'){const R=s.rent[n],c=R?.tier?renovateCost(R):0;if(!R?.tier||R.cond>=100||s.money<c)return false;s.money-=c;R.cond=100;R.broken=null;return true;}
- if(a==='buyused'){const i=ensureFreeRental(s),c=TIERS[k]?Math.round(TIERS[k].price*.6):0;if(i<0||!c||s.money<c)return false;s.money-=c;s.rent[i]={tier:k,cond:55,broken:null,t:0,fixp:0};return true;}
+ if(a==='buyused'){const i=ensureFreeRental(s),c=TIERS[k]?Math.round(TIERS[k].price*.6):0;if(i<0||!c||s.money<c)return false;s.money-=c;s.rent[i]={tier:k,cond:55,broken:null,t:0,fixp:0,paid:c};return true;}
  if(a==='sublet'){const o=s.owners[n];if(!o?.on)return false;o.sublet=!o.sublet;return true;}
  if(a==='daypass'){const D=s.aqua.day;if(k==='price'&&Number.isFinite(n)){D.price=clamp(Math.round(n),2,25);return true;}if(k==='quota'&&Number.isFinite(n)){D.quota=clamp(Math.round(n/5)*5,0,40);return true;}return false;}
  if(a==='classify'){const I=s.inspect;if(I.state!=='idle'||s.day<I.next||s.money<INSPECT_FEE||starsReady(s)<=s.stars)return false;s.money-=INSPECT_FEE;I.state='asked';I.day=s.day;popup(s,'📋 Inspection demandée pour demain matin',DESK[0],DESK[1],'info');return true;}

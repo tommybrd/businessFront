@@ -11,6 +11,7 @@ import {AUTO_NAMES,UPG} from './biz-core.js';
 import * as TEAM from './team-ui.js';
 import {money as fmtM,num as fmtN} from './money.js';
 import {finLines} from './finance.js';
+import {mountBilan} from './bilan-ui.js';
 import {makeCards} from './biz-cards.js';
 import {makeTileBuyer} from './biz-tiles.js';
 // The page of a desk business (SaaS, YouTuber): HUD, the director's controls, the "Équipe" and company panels, the day report and the local save.
@@ -107,7 +108,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  const act=o=>{if(o.startsWith('shop:')?game.buy(state,o.slice(5)):game.act(state,o)){upKey='';drawCards();}},CARDS=makeCards(act);const drawPanel=p=>CARDS.draw($('p-'+p.id).querySelector('.cards'),p.view(state));
  function drawCards(){for(const p of game.panels??[])if(!$('p-'+p.id).hidden)drawPanel(p);if(touched)showCard();}
  for(const p of game.panels??[]){const box=$('p-'+p.id);$('b-'+p.id).addEventListener('click',()=>{closeAll(box.id);closeCard();box.hidden=!box.hidden;if(!box.hidden)drawPanel(p);});box.querySelector('header button').addEventListener('click',()=>box.hidden=true);}
- $('dock').classList.add('many');
+ $('dock').classList.add('many');const BILAN=mountBilan({after:$('up'),id:game.id,read:()=>state,onOpen:()=>{closeAll();closeCard();}});panels.push('bilanpanel');
  let touched=null;const card=el('section','panel objcard');card.hidden=true;document.body.append(card);
  function closeCard(){touched=null;card.hidden=true;scene.select(null);}
  function showCard(){const c=game.card?.(state,touched);if(!c){closeCard();return;}card.hidden=false;let hd=card.querySelector('header');if(!hd){hd=el('header');const x=el('button',null,'✕');x.setAttribute('aria-label','Fermer');x.onclick=closeCard;hd.append(el('b'),x);card.append(hd,el('div','cards'));}hd.firstChild.textContent=c.title;CARDS.draw(card.querySelector('.cards'),[...c.rows,...gearRows()]);}
@@ -120,7 +121,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
   const list=game.hud(s);if(!chips){chips=new Map();for(const c of list){const d=el('div','chip');d.title=c.title??'';d.append(el('small',null,c.label),el('b',null,''));$('hud').append(d);chips.set(c.id,d);}}
   for(const c of list){const d=chips.get(c.id);if(d){d.querySelector('b').textContent=c.value;d.querySelector('small').textContent=c.label;d.title=c.title??'';}}
   const h=game.hint(s);$('hint').textContent=h;$('hint').hidden=!h||(!!game.act&&s.report>0);
-  const r=$('report'),L=s.lastDay,show=s.report>0&&L;r.hidden=!show;if(show){const key=JSON.stringify([L,s.fin?.last?.day]);if(key!==reportKey){reportKey=key;r.textContent='';r.append(el('h2',null,`${game.dayLabel} ${s.day-1} terminé`));const dl=el('dl');for(const [k,v] of [...game.reportLines(s),...finLines(s)]){dl.append(el('dt',null,k),el('dd',null,String(v)));}r.append(dl);}}}
+  const r=$('report'),L=s.lastDay,show=s.report>0&&L;r.hidden=!show;if(show){const key=JSON.stringify([L,s.fin?.last?.day]);if(key!==reportKey){reportKey=key;r.textContent='';r.append(el('h2',null,`${game.dayLabel} ${s.day-1} terminé`));const dl=el('dl');for(const [k,v] of [...game.reportLines(s),...finLines(s)]){dl.append(el('dt',null,k),el('dd',null,String(v)));}r.append(dl,BILAN.link());}}}
  const save=()=>{try{localStorage.setItem(game.key,JSON.stringify(state));}catch{}};
  let last=performance.now(),saveAt=0,hudAt=0,holdAt=0;
  const buyer=makeTileBuyer(game);

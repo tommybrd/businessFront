@@ -12,8 +12,8 @@ export const netLevel=(name,icon,what,base=25000)=>({name,icon,group:'Réseau',d
 export function makeShop(LEVELS,OPTIONS={}){const n=(s,k)=>s.levels[k]|0,has=(s,k)=>!!s.modules[k];
  const price=(k,L)=>cost(LEVELS[k].base,LEVELS[k].growth,L);
  function list(s){const out=[];for(const [id,L] of Object.entries(LEVELS)){const k=n(s,id),top=L.max!=null&&k>=L.max,why=top?'Max':L.block?.(s)||'',p=why?null:price(id,k);
-   out.push({id,group:L.group,name:L.name,icon:L.icon,desc:L.desc,level:k,max:L.max,price:p,why,afford:p!=null&&s.money>=p,priceAt:why?null:j=>L.max!=null&&k+j>=L.max?null:price(id,k+j)});}
-  for(const [id,O] of Object.entries(OPTIONS)){const own=has(s,id);out.push({id:'mod:'+id,group:O.group??(O.fee?'Contrats':'Services'),name:O.name,icon:O.icon,desc:O.desc+(O.fee?` · ${O.fee} $ par jour`:''),level:own?1:0,max:1,price:own?null:O.price,why:own?'En place':'',afford:!own&&s.money>=O.price,owned:own,cancel:own&&O.fee?'stop:'+id:null});}
+   out.push({id,group:L.group,name:L.name,icon:L.icon,desc:L.desc,level:k,max:L.max,price:p,why,afford:p!=null&&s.money>=p,priceAt:why?null:j=>L.max!=null&&k+j>=L.max?null:price(id,k+j),spent:()=>{let t=0;for(let i=0;i<k;i++)t+=price(id,i);return t;}});}
+  for(const [id,O] of Object.entries(OPTIONS)){const own=has(s,id);out.push({id:'mod:'+id,group:O.group??(O.fee?'Contrats':'Services'),name:O.name,icon:O.icon,desc:O.desc+(O.fee?` · ${O.fee} $ par jour`:''),level:own?1:0,max:1,price:own?null:O.price,why:own?'En place':'',afford:!own&&s.money>=O.price,owned:own,cancel:own&&O.fee?'stop:'+id:null,spent:()=>own?O.price:0});}
   const order=[...new Set(out.map(u=>u.group))];return out.sort((a,b)=>order.indexOf(a.group)-order.indexOf(b.group));}
  function buy(s,id){if(id.startsWith('stop:')){const k=id.slice(5);if(!has(s,k))return false;delete s.modules[k];popup(s,`${OPTIONS[k].icon} Contrat résilié`,s.player.x,s.player.z,'bad');return true;}
   const u=list(s).find(x=>x.id===id);if(!u||u.price==null||s.money<u.price)return false;s.money-=u.price;if(id.startsWith('mod:'))s.modules[id.slice(4)]=true;else s.levels[id]=n(s,id)+1;popup(s,`${u.icon} ${u.name}`,s.player.x,s.player.z,'info');return true;}
