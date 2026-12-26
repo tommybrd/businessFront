@@ -21,7 +21,7 @@ let state;try{state=loadCamping(localStorage.getItem(KEY));}catch{state=createCa
 const scene=createCampingScene($('arcade'),()=>state);
 // Network play (see room.js): everybody is in the same game and may go from one business to the other; same rights for all.
 const room=createRoom({game:'camping',E:ENG,get:()=>state,set:v=>{state=v;},scene,input:()=>input(),save:()=>save(),phone,refresh:()=>{teamKey=reviewKey='';renderPicks();for(const id of ['reviewspanel','teampanel'])$(id).hidden=true;scene.setShowMissions(false);}});
-mountCompanies(ID,$('dock'),()=>room.code);
+mountCompanies(ID,$('dock'));
 const guest=()=>room.guest(),me=()=>room.me();
 const doEmpty=()=>{if(guest())room.send({t:'empty'});emptyHands(state,me());},doPick=(k,on)=>{if(guest())room.send({t:'pick',k,on});setPick(state,k,on,me());};
 const keys=new Set(),stick={x:0,z:0,active:false,ox:0,oy:0,id:null};
