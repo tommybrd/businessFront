@@ -1,5 +1,6 @@
 // The M&A panel of the HQ: what each business is worth and why, selling it, opening its capital, the stock market, competitors to buy and
 // the levels of the desk. Rules in ma.js, money and saves in holding.js; the offices (which business is where) belong to hq.js (`ctx`).
+import {holdDraw} from './hold.js';
 import {maView,maSale,maAccept,maStake,maBuyBack,maIpo,maSellShares,maBuyShares,maBuyDeal,maDesk} from './holding.js';
 import {COMPANIES} from './companies.js';
 import {kindOf,labelOf,iconOf} from './instances.js';
@@ -13,7 +14,7 @@ function spark(hist){const w=84,h=30,mn=Math.min(...hist),mx=Math.max(...hist),n
  const pl=document.createElementNS(ns,'polyline');pl.setAttribute('points',hist.map((v,i)=>`${(i/Math.max(1,hist.length-1)*w).toFixed(1)},${(h-2-(v-mn)/Math.max(.01,mx-mn)*(h-4)).toFixed(1)}`).join(' '));
  pl.setAttribute('fill','none');pl.setAttribute('stroke',hist[hist.length-1]>=hist[0]?'#2f9e4f':'#e8483a');pl.setAttribute('stroke-width','2');svg.append(pl);return svg;}
 export function mountMa({panel,tabs,body,ctx,onChange}){let tab='value',key='';
- const draw=force=>{const V=maView(),R=V.rows,ids=Object.keys(R),now=V.now,M=V.ma;
+ const held=holdDraw(panel),draw=force=>{if(!force&&held())return;const V=maView(),R=V.rows,ids=Object.keys(R),now=V.now,M=V.ma;
   const k=JSON.stringify([tab,Math.floor(V.money/10),ids.map(id=>[R[id].value,R[id].owned,R[id].list?.price,R[id].sale&&(R[id].bids?.length??-1),R[id].open]),M.deals.map(d=>d.id),M.level,
    ids.some(id=>R[id].sale&&!R[id].bids?.length)||tab==='buy'?Math.floor(now/1000):0]);if(!force&&k===key)return;key=k;
   tabs.textContent='';for(const [id,label] of TABS){const x=el('button',null,label);x.type='button';x.setAttribute('aria-pressed',id===tab);x.onclick=()=>{tab=id;draw(true);};tabs.append(x);}

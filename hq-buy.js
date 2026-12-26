@@ -1,5 +1,6 @@
 // The purchasing panel of the HQ: every bill of the group in one inbox (paid by the HQ treasury, by hand or by an automatic rule),
 // the suppliers of each category of spending, and the savings. Everything is read from and written to holding.js / procure.js.
+import {holdDraw} from './hold.js';
 import {purchasing,groupBills,payBills,setAutoPay,setReserve,signSupplier,negotiateMore,accounts} from './holding.js';
 import {kindOf,labelOf,iconOf} from './instances.js';
 import {CATS,SUPPLIERS,supplierOf,multOf,negCost,NEG_STEP,FLOOR} from './procure.js';
@@ -10,7 +11,7 @@ const TABS=[['bills','🧾 Factures'],['suppliers','🤝 Fournisseurs'],['saving
 const nameOf=id=>`${iconOf(id)} ${labelOf(id)}`;
 const when=b=>b.late?'EN RETARD (+25 %)':b.left<=0?'à payer maintenant':`échéance dans ${b.left} s`;
 export function mountBuy({panel,tabs,body,onChange}){let tab='bills',key='';
- const draw=force=>{const P=purchasing(),B=groupBills(),A=accounts(),mine=k=>Object.keys(A).filter(id=>kindOf(id)===k&&A[id].exists),has=k=>mine(k).length,k=JSON.stringify([tab,Math.floor(P.money),B.map(b=>[b.bid,b.amount,b.late,b.queued]),P.sup,P.neg,P.auto,P.reserve,P.saved]);if(!force&&k===key)return;key=k;
+ const held=holdDraw(panel),draw=force=>{if(!force&&held())return;const P=purchasing(),B=groupBills(),A=accounts(),mine=k=>Object.keys(A).filter(id=>kindOf(id)===k&&A[id].exists),has=k=>mine(k).length,k=JSON.stringify([tab,Math.floor(P.money),B.map(b=>[b.bid,b.amount,b.late,b.queued]),P.sup,P.neg,P.auto,P.reserve,P.saved]);if(!force&&k===key)return;key=k;
   tabs.textContent='';for(const [id,label] of TABS){const x=el('button',null,label+(id==='bills'&&B.length?` (${B.length})`:''));x.type='button';x.setAttribute('aria-pressed',id===tab);x.onclick=()=>{tab=id;draw(true);};tabs.append(x);}
   body.textContent='';const again=()=>{onChange?.();draw(true);};
   const btn=(label,fn,ok=true,cls)=>{const x=el('button',cls,label);x.type='button';x.disabled=!ok;x.onclick=()=>{fn();again();};return x;};
