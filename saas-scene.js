@@ -1,6 +1,7 @@
 // Furniture of the SaaS office (fixed decor, drawn once by biz-scene.js): a desk per job, a server room, a sales wall.
 export const COLORS={dev:'#4a90e8',bugs:'#3fbf6a',support:'#f2a33a',ops:'#8e5fd0',sales:'#e86fa8',qualif:'#4aa3e8',demo:'#8e5fd0'};
 import {outage,loc,tierOf,TIERS} from './saas-engine.js';
+import {plant} from './models.js';
 import {createStacks} from './stacks.js';
 export function saasDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,sign,B}=a;
  const desk=(x,z,w=3)=>{box(g,w,.12,1.1,x,.85,z,'#c8a878');box(g,.1,.85,.9,x-w/2+.2,.42,z,'#8a6d47');box(g,.1,.85,.9,x+w/2-.2,.42,z,'#8a6d47');};
@@ -21,7 +22,7 @@ export function saasDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,s
  // Servers: a row of racks whose lights turn red during an outage
  const leds=[];for(let i=0;i<3;i++){const x=S.ops.x-1.2+i*1.2,z=S.ops.z-1.1;box(g,1,2.4,.9,x,1.2,z,'#26343f');for(let k=0;k<5;k++){box(g,.85,.12,.02,x,.5+k*.42,z+.46,'#3b4a55',false);leds.push(glow(g,.08,.08,.03,x-.32,.5+k*.42,z+.48,'#38e07a'));}}
  // Lounge: a plant, a coffee machine, the company wall
- for(const [x,z] of [[B.x0+.2,B.z1-.4],[B.x1-.2,B.z0+.4],[0,B.z1-.3]]){cyl(g,.3,.5,x,.25,z,'#8a5a3a');ball(g,.55,x,.95,z,'#3f9a4f');}
+ for(const [x,z] of [[B.x0+.2,B.z1-.4],[B.x1-.2,B.z0+.4],[0,B.z1-.3]]){plant(g,x,z,a.mat,1.15);}
  box(g,1,1.2,.8,B.x0+1.2,.6,0,'#9aa8b1');glow(g,.5,.3,.02,B.x0+1.2,1.05,.42,'#4a90e8');
  const logo=emoji('💻',2.2);logo.position.set(0,2.6,B.z0-1.3);g.add(logo);
  // ---- Living part: grows with the company (racks, code tower, module wall, staff, banner) ----
@@ -56,7 +57,7 @@ export function saasDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,s
   const fo=[0,1,2].map(()=>box(mg,.28,.05,.2,0,1.42,0,'#e86fa8',false)),pips=[];for(let n=0;n<8;n++)pips.push(glow(mg,.11,.11,.03,-.56+n*.16,.3,.42,m.c));
   const sg=sign(2.4,.75);sg.position.set(0,2.35,0);mg.add(sg);return {...m,mg,fo,pips,sg};});
  let dts=0;
- return {colors:COLORS,dynamic(St,t){const o=outage(St),c=St.down?'#e8483a':'#38e07a';stk.update(St,t);
+ return {look:{shirt:'#3b5f8f',seed:6},colors:COLORS,dynamic(St,t){const o=outage(St),c=St.down?'#e8483a':'#38e07a';stk.update(St,t);
   for(const m of MACH){const L=St.levels[m.k]|0;m.mg.visible=L>0;if(!L)continue;m.sg.userData.set(`${m.icon} ${m.name} · niveau ${L}`,m.rate(L),{bg:m.c+'ee',fg:'#fff',subfg:'#f4f8fb'});
    m.pips.forEach((p,i)=>{p.visible=i<Math.min(8,L);p.material.emissive.set(Math.sin(t*3+i)>-.5?m.c:'#1b2a38');});
    m.fo.forEach((f,i)=>{f.position.x=-.62+(((t*(.4+.08*Math.min(L,8))+i/3)%1)*1.24);});}

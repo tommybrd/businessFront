@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
+import {studio,look,kit,person,robot,pose,release,plant} from './models.js';
 import {zoom,initZoom} from './zoom.js';
 import {gameNow} from './speed.js';
 import {COLD,DEPOT,STORE,OWN,LOBBY,ROOM_W,BACK,WALL,CONSOLE,BANK,BUY,MA,doorOf,roomsOf,roomKey,CONTROL,roomX,slotsOf,lobbyOf,expandCost} from './hq-engine.js';
@@ -11,13 +12,10 @@ import {money as fmtM,num as fmtN} from './money.js';
 export function createHqScene(canvas,getState,getInfo){
  initZoom(canvas);
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor('#b7c9d6');
- const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-12,12,9,-9,.1,200),sun=new THREE.DirectionalLight('#fff4e0',2.4),small=matchMedia('(max-width:700px),(pointer:coarse)').matches;
- sun.castShadow=true;sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:90});scene.add(sun,sun.target,new THREE.HemisphereLight('#ffffff','#8fa3b0',1.5));
- const mats=new Map(),mat=c=>{if(!mats.has(c))mats.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.85}));return mats.get(c);};
+ const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-12,12,9,-9,.1,200),sun=new THREE.DirectionalLight('#fff4e0',2.05),small=matchMedia('(max-width:700px),(pointer:coarse)').matches;
+ sun.castShadow=true;sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:90});const hemi=new THREE.HemisphereLight('#ffffff','#8fa3b0',1.5);scene.add(sun,sun.target,hemi);
+ const mats=new Map(),mat=c=>{if(!mats.has(c))mats.set(c,look(c));return mats.get(c);},{box,cyl,ball}=kit(mat);studio(renderer,scene,hemi);
  const geo={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,18),sphere:new THREE.SphereGeometry(1,14,10),cone:new THREE.ConeGeometry(1,1,4)};
- const box=(p,w,h,d,x,y,z,c,shadow=true)=>{const m=new THREE.Mesh(geo.box,mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;p.add(m);return m;};
- const cyl=(p,r,h,x,y,z,c)=>{const m=new THREE.Mesh(geo.cyl,mat(c));m.scale.set(r,h,r);m.position.set(x,y,z);m.castShadow=true;p.add(m);return m;};
- const ball=(p,r,x,y,z,c,sy=1)=>{const m=new THREE.Mesh(geo.sphere,mat(c));m.scale.set(r,r*sy,r);m.position.set(x,y,z);m.castShadow=true;p.add(m);return m;};
  // A flat canvas drawing used as a sign: redrawn only when its text changes.
  function sign(w,h,cw=512){const c=document.createElement('canvas');c.width=cw;c.height=Math.round(cw*h/w);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map,depthTest:false,transparent:true}));s.scale.set(w,h,1);s.renderOrder=20;let key='';
@@ -29,12 +27,12 @@ export function createHqScene(canvas,getState,getInfo){
  // ---- Lobby: floor, back wall, plants, the HQ logo on the ground ----
  const fixed=new THREE.Group();scene.add(fixed);let hall=null,hallW=0;
  function buildHall(L){if(hall){scene.remove(hall);hall.traverse(o=>{o.geometry?.dispose?.();});}hall=new THREE.Group();scene.add(hall);hallW=L.x1;const w=L.x1-L.x0,d=L.z1-L.z0,c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');for(let i=0;i<8;i++)for(let j=0;j<8;j++){x.fillStyle=(i+j)%2?'#e9edf0':'#d6dde2';x.fillRect(i*32,j*32,32,32);}
-  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/4,d/4);t.colorSpace=THREE.SRGBColorSpace;const f=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({map:t,roughness:.6}));f.rotation.x=-Math.PI/2;f.position.set((L.x0+L.x1)/2,0,(L.z0+L.z1)/2);f.receiveShadow=true;hall.add(f);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/4,d/4);t.colorSpace=THREE.SRGBColorSpace;const f=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({map:t,color:'#e4e5e6',roughness:.6}));f.rotation.x=-Math.PI/2;f.position.set((L.x0+L.x1)/2,0,(L.z0+L.z1)/2);f.receiveShadow=true;hall.add(f);
   box(hall,w+1,.5,.5,(L.x0+L.x1)/2,.25,L.z1+.1,'#7d8e99');for(const [a,b] of [[L.z0,-4.6],[-1.6,L.z1]])box(hall,.5,.5,b-a,L.x0-.2,.25,(a+b)/2,'#7d8e99');box(hall,.5,.5,d,L.x1+.2,.25,(L.z0+L.z1)/2,'#7d8e99');}
  {buildHall(lobbyOf(getState()));
   const rug=new THREE.Mesh(new THREE.PlaneGeometry(7,7),new THREE.MeshStandardMaterial({color:'#2b6fd6',roughness:.9}));rug.rotation.x=-Math.PI/2;rug.position.set(CONSOLE.x,.02,CONSOLE.z);rug.receiveShadow=true;scene.add(rug);
   const logo=sign(7,1.2);logo.userData.set('🏛️ MARKETFRONT','Siège du groupe',{bg:'#ffffff00',fg:'#7d8e99',subfg:'#9aa8b1'});logo.position.set(0,.05,6.6);logo.material.depthTest=true;scene.add(logo);
-  for(const px of [-12.8,-9,9,12.8]){cyl(fixed,.5,.5,px,.25,7.6,'#8a5a3a');ball(fixed,.75,px,1.2,7.6,'#3f9a4f');}
+  for(const px of [-12.8,-9,9,12.8]){plant(fixed,px,7.6,mat,1.6);}
   for(const [px,pz] of [[-6,-5.6],[6,-5.6]]){box(fixed,1.3,.45,.7,px,.22,pz,'#9aa8b1');box(fixed,1.3,.5,.18,px,.65,pz-.3,'#9aa8b1');}}
  // ---- Rooms: one group per slot, rebuilt when the building changes ----
  const rooms=[];let builtKey='';
@@ -76,8 +74,7 @@ export function createHqScene(canvas,getState,getInfo){
    scene.add(g);bakeGroup(g);rooms.push(g);});}
  // ---- Life in the rooms: staff walking, visitors coming in through the door, props that move, coins flying to the console, alerts ----
  const live=new THREE.Group();scene.add(live);
- const mini=(col,robot)=>{const g=new THREE.Group();if(robot){box(g,.42,.46,.34,0,.5,0,'#e8eef2');box(g,.44,.1,.36,0,.5,0,col,false);box(g,.34,.24,.28,0,.9,0,'#f6f8fa');ball(g,.05,0,1.14,0,col);box(g,.1,.22,.1,-.12,.15,0,'#9aa8b1',false);box(g,.1,.22,.1,.12,.15,0,'#9aa8b1',false);}
-  else{const b=new THREE.Mesh(new THREE.CapsuleGeometry(.2,.38,4,8),mat(col));b.position.y=.42;b.castShadow=true;g.add(b);ball(g,.17,0,.95,0,'#f1c9a0');}return g;};
+ const mini=(col,bot)=>bot?robot(col,.82,mat):person({shirt:col,scale:.72});
  const RX=ROOM_W/2-.8,Z0=BACK+2.9,Z1=WALL-1.3,GUESTC=['#e86fa8','#4a90e8','#f2a33a','#8e5fd0','#3fbf6a','#d8342a'],ACC={arcade:'#f0a43a',camping:'#3fbf6a',saas:'#4a90e8',tube:'#e8483a',logi:'#f2a33a',bakery:'#e8603a',hotel:'#8e5fd0',gym:'#3fbf6a',btp:'#f2a33a'};
  const RL=[],rl=i=>RL[i]??={last:null,rate:0,staff:[],guests:[],spawn:0,pg:null,propsFor:'',ups:[]};
  const fx=[],pops=[];let coinKick=0;
@@ -104,11 +101,11 @@ export function createHqScene(canvas,getState,getInfo){
  const beaconList=[],beaconAt=i=>beaconList[i]??=(()=>{const e=emoji('🔥',1.5);e.visible=false;live.add(e);return e;})();
  function popup(i,text,bg){let s=pops.pop();if(!s){s=sign(2.4,.62,256);live.add(s);}s.userData.set(text,'',{bg});s.visible=true;s.position.set(roomX(i)+(Math.random()-.5)*1.6,5.7,WALL-.2);fx.push({k:'pop',s,t:0,life:2.2});}
  function moneyFx(i,d){popup(i,(d>0?'+':'−')+fmtM(Math.abs(d)),d>0?'#2f9e4fee':'#e8483aee');}
- function addPerson(i,robot){const cx=roomX(i),id=roomsOf(getState())[i]?.id,g=mini(robot?ACC[kindOf(id)]??'#4a90e8':GUESTC[Math.floor(Math.random()*GUESTC.length)],robot);g.userData={ph:Math.random()*6,wait:0,path:[],robot,speed:robot?1.6:1.9+Math.random()*.6};
+ function addPerson(i,robot){const cx=roomX(i),id=roomsOf(getState())[i]?.id,g=mini(robot?ACC[kindOf(id)]??'#4a90e8':GUESTC[Math.floor(Math.random()*GUESTC.length)],robot);Object.assign(g.userData,{wait:0,path:[],robot,speed:robot?1.6:1.9+Math.random()*.6});
   if(robot){g.position.set(cx+(Math.random()-.5)*2*RX,0,Z0+Math.random()*(Z1-Z0));rl(i).staff.push(g);}
   else{const sx=cx+(Math.random()-.5)*2.2;g.position.set(sx,0,WALL+2.6);g.userData.path=[{x:cx,z:WALL-.4},{x:cx+(Math.random()-.5)*2*RX,z:Z0+Math.random()*(Z1-Z0)*.8,wait:2+Math.random()*4},{x:cx,z:WALL-.4},{x:sx,z:WALL+3.2,end:1}];rl(i).guests.push(g);}g.scale.setScalar(1.35);live.add(g);return g;}
- const dropG=(L,g)=>{live.remove(g);const a=L.guests.indexOf(g);if(a>=0)L.guests.splice(a,1);const b=L.staff.indexOf(g);if(b>=0)L.staff.splice(b,1);};
- function clearRoom(i){const L=rl(i);for(const g of [...L.staff,...L.guests])live.remove(g);L.staff.length=L.guests.length=0;if(L.pg){live.remove(L.pg);L.pg=null;}L.propsFor='';L.ups=[];L.last=null;L.rate=0;beaconAt(i).visible=false;}
+ const dropG=(L,g)=>{live.remove(g);release(g);const a=L.guests.indexOf(g);if(a>=0)L.guests.splice(a,1);const b=L.staff.indexOf(g);if(b>=0)L.staff.splice(b,1);};
+ function clearRoom(i){const L=rl(i);for(const g of [...L.staff,...L.guests]){live.remove(g);release(g);}L.staff.length=L.guests.length=0;if(L.pg){live.remove(L.pg);L.pg=null;}L.propsFor='';L.ups=[];L.last=null;L.rate=0;beaconAt(i).visible=false;}
  function makeProps(i,r){const L=rl(i),cx=roomX(i),pg=new THREE.Group();live.add(pg);L.pg=pg;const ups=[];
   const led=(x,y,z,c)=>{const m=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#10202b',emissive:c,emissiveIntensity:1}));m.scale.set(.09,.09,.04);m.position.set(x,y,z);pg.add(m);return m;};
   if(r.kind==='arcade'){const puffs=[0,1,2,3].map(()=>{const m=new THREE.Mesh(geo.sphere,new THREE.MeshBasicMaterial({color:'#e3e6e8',transparent:true,opacity:.5,depthWrite:false}));pg.add(m);return m;});
@@ -128,11 +125,11 @@ export function createHqScene(canvas,getState,getInfo){
    if(Number.isFinite(inf.money)){if(L.last!=null){const d=inf.money-L.last;if(Math.abs(d)>=1)moneyFx(i,d);if(d>0)L.rate+=d/20;}L.last=inf.money;}L.rate*=Math.exp(-dt/20);
    const want=Math.min(6,inf.workers|0);while(L.staff.length<want)addPerson(i,true);while(L.staff.length>want)dropG(L,L.staff[L.staff.length-1]);
    L.spawn+=dt*Math.min(1,.18+L.rate/4);if(L.spawn>=1&&L.guests.length<8){L.spawn=0;addPerson(i,false);}
-   for(const g of [...L.staff,...L.guests]){const u=g.userData;if(u.wait>0){u.wait-=dt;g.position.y=0;continue;}
+   for(const g of [...L.staff,...L.guests]){const u=g.userData;if(u.wait>0){u.wait-=dt;pose(g,t,{work:u.robot});continue;}
     if(!u.path.length){if(u.robot)u.path=[{x:cx+(Math.random()-.5)*2*RX,z:Z0+Math.random()*(Z1-Z0),wait:.8+Math.random()*2.5}];else{dropG(L,g);continue;}}
     const p=u.path[0],dx=p.x-g.position.x,dz=p.z-g.position.z,d=Math.hypot(dx,dz),st=u.speed*dt;
     if(d<=st){g.position.x=p.x;g.position.z=p.z;u.wait=p.wait||0;u.path.shift();if(p.end){dropG(L,g);continue;}}else{g.position.x+=dx/d*st;g.position.z+=dz/d*st;const a=Math.atan2(dx,dz);let da=a-g.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));g.rotation.y+=da*Math.min(1,dt*10);}
-    g.position.y=Math.abs(Math.sin(t*9+u.ph))*.06;}
+    pose(g,t,{move:true});}
    for(const f of L.ups)f(t,inf);
    const b=beaconAt(i),alert=inf.down?'🔥':inf.late?'⚠️':null;b.visible=!!alert;if(alert){b.position.set(cx+2.6,6,WALL-.2);const k=1.4+.25*Math.sin(t*7);b.scale.set(k,k,1);}});
   for(let k=fx.length-1;k>=0;k--){const e=fx[k];e.t+=dt;if(e.t<0)continue;const u=e.t/e.life;
@@ -183,8 +180,8 @@ export function createHqScene(canvas,getState,getInfo){
  // Personal money really spent or received: it flies between the director and what was bought (or the bank for investments).
  function ownFx(log){if(!Array.isArray(log))return;let top=ownAt;for(const [ts,kind,amt] of log){if(!(ts>ownAt))continue;top=Math.max(top,ts);if(!amt)continue;const me={get x(){return hero.position.x},get z(){return hero.position.z}},P=PLOTS[kind]??(kind==='flat'?{x:OWN.x,z:OWN.z-1.5}:BANK),to={x:P.x,z:P.z};if(amt<0)flyBills(me,to,amt);else flyBills(to,me,amt);}ownAt=top;}
  // ---- The player ----
- const hero=new THREE.Group(),body=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.5,4,10),mat('#2b6fd6')),head=ball(hero,.24,0,1.12,0,'#f1c9a0');body.position.y=.55;body.castShadow=true;hero.add(body);box(hero,.1,.4,.06,0,.75,.27,'#d8342a',false);scene.add(hero);
- const sun0=new THREE.Vector3(8,22,10);let t=0,face=0,bob=0;
+ const hero=person({shirt:'#23395d',suit:'#c9302c',pants:'#1f2f4d',seed:0});scene.add(hero);
+ const sun0=new THREE.Vector3(8,22,10);let t=0,face=0;
  function resize(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
   const a=w/h,v=(a<1?16:13.5)/zoom();camera.top=v;camera.bottom=-v;camera.left=-v*a;camera.right=v*a;camera.updateProjectionMatrix();}
  function update(dt){t+=dt;const S=getState(),I=getInfo();resize();if(roomKey(S)!==builtKey)build();if(S.control!==conLevel)buildConsole(S.control);
@@ -198,7 +195,7 @@ export function createHqScene(canvas,getState,getInfo){
   drawStores(I.stores);maSign.userData.set('🤝 Fusions & acquisitions',I.ma??'Valeur · cession · bourse · rachats',{bg:'#5b3fb0'});maPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+2);maScreen.material.emissiveIntensity=.6+.3*Math.sin(t*7);
   consoleSign.userData.set('📊 Salle de contrôle',I.console??'Vue du groupe',{bg:'#2b6fd6'});conPad.material.emissiveIntensity=.4+.25*Math.sin(t*3);bankSign.userData.set('🏦 Banque du groupe',I.bank??'Épargne · crédit · bourse',{bg:'#2f7d4a'});{const B=I.buy??{line:'Factures · fournisseurs',n:0,late:0};buySign.userData.set('🧾 Direction des achats',B.line,{bg:B.late?'#b3261e':B.news?'#a35f0e':'#c2771c'});buyPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+2);sheets.forEach((m,i)=>{m.visible=i<Math.min(36,B.n*2);m.material.color.set(i<B.late*2?'#f3b2ad':'#f6f8fa');});}bankPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+1);coin.rotation.y=t*1.6;coin.position.y=2.4+Math.sin(t*2)*.08;coin.scale.setScalar(1+coinKick*.6);
   const p=S;let da=p.face-face;da=Math.atan2(Math.sin(da),Math.cos(da));face+=da*Math.min(1,dt*12);hero.rotation.y=face;
-  const moving=I.moving;bob=moving?bob+dt*12:0;hero.position.set(p.x,Math.abs(Math.sin(bob))*.08,p.z);
+  const moving=I.moving;hero.position.set(p.x,0,p.z);pose(hero,t,{move:moving});
   const cx=camera.userData.x??p.x,cz=camera.userData.z??p.z,nx=cx+(p.x-cx)*Math.min(1,dt*4),nz=cz+(p.z-cz)*Math.min(1,dt*4);camera.userData.x=nx;camera.userData.z=nz;
   camera.position.set(nx+6,20,nz+15);camera.lookAt(nx,0,nz-3.5);sun.position.copy(sun0).add(new THREE.Vector3(nx,0,nz));sun.target.position.set(nx,0,nz);
   renderer.render(scene,camera);}

@@ -7,7 +7,7 @@ export function bakeGroup(group){
  group.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(group.matrixWorld).invert(),rel=new THREE.Matrix4(),buckets=new Map(),gone=[];
  group.traverse(o=>{
   if(!o.isMesh||o.isInstancedMesh||o.userData.keep||!o.geometry?.attributes?.position)return;
-  const m=o.material;if(Array.isArray(m)||!m.isMeshStandardMaterial||m.map||m.transparent||m.vertexColors||m.emissiveIntensity>0)return;
+  const m=o.material;if(Array.isArray(m)||!m.isMeshStandardMaterial||m.map||m.transparent||m.vertexColors||(m.emissiveIntensity>0&&m.emissive.getHex()>0))return;
   const key=m.uuid+(o.castShadow?'c':'n')+(o.receiveShadow?'r':'x');let b=buckets.get(key);if(!b){b={m,cast:o.castShadow,receive:o.receiveShadow,pos:[],nor:[]};buckets.set(key,b);}
   const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();rel.multiplyMatrices(inv,o.matrixWorld);g.applyMatrix4(rel);
   b.pos.push(g.attributes.position.array);b.nor.push(g.attributes.normal.array);gone.push(o);});

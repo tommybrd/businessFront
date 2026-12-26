@@ -1,12 +1,13 @@
 // GymFront's floor: the machines you placed (coloured by zone, shinier with each level), the class studio with its mirrors, the front desk.
 import {slotPos,openSlots,COLS,ROWS,GEAR,GROUPS,PROFILES,COURSES,DESK,DOOR,STUDIO,TOWEL,noisy,classCap} from './gym-engine.js';
+import {plant} from './models.js';
 import {createCrowd,createKeyed,createMarks} from './biz-people.js';
 const D='#2a3138',S='#c9d0d6';
 export function gymDecor(api){const {THREE,scene,group:F,mat,box,cyl,ball,sign}=api,crowd=createCrowd(api),keyed=createKeyed(api),marks=createMarks({THREE,scene,crowd}),L=(txt,x,y,z,bg='#26343f',w=2.8)=>{const s=sign(w,.66);s.userData.set(txt,'',{bg});s.position.set(x,y,z);scene.add(s);return s;};
  box(F,25.6,.05,5,.4,.02,5.5,'#e6d6bc',false);box(F,3,.05,1.6,DOOR.x,.05,8.1,'#3fbf6a',false);
  box(F,3.2,1.05,.8,DESK.x,.52,DESK.z,'#2f9e4f');box(F,3.4,.08,1,DESK.x,1.08,DESK.z,'#f4f7f5');box(F,.55,.4,.08,DESK.x-.7,1.36,DESK.z,'#1b2a33');
  for(let i=0;i<7;i++){box(F,.62,1.8,.5,-12+i*.66,.9,3,['#4a90e8','#5aa0f0'][i%2]);box(F,.08,.18,.04,-11.85+i*.66,1,3.27,S,false);}box(F,1.2,.8,.7,TOWEL.x,.4,TOWEL.z-1,'#dfe6ea');for(const k of [0,1,2])cyl(F,.09,.34,TOWEL.x-.3+k*.3,.97,TOWEL.z-1,['#3fbf9a','#f2a33a','#4a90e8'][k]);
- for(const x of [-6,-3.6]){box(F,1.7,.4,.55,x,.25,7,'#8a5a3a');}for(const x of [0,12]){cyl(F,.3,.5,x,.25,7.3,'#5b6a73');ball(F,.5,x,1,7.3,'#3f8f4a',1.4);}
+ for(const x of [-6,-3.6]){box(F,1.7,.4,.55,x,.25,7,'#8a5a3a');}for(const x of [0,12]){plant(F,x,7.3,mat,1.15);}
  box(F,STUDIO.w,.08,STUDIO.d,STUDIO.x,.04,STUDIO.z,'#d9a86a',false);for(let i=1;i<9;i++)box(F,.03,.09,STUDIO.d,STUDIO.x-STUDIO.w/2+i*STUDIO.w/9,.045,STUDIO.z,'#c08f52',false);box(F,STUDIO.w,2,.08,STUDIO.x,1.1,STUDIO.z-STUDIO.d/2,'#bfe0ee');box(F,.12,1.1,STUDIO.d,STUDIO.x-STUDIO.w/2,.55,STUDIO.z,'#eef4f1');box(F,2.4,1.1,.12,STUDIO.x-2.1,.55,STUDIO.z+STUDIO.d/2,'#eef4f1');box(F,2.4,1.1,.12,STUDIO.x+2.1,.55,STUDIO.z+STUDIO.d/2,'#eef4f1');box(F,1.8,.2,1,STUDIO.x+.6,.15,STUDIO.z-2.2,'#8e5fd0');
  L('🎫 Accueil',DESK.x,2.4,DESK.z-.2,'#24823f');L('🧴 Sprays',TOWEL.x,2.3,TOWEL.z-1,'#3f8fa8',2.3);const studio=L('',STUDIO.x,3.1,STUDIO.z-2.8,'#6d3fb0',4.4),net=L('',DOOR.x,3,8.2,'#24823f',3.4);
  const tone=(k,l)=>l>=4?'#f4c542':l>=2?'#e8eef2':S,disc=(g,x,y,z,r,c)=>{const m=cyl(g,r,.09,x,y,z,c);m.rotation.z=Math.PI/2;return m;};
@@ -22,5 +23,5 @@ export function gymDecor(api){const {THREE,scene,group:F,mat,box,cyl,ball,sign}=
   for(const [k,b] of Object.entries(EXTRA))if((S.levels[k]|0)>0)keyed.set('x'+k,'1',b);keyed.sweep();
   const les=S.lesson,cn=S.people.filter(p=>p.st==='class').length;beam.visible=!!les;if(les){beam.rotation.y=t;beam.material.color.setHSL((t*.12)%1,.8,.65);}studio.userData.set(les?`${COURSES[les.c].icon} ${COURSES[les.c].name}`:'🗓️ Salle de cours',les?(les.ok?`${cn}/${classCap(S)} participants`:'un coach est attendu !'):'',{bg:les&&!les.ok?'#d8392c':'#6d3fb0'});
   if(les&&!les.ok)marks.put('📣','bad',STUDIO.x+.6,1.4+Math.sin(t*4)*.12,STUDIO.z-2.1,1.1);
-  crowd.update(S.people.map(p=>{const P=PROFILES[p.prof],use=p.st==='use',cl=p.st==='class';const j=use?Math.sin(t*8+p.id)*.05:cl?Math.sin(t*7)*.09:0;return {id:p.id,x:p.x+(cl?j:0),z:p.z+j,c:P.c,h:Math.PI,k:1+(use||cl?.04*Math.sin(t*9+p.id):0),icon:p.st==='sign'?'✍️':p.st==='door'?(p.trial?'🆕':P.icon):p.st==='next'&&p.w>1?GROUPS[p.steps[0]]?.icon:p.st==='out'?p.icon:null,tone:p.st==='sign'?(p.t>14?'bad':'ok'):p.st==='door'?(p.t>16?'bad':p.t>9?'warn':'ok'):p.st==='next'?(p.w>5?'bad':'warn'):p.mood};}),t);marks.end();
+  crowd.update(S.people.map(p=>{const P=PROFILES[p.prof],use=p.st==='use',cl=p.st==='class';const j=use?Math.sin(t*8+p.id)*.05:cl?Math.sin(t*7)*.09:0;return {id:p.id,x:p.x+(cl?j:0),z:p.z+j,c:P.c,h:Math.PI,fit:use||cl,icon:p.st==='sign'?'✍️':p.st==='door'?(p.trial?'🆕':P.icon):p.st==='next'&&p.w>1?GROUPS[p.steps[0]]?.icon:p.st==='out'?p.icon:null,tone:p.st==='sign'?(p.t>14?'bad':'ok'):p.st==='door'?(p.t>16?'bad':p.t>9?'warn':'ok'):p.st==='next'?(p.w>5?'bad':'warn'):p.mood};}),t);marks.end();
   const nl=S.levels.net|0;net.visible=nl>0;if(nl)net.userData.set(`🌍 ${Math.round(1.35**nl)} salles`,'',{bg:'#24823f'});}};}
