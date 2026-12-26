@@ -12,6 +12,8 @@ import {mountMa} from './hq-ma.js';
 import {mountFin} from './hq-fin.js';
 import {myMoney,ledger,ownView} from './holding.js';
 import {mountOwn} from './wealth-ui.js';
+import {mountPilot} from './pilot-ui.js';
+import {GOODS,STORES,daysOf} from './market.js';
 let ownCache=null,ownAtT=-1e9;const ownNow=()=>{const n=performance.now();if(n-ownAtT>400){ownAtT=n;const v=ownView();ownCache={goods:Object.fromEntries(Object.entries(v.o.goods).map(([k,g])=>[k,g.l])),log:v.o.log,fortune:v.fortune,line:'Fortune personnelle '+fmtM(v.fortune)};}return ownCache;};
 let logCache=[],logAt=0;const logNow=()=>{const n=performance.now();if(n-logAt>500){logAt=n;logCache=ledger();}return logCache;};
 import {money as fmtM,num as fmtN} from './money.js';
@@ -27,8 +29,11 @@ const refreshRows=now=>{if(now-rowsAt>900){rowsAt=now;rows=companyRows(S,peek);}
 const line=r=>!r.started?'Pas encore ouverte':`${r.dayLabel} ${r.day??1}${r.stars?' · '+'★'.repeat(Math.max(0,Math.min(5,Math.round(r.stars)))):''}`;
 // What the purchasing counter shows: bills waiting in the group, and how many are late.
 let buyAt=0,buyVal={line:'Factures · fournisseurs',n:0,late:0};
-function buyLine(){const now=performance.now();if(now-buyAt>2000){buyAt=now;try{const B=groupBills(),late=B.filter(b=>b.late).length;buyVal={line:B.length?`${B.length} facture${B.length>1?'s':''}${late?` · ${late} en retard`:''}`:'Aucune facture en attente',n:B.length,late};}catch{}}return buyVal;}
-const scene=createHqScene($('hq'),()=>S,()=>({moving,own:ownNow(),log:logNow(),console:'Fortune '+fmt(netWorth0),bank:'Épargne · crédit · bourse',buy:buyLine(),ma:maLine(),rooms:Object.fromEntries(rows.map(r=>[r.id,{line:line(r),started:r.started,money:r.money,workers:r.workers,down:r.down,late:r.late}]))}));
+function buyLine(){const now=performance.now();if(now-buyAt>2000){buyAt=now;try{const B=groupBills(),late=B.filter(b=>b.late).length;buyVal={line:pilot?.news()??(B.length?`${B.length} facture${B.length>1?'s':''}${late?` · ${late} en retard`:''}`:'Factures · fournisseurs'),n:B.length,news:!!pilot?.news(),late};}catch{}}return buyVal;}
+// The cold room and the warehouse: how many days of each product they hold.
+let stAt=-1e9,stVal=null,pilot=null;const dayTxt=d=>d<.95?'moins d’un jour':`${Math.round(d)} jour${Math.round(d)>1?'s':''}`;
+function storesNow(){const now=performance.now(),V=pilot?.view();if(V&&now-stAt>500){stAt=now;const res=Object.keys(V.m.res).map(k=>[k,Math.min(99,daysOf(V.m,k,V.uses[k]??0))]).filter(x=>x[1]>0),line=t=>res.filter(([k])=>GOODS[k].st===t).map(([k,d])=>`${GOODS[k].i} ${dayTxt(d)}`).join(' · ')||'vide';stVal={res:Object.fromEntries(res),lv:V.m.lv,lines:Object.fromEntries(Object.keys(STORES).map(t=>[t,line(t)]))};}return stVal;}
+const scene=createHqScene($('hq'),()=>S,()=>({moving,own:ownNow(),log:logNow(),console:'Fortune '+fmt(netWorth0),bank:'Épargne · crédit · bourse',buy:buyLine(),stores:storesNow(),ma:maLine(),rooms:Object.fromEntries(rows.map(r=>[r.id,{line:line(r),started:r.started,money:r.money,workers:r.workers,down:r.down,late:r.late}]))}));
 let netWorth0=0;
 // What the M&A counter shows: the value of the group's businesses and the deals waiting.
 let maAt=0,maVal='Valeur · cession · bourse · rachats';
@@ -49,12 +54,12 @@ let spot=null,hold=0;const HOLD=1.4;
 const roomOfSpot=sp=>sp?.kind==='door'?roomsOf(S)[sp.slot]:null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch{}}
 function enterRoom(r){S.at=r.id;save();location.href=hrefOf(r.company.href,r.id);}
-function act(){const r=roomOfSpot(spot);if(spot?.kind==='console'){openGlobal();return;}if(spot?.kind==='bank'){openBank();return;}if(spot?.kind==='buy'){openBuy();return;}if(spot?.kind==='ma'){openMa();return;}if(spot?.kind==='own'){openOwn();return;}if(spot?.kind==='expand'){openExpand();return;}if(!r)return;if(r.state==='open')enterRoom(r);else openFound(r);}
+function act(){const r=roomOfSpot(spot);pilot.close();if(spot?.kind==='store'){pilot.open('mkt');return;}if(spot?.kind==='console'){openGlobal();return;}if(spot?.kind==='bank'){openBank();return;}if(spot?.kind==='buy'){openBuy();return;}if(spot?.kind==='ma'){openMa();return;}if(spot?.kind==='own'){openOwn();return;}if(spot?.kind==='expand'){openExpand();return;}if(!r)return;if(r.state==='open')enterRoom(r);else openFound(r);}
 $('enter').addEventListener('click',act);
 function updateSpot(dt){const sp=spotAt(S),r=roomOfSpot(sp),b=$('enter'),was=spot;spot=sp;
  if(!sp){b.hidden=true;hold=0;if(was){if(!$('foundpanel').hidden)$('foundpanel').hidden=true;}return;}
  b.hidden=false;b.className=sp.kind==='expand'?'build':sp.kind!=='door'?'console':r.state==='plot'?'build':'';
- $('enterlabel').textContent=sp.kind==='console'?'📊 Voir la vue globale':sp.kind==='bank'?'🏦 Entrer à la banque':sp.kind==='buy'?'🧾 Ouvrir la direction des achats':sp.kind==='ma'?'🤝 Fusions & acquisitions':sp.kind==='own'?'💎 Ouvrir mon patrimoine':sp.kind==='expand'?`🏗️ Construire un bureau · ${fmt(expandCost(S))}`:r.state==='plot'?'🏗️ Ouvrir un bureau : choisir l’entreprise':`${r.company.icon} Entrer dans ${r.name}`;
+ $('enterlabel').textContent=sp.kind==='console'?'📊 Voir la vue globale':sp.kind==='bank'?'🏦 Entrer à la banque':sp.kind==='buy'?'🧾 Ouvrir la direction des achats':sp.kind==='ma'?'🤝 Fusions & acquisitions':sp.kind==='store'?'📦 Voir le marché et les réserves':sp.kind==='own'?'💎 Ouvrir mon patrimoine':sp.kind==='expand'?`🏗️ Construire un bureau · ${fmt(expandCost(S))}`:r.state==='plot'?'🏗️ Ouvrir un bureau : choisir l’entreprise':`${r.company.icon} Entrer dans ${r.name}`;
  if(r?.state==='open'){hold+=dt;b.lastElementChild.style.width=Math.min(100,hold/HOLD*100)+'%';if(hold>=HOLD)enterRoom(r);}else{hold=0;b.lastElementChild.style.width='0';}}
 // ---- Global view: the console of the control room ----
 const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e;};
@@ -98,7 +103,9 @@ const finUi=mountFin({panel:$('finpanel'),tabs:$('fintabs'),body:$('finbody'),on
 const openFin=tab=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();buyUi.close();maUi.close();finUi.open(tab);};
 // ---- The player's own wealth: investments, flats to let, way of life (chip 💳 Moi, or the estate left of the hall) ----
 const ownUi=mountOwn({chip:$('me').closest('.chip'),openPay:()=>openFin('pay'),onChange:()=>{hudAt=0;ownAtT=-1e9;},onOpen:()=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();buyUi.close();maUi.close();finUi.close();}});
-const openOwn=t=>ownUi.open(t);$('dock').addEventListener('click',()=>ownUi.close());
+const openOwn=t=>{pilot.close();ownUi.open(t);};$('dock').addEventListener('click',()=>{ownUi.close();pilot.close();});$('me').closest('.chip').addEventListener('click',()=>pilot.close());
+// ---- « Piloter »: decisions of the group, raw materials and reserves, businesses (pilot-ui.js) ----
+pilot=mountPilot({button:$('pilbtn'),session:()=>{try{return JSON.parse(sessionStorage.getItem('mf-room'))?.code??null;}catch{return null;}},onOpen:()=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();buyUi.close();maUi.close();finUi.close();ownUi.close();}});
 $('finbtn').addEventListener('click',()=>{if(finUi.isOpen)finUi.close();else openFin();});$('finclose').addEventListener('click',()=>finUi.close());
 $('mabtn').addEventListener('click',()=>{if(maUi.isOpen)maUi.close();else openMa();});$('maclose').addEventListener('click',()=>maUi.close());
 $('buybtn').addEventListener('click',()=>{if(buyUi.isOpen)buyUi.close();else openBuy();});$('buyclose').addEventListener('click',()=>buyUi.close());
@@ -124,6 +131,7 @@ function hint(){if(msg&&performance.now()-msgAt<5000)return msg;const sp=spot,r=
  if(sp?.kind==='bank')return 'La banque du groupe : virements vers les entreprises, épargne, crédit et bourse.';
  if(sp?.kind==='buy')return 'La direction des achats : toutes les factures du groupe, les fournisseurs et les économies.';
  if(sp?.kind==='ma')return 'Fusions & acquisitions : valeur des entreprises, cession, ouverture du capital, bourse et rachat de concurrents.';
+ if(sp?.kind==='store')return 'Les réserves du groupe : achetez les matières quand elles sont bon marché, vos entreprises y puiseront.';
  if(sp?.kind==='own')return 'Votre propriété : placez, louez et dépensez votre argent personnel ici.';
  if(sp?.kind==='expand')return 'Le chantier du QG : construisez un bureau de plus, sans limite.';
  if(r?.state==='plot')return 'Bureau libre : choisissez l’entreprise à y ouvrir (même un métier que vous avez déjà).';
@@ -136,5 +144,5 @@ let beatAt=0;
 let gAt=0,last=performance.now(),saveAt=0;
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;moving=moveHq(S,dt,input());updateSpot(dt);scene.update(dt);hud(now);if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
 addEventListener('pagehide',save);
-window.__hq={get state(){return S},scene,rows:()=>rows,found:(kind,slot)=>foundCompany(S,kind,spend,slot),expand:()=>expandHq(S,spend),open:openGlobal,openBank,openBuy,openMa,openFin,openOwn};
+window.__hq={get state(){return S},scene,rows:()=>rows,found:(kind,slot)=>foundCompany(S,kind,spend,slot),expand:()=>expandHq(S,spend),open:openGlobal,openBank,openBuy,openMa,openFin,openOwn,pilot};
 startBackground(null);requestAnimationFrame(frame);

@@ -2,7 +2,7 @@
 // the farm and the deliveries to the machines and the shelves, serves customers, collects cash and spends it on unlock
 // tiles. Helpers and robots take over the same loops. Every chain can be scaled up forever through levelled upgrades.
 // The simulation runs in real seconds; the 3D view only draws this state.
-import {DAY,OPEN,isOpen,hourOf,dayMul,openHours,openLen,drainMul,restHours,REF_HOURS,CLEAN_OK,priceMul,visitMul,shop,recordOrder,review,cleanliness,wipe,stepManage,openDay,fixManage,foldAds,act,MANAGE} from './arcade-manage.js';
+import {DAY,OPEN,isOpen,hourOf,dayMul,openHours,openLen,drainMul,restHours,REF_HOURS,CLEAN_OK,priceMul,visitMul,shop,recordOrder,review,cleanliness,wipe,stepManage,openDay,fixManage,foldAds,act,MANAGE,rivals} from './arcade-manage.js';
 export * from './arcade-manage.js';
 export const SAVE_SCHEMA=2,RADIUS=1.05,PLAYER_R=.32;
 export const ITEMS={potato:{name:'Pomme de terre'},fries:{name:'Frites',price:4},raw:{name:'Steak cru'},steak:{name:'Steak grillé'},burger:{name:'Burger',price:9},
@@ -168,7 +168,7 @@ export const shelfCap=(s,k)=>Math.round(SHELVES[k].cap*(s.unlocked.shelf2?1.6:1)
 // The chicken feed and the coffee beans each have a level that fills their delivery faster and holds more (and speeds up the machine, see stationTime).
 const FEED={chicken:'chickenFeed',beans:'beanRoast'};
 export const sourceCap=(s,k)=>Math.round(((k==='meat'&&s.unlocked.meat2?16:SOURCES[k].cap)+(FEED[k]?3*lvl(s,FEED[k]):0))*stockMul(s));
-const sourceEvery=(s,k)=>(k==='meat'&&s.unlocked.meat2?1.1:SOURCES[k].every)*(FEED[k]?.84**lvl(s,FEED[k]):1);
+const sourceEvery=(s,k)=>(k==='meat'&&s.unlocked.meat2?1.1:SOURCES[k].every)*(FEED[k]?.84**lvl(s,FEED[k]):1)*(s.mkt?.slow?.[k]?2:1);
 export const plotOpen=(s,p)=>p.zone===3?!!s.unlocked.salad&&(!p.tier||lvl(s,'serre')>=p.tier):p.zone===1||!!s.unlocked.field2;
 export const growTime=(s,p)=>(s.unlocked.water?3.5:6)*(p?.zone===3?.85**lvl(s,'saladFert'):1);
 export const COW_TIME=14;
@@ -494,7 +494,7 @@ export const hasTerminal=(s,r)=>!!s.unlocked[r?'terminal2':'terminal1'];
 const done=c=>PRODUCTS.every(k=>c.got[k]>=c.wants[k]);
 const bill=(s,c)=>PRODUCTS.reduce((t,k)=>t+c.got[k]*price(s,k),0);
 // What a customer will judge besides the wait: what it pays against the market, and what is missing on the shelves as it comes in.
-function looks(s,wants){let paid=0,ref=0,kinds=0,miss=0;for(const k of PRODUCTS)if(wants[k]){paid+=wants[k]*price(s,k);ref+=wants[k]*market(s,k);kinds++;if(!s.shelves[k])miss++;}return {dear:ref?Math.round(paid/ref*100)/100:1,miss:kinds?miss/kinds:0};}
+function looks(s,wants){let paid=0,ref=0,kinds=0,miss=0;for(const k of PRODUCTS)if(wants[k]){paid+=wants[k]*price(s,k);ref+=wants[k]*market(s,k)*rivals(s,k);kinds++;if(!s.shelves[k])miss++;}return {dear:ref?Math.round(paid/ref*100)/100:1,miss:kinds?miss/kinds:0};}
 function spawnCustomer(s){const burger=s.unlocked.burger&&Math.random()<.55?1+Math.floor(Math.random()*2):0,fries=burger&&Math.random()<.4?0:1+Math.floor(Math.random()*(burger?2:3)),soda=s.unlocked.soda&&Math.random()<.5?1+(Math.random()<.3?1:0):0,icecream=s.unlocked.dessert&&Math.random()<.35?1:0;
  const nuggets=s.unlocked.nuggets&&Math.random()<.3?1:0,salad=s.unlocked.salad&&Math.random()<.25?1:0,coffee=s.unlocked.coffee&&Math.random()<(hourOf(s)<11?.55:.1)?1:0;
  const wants={fries,burger,soda,icecream,nuggets,salad,coffee},units=shop(s,wants);s.today.came++;recordOrder(s,wants,k=>price(s,k));

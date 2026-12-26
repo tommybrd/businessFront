@@ -57,10 +57,12 @@ export const corpTax=x=>x<=0?0:IS.low*Math.min(x,IS.upTo)+IS.high*Math.max(0,x-I
 // Closing one day of one business. L: its report of that day (`own`: what the manager's own choices cost, on top of the usual purchases); cash: what it has; pay: {fixed,pct}; carry: losses carried forward;
 // owed: what it could not pay before; taxRate(gross): the director's household income-tax rate for that pay. Returns the book of the day
 // (every amount, what leaves the business `paid`, what is still owed, the net pay for the player).
-export function settle({L,kind,s,opt,pay,carry=0,owed=0,cash=0,day=0,avg,taxRate=()=>0}){
+export function settle({L,kind,s,opt,pay,carry=0,owed=0,cash=0,day=0,avg,taxRate=()=>0,mkt=0}){
  const b={day,revenue:Math.round(pos(L?.revenue)),opex:Math.round(pos(L?.bills)+pos(L?.fees)+pos(L?.own)),own:Math.round(pos(L?.own)),sat:Math.round(pos(L?.sat)),buy:0,fixed:0,staff:0,upkeep:0,ebe:0,salary:0,social:0,result:0,taxable:0,is:0,ir:0,net:0,paid:0,owed:0,carry:pos(carry),grace:day<=GRACE};
  if(b.grace){b.owed=pos(owed);return b;}
- const c=chargesOf(s,kind,opt,avg??pos(L?.revenue));b.buy=r2(Math.max(0,c.buyRate*b.revenue-(b.opex-b.own)));b.fixed=c.fixed;b.staff=c.staff;b.upkeep=c.upkeep;b.ebe=r2(b.revenue-b.opex-b.buy-b.fixed-b.staff-b.upkeep);
+ const c=chargesOf(s,kind,opt,avg??pos(L?.revenue)),usual=Math.max(0,c.buyRate*b.revenue-(b.opex-b.own));
+ // The market of the day (market.js): dearer or cheaper materials change the purchases; `mkt` keeps the difference for the reports.
+ b.buy=r2(Math.max(0,c.buyRate*b.revenue+(Number.isFinite(mkt)?mkt:0)-(b.opex-b.own)));b.mkt=r2(b.buy-usual);b.fixed=c.fixed;b.staff=c.staff;b.upkeep=c.upkeep;b.ebe=r2(b.revenue-b.opex-b.buy-b.fixed-b.staff-b.upkeep);
  let left=pos(cash);const take=v=>{const x=Math.min(left,pos(v));left-=x;b.paid+=x;return x;};
  // 1. What was owed and the charges of the day (unpaid charges wait for the next day).
  const need=pos(owed)+b.buy+b.fixed+b.staff+b.upkeep;b.owed=r2(need-take(need));
@@ -77,7 +79,7 @@ export function compare(slips){const total=Object.values(slips??{}).reduce((t,v)
  return {salary:Math.round(gross*(1-m)),dividend:Math.round(1000*(1-IS.high)*(1-FLAT)),marginal:m};}
 // Lines for the end-of-day report of a game (its `fin.last`, written by holding.js).
 export function finLines(s){const b=s?.fin?.last;if(!b)return [];if(b.grace)return [['Charges et impôts','offerts les 2 premiers jours']];
- const out=[...(b.own>0?[['Publicité, nuit et nettoyage','−'+fmtM(b.own)]]:[]),['Achats, loyer, robots, entretien','−'+fmtM((b.buy??0)+b.fixed+(b.staff??0)+b.upkeep)]];if(b.salary>0)out.push(['Votre salaire (+ charges)','−'+fmtM(b.salary+b.social)]);
+ const out=[...(b.own>0?[['Publicité, nuit et nettoyage','−'+fmtM(b.own)]]:[]),['Achats, loyer, robots, entretien','−'+fmtM((b.buy??0)+b.fixed+(b.staff??0)+b.upkeep)]];if(Math.abs(b.mkt??0)>=1)out.push(b.mkt>0?['Dont hausse des matières','−'+fmtM(b.mkt)]:['Matières en promotion','+'+fmtM(-b.mkt)]);if(b.salary>0)out.push(['Votre salaire (+ charges)','−'+fmtM(b.salary+b.social)]);
  out.push(['Impôt sur les sociétés',b.is>0?'−'+fmtM(b.is):'0 $']);out.push(['Résultat après impôt',fmtM(b.result-b.is)]);if(b.owed>0)out.push(['Reste à payer (trésorerie vide)',fmtM(b.owed)]);return out;}
 // The rolling year of a business: its last 12 days of play (12 months), kept small. yearOf sums them; with fewer than 12 months known it
 // projects them to a year (scale 12/n). Grace days (no charges) are left out. Lines are given with their share of the turnover.

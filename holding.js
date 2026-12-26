@@ -8,6 +8,7 @@ import * as MA from './ma.js';
 import {BASE,KINDS,kindOf,keyOf,knownIds,labelOf} from './instances.js';
 import * as FIN from './finance.js';
 import * as OWN from './wealth.js';
+import * as MK from './market.js';
 const KEY='marketfront-holding',VER=2;
 // Businesses, by id: the key of their save.
 // Businesses: the first instance of each kind (their keys); every instance of the group is in ids() (see instances.js).
@@ -22,7 +23,7 @@ const write=o=>{try{localStorage.setItem(KEY,JSON.stringify(o));}catch{}};
 function load(){let h=raw();
  if(!h){h={v:VER,money:0,pend:{},rules:{},seen:{},log:[],hist:[]};}
  else if(h.v!==VER){const ids=KINDS.filter(id=>peek(keyOf(id))),share=Math.floor(h.money/(ids.length+1));h.v=VER;for(const id of ids){const o=peek(BASE[id]);o.money=share;putSave(BASE[id],o);}h.money=h.money-share*ids.length;h.log=[[Date.now(),'*',0,'Ancien compte commun réparti à parts égales entre le QG et chaque entreprise']];}
- h.pend??={};h.rules??={};h.seen??={};h.log??=[];h.hist??=[];h.bank=fixBank(h.bank);h.buy=fixBuy(h.buy);h.payq??={};h.ma=MA.fixMa(h.ma);h.fin=FIN.fixFin(h.fin);h.own=OWN.fixOwn(h.own);return h;}
+ h.pend??={};h.rules??={};h.seen??={};h.log??=[];h.hist??=[];h.bank=fixBank(h.bank);h.buy=fixBuy(h.buy);h.payq??={};h.ma=MA.fixMa(h.ma);h.fin=FIN.fixFin(h.fin);h.own=OWN.fixOwn(h.own);h.mkt=MK.fixMkt(h.mkt);h.cmds??={};return h;}
 const hq=()=>{const old=raw()&&raw().v!==VER,h=load();if(old)write(h);return h;};
 const note=(h,id,amount,why)=>{h.log.push([Date.now(),id,Math.round(amount),why]);if(h.log.length>40)h.log.shift();};
 export const holdingMoney=()=>raw()?hq().money:null;
@@ -61,7 +62,10 @@ export function syncMoney(s,id){if(!s||s.replica||!Number.isFinite(s.money)||!ke
  if(prev!=null&&s.day>prev&&sw>0){const amt=Math.min(Math.floor(s.money),Math.floor((s.lastDay?.revenue??0)*sw));if(amt>0){s.money-=amt;h.money+=amt;note(h,id,-amt,`Versement du jour (${Math.round(sw*100)} % des recettes)`);moved=true;}}
  // Purchasing: the prices negotiated by the HQ, the bills it was asked to pay, and its automatic payment rule.
  s.proc=procFor(h.buy,kindOf(id),countKind);if(applyPay(h,id,s))moved=true;
- s.share=MA.demandOf(h.ma,id);MA.recordDay(h.ma,id,s);if(closeBooks(h,id,s))moved=true;
+ // The market of raw materials, and the orders given from the « Piloter » panel of another page.
+ live[id]={s,at:now};MK.tick(h.mkt,now,usesOf(h));
+ const q=h.cmds[id];if(q&&actor){delete h.cmds[id];for(const c of q){s.money+=c.fund;if(!actor(id,s,c.cmd)){s.money-=c.fund;h.money+=c.fund;}}moved=true;}
+ s.share=MA.demandOf(h.ma,id);MA.recordDay(h.ma,id,s);if(closeBooks(h,id,s))moved=true;s.mkt=viewOf(h,id,s);
  const r=h.seen[id]??={};r.at=now;r.open=true;r.day=s.day;r.money=Math.round(s.money);
  const out=bankTick(h.bank,now);if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,'Nuit à la banque');OWN.tick(h.own,h.fin,now);sample(h,now);write(h);return moved;}
 // The page of a game is closing: the HQ may write straight into its save from now on.
@@ -88,7 +92,7 @@ export function bank(){const h=hq();bankTick(h.bank);write(h);return h.bank;}
 export function bankDo(action,arg,n){const h=hq();bankTick(h.bank);const ok=bankAct(h,action,arg,n,groupRevenue());if(ok)write(h);return ok;}
 export function bankLevel(kind){const h=hq();const ok=bankUpgrade(h,kind);if(ok)write(h);return ok;}
 // Run by the HQ page every few seconds: the bank's clock and the history of the group.
-export function heartbeat(){{const h=hq();for(const id of ids())if(!openElsewhere(id))closedPurchasing(h,id);maTick(h);write(h);}const h=hq(),now=Date.now(),out=bankTick(h.bank,now);if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,'Nuit à la banque');OWN.tick(h.own,h.fin,now);sample(h,now);write(h);}
+export function heartbeat(){{const h=hq();for(const id of ids())if(!openElsewhere(id))closedPurchasing(h,id);maTick(h);MK.tick(h.mkt,Date.now(),usesOf(h));write(h);}const h=hq(),now=Date.now(),out=bankTick(h.bank,now);if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,'Nuit à la banque');OWN.tick(h.own,h.fin,now);sample(h,now);write(h);}
 // ---- Purchasing department: every bill of the group in one place, paid by the HQ treasury; suppliers and negotiation (rules in procure.js) ----
 const exists=id=>!!peek(keyOf(id));
 // How many businesses of a kind the group runs (purchasing contracts cover each of them: the volume discount counts them all).
@@ -106,7 +110,7 @@ function applyPay(h,id,o){if(!Array.isArray(o.bills))return false;let n=0,sum=0;
 // A closed business: the HQ writes its prices and pays its bills straight in its save.
 function closedPurchasing(h,id){const k=keyOf(id),o=peek(k);if(!o)return;let dirty=false;const pr=procFor(h.buy,kindOf(id),countKind);MA.recordDay(h.ma,id,o);
  const sh=MA.demandOf(h.ma,id);if((o.share??1)!==sh){o.share=sh;dirty=true;}
- if(JSON.stringify(o.proc??null)!==JSON.stringify(pr)){o.proc=pr;dirty=true;}if(applyPay(h,id,o))dirty=true;if(dirty)putSave(k,o);}
+ if(JSON.stringify(o.proc??null)!==JSON.stringify(pr)){o.proc=pr;dirty=true;}const mk=viewOf(h,id,o);if(JSON.stringify(o.mkt??null)!==JSON.stringify(mk)){o.mkt=mk;dirty=true;}if(applyPay(h,id,o))dirty=true;if(dirty)putSave(k,o);}
 export function purchasing(){const h=hq();return {...h.buy,money:h.money};}
 // All the bills waiting in the group: [{id (business), bid, label, amount, late, left (seconds before the deadline), cat}]
 export function groupBills(){const h=hq(),out=[];for(const id of billers()){const o=peek(keyOf(id));if(!Array.isArray(o?.bills))continue;const queued=new Set((h.payq[id]??[]).map(x=>x.bid));
@@ -160,12 +164,15 @@ export function maDesk(k){const h=hq(),ok=MA.deskUp(h.ma,k,maPay(h));if(ok)write
 // own account (after income tax). A save seen for the first time starts counting from its current day (nothing is charged backwards).
 function closeBooks(h,id,s){if(!s||s.replica||!Number.isFinite(s.money)||!s.day)return false;const f=s.fin;
  if(!f||typeof f!=='object'||!(f.day>0)){s.fin={day:s.day,carry:0,owed:0,last:null};return false;}if(!(s.day>f.day)||!s.lastDay)return false;
- const F=h.fin,day=s.day-1,b=FIN.settle({L:s.lastDay,kind:kindOf(id),s,opt:F.opt,avg:FIN.avgMonth(F.year[id],s.lastDay?.revenue),pay:F.pay[id],carry:f.carry,owed:f.owed,cash:Math.max(0,s.money),day,taxRate:g=>FIN.householdRate(F.slips,id,g)});
- s.money-=b.paid;f.day=s.day;f.carry=b.carry;f.owed=b.owed;f.last=b;F.books[id]=b;F.year[id]=FIN.pushYear(F.year[id],b);if(!b.grace)F.slips[id]=b.salary;F.me+=b.net;
+ const F=h.fin,day=s.day-1,X=day<=FIN.GRACE?{extra:0,refund:0}:MK.settleDay(h.mkt,{id,kind:kindOf(id),s,rev:s.lastDay.revenue,mult:FIN.optMult(F.opt,'buy')}),b=FIN.settle({mkt:X.extra,L:s.lastDay,kind:kindOf(id),s,opt:F.opt,avg:FIN.avgMonth(F.year[id],s.lastDay?.revenue),pay:F.pay[id],carry:f.carry,owed:f.owed,cash:Math.max(0,s.money),day,taxRate:g=>FIN.householdRate(F.slips,id,g)});
+ s.money-=b.paid;
+ // What it took from the reserve of the HQ, paid back at the price the HQ paid.
+ const back=r2(Math.min(X.refund,b.paid));if(back>=.5){h.money+=back;note(h,id,-back,'📦 Matières prises dans la réserve du QG');}
+ f.day=s.day;f.carry=b.carry;f.owed=b.owed;f.last=b;F.books[id]=b;F.year[id]=FIN.pushYear(F.year[id],b);if(!b.grace)F.slips[id]=b.salary;F.me+=b.net;
  const T=F.tot;T.is+=b.is;T.ir+=b.ir;T.social+=b.social;T.salary+=b.salary;T.charges+=b.buy+b.fixed+b.staff+b.upkeep;
  if(b.salary>0)note(h,id,0,`💼 Salaire du directeur : ${Math.round(b.net)} $ net (brut ${Math.round(b.salary)} $)`);return true;}
 // The background runner (background.js) closes the days of the businesses it plays while they are closed.
-export function settleClosed(id,s){const h=hq();const done=closeBooks(h,id,s);if(done)write(h);return done;}
+export function settleClosed(id,s){const h=hq();const done=closeBooks(h,id,s);if(done)write(h);s.mkt=viewOf(h,id,s);return done;}
 export function finView(){const h=hq(),F=h.fin,rows={};for(const id of ownedIds()){const o=peek(keyOf(id));{const bk=F.books[id]??o?.fin?.last??null;rows[id]={pay:FIN.fixPay(F.pay[id]),book:bk,year:FIN.yearOf(F.year[id]?.length?F.year[id]:FIN.pushYear([],bk)),owed:o?.fin?.owed??0,carry:o?.fin?.carry??0,charges:o?FIN.chargesOf(o,kindOf(id),F.opt,FIN.avgMonth(F.year[id],o.lastDay?.revenue)):null,exists:!!o};}}
  return {money:h.money,me:F.me,opt:F.opt,tot:F.tot,slips:F.slips,rows,cmp:FIN.compare(F.slips),rate:FIN.householdRate(F.slips,null,0)};}
 export const myMoney=()=>raw()?hq().fin.me:0;
@@ -177,3 +184,33 @@ export function finOpt(k){if(!FIN.OPT[k])return false;const h=hq(),c=FIN.optCost
 // Dividends: the HQ pays the player out of its treasury, minus the flat tax. A contribution: the player puts own money back into the HQ (no tax).
 export function payDividend(n){const h=hq();n=Math.floor(Math.min(n,h.money));if(!(n>0))return 0;const tax=n*FIN.FLAT;h.money-=n;h.fin.me+=n-tax;h.fin.tot.div+=n;h.fin.tot.flat+=tax;note(h,'*',-n,`💶 Dividendes versés : ${Math.round(n-tax)} $ net (flat tax ${Math.round(tax)} $)`);write(h);return n;}
 export function contribute(n){const h=hq();n=Math.floor(Math.min(n,h.fin.me));if(!(n>0))return 0;h.fin.me-=n;h.money+=n;note(h,'*',n,'💼 Apport personnel au QG');write(h);return n;}
+// ---- Raw materials: prices, reserves, blocked prices (rules in market.js), and what the « Piloter » panel (pilot.js) reads and does ----
+const r2=v=>Math.round(v*100)/100;
+// The state of the businesses this page is running, given by syncMoney, and who applies the orders (background.js knows the engines).
+const live={};let actor=null;
+export const setActor=fn=>{actor=fn;};
+export const liveState=id=>{const l=live[id];return l&&Date.now()-l.at<2500?l.s:null;};
+const stateOf=id=>liveState(id)??peek(keyOf(id));
+// What the group buys of each material in a day of the HQ, from the average turnover of its businesses (read from the saves every 3 seconds).
+let useAt=-1e9,useVal={all:{},by:{}};
+function computeUses(h){const all={},by={},mult=FIN.optMult(h.fin.opt,'buy');for(const id of ownedIds()){const o=stateOf(id),kind=kindOf(id);if(!o)continue;
+  const rev=FIN.avgMonth(h.fin.year[id],o.lastDay?.revenue)*MK.DAY/MK.lenOf(kind);if(!(rev>0))continue;by[id]={};for(const [k,v] of Object.entries(MK.mixOf(kind,o))){const u=v*rev*mult;by[id][k]=u;all[k]=(all[k]??0)+u;}}return {all,by};}
+function useNow(h,force){const t=Date.now();if(force||t-useAt>3000||t<useAt){useAt=t;useVal=computeUses(h);}return useVal;}
+const usesOf=h=>useNow(h).all;
+const viewOf=(h,id,s)=>MK.viewFor(h.mkt,kindOf(id),s,usesOf(h));
+const payer=h=>n=>{if(!(n>=0)||h.money<n)return false;h.money-=n;return true;};
+// What the panel shows: treasury, market, uses, and one row per business with its state, its accounts of the year and its cash.
+export function pilotView(){const h=hq(),U=useNow(h),rows={};for(const id of ownedIds()){const o=stateOf(id),y=FIN.yearOf(h.fin.year[id]);rows[id]={o,year:y,use:U.by[id]??{},money:Math.max(0,Math.floor(o?.money??0)),pend:h.pend[id]??0,auto:!!h.buy.auto[id]};}
+ return {money:h.money,m:h.mkt,uses:U.all,rows};}
+export function mktReserve(k,days){const h=hq(),use=useNow(h,true).all[k]??0,n=MK.reserve(h.mkt,k,days,use,payer(h));if(n){note(h,'*',0,`📦 Réserve : ${MK.GOODS[k].n.toLowerCase()}`);write(h);}return n;}
+export function mktLock(k){const h=hq(),ok=MK.lock(h.mkt,k);if(ok)write(h);return ok;}
+export function mktStore(t){const h=hq(),ok=MK.upStore(h.mkt,t,payer(h));if(ok){note(h,'*',0,`${MK.STORES[t].i} ${MK.STORES[t].n} : niveau ${h.mkt.lv[t]}`);write(h);}return ok;}
+export function mktFollow(evId){const h=hq();if(!h.mkt.ev.some(e=>e.id===evId))return false;h.mkt.follow[evId]=1;h.mkt.ans[evId]=1;write(h);return true;}
+// Decisions already answered with a no, and the last ones settled (shown under « Réglé »).
+export function pilotNote({done,no}){const h=hq();if(done)h.mkt.done=[done,...h.mkt.done].slice(0,5);if(no)h.mkt.no=[...h.mkt.no,no].slice(-40);write(h);}
+// An order given to a business from anywhere, with the money for it (`fund`, taken from the treasury): done at once in the state of this page
+// or in a closed save (`onSave` plays it there), left for the page that runs it otherwise. Returns 'done', 'queued' or null (refused).
+export function command(id,cmd,{fund=0,onLive,onSave}){const h=hq(),k=keyOf(id);if(h.money<fund)return null;const s=liveState(id);
+ if(s){h.money-=fund;write(h);s.money+=fund;if(onLive(s,cmd))return 'done';s.money-=fund;h.money+=fund;write(h);return null;}
+ if(h.seen[id]?.open&&openElsewhere(id)){h.money-=fund;(h.cmds[id]??=[]).push({cmd,fund});write(h);return 'queued';}
+ let raw=null;try{raw=localStorage.getItem(k);}catch{}if(!raw)return null;const out=onSave(raw,cmd,fund);if(!out)return null;h.money-=fund;write(h);try{localStorage.setItem(k,out);}catch{return null;}return 'done';}
