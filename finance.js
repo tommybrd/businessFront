@@ -3,7 +3,6 @@
 // upkeep of its robots and machines, the director's pay (the player: a fixed part and a share of the day's operating profit) with its social
 // charges, then corporate tax on what is left. The pay reaches the player's own account after income tax; the HQ may also pay the player
 // dividends (flat tax). Levels bought at the HQ lower the charges and the taxable profit, never below a floor.
-import {money as fmtM} from './money.js';
 // Corporate tax: 15 % on the first 3 500 $ of a day's profit, 25 % above. Social charges: 45 % on top of the director's gross pay.
 // Income tax: progressive brackets on the director's pay of a day (a day of play counts as a month). Dividends: flat tax of 30 %.
 export const IS={low:.15,upTo:3500,high:.25},SOCIAL=.45,FLAT=.30,GRACE=2;
@@ -77,10 +76,6 @@ export function householdRate(slips,id,gross){let t=gross;for(const [k,v] of Obj
 // What 1 000 $ of profit becomes in the player's pocket: as pay (social charges, then income tax at the marginal rate) or as dividends (corporate tax, then flat tax).
 export function compare(slips){const total=Object.values(slips??{}).reduce((t,v)=>t+pos(v),0),m=marginal(total),gross=1000/(1+SOCIAL);
  return {salary:Math.round(gross*(1-m)),dividend:Math.round(1000*(1-IS.high)*(1-FLAT)),marginal:m};}
-// Lines for the end-of-day report of a game (its `fin.last`, written by holding.js).
-export function finLines(s){const b=s?.fin?.last;if(!b)return [];if(b.grace)return [['Charges et impôts','offerts les 2 premiers jours']];
- const out=[...(b.own>0?[['Publicité, nuit et nettoyage','−'+fmtM(b.own)]]:[]),['Achats, loyer, robots, entretien','−'+fmtM((b.buy??0)+b.fixed+(b.staff??0)+b.upkeep)]];if(Math.abs(b.mkt??0)>=1)out.push(b.mkt>0?['Dont hausse des matières','−'+fmtM(b.mkt)]:['Matières en promotion','+'+fmtM(-b.mkt)]);if(b.riv>=1)out.push(['Dont réponse aux rivaux','−'+fmtM(b.riv)]);if(b.salary>0)out.push(['Votre salaire (+ charges)','−'+fmtM(b.salary+b.social)]);
- out.push(['Impôt sur les sociétés',b.is>0?'−'+fmtM(b.is):'0 $']);out.push(['Résultat après impôt',fmtM(b.result-b.is)]);if(b.owed>0)out.push(['Reste à payer (trésorerie vide)',fmtM(b.owed)]);return out;}
 // The rolling year of a business: its last 12 days of play (12 months), kept small. yearOf sums them; with fewer than 12 months known it
 // projects them to a year (scale 12/n). Grace days (no charges) are left out. Lines are given with their share of the turnover.
 export const YEAR_KEYS=['revenue','opex','sat','buy','fixed','staff','upkeep','ebe','salary','social','result','is'];

@@ -14,7 +14,6 @@ import {mountGestion} from './arcade-gestion.js';
 import {syncMoney,leave,myMoney} from './holding.js';
 import {mountOwn} from './wealth-ui.js';
 import {money as fmtM,num as fmtN} from './money.js';
-import {finLines} from './finance.js';
 
 // Input (keyboard + touch joystick), HUD and local save of the arcade alpha.
 // The instance of arcade this page plays (camping.html?i=camping2 for a second one); network play is for the first instance of each kind.
@@ -92,12 +91,11 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
  scene.update(state.pace===0?0:dt);
  if(now-hudAt>150){hudAt=now;$('money').textContent=fmtM(state.money);if(now-meAt>1000){meAt=now;$('me').textContent=fmtM(myMoney());}$('cashwait').textContent=fmtM(state.piles.reduce((a,b)=>a+b,0));$('served').textContent=state.served;$('traffic').textContent='×'+traffic(state).toFixed(1)+(state.rush>0?' 🔥':'');$('rep').textContent=state.rep.toFixed(1).replace('.',',')+' ★';{const c=ENG.cleanliness(state);$('clean').textContent=c+' %';$('clean').style.color=c<50?'#c4301f':'';}GESTION.render();const w=avgWait(state),f=Math.min(1,w/PATIENCE);$('wait').textContent=Math.round(w)+' s'+(phone.matches?'':' / '+PATIENCE+' s');$('gauge').style.width=(f*100)+'%';$('gauge').style.background=f<.4?'#4fbf5a':f<.7?'#f0a830':'#e8483a';$('lost').textContent=state.lost+(state.lost>1?' partis':' parti');$('hint').textContent=hint();$('hint').hidden=!$('hint').textContent;$('team').hidden=false;hud2();$('safewait').textContent=state.unlocked.safe?` · 🔐 ${fmtM(state.safe)}`:'';if(room.net)room.renderMulti();if(!$('beltpanel').hidden)renderBelts();if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();TEAM.updateLoads($('teamlist'),state.helpers.map(h=>({id:h.id,load:ENG.workload(h),note:h.loop==='rest'?'💤 en pause':h.charging?'🔋 en charge':'mesure en cours…'})));}}
  if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
-// Clock, bills, current event and the report of the day that just ended.
-let reportKey='';function hud2(){const s=state,h=hourOf(s)%24,hh=Math.floor(h),mm=Math.floor((h-hh)*6)*10;$('clock').textContent=`${isOpen(s)?(phone.matches?'':'🕐 '):'🌙 '}${hh}:${String(mm).padStart(2,'0')}`;$('day').textContent=`Jour ${s.day}${isOpen(s)?'':' · fermé'}`;
+// Clock, bills, current event and the report of the quarter or the year that just ended.
+function hud2(){const s=state,h=hourOf(s)%24,hh=Math.floor(h),mm=Math.floor((h-hh)*6)*10;$('clock').textContent=`${isOpen(s)?(phone.matches?'':'🕐 '):'🌙 '}${hh}:${String(mm).padStart(2,'0')}`;$('day').textContent=`Jour ${s.day}${isOpen(s)?'':' · fermé'}`;
  const nb=s.bills.length,late=s.bills.some(b=>b.late);$('billchip').hidden=!nb;$('billchip').classList.toggle('late',late);$('bills').textContent=`🧾 ${fmtM(billsDue(s))}${late?' ⚠️':''}`;
  const ev=s.event;$('event').hidden=!ev;if(ev)$('event').textContent=ev.kind==='panne'?ev.label:ev.label+(ev.t?` · ${Math.ceil(ev.t)} s`:'');
- const r=$('report'),L=s.lastDay,show=s.report>0&&L;r.hidden=!show;if(show){const key=JSON.stringify([L,s.fin?.last?.day]);if(key!==reportKey){reportKey=key;r.textContent='';const h2=document.createElement('h2');h2.textContent=`Bilan du jour ${L.day}`;const dl=document.createElement('dl');
-  for(const [k,v] of [['Recettes',`${fmtM(L.revenue)}`],['Clients servis',L.served],['Servis vite ⚡ (+10 %)',L.tips??0],['Clients partis',L.lost],...(L.dear?[['Rebutés par les prix',L.dear]]:[]),['Factures payées',`${fmtM(L.bills)}`],...finLines(s)]){const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;dl.append(dt,dd);}r.append(h2,dl,BILAN.link());}}}
+ BILAN.report($('report'),s);}
 // Two taps to restart (no browser dialog, which embedded pages cannot show).
 // On a phone the restart button is only an icon; the confirmation text stays explicit.
 const resetLabel=()=>phone.matches?'↺':'↺ Recommencer';$('reset').textContent=resetLabel();phone.addEventListener?.('change',()=>{if(!armed)$('reset').textContent=resetLabel();});
