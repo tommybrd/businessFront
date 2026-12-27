@@ -6,7 +6,7 @@ export function robotsPaid(s){return Math.round([...(s?.helpers??[]),...(Array.i
 // The two games of the first engine: floor tiles, endless levels, then what each has of its own.
 const floor=(m,s,skip=()=>false)=>(m.UNLOCKS??[]).reduce((t,u)=>t+(s.unlocked?.[u.id]?pos(u.price):0),0)+(m.LEVELS??[]).reduce((t,L)=>t+(skip(L)?0:sum(s.levels?.[L.id],n=>Math.round(L.base*L.growth**n))),0);
 const OWN={
- arcade:(m,s)=>floor(m,s)+vals(s.belts).reduce((t,n)=>t+sum(n,i=>Math.round(m.BELT_BASE*m.BELT_GROWTH**i)),0),
+ arcade:(m,s)=>floor(m,s)+vals(s.belts).reduce((t,n)=>t+sum(n,i=>Math.round(m.BELT_BASE*m.BELT_GROWTH**i)),0)+Object.entries(s.copies??{}).reduce((t,[k,n])=>t+(m.UNIT_BASE?.[k]?sum(n,i=>Math.round(m.UNIT_BASE[k]*m.UNIT_GROWTH**i)):0),0),
  // Rental homes count one by one (they are resold and bought second-hand), not by the number of purchases.
  camping:(m,s)=>floor(m,s,L=>L.id.startsWith('t_'))+(s.rent??[]).reduce((t,R)=>t+(R?.tier?pos(R.paid??m.TIERS[R.tier]?.price):0),0)+Object.entries(s.equip??{}).reduce((t,[k,n])=>t+(m.EQUIP[k]?sum(n,i=>Math.round(m.EQUIP[k].base*m.EQUIP_GROWTH**i)):0),0),
  logi:(m,s)=>Object.entries(s.relay??{}).reduce((t,[i,n])=>t+sum(n,j=>m.relayCost({relay:{[i]:j}},+i)),0),

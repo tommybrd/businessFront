@@ -20,8 +20,20 @@ export const STATIONS={
  saladbar:{name:'Bar à salades',in:'lettuce',out:'salad',time:1.2,inCap:20,outCap:16,pos:[-8.6,-14.8],needs:'salad'},
  coffee:{name:'Machine à café',in:'beans',out:'coffee',time:1,inCap:24,outCap:20,pos:[-8.6,-18],needs:'coffee'},
  icecream:{name:'Machine à glaces',in:'milk',out:'icecream',time:1.8,inCap:20,outCap:16,pos:[14.8,-8.4],needs:'dessert'}};
-// One machine of each kind, never a second one: it grows through levels (capacity and speed, +25 % each, up to 8) bought on the floor behind it.
-export const BACK_ROW=-14.2;
+// Each kind of machine grows two ways: levels (capacity and speed, +25 % each) bought on the floor behind it, and more machines of the same
+// kind bought in the 🏭 Usine panel (`s.copies`). The machines of a kind share its two trays, so robots, belts and players use them as one; each
+// brings its own rate and capacity, and a breakdown stops only one of them.
+export const BACK_ROW=-14.6;
+export const UNIT_BASE={fryer:900,grill:1100,burger:1300,soda:900,nugget:1100,saladbar:900,coffee:800,icecream:1300},UNIT_GROWTH=1.7;
+export const units=(s,id)=>1+(s.copies?.[id]|0);
+export const unitsUp=(s,id)=>Math.max(1,units(s,id)-(s.stations[id]?.broken?1:0));
+export const unitAvailable=(s,id)=>id in UNIT_BASE&&stationOpen(s,id);
+export const unitPriceAt=(s,id,n)=>Math.round(UNIT_BASE[id]*UNIT_GROWTH**n*lineMul(s,id));
+export const unitPrice=(s,id)=>unitPriceAt(s,id,units(s,id)-1);
+export function buyUnit(s,id){if(!unitAvailable(s,id))return false;const p=unitPrice(s,id);if(wallet(s)<p)return false;spend(s,p);s.copies??={};s.copies[id]=units(s,id);popup(s,`${STATIONS[id].name} ×${units(s,id)}`,STATIONS[id].pos[0],STATIONS[id].pos[1],'info');return true;}
+// Where the machines stand: the big ones line up behind the first one, the small ones (nuggets, salads, coffee) share its worktop. Past UNITS_SHOWN the sign counts them.
+export const UNITS_SHOWN=4,COLUMN=['fryer','grill','burger','soda','icecream'],UNIT_STEP=1.25;
+export const unitPos=(id,i)=>{const [x,z]=STATIONS[id].pos;return COLUMN.includes(id)?[x,z-UNIT_STEP*Math.min(i,UNITS_SHOWN-1)]:[x,z];};
 const LINE={fryer:'lvFryer',grill:'lvGrill',burger:'lvBurger',soda:'lvSoda'};
 // Saves from the time of "Friteuse 2", "Grill 3"…: those extra machines are folded into levels (one extra machine = 4 levels).
 const EXTRA={fryer:['fryer2','fryer3'],grill:['grill2','grill3'],burger:['burger2','burger3'],soda:['soda2','soda3']};
@@ -29,8 +41,8 @@ export const baseOf=id=>STATIONS[id].base??id;
 export const SHELVES={fries:{name:'Frites',pos:[1,-3.2],cap:24},burger:{name:'Burgers',pos:[3.4,-3.2],cap:20,needs:'burger'},soda:{name:'Sodas',pos:[-.4,-3.2],cap:20,needs:'soda'},icecream:{name:'Glaces',pos:[4.8,-3.2],cap:16,needs:'dessert'},
  nuggets:{name:'Nuggets',pos:[-2.2,-3.2],cap:16,needs:'nuggets'},salad:{name:'Salades',pos:[-3.5,-3.2],cap:12,needs:'salad'},coffee:{name:'Cafés',pos:[-4.8,-3.2],cap:14,needs:'coffee'}};
 // Deliveries that refill by themselves: meat crates and cup stacks.
-export const SOURCES={meat:{name:'Viande livrée',item:'raw',pos:[-1.6,-11.2],cap:10,every:2.2,needs:'grill'},cups:{name:'Gobelets',item:'cup',pos:[13,-10.6],cap:20,every:.9,needs:'soda'},
- milk:{name:'Lait livré',item:'milk',pos:[15.6,-11.4],cap:12,every:1.6,needs:'dessert'},
+export const SOURCES={meat:{name:'Viande livrée',item:'raw',pos:[.1,-10.7],cap:10,every:2.2,needs:'grill'},cups:{name:'Gobelets',item:'cup',pos:[13,-10.6],cap:20,every:.9,needs:'soda'},
+ milk:{name:'Lait livré',item:'milk',pos:[16.6,-11.4],cap:12,every:1.6,needs:'dessert'},
  chicken:{name:'Poulet livré',item:'chicken',pos:[-6,-12.4],cap:10,every:2.4,needs:'nuggets'},beans:{name:'Café livré',item:'beans',pos:[-6,-17.4],cap:12,every:1.8,needs:'coffee'}};
 // Registers along the counter: each has its own queue, serving spot (kitchen side), cashier place and cash pile.
 export const REGISTERS=[{pos:[6.4,-3.2],serve:[6.4,-4.5],cash:[8,-4.5],cashier:[7.05,-3.95]},{pos:[10.4,-3.2],serve:[10.4,-4.5],cash:[12,-4.5],cashier:[11.05,-3.95]}];
@@ -64,7 +76,7 @@ export const UNLOCKS=[
  {id:'megaphone',name:'Mégaphone',price:50,pos:MEGAPHONE,after:'cashier'},
  {id:'water',name:'Arrosage',price:120,pos:[-10.8,-10.4],after:'helper'},
  {id:'fastFryer',name:'Friteuse turbo',price:180,pos:[-5,-9.8],after:'helper'},
- {id:'meat2',name:'Livraison viande +',price:160,pos:[2.2,-10.4],after:'helper2'},
+ {id:'meat2',name:'Livraison viande +',price:160,pos:[4.2,-12.7],after:'helper2'},
  {id:'fastKitchen',name:'Grill + burger turbo',price:320,pos:[8.2,-11.2],after:'helper2'},
  {id:'soda',name:'Machine à soda',price:250,pos:[10.8,-9.2],after:'burger'},
  {id:'farm',name:'Ferme + boucherie',price:400,pos:[-6.2,1.6],after:'grill'},
@@ -90,7 +102,7 @@ export const LEVELS=[
  {id:'sac',name:'Sac',after:'bag',base:150,growth:1.6,pos:s=>lvl(s,'casiers')?SAC_ASIDE:[-4.4,-1.6],tip:'+6 objets portés'},
  {id:'prix',name:'Recettes premium',after:'burger',base:400,growth:1.8,pos:[13.6,-1],tip:'+10 % sur les prix du marché'},
  {id:'stock',name:'Stockage',after:'shelf2',base:300,growth:1.7,pos:[-3.6,3],tip:'+50 % de stock partout'},
- {id:'cuisine',name:'Cuisine rapide',after:'fastKitchen',base:500,growth:1.7,pos:[.25,-10.8],tip:'Machines 15 % plus rapides'},
+ {id:'cuisine',name:'Cuisine rapide',after:'fastKitchen',base:500,growth:1.7,pos:[.1,-12.7],tip:'Machines 15 % plus rapides'},
  {id:'lvFryer',name:'Friteuse',after:'fastFryer',base:300,growth:1.45,pos:[-2,BACK_ROW],tip:'+25 % de capacité et de cadence'},
  {id:'lvGrill',name:'Grill',after:'fastKitchen',base:400,growth:1.45,pos:[2.2,BACK_ROW],tip:'+25 % de capacité et de cadence'},
  {id:'lvBurger',name:'Poste burger',after:'fastKitchen',base:450,growth:1.45,pos:[6.2,BACK_ROW],tip:'+25 % de capacité et de cadence'},
@@ -173,10 +185,10 @@ export const stockMul=s=>1+.5*lvl(s,'stock');
 export const stationOpen=(s,id)=>!STATIONS[id].needs||!!s.unlocked[STATIONS[id].needs];
 export const shelfOpen=(s,k)=>!SHELVES[k].needs||!!s.unlocked[SHELVES[k].needs];
 export const sourceOpen=(s,k)=>!!s.unlocked[SOURCES[k].needs];
-export const stationTime=(s,id)=>{const b=baseOf(id);return STATIONS[id].time*((b==='fryer'&&s.unlocked.fastFryer)||((b==='grill'||b==='burger')&&s.unlocked.fastKitchen)?.55:1)*.85**lvl(s,'cuisine')/lineMul(s,id)*(CHAIN_LEVEL[id]?.93**lvl(s,CHAIN_LEVEL[id]):1);};
+export const stationTime=(s,id)=>{const b=baseOf(id);return STATIONS[id].time*((b==='fryer'&&s.unlocked.fastFryer)||((b==='grill'||b==='burger')&&s.unlocked.fastKitchen)?.55:1)*.85**lvl(s,'cuisine')/lineMul(s,id)*(CHAIN_LEVEL[id]?.93**lvl(s,CHAIN_LEVEL[id]):1)/unitsUp(s,id);};
 const CHAIN_LEVEL={nugget:'chickenFeed',coffee:'beanRoast',saladbar:'saladFert',icecream:'milkFeed'};
 const lineMul=(s,id)=>1+.25*(LINE[id]?lvl(s,LINE[id]):0);
-export const stationCaps=(s,id)=>({inCap:Math.round(STATIONS[id].inCap*stockMul(s)*lineMul(s,id)),outCap:Math.round(STATIONS[id].outCap*stockMul(s)*lineMul(s,id))});
+export const stationCaps=(s,id)=>({inCap:Math.round(STATIONS[id].inCap*stockMul(s)*lineMul(s,id)*units(s,id)),outCap:Math.round(STATIONS[id].outCap*stockMul(s)*lineMul(s,id)*units(s,id))});
 export const shelfCap=(s,k)=>Math.round(SHELVES[k].cap*(s.unlocked.shelf2?1.6:1)*stockMul(s));
 // Chicken, coffee beans, cups and milk each have a level that fills their delivery faster and holds more (all but the cups speed up their machine too, see stationTime).
 const FEED={chicken:'chickenFeed',beans:'beanRoast',cups:'cupFeed',milk:'milkFeed'},FEED_CAP={cups:6,milk:4};
@@ -220,6 +232,7 @@ export function createArcade(){const s={schema:SAVE_SCHEMA,t:0,money:10,piles:[0
 const newDay=()=>({revenue:0,served:0,tips:0,lost:0,bills:0,came:0,dear:0,own:0});
 // Fields added since the first saves get their defaults here, for new games and loaded ones alike.
 function fill(s){s.guests=[];delete s.replica;fixManage(s);if(!s.plots.some(p=>p.zone===3))for(const [x,z] of [[-12.8,-13],[-11.2,-13],[-12.8,-14.8],[-11.2,-14.8]])s.plots.push(plot(s.plots.length,x,z,3));if(!s.plots.some(p=>p.tier))for(const [x,z,k] of SERRE)s.plots.push(plot(s.plots.length,x,z,3,k));for(const id of Object.keys(STATIONS))s.stations[id]??={in:0,out:0,timer:0,working:false};for(const k of Object.keys(SOURCES))s.sources[k]??={n:0,timer:0};
+ if(s.copies){const C={};for(const id of Object.keys(UNIT_BASE)){const n=Math.floor(+s.copies[id]);if(n>0)C[id]=Math.min(n,99);}s.copies=C;}
  for(const [base,ids] of Object.entries(EXTRA)){const k=ids.filter(id=>s.unlocked[id]).length;if(k)s.levels[LINE[base]]=Math.max(s.levels[LINE[base]]??0,4*k);
   for(const id of ids){const o=s.stations[id];if(o){const b=s.stations[base],c=stationCaps(s,base);b.in=Math.min(c.inCap,b.in+(o.in??0));b.out=Math.min(c.outCap,b.out+(o.out??0));delete s.stations[id];}for(const h of s.helpers)if(h.station===id)h.station=null;if(s.event?.id===id)s.event=null;}}
  for(const k of Object.keys(SHELVES))s.shelves[k]??=0;for(const c of s.customers)for(const k of PRODUCTS){c.wants[k]??=0;c.got[k]??=0;}
@@ -236,7 +249,7 @@ function fill(s){s.guests=[];delete s.replica;fixManage(s);if(!s.plots.some(p=>p
 // Tiles to show now: one-off unlocks whose prerequisite is bought, plus the next level of each levelled upgrade.
 // What is bought only ever grows, so the lists that depend on it (tiles, obstacles) are rebuilt when this signature
 // changes instead of on every frame. Callers must not modify the arrays they get.
-const sig=s=>{let n=0,l=0;for(const k in s.unlocked)if(s.unlocked[k])n++;for(const k in s.levels)l+=s.levels[k];return n+':'+l+':'+s.helpers.length;};
+const sig=s=>{let n=0,l=0;for(const k in s.unlocked)if(s.unlocked[k])n++;for(const k in s.levels)l+=s.levels[k];for(const k in s.copies)l+=1e4*s.copies[k];return n+':'+l+':'+s.helpers.length;};
 const memo=build=>{const cache=new WeakMap();return s=>{const k=sig(s),c=cache.get(s);if(c&&c.k===k)return c.v;const v=build(s);cache.set(s,{k,v});return v;};};
 export const visibleUnlocks=memo(listUnlocks);
 function listUnlocks(s){const out=UNLOCKS.filter(u=>!s.unlocked[u.id]&&(!u.after||s.unlocked[u.after])).map(u=>({...u,key:u.id}));
@@ -265,7 +278,7 @@ export function emptyHands(s,p=s.player){if(!p.carry.length)return null;const r=
 export const obstacles=memo(listObstacles);
 function listObstacles(s){growWorld(s);const o=[[-5.2,-20.6,17.4,-20.2],[-5.15,-12.6,-4.85,-10.9],[-1.2,-3.65,13.2,-2.75],[DESK[0]-.7,DESK[1]-.4,DESK[0]+.7,DESK[1]+.4]];
  const boxAt=([x,z],w,d)=>o.push([x-w/2,z-d/2,x+w/2,z+d/2]);
- for(const [id,def] of Object.entries(STATIONS))if(stationOpen(s,id))boxAt(def.pos,1.8,1.2);
+ for(const [id,def] of Object.entries(STATIONS))if(stationOpen(s,id)){const [x,z]=def.pos,back=z-unitPos(id,units(s,id)-1)[1];boxAt([x,z-back/2],1.8,1.2+back);}
  for(const [k,def] of Object.entries(SOURCES))if(sourceOpen(s,k))boxAt(def.pos,1.6,1.2);
  for(let i=0;i<kioskCount(s);i++)boxAt(kioskAt(s,i),.8,.6);
  if(lvl(s,'casiers')){const w=lockerCols(s)*LOCKERS.w;o.push([LOCKERS.x,LOCKERS.z-.3,LOCKERS.x+w,LOCKERS.z+.3]);}
@@ -304,8 +317,8 @@ function playerExtras(s,a,dt){const calm=dt/(s.pace||1);
  if(s.dirt.length&&a.moving&&wipe(s,a.x,a.z,.8)&&cleanliness(s)>=100)popup(s,'✨ Sol impeccable',a.x,a.z,'info');
  // Office desk: standing there pays the bills, oldest first, as long as the account covers them.
  s.deskCool-=dt;if(s.deskCool<=0&&near(a,DESK,1.7)){const b=s.bills[0];if(b&&wallet(s)>=b.amount){spend(s,b.amount);s.today.bills+=b.amount;s.bills.shift();s.deskCool=.35;popup(s,`🧾 ${b.label} −${b.amount} $`,DESK[0],DESK[1],'info');}}
- // A broken machine is repaired by standing next to it for a moment.
- const ev=s.event;if(ev?.kind==='panne'){const st=s.stations[ev.id];if(st?.broken&&near(a,STATIONS[ev.id].pos,1.9)){st.broken.fix+=dt;if(st.broken.fix>=REPAIR){delete st.broken;s.event=null;popup(s,'🔧 Réparé !',a.x,a.z,'info');}}}if(s.unlocked.megaphone&&s.rushCool<=0&&near(a,MEGAPHONE,.9)){s.rush=RUSH.length;s.rushCool=RUSH.cooldown;popup(s,'📣 RUSH !',MEGAPHONE[0],MEGAPHONE[1],'info');}
+ // A broken machine is repaired by standing next to it for a moment, its two trays included (they are 2 m away).
+ const ev=s.event;if(ev?.kind==='panne'){const st=s.stations[ev.id];if(st?.broken&&(near(a,STATIONS[ev.id].pos,REPAIR_REACH)||near(a,unitPos(ev.id,st.broken.u??0),REPAIR_REACH))){st.broken.fix+=dt;if(st.broken.fix>=REPAIR){delete st.broken;s.event=null;popup(s,'🔧 Réparé !',a.x,a.z,'info');}}}if(s.unlocked.megaphone&&s.rushCool<=0&&near(a,MEGAPHONE,.9)){s.rush=RUSH.length;s.rushCool=RUSH.cooldown;popup(s,'📣 RUSH !',MEGAPHONE[0],MEGAPHONE[1],'info');}
  REGISTERS.forEach((r,i)=>{if(s.piles[i]>0&&near(a,r.cash,1.2)){const take=Math.round(s.piles[i]);if(s.unlocked.safe)s.safe+=s.piles[i];else s.money+=s.piles[i];s.piles[i]=0;popup(s,`💵 +${take} $${s.unlocked.safe?' → 🔐':''}`,r.cash[0],r.cash[1]);}});
  let on=null;for(const u of visibleUnlocks(s)){if(!near(a,u.pos,.95)||wallet(s)<1)continue;on=u.key;if(a.buyKey!==u.key){a.buyKey=u.key;a.buyT=0;}a.buyT+=calm;if(!(s.paid[u.key]>0)&&a.buyT<BUY_DELAY)break;const left=u.price-(s.paid[u.key]??0),pay=Math.min(left,Math.floor(wallet(s)),Math.max(1,Math.ceil(u.price*calm*1.4)));
   spend(s,pay);s.paid[u.key]=(s.paid[u.key]??0)+pay;if(s.paid[u.key]>=u.price){delete s.paid[u.key];u.level?levelUp(s,u):unlock(s,u);}break;}
@@ -423,7 +436,7 @@ function fire(s,kind,id){
  if(kind==='cashier'){const c=s.cashiers[id];if(!c)return false;s.money+=Math.round((c.paid??0)*HIRE.refund);s.cashiers[id]=null;return true;}
  const i=s.helpers.findIndex(h=>h.id===id);if(i<0)return false;const h=s.helpers[i];if(h.cashAmt){s.safe+=h.cashAmt;h.cashAmt=0;h.carry=[];}putBack(s,h.carry);s.money+=Math.round((h.paid??0)*HIRE.refund);s.helpers.splice(i,1);return true;}
 // One entry point for the panel and for network guests: ('hire', 'robot'|'cashier' or 'robot:fries'), ('fire', 'helper'|'cashier', id), ('upgrade', 'vit'|'auto'|'cashier', id).
-export function manage(s,action,k,n){if(MANAGE.includes(action))return act(s,action,k,n);if(action==='belt')return buyBelt(s,k);if(action==='hire'&&typeof k==='string'){const [kind,loop]=k.split(':');return ['robot','cashier'].includes(kind)&&hire(s,kind,loop);}
+export function manage(s,action,k,n){if(MANAGE.includes(action))return act(s,action,k,n);if(action==='belt')return buyBelt(s,k);if(action==='unit')return typeof k==='string'&&buyUnit(s,k);if(action==='hire'&&typeof k==='string'){const [kind,loop]=k.split(':');return ['robot','cashier'].includes(kind)&&hire(s,kind,loop);}
  if(action==='fire'&&(k==='helper'||k==='cashier')&&Number.isInteger(n))return fire(s,k,n);
  if(action==='upgrade'&&['vit','auto','cashier'].includes(k)&&Number.isInteger(n))return upgrade(s,k,n);return false;}
 function helper(s,loop){const n=s.helpers.length+1,auto=UPG.auto.length+1,h={id:s.nextId++,role:'helper',robot:'robot',name:'Robot '+n,auto,vit:0,loop,step:0,x:-5,z:-9.8,heading:0,carry:[],cool:0,moving:false,idle:0,wants:null};const r=robotStats(s,h);return {...h,...r,batt:r.battMax,paid:0};}
@@ -556,11 +569,11 @@ function stepCustomers(s,dt){const pos=[0,0],kpos=Array.from({length:kioskCount(
 
 // Machines with several baskets (the fryer): each basket takes one input and cooks it on its own for `baskets` times
 // the machine time, so all baskets together make as much as one fast batch line. A cooked basket waits for room.
-export const basketsOf=(s,id)=>{const st=s.stations[id];return st.baskets??=Array.from({length:STATIONS[id].baskets},()=>({on:false,t:0}));};
-function stepBaskets(s,id,st,dt){const def=STATIONS[id],T=stationTime(s,id)*def.baskets,y=def.yield??1,open=stationOpen(s,id),cap=stationCaps(s,id).outCap;st.working=false;
- for(const b of basketsOf(s,id)){if(!b.on&&open&&st.in>0){st.in--;b.on=true;b.t=0;}if(!b.on)continue;st.working=true;b.t=Math.min(T,b.t+dt);if(b.t>=T&&st.out+y<=cap){st.out+=y;b.on=false;b.t=0;}}
+export const basketsOf=(s,id)=>{const st=s.stations[id],L=st.baskets??=[],n=STATIONS[id].baskets*units(s,id);while(L.length<n)L.push({on:false,t:0});return L;};
+function stepBaskets(s,id,st,dt){const def=STATIONS[id],T=stationTime(s,id)*def.baskets*unitsUp(s,id),y=def.yield??1,open=stationOpen(s,id),cap=stationCaps(s,id).outCap;st.working=false;
+ for(const [i,b] of basketsOf(s,id).entries()){if(st.broken&&Math.floor(i/def.baskets)===(st.broken.u??0))continue;if(!b.on&&open&&st.in>0){st.in--;b.on=true;b.t=0;}if(!b.on)continue;st.working=true;b.t=Math.min(T,b.t+dt);if(b.t>=T&&st.out+y<=cap){st.out+=y;b.on=false;b.t=0;}}
  st.timer=0;}
-export const EAT_TIME=10,REPAIR=2.5,TECH_DELAY=90,TECH_FEE=60,BILL_DELAY=200,LATE_FEE=1.25;
+export const EAT_TIME=10,REPAIR=2.5,REPAIR_REACH=2.6,TECH_DELAY=90,TECH_FEE=60,BILL_DELAY=200,LATE_FEE=1.25;
 // Supplier cost of each delivered item, billed the next morning.
 const SUPPLY={meat:.5,cups:.15,milk:.4};
 // Day clock: at closing time a popup; when the night ends the day report is kept and the morning bills arrive.
@@ -568,13 +581,16 @@ function stepDay(s,dt){const was=isOpen(s);s.clock+=dt;s.report=Math.max(0,s.rep
  if(was&&!isOpen(s))popup(s,'🌙 Fermeture, plus de nouveaux clients',s.player.x,s.player.z,'info');
  if(s.clock>=DAY){s.clock-=DAY;openDay(s);if(restHours(s)>=3)for(const h of s.helpers)h.batt=h.battMax;bankNight(s);s.lastDay={day:s.day,...s.today};s.report=10;s.day++;s.today=newDay();issueBills(s);popup(s,`☀️ Jour ${s.day}`,s.player.x,s.player.z,'info');}
  for(const b of s.bills)if(!b.late&&s.t>b.due){b.late=true;b.amount=Math.round(b.amount*LATE_FEE);s.rep=Math.max(0,s.rep-.3);popup(s,`🧾 Retard : ${b.label} +25 %`,DESK[0],DESK[1],'bad');}}
-export const machinesCount=s=>Object.keys(STATIONS).filter(id=>stationOpen(s,id)).length+Math.round(Object.values(LINE).reduce((n,l)=>n+lvl(s,l),0)/2)+openRegisters(s).length+kioskCount(s);
+export const machinesCount=s=>Object.keys(STATIONS).filter(id=>stationOpen(s,id)).reduce((n,id)=>n+units(s,id),0)+Math.round(Object.values(LINE).reduce((n,l)=>n+lvl(s,l),0)/2)+openRegisters(s).length+kioskCount(s);
 // Prices of electricity and supplies follow the contracts negotiated by the HQ's purchasing department (`s.proc`, written by holding.js).
 function issueBills(s){const L=s.lastDay,P=s.proc??{},list=[['Loyer',Math.round(15+.04*(L?.revenue??0)),null],['Électricité',Math.round(4*machinesCount(s)*openHours(s)/REF_HOURS*(P.energy??1)),'energy'],['Fournisseurs',Math.round(s.supply*(P.goods??1)),'goods']];s.supply=0;
  for(const [label,amount,cat] of list)if(amount>0)s.bills.push({id:s.nextId++,label,amount,cat,due:s.t+BILL_DELAY,late:false});}
 export const billsDue=s=>s.bills.reduce((t,b)=>t+b.amount,0);
 // Unforeseen events, once the restaurant runs: a machine breaks down, a delivery is late, or a hygiene inspection comes.
-function stepEvents(s,dt){const ev=s.event;
+function stepEvents(s,dt){
+ // A broken machine always has its alert: without it nobody, not even the technician, could repair it.
+ if(!s.event&&!s.replica){const id=Object.keys(s.stations).find(id=>STATIONS[id]&&s.stations[id].broken);if(id)s.event=panne(id);}
+ const ev=s.event;
  if(ev){if(ev.kind==='retard'){ev.t-=dt;if(ev.t<=0)s.event=null;}
   else if(ev.kind==='inspection'){ev.t-=dt;if(ev.t<=0){s.event=null;const ok=inspectionOk(s);s.rep=Math.max(0,Math.min(5,s.rep+(ok?.4:-.4)));if(ok)s.money+=80;popup(s,ok?'✅ Inspection réussie +80 $':'❌ Inspection ratée −★',s.player.x,s.player.z,ok?'info':'bad');}}
   else if(ev.kind==='panne'){const st=s.stations[ev.id];if(!st?.broken)s.event=null;
@@ -583,10 +599,11 @@ function stepEvents(s,dt){const ev=s.event;
   return;}
  if(s.served<25||!isOpen(s))return;s.eventTimer-=dt;if(s.eventTimer>0||s.replica)return;s.eventTimer=100+Math.random()*80;
  const kinds=['panne','retard','inspection'],kind=kinds[Math.floor(Math.random()*3)];
- if(kind==='panne'){const ids=Object.keys(STATIONS).filter(id=>stationOpen(s,id)&&id!=='butcher');const id=ids[Math.floor(Math.random()*ids.length)];s.stations[id].broken={fix:0};s.event={kind,id,label:`🔧 Panne : ${STATIONS[id].name} — allez la réparer`};}
+ if(kind==='panne'){const ids=Object.keys(STATIONS).filter(id=>stationOpen(s,id)&&id!=='butcher');const id=ids[Math.floor(Math.random()*ids.length)];s.stations[id].broken={fix:0,u:Math.floor(Math.random()*units(s,id))};s.event=panne(id);}
  else if(kind==='retard'){const ks=Object.keys(SOURCES).filter(k=>sourceOpen(s,k));if(!ks.length){s.eventTimer=20;return;}const k=ks[Math.floor(Math.random()*ks.length)];s.sources[k].late=45;s.event={kind,k,t:45,label:`🚚 Livraison en retard : ${SOURCES[k].name}`};}
  else s.event={kind,t:40,label:'🧑‍⚕️ Inspection : sol, tables, machines, étagères et factures'};
  popup(s,s.event.label.split(' —')[0].split(' :')[0],s.player.x,s.player.z,'bad');}
+const panne=id=>({kind:'panne',id,label:`🔧 Panne : ${STATIONS[id].name} — allez la réparer`});
 export const inspectionOk=s=>cleanliness(s)>=CLEAN_OK&&!Object.values(s.stations).some(st=>st.broken)&&!s.tables.some(t=>t.dirty)&&!s.bills.some(b=>b.late)&&Object.keys(SHELVES).every(k=>!shelfOpen(s,k)||s.shelves[k]>0);
 // Drive: cars come up the road, queue, and the first one takes its order from the pad (card payment, +10 % tip).
 function stepDrive(s,dt){const D=s.drive;if(!s.unlocked.drive)return;
@@ -629,6 +646,8 @@ function walk(s,p,input,dt){const len=Math.hypot(input.x,input.z);
  if(len>.05){const k=Math.min(1,len);p.x=Math.max(WORLD.minX,Math.min(WORLD.maxX,p.x+input.x/len*k*p.speed*dt));p.z=Math.max(WORLD.minZ,Math.min(WORLD.maxZ,p.z+input.z/len*k*p.speed*dt));p.heading=Math.atan2(input.x,input.z);p.moving=true;}else p.moving=false;
  collide(p,obstacles(s));}
 const STILL={x:0,z:0};
+// Share of its time a kind of machine really worked lately (about a minute): near 1, one more machine helps.
+const busy=(st,dt)=>{st.busy=(st.busy??0)+((st.working?1:0)-(st.busy??0))*(1-Math.exp(-dt/45));};
 // `input` moves the player; left out, the player keeps the last one given (a replica moves the host's character that way).
 export function stepArcade(s,dt,input){dt=Math.min(dt,.1);s.t+=dt;const p=s.player;if(input)p.input={x:input.x,z:input.z};
  const calm=dt/(s.pace||1);walk(s,p,p.input??STILL,calm);interact(s,p,dt);playerExtras(s,p,dt);
@@ -637,7 +656,9 @@ export function stepArcade(s,dt,input){dt=Math.min(dt,.1);s.t+=dt;const p=s.play
  stepBelts(s,dt);
  for(const pl of s.plots)if(!pl.ripe){pl.grow+=dt/growTime(s,pl);if(pl.grow>=1){pl.grow=1;pl.ripe=true;}}
  for(let i=0;i<cowCount(s);i++){const c=s.cows[i];if(!c.ready){c.grow+=dt/COW_TIME;if(c.grow>=1){c.grow=1;c.ready=true;}}}
- for(const [id,def] of Object.entries(STATIONS)){const st=s.stations[id],y=def.yield??1;if(st.broken){st.working=false;continue;}if(def.baskets){stepBaskets(s,id,st,dt);continue;}st.working=stationOpen(s,id)&&st.in>0&&st.out+y<=stationCaps(s,id).outCap;if(st.working){st.timer+=dt;if(st.timer>=stationTime(s,id)){st.timer=0;st.in--;st.out+=y;}}else st.timer=0;}
+ for(const [id,def] of Object.entries(STATIONS)){const st=s.stations[id],y=def.yield??1;if(st.broken&&units(s,id)===1){st.working=false;continue;}if(def.baskets){stepBaskets(s,id,st,dt);busy(st,dt);continue;}const cap=stationCaps(s,id).outCap;st.working=stationOpen(s,id)&&st.in>0&&st.out+y<=cap;busy(st,dt);
+  // `turn`: which machine of the kind finishes the next product (they work in turn, each taking the full time). A very fast line makes several in one step.
+  if(st.working){st.timer+=dt;const T=stationTime(s,id);if(st.timer>=T){const k=Math.max(1,Math.min(st.in,Math.floor((cap-st.out)/y),Math.floor(st.timer/T)));st.timer=k>1?st.timer-k*T:0;st.in-=k;st.out+=k*y;st.turn=((st.turn|0)+k)%units(s,id);}}else st.timer=0;}
  for(const k of Object.keys(SOURCES)){const src=s.sources[k];if(src.late>0){src.late-=dt;continue;}if(sourceOpen(s,k)&&src.n<sourceCap(s,k)){src.timer+=dt;if(src.timer>=sourceEvery(s,k)){src.timer=0;src.n++;s.supply+=SUPPLY[k];}}}
  stepDay(s,dt);stepManage(s,dt,move);stepEvents(s,dt);stepDrive(s,dt);stepTubes(s,dt);
  s.rush=Math.max(0,s.rush-dt);s.rushCool=Math.max(0,s.rushCool-dt);

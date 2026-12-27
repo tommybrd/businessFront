@@ -4,7 +4,7 @@ import {bakeGroup} from './static-bake.js';
 import {zoom,onZoom,initZoom} from './zoom.js';
 import {GRASS,grassMap,studio,look,kit,person as makePerson,robot as makeRobot,pose,release,loaded} from './models.js';
 import {STATIONS,SHELVES,SOURCES,REGISTERS,KIOSKS,PICKUP,COWS,PASTURE,kioskAt,tableAt,pickupSpot,pickupCap,armCount,lockerCount,lockerCols,LOCKERS,orderReady,DOOR,PRODUCTS,registerOpen,stationTime,stationCaps,shelfCap,sourceCap,sourceOpen,shelfOpen,cowCount,kioskCount,hasTerminal,
- inZone,outZone,shelfZone,stationOpen,visibleUnlocks,MEGAPHONE,adsLevel,PATIENCE,MISSIONS,KIOSK_ORDER,TABLES,SINK,DESK,DOCK,DRIVE,hourOf,washLevel,billsDue,REPAIR,TECH_DELAY,SAFE,ATM,BUY_DELAY,plotOpen,BELT_LEGS,beltLevel,beltEnds,beltItem,beltAvailable,ITEMS,market} from './arcade-engine.js';
+ inZone,outZone,shelfZone,stationOpen,visibleUnlocks,MEGAPHONE,adsLevel,PATIENCE,MISSIONS,KIOSK_ORDER,TABLES,SINK,DESK,DOCK,DRIVE,hourOf,washLevel,billsDue,REPAIR,TECH_DELAY,SAFE,ATM,BUY_DELAY,plotOpen,units,unitsUp,unitPos,UNITS_SHOWN,COLUMN,BELT_LEGS,beltLevel,beltEnds,beltItem,beltAvailable,ITEMS,market} from './arcade-engine.js';
 
 // Low-poly view of the arcade game: stacks, trays, shelves, cash and unlock tiles show the simulated counts.
 export function createArcadeScene(canvas,getState){
@@ -179,26 +179,26 @@ export function createArcadeScene(canvas,getState){
   const drink=new THREE.Mesh(geo.cyl,mat('#5a2414'));drink.position.set(0,.77,.45);g.add(drink);const stream=box(g,.025,.16,.025,0,1.0,.45,'#7a3a1e',false);return {cup,drink,stream};}
  function animateSoda(fx,working,p){fx.cup.visible=fx.drink.visible=working;fx.stream.visible=working&&p<.92;const h=.02+.26*Math.min(1,p);fx.drink.scale.set(.1,h,.1);fx.drink.position.y=.77+h/2;}
  // The annex machines: nugget fryer, salad bar, coffee machine. A lamp lights while a batch is made.
- function annexModel(g,b){const col={nugget:'#e9a23a',saladbar:'#6cbf3d',coffee:'#8a5a35'}[b],label={nugget:'NUGGETS',saladbar:'SALADES',coffee:'CAFÉ'}[b];box(g,1.8,.95,1.2,0,.48,0,col);box(g,1.82,.06,1.22,0,.97,0,'#f4f1ea');const logo=textPlane(label,1.3,.34,{bg:'#f4f1ea',fg:'#4a2a14'});logo.position.set(0,1.3,.2);g.add(logo);box(g,.05,.5,.05,-.8,1.2,.2,'#59646b');
-  const lamp=box(g,.14,.1,.04,.7,.7,.62,'#f08a3a',false);lamp.material=new THREE.MeshStandardMaterial({color:'#f08a3a',emissive:'#f08a3a',emissiveIntensity:.3});return {lamp};}
+ function annexModel(g,b,W=1.8){const col={nugget:'#e9a23a',saladbar:'#6cbf3d',coffee:'#8a5a35'}[b],label={nugget:'NUGGETS',saladbar:'SALADES',coffee:'CAFÉ'}[b];const one=W>1.7;box(g,W,.95,1.2,0,.48,0,col);box(g,W+.02,.06,1.22,0,.97,0,'#f4f1ea');const logo=textPlane(one?label:ICON[{nugget:'nuggets',saladbar:'salad',coffee:'coffee'}[b]],one?1.3:Math.min(.5,W*.7),one?.34:Math.min(.5,W*.7),{bg:'#f4f1ea',fg:'#4a2a14'});logo.position.set(0,1.3,.2);g.add(logo);box(g,.05,.5,.05,one?-.8:0,1.2,.17,'#59646b');
+  const lamp=box(g,.14,.1,.04,one?.7:0,.7,.62,'#f08a3a',false);lamp.material=new THREE.MeshStandardMaterial({color:'#f08a3a',emissive:'#f08a3a',emissiveIntensity:.3});return {lamp};}
  function animateAnnex(fx,working,p){fx.lamp.material.emissiveIntensity=working?.6+.4*Math.sin(time*8):.2;fx.lamp.material.color.set(working?'#4fbf5a':'#f08a3a');fx.lamp.material.emissive.set(working?'#4fbf5a':'#f08a3a');}
  // Ice-cream machine: a cone waits under the tap and the swirl grows with the batch.
  function iceModel(g){box(g,1.5,1.7,1,0,.85,-.1,'#f7f2f6');box(g,1.52,.3,1.02,0,1.62,-.1,'#f49ac1');const logo=textPlane('GLACES',1.1,.32,{bg:'#f7f2f6',fg:'#e0679b'});logo.position.set(0,1.25,.41);g.add(logo);
   box(g,1.3,.08,.5,0,.72,.45,'#59646b');cyl(g,.06,.18,0,1,.45,'#c9d1d6');const cone=item('icecream');cone.position.set(0,.76,.45);g.add(cone);return {cone};}
  function animateIce(fx,working,p){fx.cone.visible=working;fx.cone.children[1].scale.setScalar(.2+.8*Math.min(1,p));fx.cone.children[2].visible=p>.7;}
+ // One machine of a kind (drawn as many times as there are machines), in its own group. `W` is the width left to each on a shared worktop.
+ const MODEL={fryer:[fryerModel],grill:[grillModel,animateGrill],burger:[burgerModel,animateBurger],soda:[sodaModel,animateSoda],icecream:[iceModel,animateIce]};
+ function unitModel(b,W){const g=new THREE.Group(),[make,anim]=MODEL[b]??[(g)=>annexModel(g,b,W),animateAnnex];return {g,fx:make(g),anim};}
+ // Builds the machines a kind has now: the big ones in a line behind the first, the small ones side by side on the same worktop.
+ function setUnits(v,id,n){if(v.n===n)return;v.n=n;const line=COLUMN.includes(id),W=(1.8-.06*(n-1))/n;if(!line)for(const u of v.units.splice(0))v.g.remove(u.g);while(v.units.length<n){const i=v.units.length,u=unitModel(v.b,W);if(line)u.g.position.z=unitPos(id,i)[1]-v.def.pos[1];else u.g.position.x=(i-(n-1)/2)*(W+.06);v.g.add(u.g);v.units.push(u);}v.units.forEach((u,i)=>{u.g.visible=i<n;});}
  const stations=Object.fromEntries(Object.entries(STATIONS).map(([id,def])=>{const g=new THREE.Group();g.position.set(def.pos[0],0,def.pos[1]);scene.add(g);let work;const b=def.base??id;
-  if(b==='fryer'){work=new THREE.Group();g.add(work);g.userData.fx=fryerModel(g);}
-  else if(b==='grill'){work=new THREE.Group();g.add(work);g.userData.anim=[grillModel(g),animateGrill];}
-  else if(b==='burger'){work=new THREE.Group();g.add(work);g.userData.anim=[burgerModel(g),animateBurger];}
-  else if(b==='soda'){work=new THREE.Group();g.add(work);g.userData.anim=[sodaModel(g),animateSoda];}
-  else if(b==='icecream'){work=new THREE.Group();g.add(work);g.userData.anim=[iceModel(g),animateIce];}
-  else if(b==='nugget'||b==='saladbar'||b==='coffee'){work=new THREE.Group();g.add(work);g.userData.anim=[annexModel(g,b),animateAnnex];}
+  if(b!=='butcher'){work=new THREE.Group();g.add(work);}
   else{box(g,1.8,1.6,1.2,0,.8,0,'#f4f1ea');box(g,2,.12,1.4,0,1.66,0,'#c0392b');for(let i=0;i<5;i++)box(g,.36,.1,.06,-.72+i*.36,1.5,.63,i%2?'#ffffff':'#c0392b',false);const logo=textPlane('BOUCHERIE',1.6,.32,{bg:'#f4f1ea',fg:'#c0392b'});logo.position.set(0,1.2,.61);g.add(logo);box(g,.7,.6,.5,0,.3,.9,'#8a5a35');work=box(g,.08,.36,.36,0,.8,.9,'#c9d3d8',false);}
   const tag=sprite(2,.42);tag.position.set(0,b==='soda'||b==='butcher'||b==='icecream'?2.5:1.9,0);g.add(tag);
   // Breakdown: black smoke above the machine while it is broken.
-  g.userData.broken=puffs(g,6,0,1.3,0);for(const m of g.userData.broken)m.material=new THREE.MeshStandardMaterial({color:'#2b2b2b',transparent:true,opacity:.45,depthWrite:false});
+  const smoke=new THREE.Group();g.add(smoke);g.userData.smoke=smoke;g.userData.broken=puffs(smoke,6,0,1.3,0);for(const m of g.userData.broken)m.material=new THREE.MeshStandardMaterial({color:'#2b2b2b',transparent:true,opacity:.45,depthWrite:false});
   const zones=[inZone(def.pos),outZone(def.pos)].map(([x,z],k)=>{const pad=new THREE.Group();pad.position.set(x-def.pos[0],.1,z-def.pos[1]);g.add(pad);box(pad,1.1,.04,1.1,0,.02,0,k?'#5cc46a':'#f08a3a',false);padIcon(pad,ICON[k?def.out:def.in]);const st=new THREE.Group();st.position.y=.06;pad.add(st);return st;});
-  return [id,{g,work,tag,inStack:zones[0],outStack:zones[1],def,b}];}));
+  return [id,{g,work,tag,inStack:zones[0],outStack:zones[1],def,b,units:[],n:0}];}));
  const shelves=Object.fromEntries(Object.entries(SHELVES).map(([k,def])=>{const g=new THREE.Group();g.position.set(def.pos[0],1.08,def.pos[1]);scene.add(g);box(g,1.5,.05,.85,0,.025,0,'#c9d3d8',false);const st=new THREE.Group();st.position.y=.05;g.add(st);const pad=box(scene,1.1,.04,1.1,shelfZone(def.pos)[0],.12,shelfZone(def.pos)[1],'#f08a3a',false);pad.userData.icon=padIcon(scene,ICON[k],shelfZone(def.pos)[0],shelfZone(def.pos)[1],.15);const tag=sprite(1.3,.4);tag.position.set(0,1.75,-.2);g.add(tag);return [k,{g,st,pad,tag}];}));
  // Deliveries: meat crate and cup dispenser, refilling by themselves.
  // News of the market above a delivery (rules in market.js): a shortage announced or running, and whether the reserve of the HQ covers it.
@@ -318,9 +318,14 @@ export function createArcadeScene(canvas,getState){
   while(plots.length<s.plots.length)plots.push(makePlot(s.plots[plots.length]));plots.forEach((v,i)=>{const p=s.plots[i],open=!!p&&plotOpen(s,p);v.g.visible=open;if(!open)return;v.soil[0].material=mat(wet?'#5a361f':'#7a4a2a');v.soil[1].material=v.soil[2].material=mat(wet?'#74462a':'#9a6038');v.plant.scale.setScalar(.25+.75*p.grow);v.flowers.visible=v.spuds.visible=p.ripe;v.plant.rotation.z=p.ripe?Math.sin(time*2.4+i)*.05:0;});
   farm.visible=!!s.unlocked.farm;const nc=cowCount(s);while(cows.length<s.cows.length)cows.push(makeCow(s.cows[cows.length].x,s.cows[cows.length].z,cows.length));cows.forEach((c,i)=>{c.g.visible=i<nc;if(i>=nc||!s.cows[i])return;const st=s.cows[i];c.crate.visible=st.ready;c.head.rotation.z=-.25-Math.abs(Math.sin(time*.8+i))*.35;c.g.position.x=c.bx+Math.sin(time*.25+i*2)*.15;});
   for(const [id,v] of Object.entries(stations)){const st=s.stations[id],open=stationOpen(s,id),cap=stationCaps(s,id);v.g.visible=open;if(!open)continue;stackOf(v.inStack,repeat(v.def.in,st.in),{cols:3,rows:3,step:.32,dstep:.32});stackOf(v.outStack,repeat(v.def.out,st.out),{cols:3,rows:3,step:.34,dstep:.32});
-   v.work.visible=st.working;const p=st.timer/stationTime(s,id);if(v.g.userData.fx){const T=stationTime(s,id)*v.def.baskets;for(const f of v.g.userData.fx)f.T=T;animateFryer(v.g.userData.fx,st.baskets??[],dt);}else if(v.g.userData.anim){const [fx,fn]=v.g.userData.anim;fn(fx,st.working,p);}else if(v.b==='butcher')v.work.position.y=.8+(st.working?Math.abs(Math.sin(time*9))*.2:0);
+   v.work.visible=st.working;const p=Math.min(1,st.timer/stationTime(s,id)),N=units(s,id),shown=Math.min(N,UNITS_SHOWN),bad=st.broken?Math.min(st.broken.u??0,shown-1):-1;
+   if(v.b==='butcher')v.work.position.y=.8+(st.working?Math.abs(Math.sin(time*9))*.2:0);
+   else{setUnits(v,id,shown);const T=stationTime(s,id)*(v.def.baskets??1)*unitsUp(s,id);
+    // The machines of a kind work in turn: the next one to finish is the furthest in its batch, and a machine without anything to cook stands still.
+    v.units.forEach((u,i)=>{if(i>=shown)return;if(v.def.baskets){for(const f of u.fx)f.T=T;const k=v.def.baskets;animateFryer(u.fx,(st.baskets??[]).slice(i*k,i*k+k),dt);return;}const wait=((i-(st.turn|0))%N+N)%N;u.anim(u.fx,st.working&&i!==bad&&wait<st.in,(N-1-wait+p)/N);});
+    if(bad>=0)v.g.userData.smoke.position.copy(v.units[bad].g.position);}
    animPuffs(v.g.userData.broken,!!st.broken,1.6,.25);
-   if(st.broken)pill(v.tag,`🔧 PANNE ${Math.round(Math.min(1,st.broken.fix/REPAIR)*100)} %`,{bg:'#e8483aee',fg:'#fff'});else pill(v.tag,`${v.def.name}${stationTime(s,id)<v.def.time-1e-9?' ⚡':''} ${st.out}/${cap.outCap}`);}
+   if(st.broken)pill(v.tag,`🔧 ${N>1?`1 PANNE SUR ${N} ·`:'PANNE'} ${Math.round(Math.min(1,st.broken.fix/REPAIR)*100)} %`,{bg:'#e8483aee',fg:'#fff'});else pill(v.tag,`${v.def.name}${N>1?` ×${N}`:''}${stationTime(s,id)*unitsUp(s,id)<v.def.time-1e-9?' ⚡':''} ${st.out}/${cap.outCap}`);}
   for(const [k,v] of Object.entries(sources)){const open=sourceOpen(s,k);v.g.visible=open;if(!open)continue;const n=s.sources[k].n;stackOf(v.st,repeat(SOURCES[k].item,n),k==='cups'?{cols:4,rows:2,step:.3,dstep:.3}:{cols:4,rows:3,step:.36,dstep:.34});const late=s.sources[k].late>0;pill(v.tag,late?`🚚 retard ${Math.ceil(s.sources[k].late)} s`:`${ICON[SOURCES[k].item]} ${n}/${sourceCap(s,k)}`,late?{bg:'#f6b94aee'}:{});marketTag(v,k,s.mkt?.news?.[GOOD_OF[k]]);}
   for(const [k,v] of Object.entries(shelves)){const open=shelfOpen(s,k);v.g.visible=open;v.pad.visible=v.pad.userData.icon.visible=open;if(!open)continue;stackOf(v.st,repeat(k,s.shelves[k]),{cols:4,rows:2,step:.33,dstep:.36});pill(v.tag,`${ICON[k]} ${s.shelves[k]}/${shelfCap(s,k)}`);}
   mega.visible=!!s.unlocked.megaphone;if(mega.visible){const ready=s.rushCool<=0;megaPad.material=mat(s.rush>0?'#e8483a':ready?'#f6c945':'#c9b98a');pill(megaTag,s.rush>0?`RUSH ${Math.ceil(s.rush)} s`:ready?'📣 Rush prêt':`Recharge ${Math.ceil(s.rushCool)} s`,s.rush>0?{bg:'#e8483aee',fg:'#fff'}:{});horn.scale.setScalar(s.rush>0?1+Math.abs(Math.sin(time*8))*.15:1);}
