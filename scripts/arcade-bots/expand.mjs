@@ -34,7 +34,10 @@ for (const [n, year] of [[1, 3e5], [4, 4e6], [10, 8e7]]) { const c = X.convert(X
 console.log('— Au QG');
 { const realNow = Date.now; let T = realNow(); Date.now = () => T; const go = sec => { for (let t = 0; t < sec; t += 4) { T += 4000; HO.heartbeat(); } };
   HO.heartbeat(); T += 5000; HO.heartbeat(); edit(h => { h.money = 0; h.exp.c.bakery.t = 0; }); const V = HO.expView('bakery'); assert(V.home.n === 1 && V.c.scope >= 1 && V.sec === 90, 'la page de CaféFront se lit'); const net = X.totals(V.c, 'bakery', V.note).net;
-  go(12 * 90 + 8); const got = rec().money; assert(Math.abs(got / net - 1) < .02, `en une année de jeu, le QG reçoit ${Math.round(got)} $ (annoncé ${Math.round(net)} $)`);
+  // Shops wear out and have their own surprises, so what is announced changes every month: the money must follow it month by month.
+  let told = 0, worst = 0; for (let i = 0; i < 12; i++) { const W = HO.expView('bakery'), month = X.totals(W.c, 'bakery', W.note).net / 12, had = rec().money; go(90); told += month; worst = Math.max(worst, Math.abs((rec().money - had) / month - 1)); } go(8);
+  const got = rec().money; assert(Math.abs(got / told - 1) < .02 && worst < .08, `en une année de jeu, le QG reçoit ${Math.round(got)} $ (annoncé mois par mois ${Math.round(told)} $, écart d’un mois au plus ${(100 * worst).toFixed(1)} %)`);
+  assert(got < net * 1.02 && got > net * .9, `laissé seul, le réseau rapporte ${Math.round(100 - 100 * got / net)} % de moins que le premier jour`);
   assert(rec().log.some(l => /résultat de l’année/.test(l[3])), 'le journal du QG le dit une fois par an'); const w = HO.maView().rows.bakery; assert(w.network > 0 && w.value > w.network, 'le réseau compte dans la valeur de l’entreprise');
   edit(h => { h.money = 1e6; }); const before = rec().money, one = X.price(HO.expView('bakery').c, 'bakery', 'r1', 'own'); assert(HO.expDo('bakery', 'own', 'r1', 5) === 5 && Math.round(before - rec().money) === 5 * one, 'cinq sites d’un coup, au prix annoncé');
   edit(h => { h.ma.out.bakery = .4; h.gov.c.bakery = { ...(h.gov.c.bakery ?? {}), conf: 20, hold: { fund: .4 } }; }); assert(HO.expView('bakery').refused && !HO.expDo('bakery', 'own', 'r1', 1) && Math.abs(HO.expView('bakery').part - .6) < 1e-9, 'des actionnaires mécontents refusent une ouverture, et touchent leur part');

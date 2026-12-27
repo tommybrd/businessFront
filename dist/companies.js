@@ -18,4 +18,4 @@ const CSS=`#qgbtn{border:0;border-radius:12px;background:#ffffffe8;padding:9px 1
 export function mountCompanies(currentId,dock){
  const st=document.createElement('style');st.textContent=CSS;document.head.append(st);
  const qg=document.createElement('a');qg.id='qgbtn';qg.href='./hq.html?from='+currentId;qg.title='Retourner au QG du groupe';qg.setAttribute('aria-label','Retour au QG');qg.textContent=matchMedia('(max-width:600px)').matches?'🏛️':'🏛️ QG';
- const net=netPage(kindOf(currentId));if(net){qg.href=net;qg.title='Retourner au réseau : ce restaurant est votre magasin pilote';qg.setAttribute('aria-label','Retour au réseau');qg.textContent=matchMedia('(max-width:600px)').matches?'🌍':'🌍 Réseau';}dock.prepend(qg);}
+ const net=netPage(kindOf(currentId));if(net){qg.href=net;qg.title='Retourner au réseau : cette entreprise est votre site pilote';qg.setAttribute('aria-label','Retour au réseau');qg.textContent=matchMedia('(max-width:600px)').matches?'🌍':'🌍 Réseau';}dock.prepend(qg);}

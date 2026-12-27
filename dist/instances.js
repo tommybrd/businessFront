@@ -11,9 +11,9 @@ export const numOf=id=>{const m=/(\d+)$/.exec(id??'');return m?+m[1]:1;};
 export const validId=id=>!!kindOf(id);
 export const idOf=(kind,n=1)=>n>1?kind+n:kind;
 export const keyOf=id=>{const k=kindOf(id);if(!k)return null;const n=numOf(id);return n>1?`${BASE[k]}-${n}`:BASE[k];};
-// Once regional, a trade of this list is run from the page of its network: its doors lead there, and its first business is the pilot shop.
-const NETPAGE={arcade:'./reseau.html'};
-export function netPage(kind){try{return NETPAGE[kind]&&JSON.parse(localStorage.getItem('marketfront-holding'))?.exp?.c?.[kind]?.scope>0?NETPAGE[kind]:null;}catch{return null;}}
+// Once regional, a trade is run from the page of its network: its doors lead there, and its first business is the pilot shop.
+export const netHref=kind=>kind==='arcade'?'./reseau.html':`./reseau.html?k=${kind}`;
+export function netPage(kind){try{return BASE[kind]&&JSON.parse(localStorage.getItem('marketfront-holding'))?.exp?.c?.[kind]?.scope>0?netHref(kind):null;}catch{return null;}}
 export const pageOf=(href,id)=>!id||id===kindOf(id)?href:`${href}?i=${encodeURIComponent(id)}`;
 export const hrefOf=(href,id)=>netPage(kindOf(id))??pageOf(href,id);
 // The instance a game page plays: `?i=` when it names an instance of this kind, the first one otherwise.
