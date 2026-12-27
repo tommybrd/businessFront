@@ -85,8 +85,9 @@ export const UNLOCKS=[
 // Staff used to be bought as floor tiles; these ids are only kept so that the oldest saves (and the quick late-game saves of the checks) still replay them.
 export const STAFF_IDS=['cashier','helper','helper2','helper3','helper4','sodaHelper','farmer','cashier2','busboy','dessertHelper','driveHelper','collector','robotPotato','robotFries','robotMeat','robotSteak','robotBurger','robotCups','robotSoda','robotMilk','robotIce'];
 // Levelled upgrades: bought again and again, each level dearer (price = base × growth^level). This is the endless scale.
+const SAC_ASIDE=[-6.2,3.5]; // the lockers hide its usual place
 export const LEVELS=[
- {id:'sac',name:'Sac',after:'bag',base:150,growth:1.6,pos:[-4.4,-1.6],tip:'+6 objets portés'},
+ {id:'sac',name:'Sac',after:'bag',base:150,growth:1.6,pos:s=>lvl(s,'casiers')?SAC_ASIDE:[-4.4,-1.6],tip:'+6 objets portés'},
  {id:'prix',name:'Recettes premium',after:'burger',base:400,growth:1.8,pos:[13.6,-1],tip:'+10 % sur les prix du marché'},
  {id:'stock',name:'Stockage',after:'shelf2',base:300,growth:1.7,pos:[-3.6,3],tip:'+50 % de stock partout'},
  {id:'cuisine',name:'Cuisine rapide',after:'fastKitchen',base:500,growth:1.7,pos:[.25,-10.8],tip:'Machines 15 % plus rapides'},
@@ -100,6 +101,8 @@ export const LEVELS=[
  {id:'beanRoast',name:'Café en grains',after:'coffee',base:280,growth:1.6,pos:[-5.3,-16.3],tip:'Grains livrés plus vite, +3 en stock, machine à café plus rapide'},
  {id:'cows',name:'Vache',after:'farm',base:250,growth:1.5,pos:[-6.2,1.6],tip:'Une vache de plus'},
  {id:'kiosk',name:'Borne',after:'register2',base:300,growth:1.45,pos:s=>nextSpot(s,'kiosk'),tip:'Commande et paiement CB en libre-service : autant que vous voulez'},
+ {id:'retrait',name:'Comptoir retrait',short:'Comptoir',after:'register2',show:s=>kioskCount(s)>0,base:900,growth:1.6,pos:[8.4,-1.2],tip:'+1 bras robot'},
+ {id:'casiers',name:'Casiers retrait',short:'Casiers',after:'register2',show:s=>kioskCount(s)>0,base:1200,growth:1.6,pos:[-5.7,-.6],tip:'+4 casiers'},
  {id:'table',name:'Table',after:'terrace',base:140,growth:1.3,pos:s=>nextSpot(s,'table'),tip:'Une table de plus en terrasse (2 places)'},
  {id:'spuds',name:'Parcelle',after:'field2',base:70,growth:1.3,pos:s=>nextSpot(s,'spud'),tip:'Un carré de pommes de terre de plus'}];
 export const lvl=(s,id)=>s.levels[id]??0;
@@ -117,12 +120,12 @@ function fixedSpots(){if(fixedCache)return fixedCache;const p=[],add=a=>{if(Arra
  for(const d of Object.values(STATIONS)){add(d.pos);add(inZone(d.pos));add(outZone(d.pos));}
  for(const d of Object.values(SHELVES))add(d.pos);for(const d of Object.values(SOURCES))add(d.pos);for(const R of REGISTERS){add(R.pos);add(R.serve);add(R.cash);}
  KIOSKS.forEach(add);TABLES.forEach(add);COWS.forEach(add);PLOT_SPOTS.forEach(add);[SINK,DESK,DOCK,DOOR,EXIT,MEGAPHONE,DRIVE.pad,SAFE,ATM].forEach(add);
- for(const u of UNLOCKS)add(u.pos);for(const L of LEVELS)add(L.pos);
+ for(const u of UNLOCKS)add(u.pos);for(const L of LEVELS)add(L.pos);add(SAC_ASIDE);
  for(let i=0;i<9;i++)add([-1+i*.85,-1.95]);
  return fixedCache=p;}
 const inRect=(x,z,[x0,z0,x1,z1])=>x>=x0&&x<=x1&&z>=z0&&z<=z1;
 // Parts of the map that must stay free: the counter and kitchen, the drive lane, the entrance corridor, the pasture (except for cows).
-const KEEPOUT=[[-9,-21.5,17.6,-2.3],[14,-13,20.5,12],[3.6,5,10,13],[-6,8.2,-.6,13]];
+const KEEPOUT=[[-5.7,-.9,-.2,2.7],[-9,-21.5,17.6,-2.3],[14,-13,20.5,12],[3.6,5,10,13],[-6,8.2,-.6,13]];
 function cellsOf(kind){if(cellCache[kind])return cellCache[kind];const [ax,az]=ANCHOR[kind],pit=PITCH[kind],R=Math.ceil(60/pit),fx=fixedSpots(),out=[];
  for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++){const x=+(ax+i*pit).toFixed(2),z=+(az+j*pit).toFixed(2);if(Math.abs(x)>70||Math.abs(z)>70)continue;
   if(KEEPOUT.some(r=>inRect(x,z,r)))continue;if(kind!=='cow'&&inRect(x,z,[PASTURE.x0-.5,PASTURE.z0-.5,PASTURE.x1+.5,PASTURE.z1+.5]))continue;
@@ -138,8 +141,16 @@ export const tableCount=s=>s.unlocked.terrace?TABLES.length+lvl(s,'table'):0;
 // Pickup line: seven spots in front of the counter, then more rows as soon as there are more than four kiosks.
 export const pickupSpot=i=>i<PICKUP.length?PICKUP[i]:[-.6+((i-PICKUP.length)%7)*.85,-1.95+.85*(1+Math.floor((i-PICKUP.length)/7))];
 export const pickupCap=s=>PICKUP.length+2*Math.max(0,kioskCount(s)-4);
+// Pickup (click and collect). The counter hands over one order at a time, plus one per arm (level « Comptoir retrait »). The lockers (level « Casiers
+// retrait ») take four orders a level and fill one more at a time, even while the customer is still walking; their door is ready when all is inside.
+export const armCount=s=>lvl(s,'retrait'),lockerCount=s=>4*lvl(s,'casiers'),LOCKERS={x:-4.6,z:.15,w:.78,cols:5,zone:[-5.7,-.9,-.2,2.7]};
+export const lockerCols=s=>Math.min(LOCKERS.cols,lvl(s,'casiers'));
+// Where the i-th locker customer waits: along the doors, then behind and beside, clear of the self-service kiosk.
+export function lockerSpot(s,i){const n=lockerCols(s),row=[];for(let x=LOCKERS.x+.25;x<LOCKERS.x+n*LOCKERS.w-.05;x+=.7)row.push([x,.98]);const L=[...row,...[[-4.35,1.75],[-3.65,1.75],[-2.95,1.75],[-5.15,.98],[-5.15,1.75],[-4.35,2.5],[-3.65,2.5],[-5.15,2.5]]];return L[Math.min(i,L.length-1)];}
+// The lockers need their floor: what an older game had put there moves to the next free cell.
+function clearLockers(s){if(!lvl(s,'casiers'))return;for(const k of ['kiosk','table','cow','spud']){const L=s.slots[k];for(let i=0;i<L.length;i++)if(inRect(...L[i],LOCKERS.zone)){L[i]=[1e3,1e3];const c=L[i]=nextSpot(s,k),o=k==='cow'?s.cows[COWS.length+i]:k==='spud'?s.plots.filter(p=>p.xs==='spud')[i]:null;if(o){o.x=c[0];o.z=c[1];}}}}
 // Keeps what the levels promise in line with the state: one more kiosk, table, cow or bed means one more slot (and its object) in the world.
-export function syncGrowth(s){s.slots??={};for(const k of SLOT_KINDS)s.slots[k]??=[];
+export function syncGrowth(s){s.slots??={};for(const k of SLOT_KINDS)s.slots[k]??=[];clearLockers(s);
  const claim=(kind,have,want)=>{while(have()<want){const c=nextSpot(s,kind);s.slots[kind].push(c);}};
  claim('kiosk',()=>KIOSKS.length+s.slots.kiosk.length,kioskCount(s));
  const nt=tableCount(s);claim('table',()=>TABLES.length+s.slots.table.length,nt);while(s.tables.length<nt)s.tables.push({by:null,dirty:false});
@@ -197,7 +208,7 @@ export const traffic=s=>visitMul(s)*(s.rush>0?RUSH.boost:1)*dayMul(s)*(s.syn?.bu
 export function createArcade(){const s={schema:SAVE_SCHEMA,t:0,money:10,piles:[0,0],fees:0,cardSales:0,cashSales:0,nextId:1,served:0,
  player:{id:0,role:'player',x:-6.4,z:-4.6,heading:0,carry:[],cap:6,speed:4.2,cool:0,moving:false},
  plots:[],cows:[],stations:{},shelves:{fries:0,burger:0,soda:0},sources:{},customers:[],helpers:[],cashiers:[null,null],unlocked:{},levels:{},paid:{},
- rep:2.5,waits:[],lost:0,rush:0,rushCool:0,spawnTimer:2,pickupTimer:0,popups:[]};
+ rep:2.5,waits:[],lost:0,rush:0,rushCool:0,spawnTimer:2,popups:[]};
  for(let r=0;r<3;r++)for(let c=0;c<3;c++)s.plots.push(plot(s.plots.length,-12.4+c*1.6,-7.6+r*1.6,1));
  for(let r=0;r<2;r++)for(let c=0;c<3;c++)s.plots.push(plot(s.plots.length,-12.4+c*1.6,-2.8+r*1.6,2));
  for(const [x,z] of [[-12.8,-13],[-11.2,-13],[-12.8,-14.8],[-11.2,-14.8]])s.plots.push(plot(s.plots.length,x,z,3));
@@ -227,8 +238,8 @@ const sig=s=>{let n=0,l=0;for(const k in s.unlocked)if(s.unlocked[k])n++;for(con
 const memo=build=>{const cache=new WeakMap();return s=>{const k=sig(s),c=cache.get(s);if(c&&c.k===k)return c.v;const v=build(s);cache.set(s,{k,v});return v;};};
 export const visibleUnlocks=memo(listUnlocks);
 function listUnlocks(s){const out=UNLOCKS.filter(u=>!s.unlocked[u.id]&&(!u.after||s.unlocked[u.after])).map(u=>({...u,key:u.id}));
- for(const L of LEVELS){if(!s.unlocked[L.after])continue;const n=lvl(s,L.id);if(L.max!=null&&n>=L.max)continue;
-  out.push({id:L.id,level:n+1,key:`${L.id}#${n+1}`,name:`${L.name} niv. ${n+1}`,price:levelPrice(s,L),pos:typeof L.pos==='function'?L.pos(s):L.pos,tip:L.tip});}
+ for(const L of LEVELS){if(!s.unlocked[L.after]||(L.show&&!L.show(s)))continue;const n=lvl(s,L.id);if(L.max!=null&&n>=L.max)continue;
+  out.push({id:L.id,level:n+1,key:`${L.id}#${n+1}`,name:n||!L.short?`${L.short??L.name} niv. ${n+1}`:L.name,price:levelPrice(s,L),pos:typeof L.pos==='function'?L.pos(s):L.pos,tip:L.tip});}
  return out;}
 export const isUnlocked=(s,id)=>!!s.unlocked[id];
 const near=(a,[x,z],r=RADIUS)=>Math.hypot(a.x-x,a.z-z)<r;
@@ -255,6 +266,7 @@ function listObstacles(s){growWorld(s);const o=[[-5.2,-20.6,17.4,-20.2],[-5.15,-
  for(const [id,def] of Object.entries(STATIONS))if(stationOpen(s,id))boxAt(def.pos,1.8,1.2);
  for(const [k,def] of Object.entries(SOURCES))if(sourceOpen(s,k))boxAt(def.pos,1.6,1.2);
  for(let i=0;i<kioskCount(s);i++)boxAt(kioskAt(s,i),.8,.6);
+ if(lvl(s,'casiers')){const w=lockerCols(s)*LOCKERS.w;o.push([LOCKERS.x,LOCKERS.z-.3,LOCKERS.x+w,LOCKERS.z+.3]);}
  if(s.unlocked.terrace){for(let i=0;i<s.tables.length;i++)boxAt(tableAt(s,i),.9,.9);boxAt(SINK,1.2,.8);}
  if(s.helpers.some(h=>h.robot))boxAt(DOCK,1.2,.6);
  if(s.unlocked.drive)o.push([16.75,-4.5,17.05,-2.3]);
@@ -516,21 +528,28 @@ function pay(s,c,where,[x,z]){const fast=c.wait<FAST_WAIT,amount=bill(s,c)*(fast
  // Some customers eat on the terrace when a clean table is free; they leave a dirty tray behind.
  if(s.unlocked.terrace&&Math.random()<.45){const i=s.tables.findIndex(t=>!t.by&&!t.dirty);if(i>=0){s.tables[i].by=c.id;c.phase='eat';c.table=i;c.eat=EAT_TIME;}}
  collect(s,amount,where,[x,z],fast?' ⚡':'');}
-function stepCustomers(s,dt){const pos=[0,0],kpos=Array.from({length:kioskCount(s)},()=>0);let pi=0,gone=false,atPickup=0;const pickupHead=[];for(const c of s.customers)if(c.phase==='pickup')atPickup++;
+// The first locker door nobody uses.
+const freeDoor=s=>{const used=new Set(s.customers.map(c=>c.phase==='pickup'?c.lock:null));let i=0;while(used.has(i))i++;return i;};
+export const orderReady=c=>done(c);
+function stepCustomers(s,dt){const pos=[0,0],kpos=Array.from({length:kioskCount(s)},()=>0);let pi=0,li=0,gone=false,atPickup=0,atLock=0;const pickupHead=[],lockHead=[],K=lvl(s,'casiers'),H=armCount(s);for(const c of s.customers)if(c.phase==='pickup'){if(c.lock!=null)atLock++;else atPickup++;}
  for(const c of s.customers){
   if(c.phase==='queue'){const r=c.reg,R=REGISTERS[r],i=pos[r]++;move(c,queueSpot(r,i),dt,.05);c.wait+=dt;if(i===0&&!c.moving){c.heading=Math.PI;
     const player=near(s.player,R.serve,1.1)||s.guests.some(g=>near(g,R.serve,1.1));if(player||s.cashiers[r]){c.pick-=dt;if(c.pick<=0){for(const k of PRODUCTS)if(c.got[k]<c.wants[k]&&s.shelves[k]>0){s.shelves[k]--;c.got[k]++;c.pick=player?.25:.45/(1+.2*(s.cashiers[r].vit??0))/(s.gov?.spd??1);break;}}}
     if(done(c))pay(s,c,c.card&&hasTerminal(s,r)?'card':r,R.pos);}}
   else if(c.phase==='kiosk'){const k=c.kiosk,i=kpos[k]++;move(c,kioskSpot(s,k,i),dt,.05);c.wait+=dt;
-   if(i===0&&!c.moving){c.heading=Math.PI;if(atPickup<pickupCap(s)){c.order+=dt;if(c.order>=KIOSK_ORDER){c.phase='pickup';c.ordered=s.t;atPickup++;}}}}
+   if(i===0&&!c.moving){c.heading=Math.PI;const lock=atLock<4*K&&atLock/K<=atPickup/(1+H);if(lock||atPickup<pickupCap(s)){c.order+=dt;if(c.order>=KIOSK_ORDER){c.phase='pickup';c.ordered=s.t;if(lock){c.lock=freeDoor(s);atLock++;}else atPickup++;}}}}
+  else if(c.phase==='pickup'&&c.lock!=null){move(c,lockerSpot(s,li++),dt,.05);c.wait+=dt/2;lockHead.push(c);if(!c.moving)c.heading=Math.PI;if(done(c)&&!c.moving)pay(s,c,'card',[c.x,c.z-1]);}
   else if(c.phase==='pickup'){const spot=pickupSpot(Math.min(pi++,pickupCap(s)-1));move(c,spot,dt,.05);c.wait+=dt;if(!c.moving){c.heading=Math.PI;pickupHead.push(c);}}
   else if(c.phase==='eat'){const T=tableAt(s,c.table);if(move(c,[T[0],T[1]-.7],dt,.05)){c.heading=Math.PI;c.eat-=dt;if(c.eat<=0){s.tables[c.table].by=null;s.tables[c.table].dirty=true;c.phase='leave';}}}
   else{move(c,EXIT,dt,.2);if(Math.hypot(c.x-EXIT[0],c.z-EXIT[1])<.3)gone=true;}
-  if(WAITING.includes(c.phase)&&c.wait>PATIENCE){const part=bill(s,c),where=c.phase==='queue'&&!(c.card&&hasTerminal(s,c.reg))?c.reg:'card';if(c.phase==='pickup')atPickup--;
+  if(WAITING.includes(c.phase)&&c.wait>PATIENCE){const part=bill(s,c),where=c.phase==='queue'&&!(c.card&&hasTerminal(s,c.reg))?c.reg:'card';if(c.phase==='pickup'){if(c.lock!=null)atLock--;else atPickup--;}
    c.phase='leave';c.happy=part>0;s.lost++;s.today.lost++;review(s,c,{lost:true,patience:PATIENCE});leftAfter(s,c);
    if(part>0)collect(s,part,where,[c.x,c.z],' 😕');else popup(s,'😠 −★',c.x,c.z,'bad');}}
- // Pickup counter: orders are handed over one item at a time, oldest order first, as soon as the shelves have the goods.
- s.pickupTimer-=dt;if(s.pickupTimer<=0&&pickupHead.length){for(const c of pickupHead.sort((a,b)=>a.ordered-b.ordered)){const k=PRODUCTS.find(k=>c.got[k]<c.wants[k]&&s.shelves[k]>0);if(!k)continue;s.shelves[k]--;c.got[k]++;s.pickupTimer=PICKUP_STEP;if(done(c))pay(s,c,'card',[c.x,c.z-1.2]);break;}}
+ // Pickup: every hand gives one item at a time, oldest order first, as soon as the shelves have the goods. The arms work first (last in the list),
+ // then the hand of the counter; `s.arms[i]` keeps the timer of each and the customer it serves, which the scene shows.
+ const busy=new Set(),give=(list,name,n,end)=>{const A=s[name]??=[];A.length=Math.min(A.length,n);for(let i=n-1;i>=0;i--){const a=A[i]??={t:0,id:null};a.t-=dt;if(a.t>0)continue;a.id=null;
+  for(const c of list){if(busy.has(c)||c.phase!=='pickup')continue;const k=PRODUCTS.find(k=>c.got[k]<c.wants[k]&&s.shelves[k]>0);if(!k)continue;s.shelves[k]--;c.got[k]++;a.t=PICKUP_STEP;a.id=c.id;busy.add(c);end?.(c);break;}}};
+ const old=(a,b)=>a.ordered-b.ordered;give(pickupHead.sort(old),'arms',1+H,c=>{if(done(c))pay(s,c,'card',[c.x,c.z-1.2]);});give(lockHead.sort(old),'fills',K);
  if(gone)s.customers=s.customers.filter(c=>!(c.phase==='leave'&&Math.hypot(c.x-EXIT[0],c.z-EXIT[1])<.3));}
 
 // Machines with several baskets (the fryer): each basket takes one input and cooks it on its own for `baskets` times
