@@ -65,11 +65,15 @@ const BASE=.062,needN=(c,k)=>clamp(c.need?.[k]?.[0]??.5);
 // What a seat brings, as a share of the turnover (m: who sits there, or a candidate).
 const share0=(c,k,m)=>m?BASE*needN(c,k)*talent(m.g,m.lv)+(tipOn(c,k)?TIP.gain:0):0;
 export const seatShare=(c,k,m=c.comex[k])=>!m?0:k==='dg'?KEYS.reduce((t,q)=>t+share0(c,q,c.comex[q]),0)*.12*talent(m.g,m.lv)+.012*talent(m.g,m.lv):share0(c,k,m);
+// A committee that runs a whole network is paid for the turnover of all of it, and what it brings grows more slowly than the network (`reach`).
+export const reach=rev=>pos(rev)>0?size(rev)/rev:1;
 export const gains=(c,rev)=>ALL.reduce((t,k)=>t+seatShare(c,k),0)*pos(rev);
 // What it does in the business. `save` (finances, operations and the managing director) is taken off the charges, as a share of the turnover. The
 // engines read the rest in `s.gov`: more demand (sales), faster robots (operations), better reviews and more spent on each sale (quality). A sale
 // more leaves what remains of it after purchases, rent and upkeep, so the sales grow by more than the gain that is announced.
 const left=kind=>{const F=FIXED[kind]??FIXED.arcade;return Math.max(.3,1-F.buy-F.fix-F.mach);};
+// What it does to the sites of a network (`cx` of expand.js). pay: the part of its salaries the network bears.
+export function netEffects(c,kind,rev,pay){if(!Object.keys(c.comex).length)return null;const e=effects(c,kind),k=reach(rev);return {s:r3(1+(e.share-1+e.sale-1)*k),sv:Math.round(e.save*k*1e4)/1e4,ex:left(kind),pay:Math.round(pay),dg:c.comex.dg?1:0};}
 export function effects(c,kind){const b=boost(c),x=k=>share0(c,k,c.comex[k])*b/left(kind),dg=c.comex.dg;
  return {save:(share0(c,'fin',c.comex.fin)+share0(c,'ops',c.comex.ops))*b+(dg?.012*talent(dg.g,dg.lv):0),share:r3(1+x('com')),spd:r3(1+x('ops')),qual:r3(Math.min(.6,2*x('qual'))),sale:r3(1+x('qual'))};}
 // What the page of the business receives: the effects, the refusal of the shareholders, and one line per member for its 🩺 Diagnostic.
@@ -97,12 +101,13 @@ export function needs(kind,o,y){const L=o?.lastDay??{},team=(o?.helpers??[]).fil
  const rep=kind==='tube'?null:Number.isFinite(o?.rep)?o.rep:3,cold=clamp(pos(o?.comments)/60+pos(o?.ghost)/400),qual=rep==null?[clamp(.2+.8*cold,.15,.95),cold>.2?'commentaires sans réponse':'public fidèle']:[clamp((5-rep)/2.4,.08,1),`note de ${one(rep)} sur 5`];
  return {fin,ops,com,qual};}
 // Half of the last month, half of this one: a bad day does not turn a seat upside down.
-export function measure(c,kind,o,y){const n=needs(kind,o,y),was=c.need;c.need=Object.fromEntries(KEYS.map(k=>[k,[r3(was?.[k]?(was[k][0]+n[k][0])/2:n[k][0]),n[k][1]]]));return c.need;}
+// `n`: the needs of a network (network.js), for a committee that runs one.
+export function measure(c,kind,o,y,n=needs(kind,o,y)){const was=c.need;c.need=Object.fromEntries(KEYS.map(k=>[k,[r3(was?.[k]?(was[k][0]+n[k][0])/2:n[k][0]),n[k][1]]]));return c.need;}
 // ---- The end of a month (a day of play), and of the year with its assembly ----
 // b: the accounts of the month; cash: what the till holds after them. Returns null, or the dividend of the year: {net, paid, out (to the shareholders), hq}.
-export function month(c,L,b,cash,rev){if(b.grace)return null;c.y.n++;c.y.net+=(+b.result||0)-(+b.is||0);if(c.y.n<MONTHS)return null;
+export function month(c,L,b,cash,rev,base=rev){if(b.grace)return null;c.y.n++;c.y.net+=(+b.result||0)-(+b.is||0);if(c.y.n<MONTHS)return null;
  const net=c.y.net,o=outside(L),paid=Math.round(Math.min(Math.max(0,net)*c.div,Math.max(0,cash)*.95)),out=Math.round(paid*o),log={net:Math.round(net),paid,out,hq:paid-out,was:Math.round(c.conf)};
- if(o>0){const real=net>0?paid/net:0,d=(real-expected(L))*50+(net>0?6:-18)+(costOf(c,rev)>0&&gains(c,rev)>costOf(c,rev)?4:0);c.conf=Math.round(clamp(c.conf+clamp(d,-20,15),0,100));}else c.conf=60;
+ if(o>0){const real=net>0?paid/net:0,d=(real-expected(L))*50+(net>0?6:-18)+(costOf(c,rev)>0&&gains(c,base)>costOf(c,rev)?4:0);c.conf=Math.round(clamp(c.conf+clamp(d,-20,15),0,100));}else c.conf=60;
  log.conf=c.conf;c.log=log;c.years++;c.y={n:0,net:0};return log;}
 // What the managing director may still spend this month, from the till and from the HQ (inv: {day, left, hq}), and the note of what was decided.
 export function budget(c,day,cash,hq){if(c.inv?.day!==day)c.inv={day,left:Math.floor(pos(cash)*MAND[c.mand].b),hq:Math.floor(pos(hq)*MAND[c.mand].b)};return c.inv;}

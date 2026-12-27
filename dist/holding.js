@@ -248,19 +248,29 @@ export function command(id,cmd,{fund=0,onLive,onSave}){const h=hq(),k=keyOf(id);
 const revOf=(h,id)=>FIN.avgMonth(h.fin.year[id],stateOf(id)?.lastDay?.revenue)*FIN.MONTHS;
 const refusedBy=(h,id)=>!!h.gov.c[id]&&BD.refused(h.gov.c[id],BD.holders(h.gov,h.ma,id));
 const govView=(h,id)=>h.gov.c[id]?BD.viewFor(h.gov.c[id],BD.holders(h.gov,h.ma,id),kindOf(id)):null;
-const cxOf=(h,id,day)=>{const c=h.gov.c[id];return c&&day>FIN.GRACE?{comex:BD.costOf(c,revOf(h,id))/FIN.MONTHS,save:BD.effects(c,kindOf(id)).save}:{};};
+// Once a trade is a network, the committee of its first business runs all of it: paid for the turnover of the whole, each part bearing its share, and
+// useful everywhere. rev: turnover of the whole; base: what its gains are counted on. The franchises keep their own costs, so only own sites count.
+const headOf=kind=>ownedIds().find(id=>kindOf(id)===kind);
+const leads=(h,id)=>inNet(h,id)&&headOf(kindOf(id))===id;
+function scopeOf(h,id){const own=revOf(h,id);if(!leads(h,id))return {rev:own,base:own,part:1};const k=kindOf(id),P=EX.parts({...h.exp.c[k],cx:null},k,noteNow(h,k)),rev=own+P.own+P.roy;return {rev,base:own+BD.reach(rev)*P.own,part:rev>0?own/rev:1};}
+// Writes what the committee does to its network, and measures its needs again when the network has just been born or has changed scale.
+function cxSync(h,kind){const c=h.exp.c[kind],id=headOf(kind),g=id&&h.gov.c[id];if(!c?.scope||!NET.has(kind))return;if(!g){c.cx=null;return;}
+ const S=scopeOf(h,id);c.cx=BD.netEffects(g,kind,S.rev,BD.costOf(g,S.rev)*(1-S.part));if(g.ns!==c.scope){g.ns=c.scope;g.need=null;needsNow(h,id);}}
+function needsNow(h,id,s=stateOf(id)){const k=kindOf(id),c=BD.of(h.gov,id),y=FIN.yearOf(h.fin.year[id]);return leads(h,id)?BD.measure(c,k,s,y,NET.netNeeds(h.exp.c[k],k,noteNow(h,k))):BD.measure(c,k,s,y);}
+const cxOf=(h,id,day)=>{const c=h.gov.c[id],S=c&&scopeOf(h,id);return c&&day>FIN.GRACE?{comex:BD.costOf(c,S.rev)*S.part/FIN.MONTHS,save:BD.effects(c,kindOf(id)).save}:{};};
 // The end of a month: what each seat could improve is measured again; after twelve, the assembly shares the profit of the year out.
 // Returns what the shareholders took from the till.
-function boardMonth(h,id,s,b){const c=BD.of(h.gov,id),L=BD.holders(h.gov,h.ma,id),rev=revOf(h,id);BD.measure(c,kindOf(id),s,FIN.yearOf(h.fin.year[id]));const a=BD.month(c,L,b,s.money,rev);if(!a||!(a.paid>0))return 0;
+function boardMonth(h,id,s,b){const c=BD.of(h.gov,id),L=BD.holders(h.gov,h.ma,id),S=scopeOf(h,id);needsNow(h,id,s);const a=BD.month(c,L,b,s.money,S.rev,S.base);if(!a||!(a.paid>0))return 0;
  s.money-=a.paid;hqIn(s,-a.hq);h.money+=a.hq;note(h,id,-a.hq,`🗳️ Dividende de l’année${a.out>0?` (et ${Math.round(a.out)} $ aux actionnaires)`:''}`);return a.out;}
+const netLine=(h,k)=>{const c=h.exp.c[k];return {scope:c.scope,n:EX.sitesOf(c),net:EX.totals(c,k,noteNow(h,k)).net,zones:NET.chiefsOf(c)};};
 // What the 👔 Direction panel shows: one row per business already opened.
-export function boardView(){const h=hq();maTick(h);const rows={};for(const id of ownedIds()){const o=stateOf(id);if(!o)continue;const kind=kindOf(id),c=BD.of(h.gov,id),L=BD.holders(h.gov,h.ma,id),y=FIN.yearOf(h.fin.year[id]),v=valOf(h,id);if(!c.need)BD.measure(c,kind,o,y);
-  rows[id]={c,L,y,rev:revOf(h,id),value:v.value,refused:BD.refused(c,L),listed:!!h.ma.list[id],canList:MA.canList(h.ma,id,v),sale:!!h.ma.sale[id],net:!!(o.levels&&'net' in o.levels),day:o.day??1,cost:BD.costOf(c,revOf(h,id)),gain:BD.gains(c,revOf(h,id)),
+export function boardView(){const h=hq();maTick(h);const rows={};for(const id of ownedIds()){const o=stateOf(id);if(!o)continue;const kind=kindOf(id),c=BD.of(h.gov,id),L=BD.holders(h.gov,h.ma,id),y=FIN.yearOf(h.fin.year[id]),v=valOf(h,id),S=scopeOf(h,id),lead=leads(h,id);if(lead)cxSync(h,kind);if(!c.need)needsNow(h,id,o);
+  rows[id]={c,L,y,rev:S.rev,base:S.base,lead:lead?netLine(h,kind):null,under:!lead&&inNet(h,id)?headOf(kind):null,value:v.value,refused:BD.refused(c,L),listed:!!h.ma.list[id],canList:MA.canList(h.ma,id,v),sale:!!h.ma.sale[id],net:!!(o.levels&&'net' in o.levels),day:o.day??1,cost:BD.costOf(c,S.rev),gain:BD.gains(c,S.base),
    sell:Object.fromEntries(BD.PRIVATE.map(k=>[k,BD.sellPrice(c,L,k,BD.LOT,v.value,MA.bidBonus(h.ma))])),back:Object.fromEntries(Object.keys(L).map(k=>[k,k==='pub'?MA.buySharesPrice(h.ma,id,Math.min(MA.SHARES*BD.LOT,h.ma.list[id].float)):BD.backPrice(c,L,Math.min(BD.LOT,L[k]),v.value)])),
    pub:h.ma.list[id]?Math.round(MA.SHARES*.1*h.ma.list[id].price*.98):Math.round(MA.SHARES*.1*MA.ipoPrice(h.ma,v)*(1-MA.IPO_FEE))};}
  write(h);return {money:h.money,rows,at:h.gov.at};}
 // Every order of the panel. Returns a truthy value when it is done (the amount for a sale).
-export function boardDo(id,what,k,n){const h=hq();if(!ownedIds().includes(id)||!peek(keyOf(id)))return 0;const c=BD.of(h.gov,id),L=BD.holders(h.gov,h.ma,id),rev=revOf(h,id),pay=maPay(h),end=(why,amt=0)=>{if(why)note(h,'*',amt,why);write(h);return amt>0?amt:1;},nm=labelOf(id);
+export function boardDo(id,what,k,n){const h=hq();if(!ownedIds().includes(id)||!peek(keyOf(id)))return 0;const c=BD.of(h.gov,id),L=BD.holders(h.gov,h.ma,id),{rev,base}=scopeOf(h,id),pay=maPay(h),end=(why,amt=0)=>{if(leads(h,id))cxSync(h,kindOf(id));if(why)note(h,'*',amt,why);write(h);return amt>0?amt:1;},nm=labelOf(id);
  if(what==='at'){h.gov.at=id;return end();}
  if(what==='sell'){if(BD.refused(c,L)||h.ma.sale[id])return 0;if(k==='pub'){write(h);return h.ma.list[id]?maSellShares(id,MA.SHARES*.1):maIpo(id,.1);}if(!BD.PRIVATE.includes(k)||BD.roomFor(L,k)<BD.LOT-1e-9)return 0;
   const got=BD.sellPrice(c,L,k,BD.LOT,valOf(h,id).value,MA.bidBonus(h.ma));c.hold[k]=r2((c.hold[k]??0)+BD.LOT);h.ma.out[id]=r2((h.ma.out[id]??0)+BD.LOT);h.money+=got;return end(`🤝 5 % de ${nm} vendus (${BD.HOLD[k].n.toLowerCase()})`,got);}
@@ -269,12 +279,12 @@ export function boardDo(id,what,k,n){const h=hq();if(!ownedIds().includes(id)||!
  if(what==='hire'){if(!BD.SEATS[k]||!BD.GRADE[n]||c.comex[k])return 0;c.comex[k]={g:n,lv:0};return end(`👔 ${BD.SEATS[k].who} rejoint le comex de ${nm}`);}
  if(what==='train'){const m=c.comex[k];if(!m||!pay(Math.round(BD.trainCost(rev,k,m))))return 0;m.lv++;return end(`👔 Formation au comex de ${nm}`);}
  if(what==='fire'){const m=c.comex[k];if(!m||!pay(Math.round(BD.payOf(rev,k,m.g)/4)))return 0;delete c.comex[k];return end(`👔 ${BD.SEATS[k].who} quitte ${nm}`);}
- if(what==='tip'){if(!c.comex[k]||k==='dg'||BD.tipOn(c,k)||!pay(Math.round(BD.TIP.cost*rev)))return 0;c.tip[k]=c.years+BD.TIP.years;return end(`💡 ${BD.TIPS[kindOf(id)]?.[k]??'Conseil'} (${nm})`);}
+ if(what==='tip'){if(!c.comex[k]||k==='dg'||BD.tipOn(c,k)||!pay(Math.round(BD.TIP.cost*base)))return 0;c.tip[k]=c.years+BD.TIP.years;return end(`💡 ${BD.TIPS[kindOf(id)]?.[k]??'Conseil'} (${nm})`);}
  if(what==='div'){if(!BD.DIVS.includes(k))return 0;c.div=k;return end();}
  if(what==='mand'){if(!BD.MAND[k])return 0;c.mand=k;c.inv=null;return end();}
  return 0;}
 // For the managing directors (dg.js): what each may still spend this month, and the note of what they decided.
-export function dgView(id){const h=hq(),c=h.gov.c[id],o=stateOf(id);if(!o)return null;if(!c?.comex.dg)return inNet(h,id)?{mand:'pr',left:0,hqLeft:0,money:Math.max(0,o.money??0),tip:0,c:BD.of(h.gov,id)}:null;const inv=BD.budget(c,o.day??1,o.money,h.money);write(h);return {mand:c.mand,left:inv.left,hqLeft:inv.hq,money:Math.max(0,o.money??0),tip:Math.round(BD.TIP.cost*revOf(h,id)),c};}
+export function dgView(id){const h=hq(),c=h.gov.c[id],o=stateOf(id);if(!o)return null;if(!c?.comex.dg)return inNet(h,id)?{mand:'pr',left:0,hqLeft:0,money:Math.max(0,o.money??0),tip:0,c:BD.of(h.gov,id)}:null;const inv=BD.budget(c,o.day??1,o.money,h.money);write(h);return {mand:c.mand,left:inv.left,hqLeft:inv.hq,money:Math.max(0,o.money??0),tip:Math.round(BD.TIP.cost*scopeOf(h,id).base),c};}
 export function dgDone(id,text,cost=0,from='left'){const h=hq(),c=h.gov.c[id];if(!c)return;if(cost>0&&c.inv)c.inv[from]=Math.max(0,c.inv[from]-cost);BD.acted(c,text);write(h);}
 // ---- « Implantations »: a trade of the group in its region, its country and the world (rules in expand.js) ----
 // The rating of a business, for its other sites. A channel has no public rating: the comments left unanswered lower it.
@@ -283,13 +293,14 @@ const noteNow=(h,kind)=>tradesOf(h)[kind]?.note??EX.NOTE;
 const implOf=(h,id)=>{const k=kindOf(id),c=h.exp.c[k];return c?.scope?{n:1+EX.sitesOf(c),sc:c.scope}:null;};
 // The part of the network that belongs to the group: its shareholders own theirs too when the trade has only one business.
 const expPart=(h,kind)=>{const id=soleOf(kind);return id?MA.owned(h.ma,id):1;};
-function expTick(h,clock){if(!Object.keys(h.exp.c).length){h.exp.at=clock;return;}const info={};for(const [k,T] of Object.entries(tradesOf(h)))if(h.exp.c[k])info[k]={note:T.note,sec:MK.lenOf(k)};
+function expTick(h,clock){if(!Object.keys(h.exp.c).length){h.exp.at=clock;return;}const info={};for(const [k,T] of Object.entries(tradesOf(h)))if(h.exp.c[k]){info[k]={note:T.note,sec:MK.lenOf(k)};cxSync(h,k);}
  EX.tick(h.exp,clock,info,(k,net,year)=>{const f=expPart(h,k);h.money+=net*f;if(year!=null)note(h,'*',year*f,`🌍 Implantations de ${INFO[k].name} : résultat de l’année`);},
  (k,c)=>{if(!NET.has(k))return 0;let left=h.money;return NET.month(c,k,Math.random,n=>n<=left&&((left-=n),true),noteNow(h,k));});}
 // ---- « Le réseau »: once regional, a trade is run as a whole from reseau.html (rules in network.js). Its first business becomes the pilot shop, held by a manager. ----
 export const networked=kind=>NET.has(kind)&&(hq().exp.c[kind]?.scope??0)>0;
 const inNet=(h,id)=>NET.has(kindOf(id))&&(h.exp.c[kindOf(id)]?.scope??0)>0;
-const netOf=(h,kind)=>{const c=h.exp.c[kind];if(!NET.has(kind)||!c?.scope)return null;NET.ensure(c,kind);const L=ownedIds().filter(id=>kindOf(id)===kind).map(stateOf).filter(Boolean),pl=NET.pilotLevels(kind,L);for(const k of NET.PKOF[kind])c.net.pl[k]=pl[k];return c;};
+const netOf=(h,kind)=>{const c=h.exp.c[kind];if(!NET.has(kind)||!c?.scope)return null;NET.ensure(c,kind);const L=ownedIds().filter(id=>kindOf(id)===kind).map(stateOf).filter(Boolean),pl=NET.pilotLevels(kind,L);for(const k of NET.PKOF[kind])c.net.pl[k]=pl[k];cxSync(h,kind);return c;};
+export const headId=kind=>headOf(kind)??null;
 export function netView(kind){const h=hq(),c=netOf(h,kind);if(!c)return null;const nt=noteNow(h,kind);return {money:h.money,c,note:nt,home:homeYear(h,kind),part:expPart(h,kind),sec:MK.lenOf(kind),pilots:ownedIds().filter(id=>kindOf(id)===kind).map(id=>{const o=stateOf(id),y=FIN.yearOf(h.fin.year[id]);return {id,rev:revOf(h,id),net:y.n?y.net:null,rep:o?noteOf(kind,o):null,cash:Math.max(0,o?.money??0)};})};}
 // The accounts of a trade run as a network, for its « Bilan » (reseau-bilan.js): the pilot business(es) and what everything would be worth.
 export function netBooks(kind){const h=hq(),L=ownedIds().filter(id=>kindOf(id)===kind).map(id=>[id,stateOf(id)]).filter(x=>x[1]);return {pilots:L.map(([id,s])=>bilanOf(id,s)),value:L.reduce((t,[id])=>t+valOf(h,id).value,0)+(soleOf(kind)?0:netValue(h,kind))};}
