@@ -16,25 +16,30 @@ export function mountBank({panel,tabs,body,onChange}){let tab='transfers',key=''
   body.textContent='';const again=()=>{onChange?.();draw(true);};
   const btn=(label,fn,ok=true)=>{const x=el('button',null,label);x.type='button';x.disabled=!ok;x.onclick=()=>{fn();again();};return x;};
   const sum=(rows)=>{const d=el('div','sum');for(const [a,c] of rows)d.append(el('span',null,a),el('b',null,c));return d;};
-  const sec=(title,note,buttons)=>{const hd=el('h3',null,title);if(note)hd.append(el('small',null,note));const r=el('div','btns');r.append(...buttons);body.append(hd,r);};
+  const sec=(title,note,buttons)=>{const hd=el('h3',null,title);if(note)hd.append(el('small',null,note));const r=el('div','btns');r.append(...buttons);body.append(hd,r);return r;};
+  // Amounts are shares of what is there (the treasury, a till, the savings, the loan), worked out again at the moment of the touch.
+  const shares=(label,of,fn,list=[.1,.25,.5,1],top=()=>Infinity)=>list.map(p=>{const amt=()=>Math.floor(Math.min(of()*p,top())),v=amt();const x=btn('',()=>{const n=amt();if(n>=1)fn(n);},v>=1),k=el('small',null,fmt(v));k.style.cssText='display:block;font-size:11px;font-weight:700;opacity:.75;white-space:nowrap';x.append(el('span',null,label(p)),k);x.style.cssText='padding:6px 4px;min-width:0';return x;}),four=r=>{r.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:6px';for(const l of r.querySelectorAll('.lab'))l.style.gridColumn='1/-1';return r;};
+  const pc=p=>p===1?'Tout':Math.round(p*100)+' %',cash=()=>Math.max(0,holdingMoney()??0);
   if(tab==='transfers'){
    body.append(sum([['Trésorerie du QG',fmt(h)],['Dans les entreprises',fmt(Object.values(A).reduce((t,a)=>t+a.money,0))]]));
    body.append(el('p',null,'Chaque entreprise a sa propre caisse. Envoyez-lui de l’argent pour investir, ou rapatriez ses bénéfices au QG, qui paie la banque, la fondation de nouvelles entreprises et les améliorations du QG.'));
    for(const id of Object.keys(A)){const a=A[id],c={id,icon:iconOf(id),name:labelOf(id)};if(!a?.exists){const d=el('div','xfer');d.append(el('b',null,`${c.icon} ${c.name}`),el('small',null,'Pas encore ouverte : envoyez-lui un capital de départ, il l’attendra.'));const r=el('div','btns');for(const v of [100,500])r.append(btn('→ '+fmt(v),()=>transfer(c.id,v),h>=v));d.append(r);body.append(d);continue;}
     const d=el('div','xfer');d.append(el('b',null,`${c.icon} ${c.name} · caisse ${fmt(a.money)}`));
     const extra=[];if(a.pend)extra.push((a.pend>0?'+':'−')+fmt(Math.abs(a.pend))+' en route');if(a.tills+a.safe>0)extra.push(`${fmt(a.tills)} en caisses, ${fmt(a.safe)} au coffre`);if(extra.length)d.append(el('small',null,extra.join(' · ')));
-    const r1=el('div','btns');r1.append(el('span','lab','Envoyer'));for(const v of [100,500,1000])r1.append(btn(fmt(v),()=>transfer(c.id,v),h>=v));r1.append(btn('Tout',()=>transfer(c.id,Math.floor(h)),h>=1));
-    const r2=el('div','btns');r2.append(el('span','lab','Rapatrier'));for(const v of [100,500,1000])r2.append(btn(fmt(v),()=>transfer(c.id,-v),a.money>=v));r2.append(btn('Tout',()=>transfer(c.id,-a.money),a.money>=1));
+    const r1=el('div','btns');r1.append(el('span','lab','Envoyer'));r1.append(...shares(pc,cash,v=>transfer(c.id,v)));
+    const r2=el('div','btns');r2.append(el('span','lab','Rapatrier'));r2.append(...shares(pc,()=>Math.max(0,accounts()[c.id]?.money??0),v=>transfer(c.id,-v)));
     const rule=el('label','rule','Versement automatique chaque jour : ');const sel=el('select');for(const p of [0,.25,.5,.75,1]){const o=el('option',null,p?`${Math.round(p*100)} % des recettes`:'aucun');o.value=p;o.selected=Math.abs(a.sweep-p)<.001;sel.append(o);}sel.onchange=()=>{setSweep(c.id,+sel.value);again();};rule.append(sel);
-    d.append(r1,r2,rule);body.append(d);}
+    d.append(four(r1),four(r2),rule);body.append(d);}
    const L=ledger().slice(0,8);body.append(el('h3',null,'📒 Derniers mouvements'));if(!L.length)body.append(el('p',null,'Rien pour l’instant.'));
    for(const [t,id,amt,why] of L){const name=validId(id)?iconOf(id)+' '+labelOf(id):id==='bank'?'🏦 Banque':'🏛️ QG',d=el('div','mv');d.append(el('span',null,`${new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${name} · ${why}`),el('b',amt>0?'up':amt<0?'down':'',amt?(amt>0?'+':'−')+fmt(Math.abs(amt)):''));body.append(d);}
   }
   else if(tab==='savings'){const lim=loanLimit(b,groupRevenue());
    body.append(sum([['Trésorerie du QG',fmt(h)],[`Épargne (+${(rate(b)*100).toFixed(1).replace('.',',')} %/nuit jusqu’à ${fmt(savingsCap(b))})`,fmt(b.savings)],['Actions',fmt(portfolio(b))],[`Crédit (${LOAN_RATE*100} %/nuit)`,fmt(b.debt)],['Valeur nette de la banque',fmt(bankWorth({bank:b}))]]));
    body.append(el('p',null,'Banque fictive du groupe. Une nuit dure 5 minutes : l’épargne rapporte, le crédit coûte. Le plafond de crédit suit les recettes de toutes vos entreprises.'));
-   sec('Épargne','',[btn('+100',()=>bankDo('deposit',null,100),h>=100),btn('+1 000',()=>bankDo('deposit',null,1000),h>=1000),btn('+ tout',()=>bankDo('deposit',null,h),h>=1),btn('−100',()=>bankDo('withdraw',null,100),b.savings>=100),btn('− tout',()=>bankDo('withdraw',null,b.savings),b.savings>=1)]);
-   sec('Crédit',`plafond ${fmt(lim)}`,[btn('+100',()=>bankDo('borrow',null,100),b.debt+100<=lim),btn('+1 000',()=>bankDo('borrow',null,1000),b.debt+1000<=lim),btn('+ max',()=>bankDo('borrow',null,lim-b.debt),b.debt<lim),btn('Rembourser 100',()=>bankDo('repay',null,100),b.debt>0&&h>=1),btn('Tout rembourser',()=>bankDo('repay',null,b.debt),b.debt>0&&h>=1)]);}
+   four(sec('Placer sur l’épargne','en % de la trésorerie du QG',shares(pc,cash,v=>bankDo('deposit',null,v))));
+   four(sec('Retirer de l’épargne','en % de l’épargne',shares(pc,()=>bank().savings,v=>bankDo('withdraw',null,v))));
+   four(sec('Emprunter',`en % du crédit encore disponible · plafond ${fmt(lim)}`,shares(p=>p===1?'Maximum':pc(p),()=>Math.max(0,loanLimit(bank(),groupRevenue())-Math.ceil(bank().debt)),v=>bankDo('borrow',null,v))));
+   if(b.debt>0)four(sec('Rembourser le crédit','en % de la trésorerie du QG',shares(p=>pc(p),cash,v=>bankDo('repay',null,v),[.1,.25,.5,1],()=>Math.ceil(bank().debt))));}
   else if(tab==='market'){body.append(sum([['Trésorerie du QG',fmt(h)],['Valeur du portefeuille',fmt(portfolio(b))]]));body.append(el('p',null,`Les cours changent toutes les ${STOCK_EVERY} secondes, même quand vous êtes dans une entreprise. Plus de niveaux de salle des marchés, plus d’actions cotées.`));
    for(const k of listed(b)){const st=b.stocks[k.id],row=el('div','stock'),first=st.hist[0],ch=(st.price/first-1)*100,t=el('div');t.append(el('b',null,`${k.name} · ${st.price.toFixed(2)} $ `),el('span',ch>=0?'up':'down',`${ch>=0?'+':''}${ch.toFixed(1)} %`));
     const o=el('div',null,st.owned?`${st.owned} titres · ${fmt(st.owned*st.price)} (${st.owned*st.price-st.paid>=0?'+':''}${Math.round(st.owned*st.price-st.paid)} $)`:'Aucun titre');

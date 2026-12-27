@@ -9,7 +9,7 @@ export const COMPANIES=[
  {id:'logi',name:'LogiFront',icon:'🚚',kind:'Logistique & livraison',href:'./logi.html',key:'flux-logi-v1',cost:800,floor:'#a9bccb',intro:'Une carte, onze villes, des délais : conduisez, composez vos tournées et choisissez vos véhicules.'},
  {id:'bakery',name:'CaféFront',icon:'🥐',kind:'Café-boulangerie',href:'./bakery.html',key:'flux-bakery-v1',cost:400,floor:'#e9c99a',intro:'Planifiez vos fournées heure par heure : ni vitrine vide, ni pain rassis, ni four qui brûle.'},
  {id:'hotel',name:'HotelFront',icon:'🏨',kind:'Hôtel',href:'./hotel.html',key:'flux-hotel-v1',cost:1000,floor:'#cdb8e0',intro:'Construisez votre hôtel chambre par chambre, fixez les tarifs et soignez chaque clientèle : les avis décident du reste.'},
- {id:'gym',name:'GymFront',icon:'🏋️',kind:'Salle de sport',href:'./gym.html',key:'flux-gym-v1',cost:900,floor:'#9fd8b4',intro:'Placez vos machines, programmez vos cours et tenez l’heure de pointe pour garder vos membres.'},
+ {id:'gym',name:'GymFront',icon:'🏋️',kind:'Salle de sport',href:'./gym.html',key:'flux-gym-v1',cost:900,floor:'#9fd8b4',intro:'Placez vos machines, regroupez-les par zone et tenez l’heure de pointe pour garder vos membres.'},
  {id:'btp',name:'BuildFront',icon:'🏗️',kind:'BTP',href:'./btp.html',key:'flux-btp-v1',cost:1200,floor:'#e0c48c',intro:'Gagnez des appels d’offres et bâtissez étage par étage, avec la météo et les délais contre vous.'}];
 const CSS=`#qgbtn{border:0;border-radius:12px;background:#ffffffe8;padding:9px 13px;font:inherit;font-size:14px;font-weight:800;color:#26343f;cursor:pointer;box-shadow:0 3px 0 #0002;text-decoration:none;display:inline-block}
 @media(max-width:600px){#qgbtn{padding:10px 10px;white-space:nowrap}}`;
