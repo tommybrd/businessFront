@@ -1,7 +1,7 @@
 import {money as fmtM,num as fmtN} from './money.js';
 import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
-import {zoom,initZoom} from './zoom.js';
+import {zoom,onZoom,initZoom} from './zoom.js';
 import {GRASS,grassMap,studio,look,kit,person as makePerson,robot as makeRobot,pose,release,loaded} from './models.js';
 import {STATIONS,SHELVES,SOURCES,REGISTERS,KIOSKS,PICKUP,COWS,PASTURE,kioskAt,tableAt,pickupSpot,pickupCap,DOOR,PRODUCTS,registerOpen,stationTime,stationCaps,shelfCap,sourceCap,sourceOpen,shelfOpen,cowCount,kioskCount,hasTerminal,
  inZone,outZone,shelfZone,stationOpen,visibleUnlocks,MEGAPHONE,adsLevel,PATIENCE,MISSIONS,KIOSK_ORDER,TABLES,SINK,DESK,DOCK,DRIVE,hourOf,washLevel,billsDue,REPAIR,TECH_DELAY,SAFE,ATM,BUY_DELAY,plotOpen,BELT_LEGS,beltLevel,beltEnds,beltItem,beltAvailable,ITEMS,market} from './arcade-engine.js';
@@ -347,6 +347,8 @@ export function createArcadeScene(canvas,getState){
   if(guests.size>s.guests.length)for(const [id,g] of guests)if(!s.guests.some(a=>a.id===id)){drop(g);guests.delete(id);}
   // Camera follows this screen's player from the front-top, like a tabletop diorama.
   const px=me.x,pz=me.z,cx=camera.userData.x??px,cz=camera.userData.z??pz,nx=cx+(px-cx)*Math.min(1,dt*4),nz=cz+(pz-cz)*Math.min(1,dt*4);camera.userData.x=nx;camera.userData.z=nz;camera.position.set(nx+6,20,nz+15);camera.lookAt(nx,0,nz-1);sun.position.set(nx-10,30,nz+12);sun.target.position.set(nx,0,nz);}
- function resize(){const r=canvas.getBoundingClientRect(),aspect=r.width/Math.max(1,r.height),half=(aspect<1?(r.width<500?8.6:10):(r.height<500?6.6:8.5))/zoom();camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();renderer.setSize(r.width,r.height,false);}
- const ro=new ResizeObserver(resize);ro.observe(canvas);resize();
+ // The view is recomputed when the canvas changes size AND when the zoom level changes (nothing else would do it here: the frame loop never touches the frustum).
+ function frame(){const r=canvas.getBoundingClientRect(),aspect=r.width/Math.max(1,r.height),half=(aspect<1?(r.width<500?8.6:10):(r.height<500?6.6:8.5))/zoom();camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();return r;}
+ function resize(){const r=frame();renderer.setSize(r.width,r.height,false);}
+ const ro=new ResizeObserver(resize);ro.observe(canvas);resize();onZoom(frame);
  return {three:scene,camera,setShowMissions(v){showMissions=!!v;},pickHelper(cx,cy){const r=canvas.getBoundingClientRect(),v=new THREE.Vector3();let best=null,bd=48;for(const [id,g] of helpers){g.getWorldPosition(v);v.y+=.7;v.project(camera);const d=Math.hypot(r.left+(v.x+1)/2*r.width-cx,r.top+(1-v.y)/2*r.height-cy);if(d<bd){bd=d;best=id;}}return best;},setFocus(id){focus=id??null;},update(dt){sync(dt);renderer.render(scene,camera);},reset(){for(const m of [customers,helpers,popups,tiles,guests])for(const [id,g] of m){drop(g);m.delete(id);}shownTiles=null;}};}
