@@ -13,6 +13,7 @@ import * as MK from './market.js';
 import * as RV from './rivals.js';
 import * as BD from './board.js';
 import * as EX from './expand.js';
+import * as NET from './network.js';
 import {equipPaid,robotsPaid,cashAll} from './assets.js';
 const KEY='marketfront-holding',VER=2;
 // Businesses, by id: the key of their save.
@@ -225,7 +226,7 @@ const rivalView=(h,id)=>{const k=kindOf(id);return RV.viewFor(h.riv,k,rivalText(
 const viewOf=(h,id,s)=>MK.viewFor(h.mkt,kindOf(id),s,usesOf(h));
 const payer=h=>n=>{if(!(n>=0)||h.money<n)return false;h.money-=n;return true;};
 // What the panel shows: treasury, market, uses, and one row per business with its state, its accounts of the year and its cash.
-export function pilotView(){const h=hq(),U=useNow(h),rows={};for(const id of ownedIds()){const o=stateOf(id),y=FIN.yearOf(h.fin.year[id]);rows[id]={o,year:y,use:U.by[id]??{},money:Math.max(0,Math.floor(o?.money??0)),pend:h.pend[id]??0,auto:!!h.buy.auto[id],dg:h.gov.c[id]?.comex.dg?h.gov.c[id].mand:null,refused:refusedBy(h,id)};}
+export function pilotView(){const h=hq(),U=useNow(h),rows={};for(const id of ownedIds()){const o=stateOf(id),y=FIN.yearOf(h.fin.year[id]);rows[id]={o,year:y,use:U.by[id]??{},money:Math.max(0,Math.floor(o?.money??0)),pend:h.pend[id]??0,auto:!!h.buy.auto[id],dg:h.gov.c[id]?.comex.dg?h.gov.c[id].mand:inNet(h,id)?'pr':null,refused:refusedBy(h,id)};}
  return {money:h.money,m:h.mkt,uses:U.all,rows,r:h.riv,tr:U.tr,off:MA.dealDiscount(h.ma),refused:Object.fromEntries(Object.keys(U.tr).map(k=>[k,BD.kindRefused(h.gov,h.ma,ownedIds(),k)]))};}
 // Competitors: answering an attack, buying one of them, and the two defences.
 export function rivAnswer(id,j){const h=hq(),a=h.riv.att.find(x=>x.id===id),D=a?useNow(h,true).tr[a.kind]?.D??0:0,o=RV.answer(h.riv,id,j,D,payer(h));if(!o)return null;if(o.pay)note(h,'*',-RV.payOf(o,D),`⚔️ ${o.t}`);write(h);return rivalText(tradesOf(h),a)(o.say);}
@@ -273,7 +274,7 @@ export function boardDo(id,what,k,n){const h=hq();if(!ownedIds().includes(id)||!
  if(what==='mand'){if(!BD.MAND[k])return 0;c.mand=k;c.inv=null;return end();}
  return 0;}
 // For the managing directors (dg.js): what each may still spend this month, and the note of what they decided.
-export function dgView(id){const h=hq(),c=h.gov.c[id],o=stateOf(id);if(!c?.comex.dg||!o)return null;const inv=BD.budget(c,o.day??1,o.money,h.money);write(h);return {mand:c.mand,left:inv.left,hqLeft:inv.hq,money:Math.max(0,o.money??0),tip:Math.round(BD.TIP.cost*revOf(h,id)),c};}
+export function dgView(id){const h=hq(),c=h.gov.c[id],o=stateOf(id);if(!o)return null;if(!c?.comex.dg)return inNet(h,id)?{mand:'pr',left:0,hqLeft:0,money:Math.max(0,o.money??0),tip:0,c:BD.of(h.gov,id)}:null;const inv=BD.budget(c,o.day??1,o.money,h.money);write(h);return {mand:c.mand,left:inv.left,hqLeft:inv.hq,money:Math.max(0,o.money??0),tip:Math.round(BD.TIP.cost*revOf(h,id)),c};}
 export function dgDone(id,text,cost=0,from='left'){const h=hq(),c=h.gov.c[id];if(!c)return;if(cost>0&&c.inv)c.inv[from]=Math.max(0,c.inv[from]-cost);BD.acted(c,text);write(h);}
 // ---- « Implantations »: a trade of the group in its region, its country and the world (rules in expand.js) ----
 // The rating of a business, for its other sites. A channel has no public rating: the comments left unanswered lower it.
@@ -283,7 +284,14 @@ const implOf=(h,id)=>{const k=kindOf(id),c=h.exp.c[k];return c?.scope?{n:1+EX.si
 // The part of the network that belongs to the group: its shareholders own theirs too when the trade has only one business.
 const expPart=(h,kind)=>{const id=soleOf(kind);return id?MA.owned(h.ma,id):1;};
 function expTick(h,clock){if(!Object.keys(h.exp.c).length){h.exp.at=clock;return;}const info={};for(const [k,T] of Object.entries(tradesOf(h)))if(h.exp.c[k])info[k]={note:T.note,sec:MK.lenOf(k)};
- EX.tick(h.exp,clock,info,(k,net,year)=>{const f=expPart(h,k);h.money+=net*f;if(year!=null)note(h,'*',year*f,`🌍 Implantations de ${INFO[k].name} : résultat de l’année`);});}
+ EX.tick(h.exp,clock,info,(k,net,year)=>{const f=expPart(h,k);h.money+=net*f;if(year!=null)note(h,'*',year*f,`🌍 Implantations de ${INFO[k].name} : résultat de l’année`);},
+ (k,c)=>{if(!NET.has(k))return 0;let left=h.money;return NET.month(c,k,Math.random,n=>n<=left&&((left-=n),true));});}
+// ---- « Le réseau »: once regional, a trade is run as a whole from reseau.html (rules in network.js). Its first business becomes the pilot shop, held by a manager. ----
+export const networked=kind=>NET.has(kind)&&(hq().exp.c[kind]?.scope??0)>0;
+const inNet=(h,id)=>NET.has(kindOf(id))&&(h.exp.c[kindOf(id)]?.scope??0)>0;
+const netOf=(h,kind)=>{const c=h.exp.c[kind];if(!NET.has(kind)||!c?.scope)return null;NET.ensure(c);const L=ownedIds().filter(id=>kindOf(id)===kind).map(stateOf).filter(Boolean),pl=NET.pilotLevels(L);for(const k of NET.PK)c.net.pl[k]=pl[k];return c;};
+export function netView(kind){const h=hq(),c=netOf(h,kind);if(!c)return null;const nt=noteNow(h,kind);return {money:h.money,c,note:nt,home:homeYear(h,kind),part:expPart(h,kind),sec:MK.lenOf(kind),pilots:ownedIds().filter(id=>kindOf(id)===kind).map(id=>{const o=stateOf(id),y=FIN.yearOf(h.fin.year[id]);return {id,rev:revOf(h,id),net:y.n?y.net:null,rep:o?noteOf(kind,o):null,cash:Math.max(0,o?.money??0)};})};}
+export function netDo(kind,cmd,a,b){const h=hq(),c=netOf(h,kind);if(!c)return '';const was=h.money,out=NET.act(c,kind,noteNow(h,kind),cmd,a,b,n=>{if(h.money<n)return false;h.money-=n;return true;});if(!out)return '';if(h.money!==was)note(h,'*',h.money-was,`🍔 Réseau ${INFO[kind].name} : ${out}`);write(h);return out;}
 // The « network » levels some businesses used to sell become sites. Their accounts are restated without them, so that the year stays comparable.
 function netToSites(h,id,s){const n=s?.levels?.net|0,kind=kindOf(id);if(!(n>0)||s.replica||!['bakery','hotel','logi','gym','btp'].includes(kind))return false;const F=h.fin,k=EX.netMult(n),year=FIN.avgMonth(F.year[id],s.lastDay?.revenue)*FIN.MONTHS;
  EX.convert(h.exp,kind,n,year,Math.max(EX.NOTE,noteOf(kind,s)));s.levels.net=0;s.moved=s.day;if(s.fin?.at&&Number.isFinite(s.fin.at.own))s.fin.at.own-=EX.netSpent(kind,n);
@@ -301,4 +309,4 @@ export function expView(kind){const h=hq(),T=h.riv.tr[kind],I=useNow(h).tr[kind]
 export function expDo(kind,what,id,n=1){if(what==='loc')return rivBuy(kind,id);const h=hq(),had=h.exp.c[kind],c=expOf(h,kind),nt=useNow(h,true).tr[kind]?.note??3,pay=payer(h),nm=INFO[kind]?.name;if(!nm||!homeYear(h,kind).n)return 0;
  if(what!=='ad'&&what!=='dir'&&BD.kindRefused(h.gov,h.ma,ownedIds(),kind))return 0;const was=h.money;let ok=0;
  if(what==='enter'){ok=EX.enter(c,kind,nt,h.riv.tr[kind]?.you??0,pay)?1:0;if(ok)h.exp.c[kind]=c;}else if(!had?.scope)return 0;else if(what==='dir')ok=EX.growDir(c,pay)?1:0;else ok=EX.act(c,kind,id,what,n,nt,pay);
- if(!ok)return 0;note(h,'*',h.money-was,what==='enter'?`${EX.SCALES[c.scope].i} ${nm} devient ${['','régional','national','mondial'][c.scope]}`:`🌍 ${nm} : ${what==='dir'?'direction agrandie':EX.infoOf(kind,id).n}`);write(h);return ok;}
+ if(!ok)return 0;if(NET.has(kind)&&h.exp.c[kind]?.scope)NET.ensure(h.exp.c[kind],what==='buy'?65:83);note(h,'*',h.money-was,what==='enter'?`${EX.SCALES[c.scope].i} ${nm} devient ${['','régional','national','mondial'][c.scope]}`:`🌍 ${nm} : ${what==='dir'?'direction agrandie':EX.infoOf(kind,id).n}`);write(h);return ok;}
