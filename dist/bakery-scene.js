@@ -1,6 +1,7 @@
 // CaféFront's shop: the bakehouse at the back, read from left to right (flour, mixer, shaping table, ovens), the glass counter that fills and empties, the coffee corner, the tables in front.
 // The light follows the time of day; the machines show what the engine says: a dough in the bowl, trays on the
 // table or the belt, pieces browning behind the glass, and above each station how far it is.
+import {num as fmtN} from './money.js';
 import {ovenPos,tablePos,ovensOf,tables,tills,TILLS,FLOUR,MIXER,TABLE,COFFEE,DOOR,COUNTER,PASS,FOOD,phaseAt,freshOf,mixTime,bakeLeft} from './bakery-engine.js';
 import {createCrowd,createKeyed,createMarks} from './biz-people.js';
 import {plant,robot,pose} from './models.js';
@@ -56,4 +57,4 @@ L('☕ Café',COFFEE.x+.3,2.7,COFFEE.z+.6,'#6b4630',2.4);const net=L('',DOOR.x-2
   for(let i=0;i<tables(S);i++){keyed.set('t'+i,'1',g=>table(g,i));if(S.dirty[i]){const p=tablePos(i);marks.put('🧽','warn',p.x,1.3,p.z,.7);}}
   for(const [k,b] of Object.entries(MACH))if((S.levels[k]|0)>0)keyed.set('m'+k,'1',b);keyed.sweep();
   crowd.update(S.clients.map(c=>{const q=c.t/c.wait;return {id:c.id,x:c.x,z:c.z,c:COAT[c.id%7],k:c.face==='👧'||c.face==='👦'?.8:1,sit:c.st==='sit'&&!c.path.length,h:c.st==='sit'?-Math.PI/2:Math.PI,icon:c.st==='wait'?(c.hold?'⏳':c.q<9?FOOD[c.want[0]?.[0]]?.icon??'☕':null):c.st==='coffee'?'☕':c.st==='out'?c.icon:null,tone:c.st==='wait'?(q>.7?'bad':q>.4?'warn':'ok'):c.st==='coffee'?(c.t>14?'bad':'warn'):c.mood};}),t);marks.end();{const q=S.shelf.reduce((a,b)=>a+b.n,0);tagV.userData.set(`🥐 Vitrine · ${q}`,'',{bg:q?hand?.item==='hot'?'#2f9e4f':'#5b3a24':'#d8392c'});}
-  const l=LIGHT[phaseAt(S.clock)],rain=S.event?.k==='rain';sun.color.lerp(col.set(rain?'#c9d8e4':l[0]),.02);sun.intensity+=((rain?1.5:l[1])-sun.intensity)*.02;const nl=S.levels.net|0;net.visible=nl>0;if(nl)net.userData.set(`🌍 ${Math.round(1.35**nl)} boutiques`,'',{bg:'#b5553a'});}};}
+  const l=LIGHT[phaseAt(S.clock)],rain=S.event?.k==='rain';sun.color.lerp(col.set(rain?'#c9d8e4':l[0]),.02);sun.intensity+=((rain?1.5:l[1])-sun.intensity)*.02;const nl=S.impl?.n??1;net.visible=nl>1;if(nl>1)net.userData.set(`🌍 ${fmtN(nl)} boutiques`,'',{bg:'#b5553a'});}};}

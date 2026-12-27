@@ -25,7 +25,7 @@ const LEVELS={floors:{name:'Étage supplémentaire',icon:'🏢',group:'Bâtiment
  mkt:{name:'Visibilité en ligne',icon:'📣',group:'Services aux clients',desc:'+12 % de clients par niveau',base:150,growth:1.5},
  kiosk:{name:'Bornes d’arrivée',icon:'🛎️',group:'Automatisation',desc:'Enregistrent les clients sans personne à l’accueil',base:260,growth:1.5},cleaners:{name:'Ménage autonome',icon:'🧹',group:'Automatisation',desc:'Des aspirateurs et chariots nettoient les chambres seuls',base:320,growth:1.5},
  lift:{name:'Monte-plats',icon:'🛗',group:'Automatisation',desc:'Livre repas et serviettes en chambre sans personne',base:300,growth:1.5},care:{name:'Maintenance prédictive',icon:'🔧',group:'Automatisation',desc:'Répare seule, et les chambres s’usent 8 % moins vite par niveau',base:280,growth:1.5},
- laundry:{name:'Lingerie industrielle',icon:'🧺',group:'Automatisation',desc:'Ménage 15 % plus rapide par niveau',base:180,growth:1.5},net:K.netLevel('Chaîne d’hôtels','🌍','hôtels')};
+ laundry:{name:'Lingerie industrielle',icon:'🧺',group:'Automatisation',desc:'Ménage 15 % plus rapide par niveau',base:180,growth:1.5},net:K.netLevel()};
 const OPTIONS={breakfast:{name:'Petit-déjeuner compris',icon:'🥐',price:600,desc:'Tarifs +10 % acceptés par tous'},sound:{name:'Isolation phonique',icon:'🔇',price:1800,desc:'Les familles ne gênent plus leurs voisins'},butler:{name:'Majordome',icon:'🤵',price:2500,desc:'Les demandes laissent 60 % de temps en plus'},
  yield:{name:'Logiciel de tarification',icon:'📈',price:900,fee:40,desc:'Chaque soir, ajuste les tarifs selon le remplissage'},ota:{name:'Plateforme de réservation',icon:'🌐',price:700,fee:60,desc:'+35 % de clients'},guide:{name:'Club des grandes tables',icon:'🎖️',price:4000,fee:150,desc:'VIP ×2 et avis plus écoutés'}};
 export const shop=K.makeShop(LEVELS,OPTIONS);const {n,has}=shop;
@@ -42,7 +42,7 @@ export const W=makeWorkers({missions:MISSIONS,dock:[-6,6.6],sources:{linen:LINEN
 const count=(s,k,v=1)=>{s.n[k]=(s.n[k]??0)+v;};
 export const GOALS=makeGoals([{t:'Placez-vous à l’accueil 🛎️ pour enregistrer un client',n:1,v:s=>s.n.in??0,r:40},{t:'Prenez du linge 🧺 et nettoyez les chambres 🧹',n:2,v:s=>s.n.clean??0,r:60},{t:'Touchez un emplacement vide et construisez une chambre',n:4,v:s=>s.rooms.filter(Boolean).length,r:80},
  {t:'Répondez aux demandes en chambre 🍽️ 🧺',n:3,v:s=>s.n.service??0,r:120},{t:'Recevez 25 clients',n:25,v:s=>s.served,r:250},{t:'Ouvrez 3 types de chambres différents',n:3,v:s=>new Set(s.rooms.filter(Boolean).map(r=>r.type)).size,r:300},{t:'Ouvrez le premier étage',n:1,v:s=>n(s,'floors'),r:600},
- {t:'Aménagez 12 chambres',n:12,v:s=>s.rooms.filter(Boolean).length,r:1500},{t:'Atteignez une réputation de ★ 4,5',n:45,v:s=>Math.floor(s.rep*10),r:3000},{t:'Ouvrez un deuxième hôtel',n:1,v:s=>n(s,'net'),r:6000}]);
+ {t:'Aménagez 12 chambres',n:12,v:s=>s.rooms.filter(Boolean).length,r:1500},{t:'Atteignez une réputation de ★ 4,5',n:45,v:s=>Math.floor(s.rep*10),r:3000},{t:'Ouvrez un deuxième hôtel (🏛️ QG, 🌍 Implantations)',n:1,v:s=>K.siteCount(s)>1?1:0,r:6000}]);
 const room=(type,level=0)=>({type,level,st:'free',wear:0,g:null});
 export function create(){const s=K.baseState(120,-1.5,6.6);s.rooms=Array(COLS*FLOORS).fill(null);s.rooms[1]=room('std');s.rooms[2]=room('std');s.rooms[3]=room('std');s.rates={std:1,fam:1,biz:1,duo:1,suite:1};s.guests=[];s.n={};s.spawn=4;s.why={full:0,wait:0,price:0};shop.fix(s);return s;}
 export const openSlots=s=>COLS*(1+n(s,'floors')),built=s=>s.rooms.filter(Boolean).length;
