@@ -1,6 +1,7 @@
 import './mobile.js';
 import {startBackground} from './background.js';
-import {heartbeat,netView,netDo,networked} from './holding.js';
+import {heartbeat,netView,netDo,netBooks,networked} from './holding.js';
+import {bilanHtml,CSS as BILAN_CSS} from './reseau-bilan.js';
 import {createNetScene} from './reseau-scene.js';
 import {mountExpand} from './hq-expand.js';
 import {holdDraw} from './hold.js';
@@ -26,7 +27,7 @@ const CSS=`#netpanel{width:min(460px,calc(100vw - 24px));font-size:14.5px;line-h
 #netpanel .lev{border-top:1px solid #e3e8eb;margin-top:12px;padding-top:10px}#netpanel .opts{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:6px;margin-top:6px}#netpanel .opts [aria-pressed=true]{background:#26343f;color:#fff}
 #netpanel .say{background:#26343f;color:#fff;border-radius:10px;padding:8px 12px;font-weight:700;font-size:13.5px;margin:8px 0}#exppanel .cos{display:none!important}
 @media(max-width:600px){#netpanel,#exppanel{max-height:min(62dvh,calc(100dvh - 190px))!important}}`;
-document.head.append(Object.assign(document.createElement('style'),{textContent:CSS}));
+document.head.append(Object.assign(document.createElement('style'),{textContent:CSS+BILAN_CSS}));
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),pc=v=>`${Math.round(v)} %`,pl=(n,a,b=a+'s')=>`${num(n)} ${n>1?b:a}`;
 let V=netView(KIND),sc=V?.c.scope??1,tab=null,sel=null,zone='*',say='',sayAt=0,key='',tot={rev:0,net:0};
 const read=()=>{V=netView(KIND)??V;if(V)tot=EX.totals(V.c,KIND,V.note);};
@@ -36,14 +37,15 @@ const low=()=>{if(wide())return 0;const p=[$('netpanel'),$('exppanel')].find(p=>
 const scene=createNetScene($('net'),()=>({c:V?.c,kind:KIND,note:V?.note??3,sc,sel,side:side(),low:low()}),{onPick:i=>{if(i==null){sel=null;if(tab==='shops')draw(true);return;}openSite(i);}});
 const expUi=mountExpand({panel:$('exppanel'),body:$('expbody'),onChange:()=>{read();hud(true);}});
 // ---- Panels ----
-const LV=NET.LEVERS[KIND],TITLES={todo:'🔔 À décider',shops:`${ME.icon} ${cap(T.many)}`,own:LV?`${LV.i} ${LV.n}`:'',roll:'🚀 Déployer dans le réseau',plan:'📐 Stratégie'};
+const LV=NET.LEVERS[KIND],TITLES={todo:'🔔 À décider',shops:`${ME.icon} ${cap(T.many)}`,own:LV?`${LV.i} ${LV.n}`:'',roll:'🚀 Déployer dans le réseau',plan:'📐 Stratégie',bilan:`💰 Bilan de ${ME.name}`};
 // The page speaks the words of its trade.
-document.title=`${ME.name} — Le réseau`;$('brand').firstChild.data=`${ME.icon} ${ME.name.toUpperCase()}`;$('sites').textContent=cap(T.many);$('sites').parentElement.title=`${cap(T.many)} à vous et en franchise, ${T.one} pilote compris${T.e}`;$('res').parentElement.title=`Résultat par an de tout ${ME.name} : ${T.one} pilote et réseau, impôt payé`;
+document.title=`${ME.name} — Le réseau`;$('brand').firstChild.data=`${ME.icon} ${ME.name.toUpperCase()}`;$('sites').textContent=cap(T.many);$('sites').parentElement.title=`${cap(T.many)} à vous et en franchise, ${T.one} pilote compris${T.e}`;$('res').parentElement.title=`Résultat par an de tout ${ME.name} : ${T.one} pilote et réseau, impôt payé, au rythme actuel. Touchez pour ouvrir le bilan`;
 $('qg').href='./hq.html?from='+KIND;$('pilot').firstChild.data='⭐';$('pilot').querySelector('span').textContent=` ${cap(T.one)} pilote`;$('pilot').setAttribute('aria-label',`${cap(T.one)} pilote`);$('net').setAttribute('aria-label',`Le réseau : glissez pour vous déplacer, touchez ${T.un} pour ${T.fem?'la':'le'} voir.`);$('exptitle').textContent=`🏗️ Ouvrir des ${T.many}`;$('exppanel').setAttribute('aria-label',`Ouvrir des ${T.many}`);
 {const b=document.querySelector('[data-tab=shops]');b.firstChild.data=ME.icon;b.querySelector('span').textContent=` ${cap(T.many)}`;b.setAttribute('aria-label',cap(T.many));const o=document.querySelector('[data-tab=own]');if(LV){o.hidden=false;o.firstChild.data=LV.i;o.querySelector('span').textContent=` ${LV.n.replace(/^(Les? |La |L’)/,'').replace(/^./,x=>x.toUpperCase())}`;o.setAttribute('aria-label',LV.n);}}
 function show(t){tab=t;expUi.close();$('netpanel').hidden=!t||t==='open';if(t==='open')expUi.open(KIND);else if(t)draw(true);if(t)$('netpanel').scrollTop=0;for(const b of document.querySelectorAll('#dock [data-tab]'))b.setAttribute('aria-pressed',b.dataset.tab===t);}
 function openSite(i){const s=NET.findOf(V.c,i);if(!s)return;sel=i;const n=EX.SCALES.findIndex(x=>x.id===EX.MARKETS[s.m].sc);if(n!==sc){sc=n;hud(true);}show('shops');setTimeout(()=>scene.focus(i),60);}
 $('dock').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(b.dataset.tab!=='shops'||tab!=='shops')sel=null;show(tab===b.dataset.tab?null:b.dataset.tab);});
+$('res').parentElement.addEventListener('click',()=>{sel=null;show(tab==='bilan'?null:'bilan');});
 $('netclose').addEventListener('click',()=>{sel=null;scene.home();show(null);});$('expclose').addEventListener('click',()=>show(null));
 addEventListener('keydown',e=>{if(e.key==='Escape'){sel=null;show(null);}});
 const held=holdDraw($('netpanel')),body=$('netbody');
@@ -85,10 +87,12 @@ function plan(){const c=V.c;if(c.scope<2)return `<div class="card q"><b>🚆 S�
 // The decision that only this trade has (network-levers.js).
 function own(){const v=NET.leverView(V.c,KIND,EX.SCALES[sc].id,V.note,V.sec);return `<p>${LV.d}</p><div class="card q"><small>${v.head}</small>${(v.bars??[]).map(([n,x,good])=>`<div class="kv" style="margin-top:6px"><span>${n}</span><b>${pc(x)}</b></div><span class="bar"><i class="${good?'':x>60?'l':'m'}" style="width:${Math.max(3,x)}%"></i></span>`).join('')}</div>`
  +v.rows.map(r=>`<div class="lev"><b>${r.t}</b><p>${r.sub}</p><div class="opts" style="--n:${r.o.length===4?2:Math.min(r.o.length,3)}">${r.o.map(o=>`<button type="button" class="b s" data-do="lever|${o.a}|${o.b}" ${o.cost==null?`aria-pressed="${!!o.on}"`:''} ${o.off||o.cost>V.money?'disabled':''}>${o.l}${o.cost!=null?`<small>${fmt(o.cost)}</small>`:o.s?`<small>${o.s}</small>`:''}</button>`).join('')}</div></div>`).join('')+(v.auto?`<p>🧑‍💼 ${v.auto}</p>`:'');}
-const DRAW={todo,shops,own,roll,plan};
+// The accounts of the pilot and of the whole network (reseau-bilan.js).
+let btab='res',bper='an';const bilan=()=>bilanHtml({c:V.c,kind:KIND,note:V.note,money:V.money,part:V.part,...netBooks(KIND),tab:btab,per:bper});
+const DRAW={todo,shops,own,roll,plan,bilan};
 function draw(force){if($('netpanel').hidden||!DRAW[tab]||!V||!force&&held())return;const h=told()+DRAW[tab]();if(h===key&&!force)return;key=h;$('nettitle').textContent=TITLES[tab];const top=$('netpanel').scrollTop;body.innerHTML=h;$('netpanel').scrollTop=top;}
 body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
- if(d.site){openSite(+d.site);return;}if('back' in d){sel=null;scene.home();draw(true);$('netpanel').scrollTop=0;return;}if(d.tabgo){sel=null;show(d.tabgo);return;}if(d.zone){zone=d.zone;draw(true);return;}if(!d.do)return;
+ if(d.site){openSite(+d.site);return;}if('back' in d){sel=null;scene.home();draw(true);$('netpanel').scrollTop=0;return;}if(d.tabgo){sel=null;show(d.tabgo);return;}if(d.zone){zone=d.zone;draw(true);return;}if(d.btab){btab=d.btab;draw(true);return;}if(d.bper){bper=d.bper;draw(true);return;}if(!d.do)return;
  const [cmd,a,x]=d.do.split('|'),all=EX.marketsOf(EX.SCALES[sc].id),out=cmd==='site'?netDo(KIND,cmd,+a,x):cmd==='answer'?netDo(KIND,cmd,+a,+x):cmd==='prog'?netDo(KIND,cmd,a,zone==='*'?all:[zone]):netDo(KIND,cmd,a,x);
  say=out||'Impossible pour le moment.';sayAt=Date.now();read();if(sel!=null&&!NET.findOf(V.c,sel))sel=null;draw(true);hud(true);});
 $('scales').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sc=+b.dataset.sc;sel=null;zone='*';hud(true);draw(true);});
