@@ -32,8 +32,8 @@ export const LEVELS={cam:{name:'Caméra',icon:'📷',desc:'Qualité des vidéos 
 export const MODULES={shorts:{name:'YouTube Shorts',icon:'📲',price:700,desc:'+30 % d’abonnés gagnés par vue'},live:{name:'Lives réguliers',icon:'🔴',price:1100,desc:'+15 % de vues ; 50 % de commentaires en plus'},
  merch:{name:'Boutique de goodies',icon:'👕',price:1800,desc:'Chaque jour : 5 % de vos abonnés en ventes (en $)'}};
 export const PARTNERS={agency:{name:'Agence / réseau de chaînes',icon:'📈',setup:600,fee:'15 % des recettes',desc:'+40 % de vues grâce à la promotion croisée'},
- editor:{name:'Monteur freelance',icon:'🧑‍💻',setup:500,fee:'20 $ par jour',desc:'Le montage va 60 % plus vite'},
- studio:{name:'Location de studio pro',icon:'🏬',setup:900,fee:'30 $ par jour',desc:'+25 % de qualité et tournage 30 % plus rapide'},
+ editor:{name:'Monteur freelance',icon:'🧑‍💻',setup:500,fee:'20 $ par mois',desc:'Le montage va 60 % plus vite'},
+ studio:{name:'Location de studio pro',icon:'🏬',setup:900,fee:'30 $ par mois',desc:'+25 % de qualité et tournage 30 % plus rapide'},
  brand:{name:'Contrat de marque',icon:'🏷️',setup:1200,fee:'aucun (obligation de publier)',desc:'Dès 1 500 abonnés : 60 $ + 1 % des abonnés par jour où vous publiez au moins une vidéo'}};
 const FEES={editor:20,studio:30},b=x=>x?1:0;
 export function createTube(){return {schema:1,money:60,day:1,clock:0,report:0,t:0,player:{x:0,z:5.2,heading:0,moving:false,working:null},helpers:[],nextId:1,popups:[],
