@@ -351,17 +351,25 @@ function mostNeeded(s,self){const jobs=['sanit','clean',...(s.unlocked.shop?['sh
 // job (collecting rubbish, restocking the toilets or the shop, treating the pool, the kitchen, the gardens) through the same actions as a
 // robot, in short bursts: it works for a moment, then rests before the next round. Each level carries one more item and rests less; no limit.
 export const EQUIP={clean:{name:'Collecte automatique des déchets',icon:'🚛',base:260},sanit:{name:'Sanitaires automatiques',icon:'🧻',base:260},shop:{name:'Réassort automatique de l’épicerie',icon:'🛒',base:320},
- pool:{name:'Station de traitement de la piscine',icon:'🧪',base:320},resto:{name:'Cuisine automatisée',icon:'🍳',base:420},garden:{name:'Arrosage et tonte automatiques',icon:'💧',base:300}};
+ pool:{name:'Station de traitement de la piscine',icon:'🧪',base:320},resto:{name:'Cuisine automatisée',icon:'🍳',base:420},garden:{name:'Arrosage et tonte automatiques',icon:'💧',base:300},
+ cash:{name:'Collecte automatique du cash',icon:'💵',base:180}};
 export const EQUIP_GROWTH=1.55;
 export const equipLevel=(s,k)=>s.equip?.[k]|0;
-export const equipAvailable=(s,k)=>{const m=MISSIONS.find(x=>x.id===k);return !!EQUIP[k]&&!!m&&(!m.needs||!!s.unlocked[m.needs]);};
+export const equipAvailable=(s,k)=>{if(k==='cash')return true;const m=MISSIONS.find(x=>x.id===k);return !!EQUIP[k]&&!!m&&(!m.needs||!!s.unlocked[m.needs]);};
 export const equipPrice=(s,k)=>Math.round(EQUIP[k].base*EQUIP_GROWTH**equipLevel(s,k));
 export const equipCap=L=>1+L,equipRest=L=>6/(1+.18*(L-1)),equipBurst=L=>1.2+.25*equipCap(L);
 // Share of the time a piece of equipment works (for the panel): a burst, then a rest.
 export const equipDuty=L=>L>0?equipBurst(L)/(equipBurst(L)+equipRest(L)):0;
 export function buyEquip(s,k){if(!equipAvailable(s,k))return false;const p=equipPrice(s,k);if(s.money<p)return false;s.money-=p;s.equip??={};s.equip[k]=equipLevel(s,k)+1;popup(s,`${EQUIP[k].icon} ${EQUIP[k].name} niv. ${s.equip[k]}`,s.player.x,s.player.z,'info');return true;}
-function stepAutoBots(s,dt){if(!s.equip)return;s.autoBots??={};
- for(const k of Object.keys(EQUIP)){const L=equipLevel(s,k);if(!L||!equipAvailable(s,k))continue;
+// The cash drone empties the fuller till, then the other one, and brings the notes to the office, where they reach the account. It rests less at each level.
+export const cashRest=L=>16/(1+.3*(L-1));
+function stepCash(s,dt){const L=equipLevel(s,'cash');if(!L)return;const a=s.autoBots.cash??={x:DESK[0],z:DESK[1],heading:0,carry:[],cash:0,moving:false,rest:0,drone:true};
+ if(!(a.cash>=0))a.cash=0;if(a.rest>0){a.rest-=dt;a.moving=false;return;}a.speed=5+.5*Math.min(L,20);
+ a.seen??=[];const L2=[0,1].filter(i=>!a.seen.includes(i)&&s.piles[i]>=1).sort((i,j)=>s.piles[j]-s.piles[i]),i=L2[0],to=i!=null?CASH[i]:a.cash>0?DESK:null;if(!to){a.moving=false;a.seen=[];return;}
+ if(!move(a,to,dt,.2))return;if(i!=null){a.cash+=s.piles[i];s.piles[i]=0;a.seen.push(i);return;}
+ s.money+=a.cash;popup(s,`💵 +${Math.round(a.cash)} $`,DESK[0],DESK[1]);a.cash=0;a.seen=[];a.rest=cashRest(L);}
+function stepAutoBots(s,dt){if(!s.equip)return;s.autoBots??={};stepCash(s,dt);
+ for(const k of Object.keys(EQUIP)){const L=equipLevel(s,k);if(k==='cash'||!L||!equipAvailable(s,k))continue;
   const a=s.autoBots[k]??={x:1.2,z:7.6,heading:0,carry:[],cool:0,moving:false,idle:0,wants:null,phase:null,ax:0,loop:k,t:0,rest:0,drone:true};a.cap=equipCap(L);a.speed=60;a.loop=k;
   if(a.rest>0){a.rest-=dt;a.moving=false;continue;}a.t+=dt;stepHelperCore(s,a,dt);
   // End of the burst once its hands are empty (or a little later at most, giving back what is left).

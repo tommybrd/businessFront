@@ -96,6 +96,8 @@ export const LEVELS=[
  {id:'lvBurger',name:'Poste burger',after:'fastKitchen',base:450,growth:1.45,pos:[6.2,BACK_ROW],tip:'+25 % de capacité et de cadence'},
  {id:'lvSoda',name:'Machine à soda',after:'soda',base:350,growth:1.45,pos:[10.8,BACK_ROW],tip:'+25 % de capacité et de cadence'},
  {id:'chickenFeed',name:'Alimentation du poulet',after:'nuggets',base:260,growth:1.6,pos:[-6,-14.2],tip:'Poulet livré plus vite, +3 en stock, friteuse à nuggets plus rapide'},
+ {id:'cupFeed',name:'Gobelets en gros',after:'soda',base:240,growth:1.55,pos:[13,BACK_ROW],tip:'Gobelets livrés 19 % plus vite, +6 en stock'},
+ {id:'milkFeed',name:'Lait en citerne',after:'dessert',base:260,growth:1.55,pos:[16.5,-13.4],tip:'Lait livré 19 % plus vite, +4 en stock, machine à glaces plus rapide'},
  {id:'saladFert',name:'Engrais du potager',after:'salad',base:240,growth:1.6,pos:[-9.9,-14.7],tip:'Salades 15 % plus vite, bar à salades plus rapide'},
  {id:'serre',name:'Serre à salades',after:'salad',base:520,growth:1.7,pos:[-9.9,-17.9],tip:'Deux carrés de salade en plus'},
  {id:'beanRoast',name:'Café en grains',after:'coffee',base:280,growth:1.6,pos:[-5.3,-16.3],tip:'Grains livrés plus vite, +3 en stock, machine à café plus rapide'},
@@ -172,13 +174,13 @@ export const stationOpen=(s,id)=>!STATIONS[id].needs||!!s.unlocked[STATIONS[id].
 export const shelfOpen=(s,k)=>!SHELVES[k].needs||!!s.unlocked[SHELVES[k].needs];
 export const sourceOpen=(s,k)=>!!s.unlocked[SOURCES[k].needs];
 export const stationTime=(s,id)=>{const b=baseOf(id);return STATIONS[id].time*((b==='fryer'&&s.unlocked.fastFryer)||((b==='grill'||b==='burger')&&s.unlocked.fastKitchen)?.55:1)*.85**lvl(s,'cuisine')/lineMul(s,id)*(CHAIN_LEVEL[id]?.93**lvl(s,CHAIN_LEVEL[id]):1);};
-const CHAIN_LEVEL={nugget:'chickenFeed',coffee:'beanRoast',saladbar:'saladFert'};
+const CHAIN_LEVEL={nugget:'chickenFeed',coffee:'beanRoast',saladbar:'saladFert',icecream:'milkFeed'};
 const lineMul=(s,id)=>1+.25*(LINE[id]?lvl(s,LINE[id]):0);
 export const stationCaps=(s,id)=>({inCap:Math.round(STATIONS[id].inCap*stockMul(s)*lineMul(s,id)),outCap:Math.round(STATIONS[id].outCap*stockMul(s)*lineMul(s,id))});
 export const shelfCap=(s,k)=>Math.round(SHELVES[k].cap*(s.unlocked.shelf2?1.6:1)*stockMul(s));
-// The chicken feed and the coffee beans each have a level that fills their delivery faster and holds more (and speeds up the machine, see stationTime).
-const FEED={chicken:'chickenFeed',beans:'beanRoast'};
-export const sourceCap=(s,k)=>Math.round(((k==='meat'&&s.unlocked.meat2?16:SOURCES[k].cap)+(FEED[k]?3*lvl(s,FEED[k]):0))*stockMul(s));
+// Chicken, coffee beans, cups and milk each have a level that fills their delivery faster and holds more (all but the cups speed up their machine too, see stationTime).
+const FEED={chicken:'chickenFeed',beans:'beanRoast',cups:'cupFeed',milk:'milkFeed'},FEED_CAP={cups:6,milk:4};
+export const sourceCap=(s,k)=>Math.round(((k==='meat'&&s.unlocked.meat2?16:SOURCES[k].cap)+(FEED[k]?(FEED_CAP[k]??3)*lvl(s,FEED[k]):0))*stockMul(s));
 const sourceEvery=(s,k)=>(k==='meat'&&s.unlocked.meat2?1.1:SOURCES[k].every)*(FEED[k]?.84**lvl(s,FEED[k]):1)*(s.mkt?.slow?.[k]?2:1);
 export const plotOpen=(s,p)=>p.zone===3?!!s.unlocked.salad&&(!p.tier||lvl(s,'serre')>=p.tier):p.zone===1||!!s.unlocked.field2;
 export const growTime=(s,p)=>(s.unlocked.water?3.5:6)*(p?.zone===3?.85**lvl(s,'saladFert'):1);

@@ -48,7 +48,7 @@ for (const k of KINDS) {
     assert(ok === T.length, `${ok} cases achètent quand on s’arrête dessus, aucune en passant`); const first = tilesOf(G, G.create()).length; assert(first >= 1 && first <= 5, `${first} cases au départ, les autres viennent avec les objectifs`); }
   // Every button of the panels and cards is an order the engine knows: when it is not greyed out, it changes something.
   const rich = G.load(JSON.parse(JSON.stringify(w))); rich.money = 1e12; let nb = 0;
-  for (const p of G.panels) for (const b of buttons(p.view(rich))) { const t = G.load(JSON.parse(JSON.stringify(rich))); if (b.off || b.on) continue; assert.quiet ??= 0; if (!G.act(t, b.act)) assert(false, `panneau ${p.id} : « ${b.label} » (${b.act}) ne fait rien`); nb++; }
+  for (const p of G.panels) for (const b of buttons(p.view(rich))) { const t = G.load(JSON.parse(JSON.stringify(rich))); if (b.off || b.on) continue; assert.quiet ??= 0; if (!(b.act.startsWith('shop:') ? G.buy(t, b.act.slice(5)) : G.act(t, b.act))) assert(false, `panneau ${p.id} : « ${b.label} » (${b.act}) ne fait rien`); nb++; }
   const cards = P.spots(rich).map(([x, z]) => G.tap(rich, x, z)).filter(Boolean); assert(cards.length > 0, `${cards.length} objets touchables dans la scène`);
   for (const t of cards) { const C = G.card(rich, t); if (!C) continue; for (const b of buttons(C.rows)) { if (b.off || b.on) continue; const u = G.load(JSON.parse(JSON.stringify(rich))); if (!G.act(u, b.act)) assert(false, `fiche ${t} : « ${b.label} » (${b.act}) ne fait rien`); nb++; } }
   assert(nb >= 8, `${nb} décisions proposées, toutes comprises`);
