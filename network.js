@@ -6,7 +6,7 @@
 //  - From the national scale: a goal for each market, the brand and the central purchasing.
 // All this ends up in `c.net.f`, one factor per market that expand.js applies to the sales (o: own sites, f: franchises) and to the margin (g).
 // A network nobody has touched yet sells exactly what it sold before (every factor is 1).
-import {MARKETS,UNIT,marketsOf,price,sales,totals,dirCap,followed} from './expand.js';
+import {MARKETS,UNIT,SCALES,marketsOf,price,sales,totals,parts,care,scaleShare,dirCap,followed} from './expand.js';
 import {PROG,PKOF,PLACES,up,obey,tradePB,words} from './network-trades.js';
 import {LEVERS} from './network-levers.js';
 import {money as fmt} from './money.js';
@@ -97,12 +97,22 @@ export function month(c,kind,rand=Math.random,spend=()=>true,note=4){ensure(c,ki
  for(const s of N.st){const G=goalOf(c,s.m),w=G.w*leverOf(c,s.m).w;if(s.w&&--s.w[1]<=0){if(s.w[0]==='reno')s.e=100;else if(PROG[s.w[0]])s.q[s.w[0]]++;s.w=null;}
   up(s,-1.1*w/(1+.25*Math.max(0,(s.k==='own'?s.d:2)-1)));if(s.k==='fr'){obey(s,[.6,-.9,-1.8][s.p%3]);if(s.e<55&&s.c>60)up(s,2);}}
  for(const p of [...N.pb]){const s=findOf(c,p.i);if(!s)continue;const P=PB[p.k];if(chiefOn(c,s.m)){const o=P.o.find(o=>o[4]);if(pay(answerCost(c,kind,s,o))){apply(c,s,o);say(N,`${nameOf(s)} : réglé par le responsable de zone.`);continue;}}
-  if(--p.left>0)continue;const ok=rand()<(s.k==='own'?1-.75*.8**s.d:.3+.4*s.c/100);if(!ok)P.bad(s);N.pb=N.pb.filter(q=>q!==p);if(!P.quiet)say(N,ok?`${nameOf(s)} s’en est sorti sans vous.`:`${nameOf(s)} : « ${pbText(p,s).toLowerCase()} », mal géré faute de réponse.`);}
+  if(--p.left>0)continue;if(c.cx?.dg){const o=P.o.find(o=>o[4]);if(pay(answerCost(c,kind,s,o))){apply(c,s,o);say(N,`${nameOf(s)} : réglé à temps par la direction générale.`);continue;}}
+  const ok=rand()<(s.k==='own'?1-.75*.8**s.d:.3+.4*s.c/100);if(!ok)P.bad(s);N.pb=N.pb.filter(q=>q!==p);if(!P.quiet)say(N,ok?`${nameOf(s)} s’en est sorti sans vous.`:`${nameOf(s)} : « ${pbText(p,s).toLowerCase()} », mal géré faute de réponse.`);}
  for(const s of N.st)if(s.k==='own'&&s.e<70&&!s.w&&chiefOn(c,s.m)&&pay(renoPrice(c,kind,s)))s.w=['reno',1];
  if(N.pb.length<MAXPB&&N.st.length&&rand()<Math.min(.5,.12+.03*N.st.length)){const L=N.st.filter(s=>!s.w&&!N.pb.some(p=>p.i===s.i)),s=L[Math.floor(rand()*L.length)];
   if(s&&rand()<goalOf(c,s.m).p*(s.e<60?1:.8)){const K=pbFor(kind,s),k=K[Math.floor(rand()*K.length)];N.pb.push({i:s.i,k,left:WAIT});}}
  if(LEVERS[kind]){const x=LEVERS[kind].month(c,kind,toolsOf(c,kind,note,rand,pay));if(x>0)pay(x);else cost+=x;}
  refresh(c);return cost;}
+// ---- What each seat of the committee would find to improve in the whole network: [0..1, why] (see `needs` in board.js) ----
+export function netNeeds(c,kind,note){ensure(c,kind);const W=words(kind),N=c.net,P=parts(c,kind,note),rev=P.own+P.roy,p=v=>`${Math.round(100*v)} %`,mg=rev>0?(rev-P.cost-P.pay)/rev:.2,own=N.st.filter(s=>s.k==='own'),fr=N.st.filter(s=>s.k==='fr'),many=(n,t)=>`${n} ${n>1?W.many:W.one} ${t}`;
+ const cr=care(c),worn=own.filter(s=>s.e<60).length,alone=own.filter(s=>!s.d).length,bad=fr.filter(s=>s.c<50).length,L=SCALES.slice(1,c.scope+1).map(s=>scaleShare(c,kind,s.id,note)/100),sh=L.reduce((t,v)=>t+v,0)/Math.max(1,L.length),nt=clamp(note,0,5);
+ const most=(a,...o)=>o.reduce((m,x)=>x[0]>m[0]?x:m,a),r=([v,t])=>[clamp(v,.08,.95),t];
+ return {fin:r([.95-2.2*mg,mg<0?'le réseau perd de l’argent':`marge de ${p(mg)} dans le réseau`]),
+  ops:r(most([.2,'tout le réseau tourne bien'],[.2+1.5*(1-cr),`la direction ne suit bien que ${p(cr)} du réseau`],[.2+1.3*worn/Math.max(1,own.length),many(worn,'à rénover')],[.2+1.2*alone/Math.max(1,own.length),many(alone,'sans directeur')],[N.pb.length?.25+.15*N.pb.length:0,`${N.pb.length} ${N.pb.length>1?'imprévus en cours':'imprévu en cours'}`])),
+  com:r([.85-1.4*sh,`${p(sh)} du marché en moyenne`]),qual:r(most([(5-nt)/2.4,`note de ${(Math.round(nt*10)/10).toLocaleString('fr-FR')} sur 5`],[bad?.25+1.2*bad/Math.max(1,N.st.length):0,`${bad} ${bad>1?'franchisés négligent':'franchisé néglige'} la marque`]))};}
+// The zone managers, market by market: what the committee has on the ground. can: enough sites there to need one.
+export const chiefsOf=c=>IDS.filter(id=>c.mk[id].own+c.mk[id].fr>0).map(id=>({id,on:chiefOn(c,id),can:listOf(c,id).length>=CHIEF_MIN,pay:chiefPay(c,id),n:(c.mk[id].own+c.mk[id].fr)*UNIT[MARKETS[id].sc]}));
 // ---- What deserves a look, besides the decisions: at most five sites, the worst first ----
 export function watch(c){const out=[],wd=words(c.net.kd);for(const s of c.net.st){if(s.w||c.net.pb.some(p=>p.i===s.i))continue;if(s.k==='own'&&!s.d)out.push([3,s,`Personne ne dirige ${wd.ce}`]);else if(s.k==='fr'&&s.c<50)out.push([2.5-s.c/100,s,`Franchisé qui s’éloigne de la marque (${Math.round(s.c)} %)`]);else if(s.k==='own'&&s.e<62)out.push([2-s.e/100,s,`À remettre en forme : ${wd.state.toLowerCase()} ${Math.round(s.e)} %`]);}return out.sort((a,b)=>b[0]-a[0]).slice(0,5).map(([,s,t])=>({s,t}));}
 export {marketsOf,dirCap,followed};
