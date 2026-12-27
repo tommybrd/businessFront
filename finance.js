@@ -42,7 +42,7 @@ export const MONTHS=12,perYear=d=>d*MONTHS,perDay=y=>y/MONTHS;
 export const fixPay=p=>({fixed:Math.max(0,Math.round((+p?.fixed||0)*100)/100),pct:Math.max(0,Math.min(.5,Math.round((+p?.pct||0)*100)/100))});
 // What a business runs: robots (and their speed levels) and machine levels (every engine names them a little differently).
 export function sizeOf(s){const robots=(s.helpers??[]).filter(h=>h&&h.robot!==false).length,speed=(s.helpers??[]).reduce((t,h)=>t+pos(h?.vit),0);
- let machines=0;for(const k of ['levels','belts','equip'])for(const v of Object.values(s[k]??{}))machines+=pos(v);return {robots,speed,machines};}
+ let machines=0;for(const k of ['levels','belts','equip','copies'])for(const v of Object.values(s[k]??{}))machines+=pos(v);return {robots,speed,machines};}
 export function sizeCost(s){return (s.helpers??[]).filter(h=>h&&h.robot!==false).reduce((t,h)=>t+pos(h.paid),0);}
 // avg: the average monthly turnover of the business (its last months), which sets its size.
 export function chargesOf(s,kind,opt,avg=0){const z=sizeOf(s),F=FIXED[kind]??FIXED.arcade,A=pos(avg);

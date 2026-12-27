@@ -3,11 +3,11 @@ import {rate} from './speed.js';
 import {kindOf,keyOf,knownIds} from './instances.js';
 // Every business keeps running while you are anywhere on the site (at the HQ or in another business): the page you are on plays the others,
 // in real time, straight from their saves. Only one page per device does it (a small lock), a business that is open in another tab is left to
-// that tab, and incidents and bills wait for you (nothing gets worse while you are away; the robots do keep working).
+// that tab, and incidents and bills wait for you (nothing gets worse while you are away; the robots do keep working, and a technician comes for a broken machine).
 const KEYLOCK='flux-bg-lock-v1',STILL={x:0,z:0},ME=Math.random().toString(36).slice(2),STEP=.1,MAXCATCH=20;
 const waitBills=s=>{for(const b of s.bills??[])b.due=Math.max(b.due,s.t+60);};
 export const ENGINES={
- arcade:{mod:()=>import('./arcade-engine.js'),load:(m,j)=>m.loadArcade(j),step:(m,s,dt)=>m.stepArcade(s,dt,STILL),guard:s=>{s.away=true;s.eventTimer=Math.max(s.eventTimer??0,60);if(s.event&&s.event.kind!=='inspection')s.event=null;waitBills(s);},act:(m,s,c)=>m.manage(s,...c)},
+ arcade:{mod:()=>import('./arcade-engine.js'),load:(m,j)=>m.loadArcade(j),step:(m,s,dt)=>m.stepArcade(s,dt,STILL),guard:s=>{s.away=true;s.eventTimer=Math.max(s.eventTimer??0,60);if(s.event?.kind==='retard')s.event=null;waitBills(s);},act:(m,s,c)=>m.manage(s,...c)},
  camping:{mod:()=>import('./camping-engine.js'),load:(m,j)=>m.loadCamping(j),step:(m,s,dt)=>m.stepCamping(s,dt,STILL),guard:s=>{s.eventTimer=Math.max(s.eventTimer??0,60);waitBills(s);},act:(m,s,c)=>m.manage(s,...c)},
  saas:{mod:()=>import('./saas-engine.js'),load:(m,j)=>m.GAME.load(JSON.parse(j)),step:(m,s,dt)=>m.GAME.step(s,dt,STILL)},
  tube:{mod:()=>import('./tube-engine.js'),load:(m,j)=>m.GAME.load(JSON.parse(j)),step:(m,s,dt)=>m.GAME.step(s,dt,STILL)},

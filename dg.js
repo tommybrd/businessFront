@@ -17,7 +17,7 @@ export function settle(){let done=0;const V=HO.pilotView();for(const d of decisi
 // a further site stay the player's choice.
 export function wishes(kind,m,s,c){const out=[],slow=(c.need?.ops?.[0]??0)>=.7,fast=price=>{if(slow)for(const h of s.helpers??[]){const p=price(h.id);if(p>0)out.push({p,cmd:['upgrade','vit',h.id],t:`⚡ ${h.name??'Robot'} plus rapide`});}};
  if(m.GAME){for(const u of m.GAME.upgrades?.(s)??[])if(u.price>0&&!u.cancel&&!u.why&&!/^(par|stop):|^(net|plan)$/.test(u.id)&&!/par jour$/.test(u.desc??''))out.push({p:u.price,cmd:['buy',u.id],t:`${u.icon} ${u.name}`});fast(i=>(m.GAME.crew?.upgradePrice??m.upgradePrice)?.(s,'vit',i));}
- else if(kind==='arcade'){for(const k of m.BELT_LEGS)if(m.beltAvailable(s,k))out.push({p:m.beltPrice(s,k),cmd:['belt',k],t:'🏭 Convoyeur amélioré'});fast(i=>m.upgradePrice(s,'vit',i));}
+ else if(kind==='arcade'){for(const k of m.BELT_LEGS)if(m.beltAvailable(s,k))out.push({p:m.beltPrice(s,k),cmd:['belt',k],t:'🏭 Convoyeur amélioré'});for(const k of Object.keys(m.UNIT_BASE??{}))if(m.unitAvailable(s,k)&&(s.stations[k]?.busy??0)>.85)out.push({p:m.unitPrice(s,k),cmd:['unit',k],t:`🏭 ${m.STATIONS[k].name} : une machine de plus`});fast(i=>m.upgradePrice(s,'vit',i));}
  else if(kind==='camping'){for(const k of Object.keys(m.EQUIP))if(m.equipAvailable(s,k))out.push({p:m.equipPrice(s,k),cmd:['equip',k],t:`${m.EQUIP[k].icon} ${m.EQUIP[k].name}`});fast(i=>m.upgradePrice(s,'vit',i));}
  return out.sort((a,b)=>a.p-b.p);}
 export function invest(){let done=0;const V=HO.pilotView();for(const [id,r] of Object.entries(V.rows)){if(!r.dg||r.dg==='pr'||!r.o||r.o.fin?.owed>=1)continue;const v=HO.dgView(id);if(!v)continue;
