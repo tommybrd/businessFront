@@ -1,10 +1,10 @@
 import './mobile.js';
 import {startBackground} from './background.js';
-import {createHq,loadHq,KEY,moveHq,spotAt,roomsOf,arriveFrom,foundCompany,closeCompany,choices,freeSlot,nextId,expandHq,expandCost,slotsOf,buyControl,controlCost,CONTROL,companyRows,alerts,forecast,isFounded} from './hq-engine.js';
+import {createHq,loadHq,KEY,moveHq,spotAt,roomsOf,arriveFrom,foundCompany,closeCompany,choices,freeSlot,nextId,expandHq,expandCost,slotsOf,buyControl,controlCost,CONTROL,companyRows,alerts,forecast,isFounded,SLOTS} from './hq-engine.js';
 import {createHqScene} from './hq-scene.js';
 import {COMPANIES} from './companies.js';
-import {hrefOf,kindOf,labelOf} from './instances.js';
-import {holdingMoney,spend,netWorth,history as groupHistory,heartbeat,accounts,bank,bankWorth} from './holding.js';
+import {hrefOf,kindOf,labelOf,iconOf,netHref,INFO} from './instances.js';
+import {holdingMoney,spend,netWorth,history as groupHistory,heartbeat} from './holding.js';
 import {mountBank} from './hq-bank.js';
 import {mountBuy} from './hq-buy.js';
 import {groupBills,purchasing,maView} from './holding.js';
@@ -18,6 +18,9 @@ import {mountExpand} from './hq-expand.js';
 import {SCALES} from './expand.js';
 import {mountPilot} from './pilot-ui.js';
 import {GOODS,STORES,daysOf} from './market.js';
+import {holdDraw} from './hold.js';
+import {groupHtml,seatOf,CSS as groupCss} from './group-bilan.js';
+import {groupBooks} from './holding.js';
 let ownCache=null,ownAtT=-1e9;const ownNow=()=>{const n=performance.now();if(n-ownAtT>400){ownAtT=n;const v=ownView();ownCache={goods:Object.fromEntries(Object.entries(v.o.goods).map(([k,g])=>[k,g.l])),log:v.o.log,fortune:v.fortune,line:'Fortune personnelle '+fmtM(v.fortune)};}return ownCache;};
 let logCache=[],logAt=0;const logNow=()=>{const n=performance.now();if(n-logAt>500){logAt=n;logCache=ledger();}return logCache;};
 import {money as fmtM,num as fmtN} from './money.js';
@@ -71,7 +74,7 @@ $('enter').addEventListener('click',act);
 function updateSpot(dt){const sp=spotAt(S),r=roomOfSpot(sp),b=$('enter'),was=spot;spot=sp;
  if(!sp){b.hidden=true;hold=0;if(was){if(!$('foundpanel').hidden)$('foundpanel').hidden=true;}return;}
  b.hidden=false;b.className=sp.kind==='expand'?'build':sp.kind!=='door'?'console':r.state==='plot'?'build':'';
- $('enterlabel').textContent=sp.kind==='console'?'📊 Voir la vue globale':sp.kind==='bank'?'🏦 Entrer à la banque':sp.kind==='buy'?'🧾 Ouvrir la direction des achats':sp.kind==='ma'?'🤝 Fusions & acquisitions':sp.kind==='store'?'📦 Voir le marché et les réserves':sp.kind==='own'?'💎 Ouvrir mon patrimoine':sp.kind==='board'?'👔 Voir la direction':sp.kind==='expand'?`🏗️ Construire un bureau · ${fmt(expandCost(S))}`:r.state==='plot'?'🏗️ Ouvrir un bureau : choisir l’entreprise':`${r.company.icon} Entrer dans ${r.name}`;
+ $('enterlabel').textContent=sp.kind==='console'?'📊 Voir le bilan du groupe':sp.kind==='bank'?'🏦 Entrer à la banque':sp.kind==='buy'?'🧾 Ouvrir la direction des achats':sp.kind==='ma'?'🤝 Fusions & acquisitions':sp.kind==='store'?'📦 Voir le marché et les réserves':sp.kind==='own'?'💎 Ouvrir mon patrimoine':sp.kind==='board'?'👔 Voir la direction':sp.kind==='expand'?`🏗️ Construire un bureau · ${fmt(expandCost(S))}`:r.state==='plot'?'🏗️ Ouvrir un bureau : choisir l’entreprise':`${r.company.icon} Entrer dans ${r.name}`;
  if(r?.state==='open'){hold+=dt;b.lastElementChild.style.width=Math.min(100,hold/HOLD*100)+'%';if(hold>=HOLD)enterRoom(r);}else{hold=0;b.lastElementChild.style.width='0';}}
 // ---- Global view: the console of the control room ----
 const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e;};
@@ -80,19 +83,20 @@ function chart(){const H=groupHistory();if(H.length<2)return el('p','Les points 
  const all=H.flatMap(p=>[p[1],p[2]]),mn=Math.min(...all),mx=Math.max(...all),X=i=>(i/(H.length-1)*352+4).toFixed(1),Y=v=>(90-(v-mn)/Math.max(1,mx-mn)*80).toFixed(1);
  for(const [col,w,ix] of [['#9aa8b1',1.5,1],['#2b6fd6',2.5,2]]){const pl=document.createElementNS(ns,'polyline');pl.setAttribute('points',H.map((p,i)=>X(i)+','+Y(p[ix])).join(' '));pl.setAttribute('fill','none');pl.setAttribute('stroke',col);pl.setAttribute('stroke-width',w);pl.setAttribute('stroke-linejoin','round');svg.append(pl);}
  const wrap=el('div');const cap=el('p',`Valorisation du groupe (bleu) et compte (gris) · de ${fmt(mn)} à ${fmt(mx)} sur ${Math.max(1,Math.round((H[H.length-1][0]-H[0][0])/60000))} min`);wrap.append(svg,cap);return wrap;}
-function renderGlobal(){const body=$('globalbody');body.textContent='';refreshRows(performance.now());const W=netWorth(),m=holdingMoney()??0,n=rows.length;
- const sum=el('div',null,'sum');const A=accounts(),inCo=Object.values(A).reduce((t,a)=>t+a.money,0);for(const [k,v] of [['Trésorerie du QG',fmt(m)],['Caisses des entreprises',fmt(inCo)],['Valeur des entreprises (part du groupe)',fmt(Object.values(maView().rows).reduce((t,r)=>t+r.value*r.owned,0))],...(()=>{const L=Object.values(expNow());return L.length?[['Implantations, résultat par an',fmt(L.reduce((t,x)=>t+x.net,0))]]:[];})(),['Banque (épargne + actions − crédit)',fmt(bankWorth({bank:bank()}))],['Valorisation du groupe',fmt(W)],['Votre fortune personnelle (à part)',fmt(ownNow().fortune)],['Entreprises',`${n} · ${slotsOf(S)} bureaux`]]){sum.append(el('span',k),el('b',v));}body.append(sum);
+let gTab='res',gPer='an',gCo=null,gHtml='';const gHeld=holdDraw($('globalpanel'));document.head.append(Object.assign(document.createElement('style'),{textContent:groupCss}));
+const unitName=u=>u.net_?`Réseau ${INFO[u.kind].name}`:labelOf(u.id,S.names);
+const seatNow=G=>seatOf({slots:slotsOf(S),slot0:SLOTS,control:S.control,costs:{slot:i=>expandCost({slots:SLOTS+i}),control:controlCost}},G.bank,G.mkt,G.opt,G.riv);
+function renderGlobal(force=true){if(!force&&gHeld())return;const body=$('globalbody');const G=groupBooks(),html=groupHtml({G,seat:seatNow(G),worth:netWorth(),tab:gTab,per:gPer,co:gCo,name:unitName,icon:u=>u.net_?'🌍':iconOf(u.id),href:u=>u.net_?netHref(u.kind):hrefOf(COMPANIES.find(c=>c.id===u.kind).href,u.id)});
+ if(gTab!=='ctl'&&html===gHtml&&!force)return;gHtml=html;const top=$('globalpanel').scrollTop;body.innerHTML=html;if(gTab==='ctl')renderControl(body);$('globalpanel').scrollTop=top;}
+$('globalbody').addEventListener('click',e=>{const b=e.target.closest('[data-gtab],[data-gper],[data-gco]');if(!b)return;const d=b.dataset;if(d.gtab){gTab=d.gtab;$('globalpanel').scrollTop=0;}else if(d.gper)gPer=d.gper;else gCo=gCo===d.gco?null:d.gco;renderGlobal();
+ const k=d.gtab?`[data-gtab="${d.gtab}"]`:d.gper?`[data-gper="${d.gper}"]`:`[data-gco="${d.gco}"]`;$('globalbody').querySelector(k)?.focus({preventScroll:true});});
+// The tools of the control room: history, alerts, forecast, and the levels that open them.
+function renderControl(body){refreshRows(performance.now());const W=netWorth(),C=S.control;
  const room=(()=>{try{return JSON.parse(sessionStorage.getItem('mf-room'));}catch{return null;}})();if(room?.code)body.append(el('p',`👥 Partie à plusieurs en cours (code ${room.code}) : elle reprend dès que vous retournez dans une entreprise.`,'lock'));
- const C=S.control;
- if(C<CONTROL.length)body.append(el('p','🛠️ Améliorez la salle de contrôle (en bas) pour débloquer de nouveaux écrans.','lock'));
  if(C>=1){body.append(el('h3','📈 Historique'));body.append(chart());}
- body.append(el('h3','🏢 Entreprises'));
- for(const r of rows){const c=COMPANIES.find(c=>c.id===r.kind),d=el('div',null,'co');d.append(el('span',r.icon,'ico'),el('b',r.name),(()=>{const a=el('a','Entrer');a.href=hrefOf(c.href,r.id);return a;})());
-  const bits=!r.started?['Pas encore ouverte']:[`${r.dayLabel} ${r.day??1}`,r.revenue!=null?'recettes '+fmt(r.revenue*12)+' par an':'premier mois en cours',...(r.stars?[(+r.stars).toFixed(1)+'★']:[])];
-  if(C>=4&&r.started)bits.push(...(r.rep!=null?['réputation '+(+r.rep).toFixed(1)]:[]),`${r.bills} facture${r.bills>1?'s':''}${r.late?' (retard)':''}`,...(r.lost!=null?[`${r.lost} client${r.lost>1?'s':''} perdu${r.lost>1?'s':''}`]:[]));
-  d.append(el('small',bits.join(' · ')));body.append(d);}
  if(C>=2){body.append(el('h3','🔔 Alertes'));const A=alerts(rows);if(!A.length)body.append(el('div','Tout va bien : rien ne demande votre visite.','alert ok'));for(const a of A)body.append(el('div',a.t,'alert'));}
- if(C>=3){body.append(el('h3','🔮 Prévisions'));const F=forecast(rows,W);body.append(el('div',F.perDay?`Recettes au rythme actuel : ${fmt(F.perDay*12)} par an pour l’ensemble du groupe.`:'Pas encore de mois terminé : les prévisions apparaîtront après le premier.','alert ok'));if(F.next&&F.days)body.append(el('div',`🏁 Prochain palier ${fmt(F.next)} : environ ${F.days} mois à ce rythme.`,'alert ok'));}
+ if(C>=3){body.append(el('h3','🔮 Prévisions'));const F=forecast(rows,W);body.append(el('div',F.perDay?`Recettes au rythme actuel : ${fmt(F.perDay*12)} par an pour l’ensemble des entreprises, réseaux à part.`:'Pas encore de mois terminé : les prévisions apparaîtront après le premier.','alert ok'));if(F.next&&F.days)body.append(el('div',`🏁 Prochain palier ${fmt(F.next)} : environ ${F.days} mois à ce rythme.`,'alert ok'));}
+ if(C>=4){body.append(el('h3','🔎 Détails par entreprise'));for(const r of rows){if(!r.started)continue;const d=el('div',null,'co');d.append(el('span',r.icon,'ico'),el('b',r.name),el('span'),el('small',[...(r.rep!=null?['réputation '+(+r.rep).toFixed(1)]:[]),`${r.bills} facture${r.bills>1?'s':''}${r.late?' (retard)':''}`,...(r.lost!=null?[`${r.lost} client${r.lost>1?'s':''} perdu${r.lost>1?'s':''}`]:[])].join(' · ')));body.append(d);}}
  body.append(el('h3','🛠️ Salle de contrôle'));
  CONTROL.forEach((L,i)=>{const done=C>i,next=C===i,d=el('div',null,'lvl'+(done?' done':''));const t=el('div');t.append(el('b',`Niveau ${i+1} · ${L.name}`),el('small',L.desc));d.append(t);
   if(done)d.append(el('span','Installé'));else if(next){const b=el('button',fmt(controlCost(i)),'btn');b.disabled=(holdingMoney()??0)<controlCost(i);b.onclick=()=>{if(buyControl(S,spend)){save();renderGlobal();}};d.append(b);}else d.append(el('span','—'));body.append(d);});}
@@ -161,7 +165,7 @@ function hint(){if(msg&&performance.now()-msgAt<5000)return msg;const sp=spot,r=
 let hudAt=0;function hud(now){if(now-hudAt<250)return;hudAt=now;refreshRows(now);netWorth0=netWorth();const m=holdingMoney()??0;$('money').textContent=fmt(m);$('worth').textContent=fmt(netWorth0);$('me').textContent=fmt(myMoney());$('count').textContent=`${rows.length}/${slotsOf(S)}`;$('hint').textContent=hint();
  // On a phone the hint and the action button share the bottom of the screen: the hint sits above the button.
  {const h=$('hint').style;if(innerWidth<=600&&!$('enter').hidden)h.setProperty('bottom',`${Math.round(innerHeight-$('enter').getBoundingClientRect().top+8)}px`,'important');else h.removeProperty('bottom');}
- if(!$('globalpanel').hidden&&now-gAt>2500){gAt=now;renderGlobal();}if(bankUi.isOpen)bankUi.draw();if(buyUi.isOpen)buyUi.draw();if(maUi.isOpen)maUi.draw();if(finUi.isOpen)finUi.draw();if(boardUi.isOpen)boardUi.draw();if(expUi.isOpen)expUi.draw();if(now-beatAt>4000){beatAt=now;heartbeat();}}
+ if(!$('globalpanel').hidden&&now-gAt>2500){gAt=now;renderGlobal(false);}if(bankUi.isOpen)bankUi.draw();if(buyUi.isOpen)buyUi.draw();if(maUi.isOpen)maUi.draw();if(finUi.isOpen)finUi.draw();if(boardUi.isOpen)boardUi.draw();if(expUi.isOpen)expUi.draw();if(now-beatAt>4000){beatAt=now;heartbeat();}}
 let beatAt=0;
 let gAt=0,last=performance.now(),saveAt=0;
 function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;moving=moveHq(S,dt,input());updateSpot(dt);scene.update(dt);hud(now);if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}

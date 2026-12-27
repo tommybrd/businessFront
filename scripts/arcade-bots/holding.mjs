@@ -104,6 +104,16 @@ assert(holdingMoney() === 1600 && spend(100) && holdingMoney() === 1500, 'dépen
 assert(!spend(1e9) && !spend(-5), 'le QG ne dépense pas plus qu’il n’a');
 assert(bankLevel('rate') && bank().level.rate === 1 && holdingMoney() === 900 && !bankLevel('inconnu'), 'niveau de la banque payé par le QG (600 $)');
 
+// The slate: the old loan, swollen by its own interest, is struck off once; the interest of a new loan never makes it grow while the treasury can pay.
+store.clear(); save('marketfront-holding', { v: 2, money: 5e6, pend: {}, rules: {}, seen: {}, log: [], hist: [[1, 5e6, -2e9]], bank: { savings: 1e6, debt: 2e9, stocks: {} } }); save(AK, { money: 1, day: 9, lastDay: { revenue: 5e8 } });
+{ const worth = netWorth(); let b = bank(); assert(b.slate === 2e9 - 1e6 && b.debt === 1e6 && worth >= 5e6, `crédit de 2 Md$ : ${b.slate / 1e9} Md$ sur l’ardoise, valorisation de nouveau positive`);
+  const seen = () => JSON.parse(store.get('marketfront-holding')); bankDo('withdraw', null, 1e6); assert(seen().bank.v === 2 && seen().log.some(l => /ardoise/.test(l[3])), 'le passage est noté, une seule fois');
+  const back = n => { const o = seen(); o.bank.night -= n * 300 * 1000; save('marketfront-holding', o); };
+  const d0 = bank().debt, m0 = holdingMoney(); back(10); b = bank(); bankDo('zzz'); assert(b.debt === d0, 'dix nuits : le crédit ne grossit plus'); assert(holdingMoney() < m0 && holdingMoney() > m0 - 2e5, `les intérêts sortent de la trésorerie (${Math.round(m0 - holdingMoney())} $)`); assert(bank().slate === 2e9 - 1e6, 'l’ardoise ne bouge pas');
+  assert(bankDo('borrow', null, 1000), 'l’ardoise ne bloque pas un nouveau crédit'); const m1 = holdingMoney(); assert(bankDo('slate', null, 1e6) && bank().slate === 2e9 - 2e6 && holdingMoney() === m1 - 1e6, 'on peut la rembourser petit à petit');
+  const o = seen(); o.money = 0; o.bank.debt = 1e9; save('marketfront-holding', o); for (let i = 0; i < 40; i++) { back(12); bankDo('zzz'); } const lim = B.loanLimit(bank(), 5e8); assert(bank().debt <= Math.max(1e9, lim), 'sans trésorerie, les intérêts s’arrêtent au plafond de crédit');
+  assert(bankDo('forgive') && bank().slate === 0 && !bankDo('forgive'), 'on peut l’effacer pour de bon'); const f = B.newBank(0); f.debt = 5; assert(!B.toSlate(f) && f.debt === 5, 'une banque neuve n’a pas d’ardoise'); }
+
 // ---- 7. Net worth and history ----
 store.clear(); save('marketfront-holding', { v: 2, money: 100, pend: {}, rules: {}, seen: {}, log: [], hist: [], bank: { savings: 50, debt: 20, stocks: { frit: { price: 20, owned: 2, paid: 30 } } } });
 save(AK, { money: 70, safe: 40, piles: [10, 0], day: 1 }); save(CK, { money: 30, day: 1 });
