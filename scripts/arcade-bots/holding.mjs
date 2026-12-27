@@ -76,7 +76,14 @@ assert(B.act(h, 'sell', 'frit', 4) && st.owned === 6, 'vente d’actions');
 assert(!B.act(h, 'buy', 'camp', 1), 'une action de la salle des marchés n’est pas cotée au niveau 0');
 // Time: nights pay interest, prices move, a long absence is caught up but capped.
 const t1 = h.bank; const s0 = t1.savings, d0 = t1.debt; let seed = 7; const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-const out = B.tick(t1, 5 * 60 * 1000 + 1, rand); assert(out.gain === Math.round(s0 * .02) && out.cost === Math.round(d0 * .05) && t1.savings === s0 + out.gain && t1.debt === d0 + out.cost, `une nuit (5 min) : l’épargne rapporte ${out.gain} $, le crédit coûte ${out.cost} $`);
+const out = B.tick(t1, 5 * 60 * 1000 + 1, rand); assert(out.gain === Math.round((s0 - d0) * .02) && out.cost === 0 && t1.savings === s0 + out.gain && t1.debt === d0 + out.cost, `une nuit (5 min) : l’épargne rapporte ${out.gain} $, le crédit qu’elle couvre ne coûte rien`);
+{ const year = d => { const b = B.newBank(0); b.debt = d; for (let i = 1; i <= 18; i++) B.tick(b, B.NIGHT * 1000 * i + 1, rand); return b.debt / d - 1; }; // 18 nights = 5 years
+  const [a, m, g] = [1e5, 1e7, 1e9].map(year); assert(a > .25 && a < .29 && m < a && g < m && g > .15, `crédit sur 5 ans : +${(a * 100).toFixed(0)} % pour 100 k$, +${(m * 100).toFixed(0)} % pour 10 M$, +${(g * 100).toFixed(0)} % pour 1 Md$`);
+  assert(B.loanYear(1e6) === 5e4 && B.loanYear(5e7) === 5e4 + 49e6 * .04, 'le taux baisse par tranche, sans saut');
+  // Never worse than the former 5 % a night, and borrowing to fill the savings account earns nothing.
+  for (const level of [0, 4]) for (const sv of [0, 1e4, 1e6, 1e8]) for (const d of [0, 1e4, 1e6, 1e8]) { const b = B.newBank(0); b.level.rate = level; b.savings = sv; b.debt = d; const o = B.tick(b, B.NIGHT * 1000 + 1, rand), old = Math.min(sv, B.savingsCap(b)) * B.rate(b) - d * .05;
+    if (o.gain - o.cost < old - 1) assert(false, `plus cher qu’avant : épargne ${sv}, crédit ${d}`); const c = B.newBank(0); c.level.rate = level; c.savings = sv + d; c.debt = d; const o2 = B.tick(c, B.NIGHT * 1000 + 1, rand), e = B.newBank(0); e.level.rate = level; e.savings = sv; if (o2.gain - o2.cost > B.tick(e, B.NIGHT * 1000 + 1, rand).gain + 1) assert(false, 'emprunter pour épargner rapporte'); }
+  assert(true, 'jamais plus cher qu’avant, et emprunter pour épargner ne rapporte rien'); }
 assert(Object.values(t1.stocks).every(x => x.hist.length > 1 && x.price >= 1), 'les cours ont bougé');
 const far = B.newBank(0); far.savings = 1000; B.tick(far, 10 * 24 * 3600 * 1000, rand); assert(far.savings < 1000 * 1.02 ** 13 && far.savings > 1000 * 1.02 ** 11, `longue absence : au plus 12 nuits rattrapées (${far.savings} $)`);
 const back = B.newBank(10000); const sv = back.savings; B.tick(back, 0, rand); assert(back.savings === sv && back.tickAt === 0, 'une horloge qui recule ne casse rien');

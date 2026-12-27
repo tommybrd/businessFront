@@ -3,9 +3,9 @@
 import {holdDraw} from './hold.js';
 import {accounts,transfer,setSweep,ledger,holdingMoney,bank,bankDo,bankLevel,groupRevenue,bankWorth} from './holding.js';
 import {kindOf,labelOf,iconOf,validId} from './instances.js';
-import {listed,rate,loanLimit,portfolio,levelCost,LEVELS,LOAN_RATE,STOCK_EVERY,savingsCap} from './bank.js';
+import {listed,rate,loanLimit,portfolio,levelCost,LEVELS,loanRate,loanCost,LOAN_STEPS,NIGHT,YEAR,STOCK_EVERY,savingsCap} from './bank.js';
 import {money as fmtM,num as fmtN} from './money.js';
-const fmt=v=>fmtM(v);
+const fmt=v=>fmtM(v),pct=v=>(v*100).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %';
 const el=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
 const TABS=[['transfers','💸 Virements'],['savings','🏦 Épargne et crédit'],['market','📈 Bourse'],['levels','🛠️ Banque']];
 function spark(hist){const w=84,h=34,mn=Math.min(...hist),mx=Math.max(...hist),ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('width',w);svg.setAttribute('height',h);
@@ -34,8 +34,8 @@ export function mountBank({panel,tabs,body,onChange}){let tab='transfers',key=''
    for(const [t,id,amt,why] of L){const name=validId(id)?iconOf(id)+' '+labelOf(id):id==='bank'?'🏦 Banque':'🏛️ QG',d=el('div','mv');d.append(el('span',null,`${new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${name} · ${why}`),el('b',amt>0?'up':amt<0?'down':'',amt?(amt>0?'+':'−')+fmt(Math.abs(amt)):''));body.append(d);}
   }
   else if(tab==='savings'){const lim=loanLimit(b,groupRevenue());
-   body.append(sum([['Trésorerie du QG',fmt(h)],[`Épargne (+${(rate(b)*100).toFixed(1).replace('.',',')} %/nuit jusqu’à ${fmt(savingsCap(b))})`,fmt(b.savings)],['Actions',fmt(portfolio(b))],[`Crédit (${LOAN_RATE*100} %/nuit)`,fmt(b.debt)],['Valeur nette de la banque',fmt(bankWorth({bank:b}))]]));
-   body.append(el('p',null,'Banque fictive du groupe. Une nuit dure 5 minutes : l’épargne rapporte, le crédit coûte. Le plafond de crédit suit les recettes de toutes vos entreprises.'));
+   body.append(sum([['Trésorerie du QG',fmt(h)],[`Épargne (+${pct(rate(b)*YEAR/NIGHT)} par an jusqu’à ${fmt(savingsCap(b))})`,fmt(b.savings)],['Actions',fmt(portfolio(b))],[`Crédit (${pct(loanRate(b.debt))} par an)`,fmt(b.debt)],...(b.debt>0?[['Intérêts du crédit par an',fmt(Math.round(loanCost(b)))]]:[]),['Valeur nette de la banque',fmt(bankWorth({bank:b}))]]));
+   body.append(el('p',null,`Le crédit coûte ${LOAN_STEPS.map(([top,r],i)=>`${pct(r)} par an ${i===0?`jusqu’à ${fmt(top)}`:top<Infinity?`de ${fmt(LOAN_STEPS[i-1][0])} à ${fmt(top)}`:'au-delà'}`).join(', ')}. La part couverte par votre épargne ne coûte rien et ne rapporte rien. Le plafond suit les recettes de toutes vos entreprises.`));
    four(sec('Placer sur l’épargne','en % de la trésorerie du QG',shares(pc,cash,v=>bankDo('deposit',null,v))));
    four(sec('Retirer de l’épargne','en % de l’épargne',shares(pc,()=>bank().savings,v=>bankDo('withdraw',null,v))));
    four(sec('Emprunter',`en % du crédit encore disponible · plafond ${fmt(lim)}`,shares(p=>p===1?'Maximum':pc(p),()=>Math.max(0,loanLimit(bank(),groupRevenue())-Math.ceil(bank().debt)),v=>bankDo('borrow',null,v))));
