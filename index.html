@@ -1,58 +1,258 @@
 <!doctype html>
+<!-- Home page of the public site: scripts/publish.sh copies it to index.html and writes the date of the update ([data-maj]). The news are written by hand. -->
 <html lang="fr">
 <head>
- <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#b7c9d6">
- <title>MarketFront — QG</title><link rel="icon" href="./icon-180.png">
- <style>
-  html,body{margin:0;height:100%;overflow:hidden;background:#b7c9d6;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none}
-  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-  .hud{position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 24px);gap:8px;z-index:2}
-  .chip{background:#ffffffe8;color:#26343f;border-radius:14px;padding:7px 13px;font-weight:900;font-size:20px;box-shadow:0 3px 0 #0002}.chip small{display:block;font-size:10px;font-weight:700;color:#6b7a84}
-  .brand{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;z-index:2;background:#ffffffe8;color:#26343f;border-radius:14px;padding:7px 12px;font-weight:900;font-size:13px;letter-spacing:.3px;box-shadow:0 3px 0 #0002}.brand small{display:block;font-size:10px;letter-spacing:0;color:#6b7a84}
-  #hint{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#26343fdd;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:15px;max-width:min(calc(100vw - 200px),520px);text-align:center;z-index:2;pointer-events:none}
-  #dock{position:fixed;right:12px;bottom:max(18px,env(safe-area-inset-bottom));z-index:3;display:flex;gap:8px}
-  #dock button{border:0;border-radius:12px;background:#ffffffe8;padding:9px 13px;font:inherit;font-size:14px;font-weight:800;color:#26343f;cursor:pointer;box-shadow:0 3px 0 #0002}
-  #enter{position:fixed;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 62px);transform:translateX(-50%);z-index:4;border:0;border-radius:14px;background:#2f9e4f;color:#fff;font:inherit;font-size:17px;font-weight:900;padding:12px 20px;cursor:pointer;box-shadow:0 4px 0 #0003;overflow:hidden}#enter i{position:absolute;left:0;bottom:0;height:4px;background:#fff;width:0}
-  #enter.build{background:#c98a14}#enter.console{background:#2b6fd6}
-  .panel{position:fixed;right:12px;bottom:max(64px,calc(env(safe-area-inset-bottom) + 64px));z-index:5;width:min(400px,calc(100vw - 24px));max-height:calc(100vh - 140px);overflow:auto;background:#fffffff5;color:#26343f;border-radius:16px;box-shadow:0 8px 30px #0003;padding:14px;box-sizing:border-box}
-  .panel header{display:flex;justify-content:space-between;align-items:center;font-size:16px}.panel header button{border:0;background:#eef2f4;border-radius:8px;width:30px;height:30px;font-size:14px;cursor:pointer}
-  .panel p{margin:8px 0;font-size:12.5px;color:#5b6a73}.panel h3{font-size:14px;margin:14px 0 6px}
-  .sum{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:13.5px}.sum b{text-align:right;font-variant-numeric:tabular-nums}
-  .co{display:grid;grid-template-columns:40px 1fr auto;gap:2px 10px;align-items:center;padding:9px 0;border-top:1px solid #e3e8eb;font-size:13.5px}.co .ico{grid-row:span 2;font-size:28px;text-align:center}.co b{font-size:14.5px}.co small{color:#6b7a84;font-weight:700}.co a{border-radius:9px;background:#eef2f4;color:#26343f;font-weight:800;font-size:12.5px;padding:6px 10px;text-decoration:none;grid-row:span 2}
-  .lock{padding:8px 10px;border-radius:10px;background:#eef2f4;color:#6b7a84;font-size:12.5px;font-weight:700;margin-top:6px}
-  .alert{padding:7px 10px;border-radius:10px;background:#fdecea;color:#a1281c;font-size:13px;font-weight:700;margin-top:6px}.alert.ok{background:#effaf1;color:#2f9e4f}
-  .lvl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:8px 0;border-top:1px solid #e3e8eb;font-size:13px}.lvl small{display:block;color:#6b7a84;font-weight:700}.lvl.done b::before{content:'✅ '}
-  .big{width:100%;margin-top:10px;border:0;border-radius:12px;background:#2f9e4f;color:#fff;font:inherit;font-weight:800;font-size:15px;padding:11px;cursor:pointer;box-shadow:0 3px 0 #0002}.big:disabled{background:#d7dee2;color:#6b7a84;box-shadow:none;cursor:not-allowed}
-  .btn{border:0;border-radius:9px;background:#2b6fd6;color:#fff;font:inherit;font-size:12.5px;font-weight:800;padding:7px 11px;cursor:pointer}.btn:disabled{background:#d7dee2;color:#6b7a84;cursor:not-allowed}
-  #chart{width:100%;height:96px;display:block;background:#f4f7f9;border-radius:10px}
-  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tabs button{flex:1 1 auto;border:0;border-radius:9px;background:#eef2f4;padding:8px 6px;font:inherit;font-size:12.5px;font-weight:800;color:#26343f;cursor:pointer}.tabs button[aria-pressed="true"]{background:#26343f;color:#fff}
-  #bankpanel,#buypanel,#mapanel,#finpanel{width:min(440px,calc(100vw - 24px))}#finpanel .mv>span{flex:1}#finpanel .mv b{font-variant-numeric:tabular-nums}#finpanel .mv .pc{font-style:normal;min-width:54px;text-align:right;color:#7d8e99;font-variant-numeric:tabular-nums}#finpanel .mv.head{font-size:10.5px;text-transform:uppercase;letter-spacing:.3px;color:#9aa8b1;border-top:none;padding-bottom:0}#finpanel .mv.head b{font-weight:700}.co.pick{grid-template-columns:34px 1fr auto}.co.pick small{grid-column:2/4}.xfer{padding:10px 0;border-top:1px solid #e3e8eb;display:grid;gap:6px}.xfer small{color:#6b7a84;font-weight:700}.btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.btns .lab{font-size:11.5px;font-weight:800;color:#6b7a84;min-width:64px}
-  .btns button{border:0;background:#eef2f4;border-radius:9px;padding:7px 10px;font:inherit;font-size:12.5px;font-weight:800;color:#26343f;cursor:pointer}.btns button:disabled{opacity:.4;cursor:default}.rule{font-size:12.5px;font-weight:700;color:#44535c}.rule select{font:inherit;font-size:13px;padding:4px 6px;border-radius:8px;border:1.5px solid #d3dbe0}
-  #bankbody h3,#buybody h3,#mabody h3{font-size:14px;margin:12px 0 6px;display:flex;justify-content:space-between;gap:8px}#bankbody h3 small{font-weight:700;color:#6b7a84}.mv .btn{flex:none}.rule input{margin-right:4px}.mv{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:4px 0;border-top:1px solid #f0f3f5;color:#44535c}.up{color:#2f9e4f}.down{color:#e8483a}
-  .stock{display:grid;grid-template-columns:1fr 84px;gap:2px 8px;align-items:center;padding:8px 0;border-top:1px solid #e3e8eb;font-size:13px}.stock svg{grid-row:span 2}.stock .btns{grid-column:1/-1}
-  #stick{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:#ffffff40;border:3px solid #ffffff90;z-index:4;pointer-events:none}
-  #knob{position:absolute;left:50%;top:50%;width:46px;height:46px;border-radius:50%;background:#ffffffd8;transform:translate(-50%,-50%)}
-  @media(min-width:601px){#hint{bottom:max(74px,calc(env(safe-area-inset-bottom) + 74px));left:12px;transform:none;max-width:max(180px,calc(100vw - 700px));text-align:left;font-size:13.5px}}
-  @media(max-width:600px){#dock{gap:5px}#dock button{flex:1 1 auto;padding:9px 6px}#dock span{display:none}.brand{display:none}.hud{top:max(6px,env(safe-area-inset-top));left:6px;right:6px;max-width:none;flex-wrap:nowrap;gap:4px}.chip{flex:1 1 0;min-width:0;font-size:14px;padding:4px 6px;border-radius:10px;white-space:nowrap;overflow:hidden}#hint{width:max-content;max-width:calc(100vw - 130px);left:calc(50% - 44px);font-size:13px;padding:8px 10px}}
- </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MarketFront : jeu de gestion d’entreprises gratuit, dans le navigateur</title>
+<meta name="description" content="MarketFront est un jeu de gestion gratuit en 3D. Ouvrez un restaurant, un camping, un hôtel ou une start-up, automatisez-les, puis dirigez tout le groupe. Sans installation ni compte.">
+<meta name="theme-color" content="#ffc93c">
+<link rel="icon" href="./icon-180.png"><link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="canonical" href="https://tommybrd.github.io/businessFront/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="MarketFront"><meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://tommybrd.github.io/businessFront/">
+<meta property="og:title" content="MarketFront : neuf entreprises à monter, un groupe à diriger">
+<meta property="og:description" content="Un jeu de gestion gratuit en 3D, à jouer dans le navigateur, sur ordinateur ou téléphone.">
+<meta property="og:image" content="https://tommybrd.github.io/businessFront/images/partage.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "MarketFront", "url": "https://tommybrd.github.io/businessFront/", "image": "https://tommybrd.github.io/businessFront/images/partage.jpg", "description": "Jeu de gestion d’entreprises gratuit en 3D, à jouer dans le navigateur.", "genre": ["Gestion", "Simulation"], "gamePlatform": "Navigateur web", "inLanguage": "fr", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light;--jaune:#ffc93c;--encre:#16202b;--nuit:#1d2f6f;--rouge:#d93a2b;--gris:#4b5863;--trait:#d9dfe4;--bord:max(5vw,18px,calc((100vw - 1240px)/2))}
+*{box-sizing:border-box;min-width:0;margin:0}
+html{scroll-padding-top:64px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{background:#fff;color:var(--encre);font:400 17px/1.6 Rubik,'Trebuchet MS',Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}
+h1,h2,h3{font-weight:800;line-height:1.06;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:clamp(38px,4.5vw,58px)}h2{font-size:clamp(31px,3.4vw,44px)}h3{font-size:22px;letter-spacing:-.005em;line-height:1.2}
+:focus-visible{outline:3px solid var(--encre);outline-offset:3px;border-radius:6px}
+.bouton{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 30px;border-radius:12px;background:var(--encre);color:#fff;font-weight:700;font-size:18px;text-decoration:none}
+.bouton:hover{background:#2b3a49}
+
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px 26px;padding:8px var(--bord);background:var(--jaune)}
+.marque{display:flex;align-items:center;gap:10px;margin-right:auto;font-weight:800;font-size:21px;letter-spacing:-.01em;text-decoration:none}
+nav{display:flex;gap:22px;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+nav a{flex:none;display:flex;align-items:center;min-height:44px;white-space:nowrap;font-size:16px;font-weight:500;text-decoration:none;box-shadow:inset 0 0 0 transparent}
+nav a:hover,nav a[aria-current]{box-shadow:inset 0 -3px 0 var(--encre)}
+header .bouton{min-height:44px;padding:0 22px;font-size:16px}
+
+.debut{position:relative;background:var(--jaune);padding:clamp(30px,6vh,72px) var(--bord) 0;min-height:min(680px,calc(100vh - 60px));overflow:hidden}
+.debut>div{position:relative;z-index:1;width:min(38%,470px)}
+.debut p{margin-top:18px;font-size:18px}
+.debut img{position:absolute;left:37%;top:0;width:auto;max-width:none;height:100%}
+.liens{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;margin-top:28px}
+.liens a:not(.bouton){padding:12px 0;font-weight:500}
+.debut .maj{font-size:15px;margin-top:22px}
+
+.bande{padding:clamp(48px,7vw,92px) var(--bord)}
+.chapo{max-width:62ch;margin-top:16px}
+.trois{display:grid;grid-template-columns:repeat(3,1fr);gap:28px clamp(24px,4vw,56px);margin-top:36px}
+.trois p{margin-top:8px;color:var(--gris)}
+
+.metiers{padding-bottom:0}
+.choix{display:flex;flex-wrap:wrap;gap:7px;margin:28px 0}
+.choix button{min-height:46px;padding:0 13px;border:2px solid var(--trait);border-radius:12px;background:#fff;color:var(--encre);font:500 16px/1 Rubik,Arial,sans-serif;cursor:pointer}
+.choix button:hover{border-color:var(--encre)}
+.choix button[aria-selected=true]{background:var(--c);border-color:var(--encre);font-weight:700}
+.panneaux{margin:0 calc(-1*var(--bord))}
+[role=tabpanel]{display:grid;grid-template-columns:minmax(300px,36%) 1fr;background:var(--c);padding-left:var(--bord);min-height:560px}
+[role=tabpanel][hidden]{display:none}
+[role=tabpanel]>div{align-self:center;padding:36px 36px 36px 0}
+[role=tabpanel] img{width:100%;height:100%;max-height:640px;object-fit:cover}
+[role=tabpanel] h3{font-size:clamp(32px,3.2vw,42px);letter-spacing:-.015em}
+.metier{font-weight:500;margin:4px 0 16px}
+[role=tabpanel] ul{padding-left:20px;margin-top:16px}[role=tabpanel] li{margin-top:6px}
+.prix{margin-top:20px;font-weight:700}
+
+.qg{background:var(--nuit);color:#fff;padding-top:0;padding-bottom:0;padding-right:0;display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(24px,4vw,60px)}
+.qg>div{padding:clamp(48px,6vw,84px) 0}
+.qg img{width:100%;height:100%;object-fit:cover;object-position:62% 50%}
+.qg dl{display:grid;grid-template-columns:1fr 1fr;gap:24px 32px;margin-top:32px}
+.qg dt{font-weight:700;font-size:19px;color:var(--jaune)}.qg dd{margin:4px 0 0;font-size:16px;line-height:1.5}
+
+.marches{display:grid;grid-template-columns:repeat(4,1fr);align-items:end;margin:40px calc(-1*var(--bord)) 0;padding:0;list-style:none}
+.marches li{background:var(--c);padding:22px clamp(14px,2vw,30px) 26px;display:flex;flex-direction:column;justify-content:flex-start;min-height:var(--h)}
+.marches li:first-child{padding-left:var(--bord)}.marches li:last-child{padding-right:var(--bord)}
+.marches b{font-weight:800;font-size:clamp(23px,2.5vw,32px);letter-spacing:-.01em;line-height:1.15}.marches span{margin-top:8px;line-height:1.45}
+
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:48px clamp(32px,6vw,90px)}
+.liste{list-style:none;padding:0;margin-top:26px}
+.liste li{padding:16px 0;border-top:1px solid var(--trait)}
+.liste time{font-size:15px;color:var(--gris)}.liste p{color:var(--gris)}
+details{border-top:1px solid var(--trait)}
+summary{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:58px;padding:12px 0;font-weight:700;font-size:18px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'';flex:none;width:9px;height:9px;margin-right:4px;border:solid;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}[open]>summary::after{transform:rotate(-135deg)}
+details p{padding:0 0 20px;color:var(--gris);max-width:62ch}
+.foire{margin-top:26px}
+
+.fin{background:var(--jaune)}
+.fin .liens a:not(.bouton){font-weight:500}
+footer{background:var(--encre);color:#fff;display:flex;flex-wrap:wrap;gap:6px 28px;padding:22px var(--bord) 30px;font-size:15px}footer p{margin-right:auto}footer a,footer span{padding:8px 0}
+
+@media (max-width:1100px){
+ html{scroll-padding-top:52px}
+ header{flex-wrap:wrap;top:-60px;padding-bottom:0}
+ nav{order:1;flex:1 0 100%;overflow-x:auto}
+}
+@media (max-width:820px){
+ .debut{padding-top:22px;min-height:0;padding-bottom:0}
+ .debut>div{width:auto}
+ .debut img{position:static;height:auto;width:calc(100% + 2*var(--bord) + 30vw);margin:26px calc(-1*var(--bord)) 0}
+ .trois,.deux{grid-template-columns:minmax(0,1fr)}
+ [role=tabpanel]{grid-template-columns:minmax(0,1fr);padding-left:0;min-height:0}
+ [role=tabpanel]>div{order:1;padding:26px var(--bord) 34px}
+ [role=tabpanel] img{height:auto;aspect-ratio:3/2}
+ .choix{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(-1*var(--bord));padding-inline:var(--bord);scrollbar-width:none}.choix button{flex:none}
+ .qg{grid-template-columns:minmax(0,1fr);padding-left:0;gap:0}
+ .qg>div{padding:48px var(--bord) 36px}.qg img{height:auto;aspect-ratio:3/2}
+ .marches{grid-template-columns:minmax(0,1fr)}
+ .marches li,.marches li:first-child,.marches li:last-child{min-height:0;padding:20px var(--bord) 22px}
+}
+@media (max-width:480px){.qg dl{grid-template-columns:minmax(0,1fr);gap:18px}.debut p{font-size:17px}}
+</style>
 </head>
 <body>
- <canvas id="hq" aria-label="QG du groupe : déplacez le directeur avec ZQSD, les flèches ou en glissant le doigt ; une porte mène à chaque entreprise."></canvas>
- <div class="brand">🏛️ MARKETFRONT<small>Le QG du groupe · ZQSD / doigt</small></div>
- <div class="hud"><div class="chip" title="Trésorerie du QG : l’argent du groupe, hors caisses des entreprises"><small>Trésorerie</small><span id="money">0 $</span></div><div class="chip" title="Valorisation du groupe : trésorerie du QG + valeur des entreprises (part du groupe) + épargne et actions, moins les crédits"><small>Valorisation</small><span id="worth">0 $</span></div><div class="chip" title="Votre compte personnel : vos salaires nets et dividendes, après impôts"><small>💳 Moi</small><span id="me">0 $</span></div><div class="chip" title="Entreprises du groupe"><small>Entreprises</small><span id="count">0</span></div></div>
- <div id="hint"></div>
- <button id="enter" hidden><span id="enterlabel"></span><i></i></button>
- <div id="dock"><button id="expbtn" aria-label="Implantations">🌍<span> Implantations</span></button><button id="boardbtn" aria-label="Direction">👔<span> Direction</span></button><button id="pilbtn" type="button" title="Décisions du groupe, matières premières et entreprises">🎯 Piloter</button><button id="bankbtn" aria-label="Banque">🏦<span> Banque</span></button><button id="buybtn" aria-label="Achats">🧾<span> Achats</span></button><button id="mabtn" aria-label="Fusions">🤝<span> Fusions</span></button><button id="finbtn" aria-label="Paie">💼<span> Paie</span></button><button id="global" aria-label="Vue globale">📊<span> Global</span></button></div>
- <section id="globalpanel" class="panel" hidden aria-label="Vue globale du groupe"><header><b>📊 Le groupe MarketFront</b><button id="globalclose" aria-label="Fermer">✕</button></header><div id="globalbody"></div></section>
- <section id="bankpanel" class="panel" hidden aria-label="Banque du groupe"><header><b>🏦 Banque du groupe</b><button id="bankclose" aria-label="Fermer">✕</button></header><div id="banktabs" class="tabs"></div><div id="bankbody"></div></section>
- <section id="buypanel" class="panel" hidden aria-label="Direction des achats"><header><b>🧾 Direction des achats</b><button id="buyclose" aria-label="Fermer">✕</button></header><div id="buytabs" class="tabs"></div><div id="buybody"></div></section>
- <section id="mapanel" class="panel" hidden aria-label="Fusions et acquisitions"><header><b>🤝 Fusions & acquisitions</b><button id="maclose" aria-label="Fermer">✕</button></header><div id="matabs" class="tabs"></div><div id="mabody"></div></section>
- <section id="boardpanel" class="panel" hidden aria-label="Direction des entreprises"><header><b>👔 Direction des entreprises</b><button id="boardclose" aria-label="Fermer">✕</button></header><div id="boardbody"></div></section>
- <section id="exppanel" class="panel" hidden aria-label="Implantations"><header><b>🌍 Implantations</b><button id="expclose" aria-label="Fermer">✕</button></header><div id="expbody"></div></section>
- <section id="finpanel" class="panel" hidden aria-label="Paie, charges et impôts"><header><b>💼 Paie, charges & impôts</b><button id="finclose" aria-label="Fermer">✕</button></header><div id="fintabs" class="tabs"></div><div id="finbody"></div></section>
- <section id="foundpanel" class="panel" hidden aria-label="Fonder une entreprise"><header><b id="foundtitle">🚧 Fonder une entreprise</b><button id="foundclose" aria-label="Fermer">✕</button></header><div id="foundbody"></div></section>
- <div id="stick" hidden><div id="knob"></div></div>
- <script>/* Offline mode: installs the copy of the site (mf-sw.js) and shows a badge while offline. */(()=>{if(!('serviceWorker' in navigator)||!isSecureContext)return;addEventListener('load',()=>navigator.serviceWorker.register('./mf-sw.js').catch(()=>{}));const b=document.createElement('div');b.id='mfoff';b.textContent='📴 Hors ligne · la partie continue sur cet appareil';b.style.cssText='position:fixed;left:12px;bottom:max(58px,calc(env(safe-area-inset-bottom) + 58px));z-index:50;background:#26343fee;color:#fff;font:700 12.5px system-ui,sans-serif;padding:6px 12px;border-radius:999px;pointer-events:none';const u=()=>{b.hidden=navigator.onLine;};addEventListener('online',u);addEventListener('offline',u);u();document.body.append(b);})();</script>
- <script type="importmap">{"imports": {"three": "./vendor/three.module.js", "./arcade-engine.js": "./arcade-engine.js?v=7d7b08d0b6", "./arcade-gestion.js": "./arcade-gestion.js?v=7d7b08d0b6", "./arcade-manage.js": "./arcade-manage.js?v=7d7b08d0b6", "./arcade-net.js": "./arcade-net.js?v=7d7b08d0b6", "./arcade-scene.js": "./arcade-scene.js?v=7d7b08d0b6", "./arcade.js": "./arcade.js?v=7d7b08d0b6", "./assets.js": "./assets.js?v=7d7b08d0b6", "./background.js": "./background.js?v=7d7b08d0b6", "./bakery-engine.js": "./bakery-engine.js?v=7d7b08d0b6", "./bakery-models.js": "./bakery-models.js?v=7d7b08d0b6", "./bakery-scene.js": "./bakery-scene.js?v=7d7b08d0b6", "./bakery.js": "./bakery.js?v=7d7b08d0b6", "./bank.js": "./bank.js?v=7d7b08d0b6", "./bilan-ui.js": "./bilan-ui.js?v=7d7b08d0b6", "./biz-app.js": "./biz-app.js?v=7d7b08d0b6", "./biz-cards.js": "./biz-cards.js?v=7d7b08d0b6", "./biz-core.js": "./biz-core.js?v=7d7b08d0b6", "./biz-jobs.js": "./biz-jobs.js?v=7d7b08d0b6", "./biz-kit.js": "./biz-kit.js?v=7d7b08d0b6", "./biz-line.js": "./biz-line.js?v=7d7b08d0b6", "./biz-people.js": "./biz-people.js?v=7d7b08d0b6", "./biz-scene.js": "./biz-scene.js?v=7d7b08d0b6", "./biz-tiles.js": "./biz-tiles.js?v=7d7b08d0b6", "./board.js": "./board.js?v=7d7b08d0b6", "./btp-engine.js": "./btp-engine.js?v=7d7b08d0b6", "./btp-scene.js": "./btp-scene.js?v=7d7b08d0b6", "./btp.js": "./btp.js?v=7d7b08d0b6", "./camping-engine.js": "./camping-engine.js?v=7d7b08d0b6", "./camping-scene.js": "./camping-scene.js?v=7d7b08d0b6", "./camping.js": "./camping.js?v=7d7b08d0b6", "./companies.js": "./companies.js?v=7d7b08d0b6", "./dg.js": "./dg.js?v=7d7b08d0b6", "./diag-ui.js": "./diag-ui.js?v=7d7b08d0b6", "./diag.js": "./diag.js?v=7d7b08d0b6", "./expand.js": "./expand.js?v=7d7b08d0b6", "./finance.js": "./finance.js?v=7d7b08d0b6", "./gym-engine.js": "./gym-engine.js?v=7d7b08d0b6", "./gym-scene.js": "./gym-scene.js?v=7d7b08d0b6", "./gym.js": "./gym.js?v=7d7b08d0b6", "./hold.js": "./hold.js?v=7d7b08d0b6", "./holding.js": "./holding.js?v=7d7b08d0b6", "./hotel-engine.js": "./hotel-engine.js?v=7d7b08d0b6", "./hotel-scene.js": "./hotel-scene.js?v=7d7b08d0b6", "./hotel.js": "./hotel.js?v=7d7b08d0b6", "./hq-bank.js": "./hq-bank.js?v=7d7b08d0b6", "./hq-board.js": "./hq-board.js?v=7d7b08d0b6", "./hq-buy.js": "./hq-buy.js?v=7d7b08d0b6", "./hq-engine.js": "./hq-engine.js?v=7d7b08d0b6", "./hq-estate.js": "./hq-estate.js?v=7d7b08d0b6", "./hq-expand.js": "./hq-expand.js?v=7d7b08d0b6", "./hq-fin.js": "./hq-fin.js?v=7d7b08d0b6", "./hq-ma.js": "./hq-ma.js?v=7d7b08d0b6", "./hq-scene.js": "./hq-scene.js?v=7d7b08d0b6", "./hq.js": "./hq.js?v=7d7b08d0b6", "./instances.js": "./instances.js?v=7d7b08d0b6", "./line-scene.js": "./line-scene.js?v=7d7b08d0b6", "./logi-engine.js": "./logi-engine.js?v=7d7b08d0b6", "./logi-scene.js": "./logi-scene.js?v=7d7b08d0b6", "./logi.js": "./logi.js?v=7d7b08d0b6", "./ma.js": "./ma.js?v=7d7b08d0b6", "./market.js": "./market.js?v=7d7b08d0b6", "./mf-sw.js": "./mf-sw.js?v=7d7b08d0b6", "./mobile.js": "./mobile.js?v=7d7b08d0b6", "./models.js": "./models.js?v=7d7b08d0b6", "./money.js": "./money.js?v=7d7b08d0b6", "./pilot-ui.js": "./pilot-ui.js?v=7d7b08d0b6", "./pilot.js": "./pilot.js?v=7d7b08d0b6", "./procure.js": "./procure.js?v=7d7b08d0b6", "./rival-sign.js": "./rival-sign.js?v=7d7b08d0b6", "./rivals.js": "./rivals.js?v=7d7b08d0b6", "./room.js": "./room.js?v=7d7b08d0b6", "./saas-engine.js": "./saas-engine.js?v=7d7b08d0b6", "./saas-scene.js": "./saas-scene.js?v=7d7b08d0b6", "./saas.js": "./saas.js?v=7d7b08d0b6", "./speed-ui.js": "./speed-ui.js?v=7d7b08d0b6", "./speed.js": "./speed.js?v=7d7b08d0b6", "./stacks.js": "./stacks.js?v=7d7b08d0b6", "./static-bake.js": "./static-bake.js?v=7d7b08d0b6", "./team-ui.js": "./team-ui.js?v=7d7b08d0b6", "./tube-engine.js": "./tube-engine.js?v=7d7b08d0b6", "./tube-scene.js": "./tube-scene.js?v=7d7b08d0b6", "./tube.js": "./tube.js?v=7d7b08d0b6", "./wealth-ui.js": "./wealth-ui.js?v=7d7b08d0b6", "./wealth.js": "./wealth.js?v=7d7b08d0b6", "./zoom.js": "./zoom.js?v=7d7b08d0b6"}}</script><script type="module" src="./hq.js?v=7d7b08d0b6"></script>
+<header>
+<a class="marque" href="#haut"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M4 14h26v16H4z" fill="#fff"/><path d="M19 19h7v11h-7z" fill="#16202b"/><path d="M8 19h8v6H8z" fill="#7fb2ee"/><path d="M4 4h26l2 10a4 4 0 0 1-6 2 5 5 0 0 1-6 0 5 5 0 0 1-6 0 5 5 0 0 1-6 0 4 4 0 0 1-6-2z" fill="#d93a2b"/><path d="M11 4h5l-2 12a5 5 0 0 1-6 0zM21 4h4l1 12a5 5 0 0 1-6 0z" fill="#fff"/></svg>MarketFront</a>
+<nav aria-label="Sections de la page"><a href="#partie">La partie</a><a href="#entreprises">Les entreprises</a><a href="#qg">Le QG</a><a href="#grandir">Grandir</a><a href="#nouveautes">Nouveautés</a><a href="#questions">Questions</a></nav>
+<a class="bouton jouer" href="./hq.html">Jouer</a>
+</header>
+<main>
+<section class="debut" id="haut">
+<div>
+<h1>Montez neuf entreprises et dirigez le groupe</h1>
+<p>MarketFront est un jeu de gestion en 3D. Vous commencez derrière le comptoir d’un restaurant, vous confiez le travail à des robots, puis vous ouvrez un camping, un hôtel ou une start-up.</p>
+<div class="liens"><a class="bouton jouer" href="./hq.html">Jouer</a><a href="#entreprises">Voir les entreprises</a></div>
+<p class="maj">Gratuit, dans le navigateur, sans compte. Version alpha, mise à jour le <time data-maj datetime="2026-12-27">27 décembre 2026</time>.</p>
+</div>
+<img src="./images/hq.jpg" alt="Le QG du groupe vu d’en haut : un hall avec le directeur, la banque et la salle du conseil, et une pièce par entreprise" width="1600" height="1100">
+</section>
+
+<section class="bande" id="partie">
+<h2>Une partie commence à la main</h2>
+<div class="trois">
+<div><h3>Vous faites le travail</h3><p>Vous servez les clients, portez les plateaux et encaissez. C’est là qu’on voit ce qui ralentit la maison.</p></div>
+<div><h3>Vous l’automatisez</h3><p>Des robots prennent les tâches et les machines montent en niveau, sans plafond. Chaque goulot réglé en découvre un autre.</p></div>
+<div><h3>Vous dirigez</h3><p>Salaires, factures, impôts, crédits : les comptes se lisent par trimestre et par année. Une affaire bien tenue paie la suivante.</p></div>
+</div>
+</section>
+
+<section class="bande metiers" id="entreprises">
+<h2>Neuf entreprises, neuf façons de jouer</h2>
+<p class="chapo">Chaque métier a ses règles, ses machines et ses ennuis. Pendant que vous êtes dans l’une, les autres continuent de tourner.</p>
+<div class="choix" role="tablist" aria-label="Choisir une entreprise"><button type="button" role="tab" id="o-arcade" aria-controls="p-arcade" aria-selected="true" style="--c:#f6a83c">BurgerFront</button><button type="button" role="tab" id="o-camping" aria-controls="p-camping" aria-selected="false" style="--c:#a8cf6c">CampingFront</button><button type="button" role="tab" id="o-saas" aria-controls="p-saas" aria-selected="false" style="--c:#7fb2ee">SaaSFront</button><button type="button" role="tab" id="o-tube" aria-controls="p-tube" aria-selected="false" style="--c:#ee8f84">TubeFront</button><button type="button" role="tab" id="o-logi" aria-controls="p-logi" aria-selected="false" style="--c:#b2d583">LogiFront</button><button type="button" role="tab" id="o-bakery" aria-controls="p-bakery" aria-selected="false" style="--c:#e9b36b">CaféFront</button><button type="button" role="tab" id="o-hotel" aria-controls="p-hotel" aria-selected="false" style="--c:#b79ad8">HotelFront</button><button type="button" role="tab" id="o-gym" aria-controls="p-gym" aria-selected="false" style="--c:#6cc795">GymFront</button><button type="button" role="tab" id="o-btp" aria-controls="p-btp" aria-selected="false" style="--c:#c6d891">BuildFront</button></div>
+<div class="panneaux">
+<article role="tabpanel" id="p-arcade" aria-labelledby="o-arcade" style="--c:#f6a83c">
+<div><h3>BurgerFront</h3><p class="metier">Restaurant et sa ferme</p><p>Vous cultivez les pommes de terre, élevez les vaches, grillez et servez au comptoir, aux bornes et au drive.</p><ul><li>Sept produits, du burger à la salade du potager</li><li>Caisses, bornes, bras robots et casiers contre la file d’attente</li><li>Prix, horaires et publicité</li></ul><p class="prix">Votre première entreprise, ouverte dès le début</p></div>
+<img src="./images/arcade.jpg" alt="Restaurant BurgerFront : champ, cuisine, comptoir de retrait, casiers et clients à table" width="1200" height="800">
+</article>
+<article role="tabpanel" id="p-camping" aria-labelledby="o-camping" style="--c:#a8cf6c">
+<div><h3>CampingFront</h3><p class="metier">Camping de vacances</p><p>Vous partez de quelques tentes et vous allez jusqu’au lagon. Entre les deux, il faut tenir l’accueil, l’épicerie et la piscine.</p><ul><li>Tentes, caravanes, mobil-homes et cabanes dans les arbres</li><li>Eau, électricité, ménage et réparations</li><li>Bar-restaurant, scène et club enfants</li></ul><p class="prix">500 $ pour l’ouvrir</p></div>
+<img src="./images/camping.jpg" alt="Entrée du camping avec l’épicerie, la boulangerie, les tentes et les sanitaires" width="1200" height="800" loading="lazy">
+</article>
+<article role="tabpanel" id="p-saas" aria-labelledby="o-saas" style="--c:#7fb2ee">
+<div><h3>SaaSFront</h3><p class="metier">Logiciel par abonnement</p><p>Vous développez un logiciel, vous le vendez par abonnement et vous gardez les serveurs debout.</p><ul><li>Prospects, démonstrations et contrats à faire avancer</li><li>Bugs, support et pannes à absorber</li><li>CRM, chatbot et essai gratuit pour vendre sans vous</li></ul><p class="prix">900 $ pour l’ouvrir</p></div>
+<img src="./images/saas.jpg" alt="Bureaux d’une start-up : postes de développement, support et mur de serveurs" width="1200" height="800" loading="lazy">
+</article>
+<article role="tabpanel" id="p-tube" aria-labelledby="o-tube" style="--c:#ee8f84">
+<div><h3>TubeFront</h3><p class="metier">Chaîne vidéo</p><p>Une idée, un tournage, un montage, une publication : la chaîne grandit si chaque étape suit la précédente.</p><ul><li>Un plateau, du matériel et des miniatures à améliorer</li><li>Des commentaires à modérer</li><li>Sponsors, boutique et émissions en direct</li></ul><p class="prix">700 $ pour l’ouvrir</p></div>
+<img src="./images/tube.jpg" alt="Studio vidéo avec le tableau d’idées, le plateau de tournage et le montage" width="1200" height="800" loading="lazy">
+</article>
+<article role="tabpanel" id="p-logi" aria-labelledby="o-logi" style="--c:#b2d583">
+<div><h3>LogiFront</h3><p class="metier">Logistique et livraison</p><p>Vous composez les tournées entre les villes, vous choisissez les véhicules et vous pouvez prendre le volant.</p><ul><li>Des commandes avec leurs délais</li><li>Rayonnages, trieuse et quais au dépôt</li><li>Drones, caissons froids et livraison de nuit</li></ul><p class="prix">800 $ pour l’ouvrir</p></div>
+<img src="./images/logi.jpg" alt="Carte de livraison : dépôt central, routes, camions et drones" width="1200" height="800" loading="lazy">
+</article>
+<article role="tabpanel" id="p-bakery" aria-labelledby="o-bakery" style="--c:#e9b36b">
+<div><h3>CaféFront</h3><p class="metier">Café-boulangerie</p><p>Vous planifiez les fournées heure par heure. Trop peu, la vitrine se vide ; trop, le pain rassit.</p><ul><li>Pétrin, façonnage et fours à surveiller</li><li>Six produits, du croissant à la quiche</li><li>Tables, café de spécialité et commandes</li></ul><p class="prix">400 $ pour l’ouvrir</p></div>
+<img src="./images/bakery.jpg" alt="Café-boulangerie avec cinq fours, une longue vitrine et des tables" width="1200" height="800" loading="lazy">
+</article>
+<article role="tabpanel" id="p-hotel" aria-labelledby="o-hotel" style="--c:#b79ad8">
+<div><h3>HotelFront</h3><p class="metier">Hôtel</p><p>Vous construisez l’hôtel chambre par chambre, puis étage par étage. Chaque clientèle a ses attentes, et ses avis comptent.</p><ul><li>Un tarif par type de chambre</li><li>Ménage, lingerie et maintenance</li><li>Restaurant, piscine et spa</li></ul><p class="prix">1 000 $ pour l’ouvrir</p></div>
+<img src="./images/hotel.jpg" alt="Hôtel en coupe : trois étages de chambres, réception et piscine" width="1200" height="800" loading="lazy">
+</article>
+<article role="tabpanel" id="p-gym" aria-labelledby="o-gym" style="--c:#6cc795">
+<div><h3>GymFront</h3><p class="metier">Salle de sport</p><p>Vous placez les machines, vous les regroupez par zone et vous tenez l’heure de pointe pour garder vos membres.</p><ul><li>Quatre zones à équilibrer</li><li>Ventilation, propreté et pannes</li><li>Sauna, bar à protéines et heures creuses</li></ul><p class="prix">900 $ pour l’ouvrir</p></div>
+<img src="./images/gym.jpg" alt="Salle de sport avec vingt emplacements de machines, vestiaires et accueil" width="1200" height="800" loading="lazy">
+</article>
+<article role="tabpanel" id="p-btp" aria-labelledby="o-btp" style="--c:#c6d891">
+<div><h3>BuildFront</h3><p class="metier">Construction</p><p>Vous répondez à des appels d’offres et vous bâtissez étage par étage, avec la météo et les délais contre vous.</p><ul><li>Briques, acier et bois à commander à temps</li><li>Qualification, sécurité et plusieurs chantiers à la fois</li><li>Pelleteuse, grue et modules préfabriqués</li></ul><p class="prix">1 200 $ pour l’ouvrir</p></div>
+<img src="./images/btp.jpg" alt="Chantiers : un immeuble terminé, une dalle, une grue et les stocks de matériaux" width="1200" height="800" loading="lazy">
+</article>
+</div>
+</section>
+
+<section class="bande qg" id="qg">
+<div>
+<h2>Le QG, où se décide le reste</h2>
+<p class="chapo">On s’y promène comme dans les entreprises. Chaque porte mène à l’une d’elles, et chaque comptoir à une décision du groupe.</p>
+<dl>
+<div><dt>Banque</dt><dd>Placer la trésorerie, emprunter, acheter des actions.</dd></div>
+<div><dt>Achats</dt><dd>Négocier les fournisseurs et stocker avant une hausse annoncée.</dd></div>
+<div><dt>Fusions</dt><dd>Racheter un concurrent, vendre une affaire ou l’introduire en bourse.</dd></div>
+<div><dt>Direction</dt><dd>Répondre aux actionnaires et nommer un comex de cinq sièges.</dd></div>
+<div><dt>Concurrents</dt><dd>Ils annoncent leurs attaques. À vous de répondre ou de laisser passer.</dd></div>
+<div><dt>Patrimoine</dt><dd>Votre salaire et vos dividendes, à placer ou à dépenser.</dd></div>
+</dl>
+</div>
+<img src="./images/hall.jpg" alt="Le hall du QG : la banque, la salle de contrôle, la direction des achats et la table du comex" width="1200" height="800" loading="lazy">
+</section>
+
+<section class="bande" id="grandir" style="padding-bottom:0">
+<h2>De la première adresse au monde entier</h2>
+<p class="chapo">Chaque entreprise grandit à son rythme. Il faut prendre sa part d’un marché, et garder de bons avis, pour ouvrir le suivant.</p>
+<ol class="marches">
+<li style="--c:#ffe7a6;--h:170px"><b>Local</b><span>Une adresse et ses habitués.</span></li>
+<li style="--c:#ffd766;--h:215px"><b>Régional</b><span>À partir de 40 % du marché local. Trois zones autour de vous.</span></li>
+<li style="--c:#ffc93c;--h:275px"><b>National</b><span>À partir de 15 % du marché régional. Grand Sud, Façade ouest, Nord et Est.</span></li>
+<li style="--c:#f6a83c;--h:350px"><b>Mondial</b><span>À partir de 10 % du marché national. Europe, Amérique du Nord, Asie-Pacifique.</span></li>
+</ol>
+</section>
+
+<section class="bande deux">
+<div id="nouveautes">
+<h2>Les nouveautés</h2>
+<ul class="liste">
+<li><h3>Comptoir de retrait et casiers</h3><time datetime="2026-12-27">27 décembre 2026</time><p>Dans BurgerFront, des bras robots et des casiers préparent les commandes des bornes.</p></li>
+<li><h3>Implantations</h3><time datetime="2026-12-27">27 décembre 2026</time><p>Chaque entreprise peut passer du local au mondial, depuis le QG.</p></li>
+<li><h3>Actionnaires et comex</h3><time datetime="2026-12-27">27 décembre 2026</time><p>Ouvrez le capital, tenez l’assemblée annuelle et recrutez une équipe de direction.</p></li>
+<li><h3>Vitesse du jeu</h3><time datetime="2026-12-26">26 décembre 2026</time><p>Pause, ×1, ×2 ou ×3, pour tout le groupe à la fois.</p></li>
+</ul>
+</div>
+<div id="questions">
+<h2>Vos questions</h2>
+<div class="foire">
+<details open><summary>Le jeu est-il vraiment gratuit ?</summary><p>Oui, en entier. Il n’y a ni achat, ni publicité, ni compte à créer.</p></details>
+<details><summary>Peut-on jouer sur téléphone ?</summary><p>Oui. On déplace le personnage au doigt sur téléphone et tablette, au clavier sur ordinateur.</p></details>
+<details><summary>Où est enregistrée ma partie ?</summary><p>Sur votre appareil, dans le navigateur. Elle disparaît si vous effacez les données du site.</p></details>
+<details><summary>Faut-il une connexion ?</summary><p>Pour la première partie seulement. Une fois le jeu ouvert avec Internet, il fonctionne ensuite hors ligne, sauf à plusieurs.</p></details>
+<details><summary>Peut-on jouer à plusieurs ?</summary><p>Oui, dans BurgerFront et CampingFront. L’un ouvre une partie avec le bouton Multi, les autres la rejoignent avec un code.</p></details>
+<details><summary>Le code est-il public ?</summary><p>Oui, sous licence MIT. Le jeu est écrit en JavaScript, avec Three.js pour la 3D. <a href="https://github.com/tommybrd/businessFront/tree/flux-arcade">Lire le code sur GitHub</a></p></details>
+</div>
+</div>
+</section>
+
+<section class="bande fin">
+<h2>Le restaurant est prêt à ouvrir</h2>
+<div class="liens"><a class="bouton jouer" href="./hq.html">Jouer</a><a href="https://github.com/tommybrd/businessFront/tree/flux-arcade">Voir le code source</a></div>
+</section>
+</main>
+<footer><p>MarketFront, un jeu indépendant et open source.</p><span data-visites hidden></span><a href="https://github.com/tommybrd/businessFront/tree/flux-arcade">Code source</a><a href="https://github.com/tommybrd/businessFront/blob/flux-arcade/LICENSE">Licence MIT</a><a href="https://tommybrd.github.io/emergencyfront/">Du même auteur : EmergencyFront</a></footer>
+<script>
+{
+const T=[...document.querySelectorAll('[role=tab]')],show=(t,focus)=>{for(const x of T){const on=x===t;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1;document.getElementById(x.getAttribute('aria-controls')).hidden=!on;}if(focus){t.focus();t.scrollIntoView({block:'nearest',inline:'center'});}};
+T.forEach((t,i)=>{t.onclick=()=>show(t,true);t.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();show(T[(i+d+T.length)%T.length],true);}};});show(T[0]);
+// Returning player: the save lives on this device, so the button can say it.
+try{if(localStorage.getItem('marketfront-hq-v1')||localStorage.getItem('flux-arcade-v1'))document.querySelectorAll('main .jouer').forEach(a=>a.textContent='Reprendre ma partie');}catch{}
+const L=[...document.querySelectorAll('nav a')],S=L.map(a=>document.querySelector(a.hash)),N=document.querySelector('nav');let was;const mark=()=>{let k=-1;S.forEach((s,i)=>{if(s.getBoundingClientRect().top<140)k=i;});L.forEach((a,i)=>i===k?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));if(k!==was){was=k;const a=L[k];N.scrollTo({left:a?a.offsetLeft-N.offsetLeft-N.clientWidth/2+a.offsetWidth/2:0});}};
+addEventListener('scroll',mark,{passive:true});mark();
+// Visits of this page over the last 30 days; nothing shows as long as GoatCounter does not give the figure.
+fetch('https://tommybrd.goatcounter.com/counter/'+encodeURIComponent('/businessFront/')+'.json?start='+new Date(Date.now()-30*864e5).toISOString().slice(0,10)).then(r=>r.ok?r.json():null).then(d=>{if(!d?.count)return;const e=document.querySelector('[data-visites]');e.textContent=d.count+(d.count==='1'?' visite / mois':' visites / mois');e.hidden=false;}).catch(()=>{});
+}
+</script>
+<script data-goatcounter="https://tommybrd.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
