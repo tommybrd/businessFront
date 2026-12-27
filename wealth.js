@@ -55,9 +55,15 @@ export const fortune=(o,w)=>Math.round(pos(w.me)+o.save+invested(o)+goodsValue(o
 // The standing: one point per step of the way of life and per goal reached. It opens the doors of the larger property deals.
 export const prestige=o=>total(GOODS,k=>o.goods[k].l)+Object.keys(o.done).length;
 export const upkeep=o=>total(GOODS,k=>stepPrice(k,o.goods[k].l)*GOODS[k].up);
+// Renovations: each level cuts empty months and works by 15 % and raises the rent, by 8 % at first and a little less each time (never more than
+// +80 % in all), for a price that keeps rising: the first ones pay back faster than buying another flat, the later ones do not.
 const risk=(o,k)=>.85**o.flats[k].renov;
+export const rentUp=l=>1+.8*(1-.9**l),rentYear=(o,k,l=o.flats[k].renov)=>REALTY[k].price*REALTY[k].rent*rentUp(l);
 // What a kind of flat brings in an average year, before tax: rent, minus empty months, charges and works.
-export const rentOf=(o,k)=>{const R=REALTY[k],r=risk(o,k);return o.flats[k].n*R.price*(R.rent*(1-R.empty*r)-R.rent*CHARGES-R.works*r*WORKS*YEAR);};
+const yieldOf=(k,l)=>{const R=REALTY[k],r=.85**l;return R.price*(R.rent*rentUp(l)*(1-R.empty*r-CHARGES)-R.works*r*WORKS*YEAR);};
+export const rentOf=(o,k)=>o.flats[k].n*yieldOf(k,o.flats[k].renov);
+// What the next renovation adds in an average year, after the flat tax.
+export const renovGain=(o,k)=>{const f=o.flats[k];return f.n*(yieldOf(k,f.renov+1)-yieldOf(k,f.renov))*(1-FLAT);};
 // The average year: what comes in (after the flat tax), the tax on fortunes and the way of life.
 export function yearly(o){const y={save:o.save*SAVE.rate,funds:total(FUNDS,k=>fundValue(o,k)*FUNDS[k].pay)*(1-FLAT),rent:total(REALTY,k=>rentOf(o,k))*(1-FLAT),life:upkeep(o)};y.tax=Math.min(fortuneTax(invested(o)),Math.max(0,y.funds+y.rent));y.passive=y.save+y.funds+y.rent-y.tax;y.net=y.passive-y.life;return y;}
 // ---- Goals: any order; each gives one point of standing ----
@@ -84,19 +90,21 @@ export const titleOf=o=>TITLES.filter(([n])=>prestige(o)>=n).pop()[1];
 // ---- Selling, with the tax on the gain (losses are carried forward) ----
 function taxGain(o,gain){if(gain<=0){o.loss+=-gain;return 0;}const use=Math.min(o.loss,gain);o.loss-=use;const t=(gain-use)*FLAT;o.tot.tax+=t;return t;}
 function sellFund(o,w,k,part){const f=o.funds[k];if(!(f.q>0))return 0;part=clamp(part,0,1);const gross=f.q*part*f.p,cost=f.cost*part,net=gross*(1-FEE),got=net-taxGain(o,net-cost);f.q-=f.q*part;f.cost-=cost;if(part===1||f.q*f.p<1){f.q=0;f.cost=0;}w.me+=got;return got;}
-function sellFlat(o,w,k,n,cut=AGENCY){const f=o.flats[k];n=Math.min(int(n),f.n);if(!n)return 0;const cost=f.cost*n/f.n,net=n*REALTY[k].price*(1-cut),got=net-taxGain(o,net-cost);f.cost-=cost;f.n-=n;f.empty=Math.min(f.empty,f.n);w.me+=got;return got;}
+function sellFlat(o,w,k,n,cut=AGENCY){const f=o.flats[k];n=Math.min(int(n),f.n);if(!n)return 0;const cost=f.cost*n/f.n,net=n*REALTY[k].price*(1-cut),got=net-taxGain(o,net-cost);f.cost-=cost;f.n-=n;if(!f.n)f.renov=0;f.empty=Math.min(f.empty,f.n);w.me+=got;return got;}
 function sellGood(o,w,k,cut=COMMISSION){const g=o.goods[k];if(!g.l)return 0;const got=g.v*(1-cut);g.l=0;g.v=0;w.me+=got;return got;}
 // ---- The player's moves; true when something happened ----
 export const goodCost=(o,k)=>Math.round(Math.max(stepPrice(k,o.goods[k].l+1)*.1,stepPrice(k,o.goods[k].l+1)-o.goods[k].v));
-export const flatCost=k=>Math.round(REALTY[k].price*(1+NOTARY));
-export const renovCost=(o,k)=>Math.round(.04*REALTY[k].price*Math.max(1,o.flats[k].n)*1.25**o.flats[k].renov/100)*100;
+const renovUnit=(k,l)=>.03*REALTY[k].price*1.15**l;
+// A flat bought next to renovated ones is brought to the same level: its price includes those works.
+export const flatCost=(k,l=0)=>{let c=REALTY[k].price*(1+NOTARY);for(let i=0;i<l;i++)c+=renovUnit(k,i);return Math.round(c);};
+export const renovCost=(o,k)=>Math.round(renovUnit(k,o.flats[k].renov)*Math.max(1,o.flats[k].n)/100)*100;
 export const locked=(o,k)=>prestige(o)<(REALTY[k].pres??0);
 export function act(o,w,action,k,n=1,now=gameNow()){const done=(kind,amount,text)=>{say(o,kind,amount,text,now);goals(o,w,now);return true;};if(!(n>0))return false;
  if(action==='save'){const v=Math.floor(Math.min(n,w.me,SAVE.cap-o.save));if(v<=0)return false;w.me-=v;o.save+=v;return done('save',-v,'🐷 Versement sur le livret');}
  if(action==='unsave'){const v=Math.min(n,o.save);if(v<=0)return false;o.save-=v;w.me+=v;return done('save',v,'🐷 Retrait du livret');}
  if(action==='fund'&&FUNDS[k]){const f=o.funds[k],v=Math.floor(Math.min(n,w.me,FUNDS[k].cap-f.cost));if(v<10)return false;w.me-=v;f.q+=v*(1-FEE)/f.p;f.cost+=v;return done('fund',-v,`${FUNDS[k].icon} ${FUNDS[k].name} : placement`);}
  if(action==='unfund'&&FUNDS[k]){const got=sellFund(o,w,k,n);return got>0&&done('fund',got,`${FUNDS[k].icon} ${FUNDS[k].name} : vente`);}
- if(action==='buy'&&REALTY[k]){if(locked(o,k))return false;const c=flatCost(k),q=Math.min(int(n),Math.floor(w.me/c));if(q<=0)return false;w.me-=q*c;o.flats[k].n+=q;o.flats[k].cost+=q*c;return done('flat',-q*c,`${REALTY[k].icon} ${REALTY[k].name}${q>1?' ×'+q:''} : achat`);}
+ if(action==='buy'&&REALTY[k]){if(locked(o,k))return false;const c=flatCost(k,o.flats[k].renov),q=Math.min(int(n),Math.floor(w.me/c));if(q<=0)return false;w.me-=q*c;o.flats[k].n+=q;o.flats[k].cost+=q*c;return done('flat',-q*c,`${REALTY[k].icon} ${REALTY[k].name}${q>1?' ×'+q:''} : achat`);}
  if(action==='sell'&&REALTY[k]){const got=sellFlat(o,w,k,n);return got>0&&done('flat',got,`${REALTY[k].icon} ${REALTY[k].name} : vente`);}
  if(action==='renov'&&REALTY[k]){const f=o.flats[k],c=renovCost(o,k);if(!f.n||w.me<c)return false;w.me-=c;f.renov++;return done('flat',-c,`${REALTY[k].icon} ${REALTY[k].name} : rénovation`);}
  if(action==='good'&&GOODS[k]){const g=o.goods[k],c=goodCost(o,k);if(w.me<c)return false;w.me-=c;g.v=Math.max(g.v,stepPrice(k,g.l+1));g.l++;return done(k,-c,`${GOODS[k].icon} ${stepName(k,g.l)}`);}
@@ -109,7 +117,7 @@ const draw=(n,p,r)=>{if(n<=30){let c=0;for(let i=0;i<n;i++)if(r()<p)c++;return c
 function month(o,w,r,now){o.month++;const L={save:0,funds:0,rent:0,tax:0,isf:0,life:0,empty:0,works:0};
  L.save=o.save*SAVE.rate/YEAR;{const room=Math.min(L.save,SAVE.cap-o.save);o.save+=room;w.me+=L.save-room;}
  for(const [k,F] of Object.entries(FUNDS)){const f=o.funds[k];L.funds+=f.q*f.p*F.pay/YEAR;f.p=clamp(f.p*Math.exp(.08*Math.log(100/f.p)+F.vol/Math.sqrt(YEAR)*gauss(r)),20,400);f.hist.push(Math.round(f.p*100)/100);if(f.hist.length>36)f.hist.shift();}
- for(const [k,R] of Object.entries(REALTY)){const f=o.flats[k];if(!f.n){f.empty=f.works=f.net=0;continue;}const q=risk(o,k),rent=R.price*R.rent/YEAR;f.empty=draw(f.n,R.empty*q,r);const nw=draw(f.n,R.works*q,r);f.works=nw*R.price*WORKS;
+ for(const [k,R] of Object.entries(REALTY)){const f=o.flats[k];if(!f.n){f.empty=f.works=f.net=0;continue;}const q=risk(o,k),rent=rentYear(o,k)/YEAR;f.empty=draw(f.n,R.empty*q,r);const nw=draw(f.n,R.works*q,r);f.works=nw*R.price*WORKS;
   f.net=(f.n-f.empty)*rent-f.n*rent*CHARGES-f.works;L.rent+=f.net;L.empty+=f.empty;L.works+=f.works;if(nw)say(o,'flat',-f.works,`🔧 ${R.name} : travaux${nw>1?` dans ${nw} biens`:''}`,now);}
  // Tax: the flat tax on what came in, then the tax on fortunes. Then the way of life has to be paid.
  L.tax=Math.max(0,L.funds+L.rent)*FLAT;L.life=upkeep(o)/YEAR;const net=L.funds+L.rent-L.tax;L.isf=Math.min(fortuneTax(invested(o))/YEAR,Math.max(0,net));const need=o.due+L.isf+L.life+Math.max(0,-net);if(net>0)w.me+=net;
