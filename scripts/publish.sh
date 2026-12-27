@@ -12,7 +12,7 @@ git worktree prune
 AE=$(git log -1 --format='%ae'); VER=$(git rev-parse --short HEAD)
 git -C "$WT" fetch -q github gh-pages
 for f in "$@"; do cp "dist/$f" "$WT/$f"; done
-cp dist/hq.html "$WT/index.html"
+cp dist/accueil.html "$WT/index.html"; mkdir -p "$WT/images"; cp dist/images/*.jpg "$WT/images/" # the home page; the game itself opens on hq.html
 python3 - "$WT" "$VER" <<'PY'
 import sys,re,glob,os,json
 wt,ver=sys.argv[1:3]
@@ -24,6 +24,13 @@ for page in ('index.html','arcade.html','camping.html','hq.html','saas.html','tu
     t=re.sub(r'<script type="importmap">.*?</script>','<script type="importmap">'+json.dumps({"imports":{"three":"./vendor/three.module.js",**{'./'+m:'./'+m+'?v='+ver for m in mods}}})+'</script>',t,count=1,flags=re.S)
     t=re.sub(r'src="\./((?:arcade|camping|hq|saas|tube|logi|bakery|hotel|gym|btp)\.js)(?:\?v=\w+)?"',lambda m:'src="./'+m.group(1)+'?v='+ver+'"',t)
     open(p,'w',encoding='utf-8').write(t)
+# The home page says when the site was last updated.
+import datetime
+d=datetime.date.today();p=os.path.join(wt,'index.html');t=open(p,encoding='utf-8').read()
+mois='janvier février mars avril mai juin juillet août septembre octobre novembre décembre'.split()
+t,n=re.subn(r'<time data-maj datetime="[^"]*">[^<]*</time>',f'<time data-maj datetime="{d.isoformat()}">{"1er" if d.day==1 else d.day} {mois[d.month-1]} {d.year}</time>',t)
+assert n==1,'date de mise à jour introuvable dans accueil.html'
+open(p,'w',encoding='utf-8').write(t)
 # Offline mode: the service worker of this publication, with its version and every file of the site (modules with their version).
 tpl=open('dist/mf-sw.js',encoding='utf-8').read()
 assets=['./']+sorted('./'+os.path.basename(f) for f in glob.glob(wt+'/*') if os.path.isfile(f) and f.endswith(('.html','.css','.png','.webmanifest')))
