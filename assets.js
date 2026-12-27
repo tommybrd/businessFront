@@ -11,7 +11,7 @@ const OWN={
  camping:(m,s)=>floor(m,s,L=>L.id.startsWith('t_'))+(s.rent??[]).reduce((t,R)=>t+(R?.tier?pos(R.paid??m.TIERS[R.tier]?.price):0),0)+Object.entries(s.equip??{}).reduce((t,[k,n])=>t+(m.EQUIP[k]?sum(n,i=>Math.round(m.EQUIP[k].base*m.EQUIP_GROWTH**i)):0),0),
  logi:(m,s)=>Object.entries(s.relay??{}).reduce((t,[i,n])=>t+sum(n,j=>m.relayCost({relay:{[i]:j}},+i)),0),
  bakery:(m,s)=>Object.entries(m.FOOD).reduce((t,[k,F])=>t+(s.known?.[k]?pos(F.learn):0),0),
- hotel:(m,s)=>{const seen=[];let t=0;(s.rooms??[]).forEach((r,i)=>{if(!r)return;t+=m.buildCost({rooms:seen},i,r.type)+sum(r.level,l=>m.renoCost(s,{type:r.type,level:l}));seen.push(r);});return t;},
+ hotel:(m,s)=>{const seen=[];let t=0;(s.rooms??[]).forEach((r,i)=>{if(!r)return;t+=m.buildCost({rooms:seen},i,r.type)+sum(r.level,l=>m.renoCost(s,{type:r.type,level:l}));seen.push(r);});(s.office??[]).forEach((L,f)=>{t+=sum(L,l=>m.officeCost(f,l));});return t;},
  gym:(m,s)=>{const seen=[];let t=0;for(const g of s.gear??[]){if(!g)continue;t+=m.gearCost({gear:seen},g.t)+sum(g.level,l=>m.upCost({t:g.t,level:l}));seen.push(g);}return t;}};
 export function equipPaid(kind,m,s){if(!m||!s)return null;try{let t=OWN[kind]?.(m,s)??0;if(m.GAME?.upgrades)for(const u of m.GAME.upgrades(s))t+=pos(u.spent?.());return Math.round(t+vals(s.paid).reduce((a,v)=>a+pos(v),0));}catch{return null;}}
 // All the cash of a business: its account, its safe, its tills, and what the robots or the tubes are carrying to the safe.
