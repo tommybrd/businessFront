@@ -1,10 +1,10 @@
 // The M&A panel of the HQ: what each business is worth and why, selling it, opening its capital, the stock market, competitors to buy and
 // the levels of the desk. Rules in ma.js, money and saves in holding.js; the offices (which business is where) belong to hq.js (`ctx`).
 import {holdDraw} from './hold.js';
-import {maView,maSale,maAccept,maStake,maBuyBack,maIpo,maSellShares,maBuyShares,maBuyDeal,maDesk} from './holding.js';
+import {maView,maSale,maAccept,maIpo,maSellShares,maBuyShares,maBuyDeal,maDesk} from './holding.js';
 import {COMPANIES} from './companies.js';
 import {kindOf,labelOf,iconOf} from './instances.js';
-import {SECTORS,SHARES,IPO_MIN,IPO_FEE,DESK,deskCost,ipoPrice,buybackPrice,buySharesPrice,bidBonus,auditTime,dealCount,dealDiscount,PRIVATE_DISCOUNT} from './ma.js';
+import {SECTORS,SHARES,IPO_MIN,IPO_FEE,DESK,deskCost,ipoPrice,buySharesPrice,bidBonus,auditTime,dealCount,dealDiscount} from './ma.js';
 import {money as fmtM,num as fmtN} from './money.js';
 const fmt=v=>fmtM(v),pct=v=>Math.round(v*100)+' %';
 const el=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
@@ -34,17 +34,16 @@ export function mountMa({panel,tabs,body,ctx,onChange}){let tab='value',key='';
     if(r.days.length>1){const w=el('div','btns');w.append(el('span','lab','Recettes'),spark(r.days.map(x=>x[1])));d.append(w);}body.append(d);}
    body.append(el('h3',null,'💡 Faire monter la valeur'));for(const t of ['Des recettes en hausse plusieurs jours de suite (la croissance compte jusqu’à ×1,8).','Une bonne réputation, aucun client ni prospect laissé sans réponse.','Payer les factures (la Direction des achats peut le faire seule).','Racheter des concurrents : leur clientèle s’ajoute à la vôtre.'])body.append(el('div','alert ok',t));}
   else if(tab==='sell'){body.append(sum([['Trésorerie du QG',fmt(V.money)],['Audit des acheteurs',`${auditTime(M)} s`],['Bonus des analystes',`+${pct(bidBonus(M))}`]]));
-   body.append(el('p',null,'Mettez une entreprise en vente : après l’audit, des acheteurs font leurs offres (valables 10 minutes, puis un nouveau tour). La vente libère son bureau et archive sa partie. Ou ouvrez son capital : des investisseurs achètent une part (jusqu’à 49 %, vous gardez le contrôle) ; elle ne compte plus dans la Valorisation du groupe.'));
+   body.append(el('p',null,'Mettez une entreprise en vente : après l’audit, des acheteurs font leurs offres (valables 10 minutes, puis un nouveau tour). La vente libère son bureau et archive sa partie. Pour n’en vendre qu’une part et garder le contrôle, passez par 👔 Direction.'));
    for(const id of ids){const r=R[id],d=el('div','xfer');d.append(el('b',null,`${nameOf(id)} · valeur ${fmt(r.value)} · détenue à ${pct(r.owned)}`));
     if(r.sale){if(!r.bids?.length)d.append(el('small',null,`🔎 Audit en cours… offres dans ${Math.max(0,Math.ceil((r.sale.ready-now)/1000))} s`));
      else{if(r.open)d.append(el('small','down','Fermez l’onglet où elle est ouverte pour pouvoir la céder.'));
       for(const b of r.bids){const m=el('div','mv');m.append(el('span',null,`${b.who} · ${fmt(b.price)} (${b.price>=r.value?'+':''}${pct(b.price/r.value-1)})${r.owned<1?` → vous recevez ${fmt(b.price*r.owned)}`:''} · encore ${Math.max(0,Math.ceil((b.until-now)/60000))} min`));
        m.append(btn('Accepter',()=>{if(confirm(`Céder ${labelOf(id)} pour ${fmt(b.price)} ? Sa partie sera archivée et son bureau libéré. C’est définitif.`)){const got=maAccept(id,b.id);if(got!=null)ctx.sold(id,got);}},!r.open,'btn'));d.append(m);}}
      d.append(btn('Retirer de la vente',()=>maSale(id,false)));}
-    else{const row=el('div','btns');row.append(btn('🤝 Mettre en vente',()=>maSale(id,true),!r.empty||r.value>0));
-     if(r.room>=.1)row.append(btn(`Vendre 10 % à des investisseurs · +${fmt(r.value*.1*(PRIVATE_DISCOUNT+bidBonus(M)))}`,()=>maStake(id,.1),!r.empty));
-     if(r.out>0)row.append(btn(`Racheter 10 % · ${fmt(buybackPrice(M,id,.1,r.value))}`,()=>maBuyBack(id,.1),V.money>=buybackPrice(M,id,.1,r.value)));
-     d.append(row);if(r.out>0)d.append(el('small',null,`Investisseurs privés : ${pct(r.out)}.`));}
+    else{const row=el('div','btns');row.append(btn('🤝 Mettre en vente',()=>maSale(id,true),(!r.empty||r.value>0)&&!r.refused));
+     if(!r.empty)row.append(btn('👔 Actionnaires',()=>ctx.board(id)));
+     d.append(row);if(r.refused)d.append(el('small','down','Vos actionnaires refusent la vente : remontez leur confiance dans 👔 Direction.'));else if(r.out>0)d.append(el('small',null,`Actionnaires privés : ${pct(r.out)}.`));}
     body.append(d);}
    if(M.done.length){body.append(el('h3',null,'📜 Opérations'));for(const o of M.done.slice(0,6)){const m=el('div','mv');m.append(el('span',null,`${new Date(o.at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${o.what==='sale'?'Cession de '+(o.name??nameOf(o.id)):'Rachat de '+o.name}`),el('b',o.what==='sale'?'up':'down',(o.what==='sale'?'+ ':'− ')+fmt(o.what==='sale'?o.got:o.price)));body.append(m);}}}
   else if(tab==='market'){body.append(sum([['Trésorerie du QG',fmt(V.money)],['Seuil d’introduction',fmt(IPO_MIN)+' de valeur'],['Frais d’introduction',pct(IPO_FEE)]]));
@@ -52,14 +51,14 @@ export function mountMa({panel,tabs,body,ctx,onChange}){let tab='value',key='';
    for(const id of ids){const r=R[id],L=r.list,d=el('div','xfer');
     if(L){const first=L.hist[0],ch=L.price/first-1;const t=el('div');t.append(el('b',null,`${nameOf(id)} · ${L.price.toFixed(2).replace('.',',')} $ `),el('span',ch>=0?'up':'down',`${ch>=0?'+':''}${(ch*100).toFixed(1).replace('.',',')} %`));d.append(t,spark(L.hist));
      d.append(el('small',null,`Capitalisation ${fmt(L.price*SHARES)} · valeur ${fmt(r.value)} · ${L.float.toLocaleString('fr-FR')} actions au public (${pct(L.float/SHARES)}), vous détenez ${pct(r.owned)}`));
-     const row=el('div','btns'),n=50;if(r.room*SHARES>=n)row.append(btn(`Vendre ${n} actions · +${fmt(n*L.price*.98)}`,()=>maSellShares(id,n)));
+     const row=el('div','btns'),n=50;if(r.room*SHARES>=n)row.append(btn(`Vendre ${n} actions · +${fmt(n*L.price*.98)}`,()=>maSellShares(id,n),!r.refused));
      row.append(btn(`Racheter ${Math.min(n,L.float)} · ${fmt(buySharesPrice(M,id,n))}`,()=>maBuyShares(id,n),V.money>=buySharesPrice(M,id,n)));
      row.append(btn(`Tout racheter (retrait de la cote) · ${fmt(buySharesPrice(M,id,L.float))}`,()=>maBuyShares(id,L.float),V.money>=buySharesPrice(M,id,L.float)));d.append(row);}
     else{d.append(el('b',null,`${nameOf(id)} · valeur ${fmt(r.value)}`));
      if(r.value<IPO_MIN||r.empty){d.append(el('small',null,`Pas encore cotable : il faut une valeur de ${fmt(IPO_MIN)} (${pct(Math.min(1,r.value/IPO_MIN))} du chemin).`));}
      else if(r.sale)d.append(el('small',null,'En vente : retirez-la de la vente pour l’introduire en bourse.'));
      else{const p=ipoPrice(M,r);d.append(el('small',null,`Prix d’introduction : ${p.toFixed(2).replace('.',',')} $ par action (valeur ${(r.value/SHARES).toFixed(2).replace('.',',')} $)`));
-      const row=el('div','btns');for(const f of [.1,.25,.49])if(f<=r.room+1e-9)row.append(btn(`🔔 ${pct(f)} · +${fmt(Math.round(SHARES*f)*p*(1-IPO_FEE))}`,()=>maIpo(id,f)));d.append(row);}}
+      const row=el('div','btns');for(const f of [.1,.25,.49])if(f<=r.room+1e-9)row.append(btn(`🔔 ${pct(f)} · +${fmt(Math.round(SHARES*f)*p*(1-IPO_FEE))}`,()=>maIpo(id,f),!r.refused));d.append(row);}}
     body.append(d);}}
   else if(tab==='buy'){const left=Math.max(0,Math.ceil((M.deals[0]?.until??now)-now)/60000);
    body.append(sum([['Trésorerie du QG',fmt(V.money)],['Entreprises à reprendre',`${M.deals.length} (réseau : ${dealCount(M)})`],['Remise des avocats',`−${pct(dealDiscount(M))}`]]));
@@ -68,7 +67,7 @@ export function mountMa({panel,tabs,body,ctx,onChange}){let tab='value',key='';
     d.append(el('b',null,`${c?.icon??''} ${d0.name} · ${SECTORS[d0.kind].label} · ${d0.tag}`));
     d.append(el('small',null,`Recettes ${fmt(d0.rev)}/jour · trésorerie ${fmt(d0.cash)} · clientèle +${pct(d0.clients)} · offre valable ${Math.max(0,Math.ceil((d0.until-now)/60000))} min`));
     const row=el('div','btns'),ok=V.money>=d0.price;
-    for(const id of same)row.append(btn(`➕ Fusionner avec ${labelOf(id)} · ${fmt(d0.price)}`,()=>maBuyDeal(d0.id,id),ok));
+    for(const id of same)row.append(btn(`➕ Fusionner avec ${labelOf(id)} · ${fmt(d0.price)}`,()=>maBuyDeal(d0.id,id),ok&&!R[id].refused));if(same.length&&same.every(id=>R[id].refused))d.append(el('small','down','Vos actionnaires refusent cette fusion : remontez leur confiance dans 👔 Direction.'));
     row.append(btn(`🏢 Garder « ${d0.name} » dans un bureau · ${fmt(d0.price)}`,()=>{if(ctx.freeSlot()<0)return;const t=ctx.nextId(d0.kind);if(maBuyDeal(d0.id,t))ctx.adopt(d0.kind,d0.name);},ok&&slot));
     if(!slot)d.append(el('small',null,'Aucun bureau libre pour la garder à part : construisez-en un au bout du hall.'));d.append(row);body.append(d);}
    if(!M.deals.length)body.append(el('p',null,'Aucune affaire pour le moment : revenez dans quelques minutes.'));

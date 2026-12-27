@@ -11,6 +11,7 @@ import * as FIN from './finance.js';
 import * as OWN from './wealth.js';
 import * as MK from './market.js';
 import * as RV from './rivals.js';
+import * as BD from './board.js';
 import {equipPaid,robotsPaid,cashAll} from './assets.js';
 const KEY='marketfront-holding',VER=2;
 // Businesses, by id: the key of their save.
@@ -26,7 +27,7 @@ const write=o=>{try{localStorage.setItem(KEY,JSON.stringify(o));}catch{}};
 function load(){let h=raw();
  if(!h){h={v:VER,money:0,pend:{},rules:{},seen:{},log:[],hist:[]};}
  else if(h.v!==VER){const ids=KINDS.filter(id=>peek(keyOf(id))),share=Math.floor(h.money/(ids.length+1));h.v=VER;for(const id of ids){const o=peek(BASE[id]);o.money=share;putSave(BASE[id],o);}h.money=h.money-share*ids.length;h.log=[[Date.now(),'*',0,'Ancien compte commun réparti à parts égales entre le QG et chaque entreprise']];}
- h.pend??={};h.rules??={};h.seen??={};h.log??=[];h.hist??=[];h.bank=fixBank(h.bank);h.buy=fixBuy(h.buy);h.payq??={};h.ma=MA.fixMa(h.ma);h.fin=FIN.fixFin(h.fin);h.own=OWN.fixOwn(h.own);h.mkt=MK.fixMkt(h.mkt);h.riv=RV.fixRiv(h.riv);h.cmds??={};return h;}
+ h.pend??={};h.rules??={};h.seen??={};h.log??=[];h.hist??=[];h.bank=fixBank(h.bank);h.buy=fixBuy(h.buy);h.payq??={};h.ma=MA.fixMa(h.ma);h.fin=FIN.fixFin(h.fin);h.own=OWN.fixOwn(h.own);h.mkt=MK.fixMkt(h.mkt);h.riv=RV.fixRiv(h.riv);h.gov=BD.fixGov(h.gov);h.cmds??={};return h;}
 const hq=()=>{const old=raw()&&raw().v!==VER,h=load();if(old)write(h);return h;};
 const note=(h,id,amount,why)=>{h.log.push([Date.now(),id,Math.round(amount),why]);if(h.log.length>40)h.log.shift();};
 export const holdingMoney=()=>raw()?hq().money:null;
@@ -68,7 +69,7 @@ export function syncMoney(s,id){if(!s||s.replica||!Number.isFinite(s.money)||!ke
  // The market of raw materials, and the orders given from the « Piloter » panel of another page.
  live[id]={s,at:now};MK.tick(h.mkt,clock,usesOf(h));RV.tick(h.riv,h.mkt.t,tradesOf(h));
  const q=h.cmds[id];if(q&&actor){delete h.cmds[id];for(const c of q){s.money+=c.fund;if(!actor(id,s,c.cmd)){s.money-=c.fund;h.money+=c.fund;}else hqIn(s,c.fund);}moved=true;}
- s.share=demandFor(h,id);MA.recordDay(h.ma,id,s);if(closeBooks(h,id,s))moved=true;s.mkt=viewOf(h,id,s);s.riv=rivalView(h,id);
+ s.share=demandFor(h,id);MA.recordDay(h.ma,id,s);if(closeBooks(h,id,s))moved=true;s.mkt=viewOf(h,id,s);s.riv=rivalView(h,id);s.gov=govView(h,id);
  const r=h.seen[id]??={};r.at=now;r.open=true;r.day=s.day;r.money=Math.round(s.money);
  const out=bankTick(h.bank,clock);if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,'Nuit à la banque');OWN.tick(h.own,h.fin,clock);sample(h,now);write(h);return moved;}
 // The page of a game is closing: the HQ may write straight into its save from now on.
@@ -113,7 +114,7 @@ function applyPay(h,id,o){if(!Array.isArray(o.bills))return false;let n=0,sum=0;
 // A closed business: the HQ writes its prices and pays its bills straight in its save.
 function closedPurchasing(h,id){const k=keyOf(id),o=peek(k);if(!o)return;let dirty=false;const pr=procFor(h.buy,kindOf(id),countKind);MA.recordDay(h.ma,id,o);
  const sh=demandFor(h,id);if((o.share??1)!==sh){o.share=sh;dirty=true;}
- if(JSON.stringify(o.proc??null)!==JSON.stringify(pr)){o.proc=pr;dirty=true;}const mk=viewOf(h,id,o);if(JSON.stringify(o.mkt??null)!==JSON.stringify(mk)){o.mkt=mk;dirty=true;}const rv=rivalView(h,id);if(JSON.stringify(o.riv??null)!==JSON.stringify(rv)){o.riv=rv;dirty=true;}if(applyPay(h,id,o))dirty=true;if(dirty)putSave(k,o);}
+ if(JSON.stringify(o.proc??null)!==JSON.stringify(pr)){o.proc=pr;dirty=true;}const mk=viewOf(h,id,o);if(JSON.stringify(o.mkt??null)!==JSON.stringify(mk)){o.mkt=mk;dirty=true;}const rv=rivalView(h,id);if(JSON.stringify(o.riv??null)!==JSON.stringify(rv)){o.riv=rv;dirty=true;}const gv=govView(h,id);if(JSON.stringify(o.gov??null)!==JSON.stringify(gv)){o.gov=gv;dirty=true;}if(applyPay(h,id,o))dirty=true;if(dirty)putSave(k,o);}
 export function purchasing(){const h=hq();return {...h.buy,money:h.money};}
 // All the bills waiting in the group: [{id (business), bid, label, amount, late, left (seconds before the deadline), cat}]
 export function groupBills(){const h=hq(),out=[];for(const id of billers()){const o=peek(keyOf(id));if(!Array.isArray(o?.bills))continue;const queued=new Set((h.payq[id]??[]).map(x=>x.bid));
@@ -138,27 +139,25 @@ const founded=()=>{const o=peek(HQKEY);return o&&typeof o.founded==='object'?o.f
 const ownedIds=()=>{const f=founded();return ids().filter(id=>id in f||exists(id));};
 const valOf=(h,id)=>MA.valuation(h.ma,id,peek(keyOf(id)),FLOOR[kindOf(id)]??0);
 function companiesWorth(h){let w=0;for(const id of ownedIds())w+=valOf(h,id).value*MA.owned(h.ma,id);return w;}
-function maTick(h,now=gameNow()){const fair={};for(const id of Object.keys(h.ma.list))fair[id]=valOf(h,id).value/MA.SHARES;MA.tickMarket(h.ma,now,fair);
+function maTick(h,now=gameNow()){const fair={};for(const id of Object.keys(h.ma.list))fair[id]=valOf(h,id).value/MA.SHARES*BD.trustMult(BD.of(h.gov,id),BD.holders(h.gov,h.ma,id));MA.tickMarket(h.ma,now,fair);
  MA.refreshDeals(h.ma,now,kind=>peek(SAVES[kind])?.lastDay?.revenue??(peek(SAVES[kind])?200:150),Math.random,RV.names(h.riv));}
 const maPay=h=>n=>{if(!(n>=0)||h.money<n)return false;h.money-=n;return true;};
 // Everything the M&A panel shows.
 export function maView(){const h=hq();maTick(h);const now=gameNow(),rows={};
- for(const id of ownedIds()){const v=valOf(h,id);rows[id]={...v,owned:MA.owned(h.ma,id),out:h.ma.out[id]??0,list:h.ma.list[id]??null,sale:h.ma.sale[id]??null,bids:MA.saleBids(h.ma,id,v.value,now),room:MA.room(h.ma,id),open:openElsewhere(id),demand:MA.demandOf(h.ma,id),days:h.ma.days[id]??[]};}
+ for(const id of ownedIds()){const v=valOf(h,id);rows[id]={...v,owned:MA.owned(h.ma,id),out:h.ma.out[id]??0,list:h.ma.list[id]??null,sale:h.ma.sale[id]??null,bids:MA.saleBids(h.ma,id,v.value,now),room:MA.room(h.ma,id),open:openElsewhere(id),refused:refusedBy(h,id),demand:MA.demandOf(h.ma,id),days:h.ma.days[id]??[]};}
  write(h);return {money:h.money,rows,ma:h.ma,now};}
 export const valueOf=id=>valOf(hq(),id);
-export function maSale(id,on){const h=hq();const ok=on?MA.startSale(h.ma,id):MA.cancelSale(h.ma,id);if(ok)write(h);return ok;}
+export function maSale(id,on){const h=hq();if(on&&refusedBy(h,id))return false;const ok=on?MA.startSale(h.ma,id):MA.cancelSale(h.ma,id);if(ok)write(h);return ok;}
 // Accepting a bid: the money comes to the HQ, the save of the business is archived (the 3 last sales are kept) and removed. A business open in another tab cannot be sold.
 export function maAccept(id,bidId){if(openElsewhere(id))return null;const h=hq(),name=labelOf(id),got=MA.acceptBid(h.ma,id,bidId);if(got==null)return null;h.money+=got;if(h.ma.done[0])h.ma.done[0].name=name;
  try{const arch=JSON.parse(localStorage.getItem('marketfront-archive')||'[]').filter(Boolean);arch.unshift({id,at:Date.now(),got,save:localStorage.getItem(keyOf(id))});localStorage.setItem('marketfront-archive',JSON.stringify(arch.slice(0,3)));}catch{}
- try{localStorage.removeItem(keyOf(id));}catch{}delete h.pend[id];delete h.rules[id];delete h.payq[id];delete h.seen[id];if(h.buy.auto)delete h.buy.auto[id];
+ try{localStorage.removeItem(keyOf(id));}catch{}delete h.pend[id];delete h.rules[id];delete h.payq[id];delete h.seen[id];delete h.gov.c[id];if(h.buy.auto)delete h.buy.auto[id];
  note(h,'*',got,`🤝 ${id} cédée`);write(h);return got;}
-export function maStake(id,frac){const h=hq(),got=MA.sellStake(h.ma,id,frac,valOf(h,id).value);if(!got)return 0;h.money+=got;note(h,'*',got,`🤝 ${Math.round(frac*100)} % de ${id} vendus à des investisseurs`);write(h);return got;}
-export function maBuyBack(id,frac){const h=hq(),ok=MA.buyBack(h.ma,id,frac,valOf(h,id).value,maPay(h));if(ok){note(h,'*',0,`🤝 Parts de ${id} rachetées`);write(h);}return ok;}
-export function maIpo(id,frac){const h=hq(),got=MA.ipo(h.ma,id,frac,valOf(h,id));if(!got)return 0;h.money+=got;note(h,'*',got,`🔔 Introduction en bourse de ${id}`);write(h);return got;}
-export function maSellShares(id,n){const h=hq();maTick(h);const got=MA.sellShares(h.ma,id,n);if(!got)return 0;h.money+=got;write(h);return got;}
+export function maIpo(id,frac){const h=hq();if(refusedBy(h,id))return 0;const got=MA.ipo(h.ma,id,frac,valOf(h,id));if(!got)return 0;h.money+=got;note(h,'*',got,`🔔 Introduction en bourse de ${id}`);write(h);return got;}
+export function maSellShares(id,n){const h=hq();if(refusedBy(h,id))return 0;maTick(h);const got=MA.sellShares(h.ma,id,n);if(!got)return 0;h.money+=got;write(h);return got;}
 export function maBuyShares(id,n){const h=hq();maTick(h);const ok=MA.buyShares(h.ma,id,n,maPay(h));if(ok)write(h);return ok;}
 // Buying a competitor. Its cash goes to the business of that kind (straight into its save when it is closed, on its next visit otherwise).
-export function maBuyDeal(dealId,target){const h=hq(),d=MA.buyDeal(h.ma,dealId,maPay(h),target);if(!d)return null;const t=d.target,k=keyOf(t),o=peek(k);RV.joined(h.riv,d.kind,d.clients);
+export function maBuyDeal(dealId,target){const h=hq();if(h.gov.c[target]&&refusedBy(h,target))return null;const d=MA.buyDeal(h.ma,dealId,maPay(h),target);if(!d)return null;const t=d.target,k=keyOf(t),o=peek(k);RV.joined(h.riv,d.kind,d.clients);
  if(o&&!openElsewhere(t)){o.money=(o.money||0)+d.cash;hqIn(o,d.cash);o.share=demandFor(h,t);putSave(k,o);}else h.pend[t]=(h.pend[t]??0)+d.cash;
  note(h,t,d.cash,`🤝 Rachat de ${d.name} (trésorerie reprise)`);write(h);return d;}
 export function maDesk(k){const h=hq(),ok=MA.deskUp(h.ma,k,maPay(h));if(ok)write(h);return ok;}
@@ -172,19 +171,19 @@ const hqIn=(o,v)=>{if(o?.fin&&typeof o.fin==='object'&&Number.isFinite(v))o.fin.
 const ownsNow=(id,s)=>{const q=equipPaid(kindOf(id),engine?.(kindOf(id)),s);return q==null?null:q+robotsPaid(s);};
 function cashBook(id,s,f,b){const T=s.today??{},cash=Math.round(cashAll(s)-(+T.revenue||0)+(+T.bills||0)+(+T.fees||0)+(+T.own||0)),own=ownsNow(id,s),was=f.at;
  if(was&&Number.isFinite(was.cash)){const d=own==null||was.own==null?0:own-was.own,inv=Math.round(d>=0?d:d*.4),hq=Math.round(f.hq??0),rev=b.revenue;
-  f.flow=[...(Array.isArray(f.flow)?f.flow:[]),{day:b.day,start:was.cash,rev,hq,inv,out:was.cash+rev+hq-inv-cash,end:cash}].slice(-FIN.MONTHS);}
+  f.flow=[...(Array.isArray(f.flow)?f.flow:[]),{day:b.day,start:was.cash,rev,hq,inv,...(f.div>0?{div:f.div}:{}),out:was.cash+rev+hq-inv-(f.div>0?f.div:0)-cash,end:cash}].slice(-FIN.MONTHS);}
  f.at={cash,own};f.hq=0;}
 function closeBooks(h,id,s){if(!s||s.replica||!Number.isFinite(s.money)||!s.day)return false;const f=s.fin;
  if(!f||typeof f!=='object'||!(f.day>0)){s.fin={day:s.day,carry:0,owed:0,last:null};return false;}if(!(s.day>f.day)||!s.lastDay)return false;
- const F=h.fin,day=s.day-1,X=day<=FIN.GRACE?{extra:0,refund:0}:MK.settleDay(h.mkt,{id,kind:kindOf(id),s,rev:s.lastDay.revenue,mult:FIN.optMult(F.opt,'buy')}),b=FIN.settle({mkt:X.extra,riv:day<=FIN.GRACE?0:RV.ownCost(h.riv,kindOf(id),true)*(s.lastDay.revenue||0),L:s.lastDay,kind:kindOf(id),s,opt:F.opt,avg:FIN.avgMonth(F.year[id],s.lastDay?.revenue),pay:F.pay[id],carry:f.carry,owed:f.owed,cash:Math.max(0,s.money),day,taxRate:g=>FIN.householdRate(F.slips,id,g)});
+ const F=h.fin,day=s.day-1,X=day<=FIN.GRACE?{extra:0,refund:0}:MK.settleDay(h.mkt,{id,kind:kindOf(id),s,rev:s.lastDay.revenue,mult:FIN.optMult(F.opt,'buy')}),b=FIN.settle({mkt:X.extra,riv:day<=FIN.GRACE?0:RV.ownCost(h.riv,kindOf(id),true)*(s.lastDay.revenue||0),L:s.lastDay,kind:kindOf(id),s,opt:F.opt,avg:FIN.avgMonth(F.year[id],s.lastDay?.revenue),pay:F.pay[id],carry:f.carry,owed:f.owed,cash:Math.max(0,s.money),day,...cxOf(h,id,day),taxRate:g=>FIN.householdRate(F.slips,id,g)});
  s.money-=b.paid;
  // What it took from the reserve of the HQ, paid back at the price the HQ paid.
  const back=r2(Math.min(X.refund,b.paid));if(back>=.5){h.money+=back;note(h,id,-back,'📦 Matières prises dans la réserve du QG');}
- cashBook(id,s,f,b);f.day=s.day;f.carry=b.carry;f.owed=b.owed;f.last=b;F.books[id]=b;F.year[id]=FIN.pushYear(F.year[id],b);if(!b.grace)F.slips[id]=b.salary;F.me+=b.net;
- const T=F.tot;T.is+=b.is;T.ir+=b.ir;T.social+=b.social;T.salary+=b.salary;T.charges+=b.buy+b.fixed+b.staff+b.upkeep;
+ f.day=s.day;f.carry=b.carry;f.owed=b.owed;f.last=b;F.books[id]=b;F.year[id]=FIN.pushYear(F.year[id],b);f.div=boardMonth(h,id,s,b);cashBook(id,s,f,b);if(!b.grace)F.slips[id]=b.salary;F.me+=b.net;
+ const T=F.tot;T.is+=b.is;T.ir+=b.ir;T.social+=b.social;T.salary+=b.salary;T.charges+=b.buy+b.fixed+b.staff+b.upkeep+b.comex;
  if(b.salary>0)note(h,id,0,`💼 Salaire du directeur : ${Math.round(b.net)} $ net (brut ${Math.round(b.salary)} $)`);return true;}
 // The background runner (background.js) closes the days of the businesses it plays while they are closed.
-export function settleClosed(id,s){const h=hq();const done=closeBooks(h,id,s);if(done)write(h);s.mkt=viewOf(h,id,s);s.share=demandFor(h,id);s.riv=rivalView(h,id);return done;}
+export function settleClosed(id,s){const h=hq();const done=closeBooks(h,id,s);if(done)write(h);s.mkt=viewOf(h,id,s);s.share=demandFor(h,id);s.riv=rivalView(h,id);s.gov=govView(h,id);return done;}
 export function finView(){const h=hq(),F=h.fin,rows={};for(const id of ownedIds()){const o=peek(keyOf(id));{const bk=F.books[id]??o?.fin?.last??null;rows[id]={pay:FIN.fixPay(F.pay[id]),book:bk,year:FIN.yearOf(F.year[id]?.length?F.year[id]:FIN.pushYear([],bk)),cash:Math.max(0,Math.floor(stateOf(id)?.money??0)),owed:o?.fin?.owed??0,carry:o?.fin?.carry??0,charges:o?FIN.chargesOf(o,kindOf(id),F.opt,FIN.avgMonth(F.year[id],o.lastDay?.revenue)):null,exists:!!o};}}
  return {money:h.money,me:F.me,opt:F.opt,tot:F.tot,slips:F.slips,rows,cmp:FIN.compare(F.slips),rate:FIN.householdRate(F.slips,null,0)};}
 // The accounts of one business for its own page (bilan-ui.js), read from its live state. `own` is null while its engine is loading.
@@ -215,18 +214,18 @@ function useNow(h,force){const t=Date.now();if(force||t-useAt>3000||t<useAt){use
 const usesOf=h=>useNow(h).all;
 // The trades the group is in, and what the competitors do to each (rules in rivals.js): the demand of a business, the texts, and what its page shows.
 const tradesOf=h=>useNow(h).tr;
-const demandFor=(h,id)=>Math.round(MA.demandOf(h.ma,id)*RV.factor(h.riv,kindOf(id))*1000)/1000;
+const demandFor=(h,id)=>Math.round(MA.demandOf(h.ma,id)*RV.factor(h.riv,kindOf(id))*(h.gov.c[id]?BD.effects(h.gov.c[id],kindOf(id)).share:1)*1000)/1000;
 const eur=v=>v.toLocaleString('fr-FR',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2})+' $';
 export const rivalText=(tr,a)=>t=>{const T=tr[a.kind??a]??{},p=T.price??9;return t.replaceAll('{k}',T.good??'burger').replaceAll('{P}',T.good==='fries'?'Frites':'Burger').replaceAll('{a}',eur(p)).replaceAll('{b}',eur(Math.round(p*80)/100));};
 const rivalView=(h,id)=>{const k=kindOf(id);return RV.viewFor(h.riv,k,rivalText(tradesOf(h),k),MK.left);};
 const viewOf=(h,id,s)=>MK.viewFor(h.mkt,kindOf(id),s,usesOf(h));
 const payer=h=>n=>{if(!(n>=0)||h.money<n)return false;h.money-=n;return true;};
 // What the panel shows: treasury, market, uses, and one row per business with its state, its accounts of the year and its cash.
-export function pilotView(){const h=hq(),U=useNow(h),rows={};for(const id of ownedIds()){const o=stateOf(id),y=FIN.yearOf(h.fin.year[id]);rows[id]={o,year:y,use:U.by[id]??{},money:Math.max(0,Math.floor(o?.money??0)),pend:h.pend[id]??0,auto:!!h.buy.auto[id]};}
- return {money:h.money,m:h.mkt,uses:U.all,rows,r:h.riv,tr:U.tr,off:MA.dealDiscount(h.ma)};}
+export function pilotView(){const h=hq(),U=useNow(h),rows={};for(const id of ownedIds()){const o=stateOf(id),y=FIN.yearOf(h.fin.year[id]);rows[id]={o,year:y,use:U.by[id]??{},money:Math.max(0,Math.floor(o?.money??0)),pend:h.pend[id]??0,auto:!!h.buy.auto[id],dg:h.gov.c[id]?.comex.dg?h.gov.c[id].mand:null,refused:refusedBy(h,id)};}
+ return {money:h.money,m:h.mkt,uses:U.all,rows,r:h.riv,tr:U.tr,off:MA.dealDiscount(h.ma),refused:Object.fromEntries(Object.keys(U.tr).map(k=>[k,BD.kindRefused(h.gov,h.ma,ownedIds(),k)]))};}
 // Competitors: answering an attack, buying one of them, and the two defences.
 export function rivAnswer(id,j){const h=hq(),a=h.riv.att.find(x=>x.id===id),D=a?useNow(h,true).tr[a.kind]?.D??0:0,o=RV.answer(h.riv,id,j,D,payer(h));if(!o)return null;if(o.pay)note(h,'*',-RV.payOf(o,D),`⚔️ ${o.t}`);write(h);return rivalText(tradesOf(h),a)(o.say);}
-export function rivBuy(kind,id){const h=hq(),b=RV.buy(h.riv,kind,id,useNow(h,true).tr[kind]?.rev??0,MA.dealDiscount(h.ma),payer(h));if(!b)return null;note(h,'*',-b.price,`🤝 Rachat de ${b.n}`);write(h);return b;}
+export function rivBuy(kind,id){const h=hq();if(BD.kindRefused(h.gov,h.ma,ownedIds(),kind))return null;const b=RV.buy(h.riv,kind,id,useNow(h,true).tr[kind]?.rev??0,MA.dealDiscount(h.ma),payer(h));if(!b)return null;note(h,'*',-b.price,`🤝 Rachat de ${b.n}`);write(h);return b;}
 export function rivUp(k){const h=hq(),ok=RV.up(h.riv,k,payer(h));if(ok){note(h,'*',0,`${RV.DEF[k].i} ${RV.DEF[k].n} : niveau ${h.riv.lv[k]}`);write(h);}return ok;}
 export function mktReserve(k,days){const h=hq(),use=useNow(h,true).all[k]??0,n=MK.reserve(h.mkt,k,days,use,payer(h));if(n){note(h,'*',0,`📦 Réserve : ${MK.GOODS[k].n.toLowerCase()}`);write(h);}return n;}
 export function mktLock(k){const h=hq(),ok=MK.lock(h.mkt,k);if(ok)write(h);return ok;}
@@ -240,3 +239,35 @@ export function command(id,cmd,{fund=0,onLive,onSave}){const h=hq(),k=keyOf(id);
  if(s){h.money-=fund;write(h);s.money+=fund;if(onLive(s,cmd)){hqIn(s,fund);return 'done';}s.money-=fund;h.money+=fund;write(h);return null;}
  if(h.seen[id]?.open&&openElsewhere(id)){h.money-=fund;(h.cmds[id]??=[]).push({cmd,fund});write(h);return 'queued';}
  let raw=null;try{raw=localStorage.getItem(k);}catch{}if(!raw)return null;const out=onSave(raw,cmd,fund);if(!out)return null;h.money-=fund;write(h);try{localStorage.setItem(k,out);}catch{return null;}return 'done';}
+// ---- Who owns and who runs each business (rules in board.js): shareholders, committee, yearly assembly ----
+const revOf=(h,id)=>FIN.avgMonth(h.fin.year[id],stateOf(id)?.lastDay?.revenue)*FIN.MONTHS;
+const refusedBy=(h,id)=>!!h.gov.c[id]&&BD.refused(h.gov.c[id],BD.holders(h.gov,h.ma,id));
+const govView=(h,id)=>h.gov.c[id]?BD.viewFor(h.gov.c[id],BD.holders(h.gov,h.ma,id),kindOf(id)):null;
+const cxOf=(h,id,day)=>{const c=h.gov.c[id];return c&&day>FIN.GRACE?{comex:BD.costOf(c,revOf(h,id))/FIN.MONTHS,save:BD.effects(c,kindOf(id)).save}:{};};
+// The end of a month: what each seat could improve is measured again; after twelve, the assembly shares the profit of the year out.
+// Returns what the shareholders took from the till.
+function boardMonth(h,id,s,b){const c=BD.of(h.gov,id),L=BD.holders(h.gov,h.ma,id),rev=revOf(h,id);BD.measure(c,kindOf(id),s,FIN.yearOf(h.fin.year[id]));const a=BD.month(c,L,b,s.money,rev);if(!a||!(a.paid>0))return 0;
+ s.money-=a.paid;hqIn(s,-a.hq);h.money+=a.hq;note(h,id,-a.hq,`🗳️ Dividende de l’année${a.out>0?` (et ${Math.round(a.out)} $ aux actionnaires)`:''}`);return a.out;}
+// What the 👔 Direction panel shows: one row per business already opened.
+export function boardView(){const h=hq();maTick(h);const rows={};for(const id of ownedIds()){const o=stateOf(id);if(!o)continue;const kind=kindOf(id),c=BD.of(h.gov,id),L=BD.holders(h.gov,h.ma,id),y=FIN.yearOf(h.fin.year[id]),v=valOf(h,id);if(!c.need)BD.measure(c,kind,o,y);
+  rows[id]={c,L,y,rev:revOf(h,id),value:v.value,refused:BD.refused(c,L),listed:!!h.ma.list[id],canList:MA.canList(h.ma,id,v),sale:!!h.ma.sale[id],net:!!(o.levels&&'net' in o.levels),day:o.day??1,cost:BD.costOf(c,revOf(h,id)),gain:BD.gains(c,revOf(h,id)),
+   sell:Object.fromEntries(BD.PRIVATE.map(k=>[k,BD.sellPrice(c,L,k,BD.LOT,v.value,MA.bidBonus(h.ma))])),back:Object.fromEntries(Object.keys(L).map(k=>[k,k==='pub'?MA.buySharesPrice(h.ma,id,Math.min(MA.SHARES*BD.LOT,h.ma.list[id].float)):BD.backPrice(c,L,Math.min(BD.LOT,L[k]),v.value)])),
+   pub:h.ma.list[id]?Math.round(MA.SHARES*.1*h.ma.list[id].price*.98):Math.round(MA.SHARES*.1*MA.ipoPrice(h.ma,v)*(1-MA.IPO_FEE))};}
+ write(h);return {money:h.money,rows,at:h.gov.at};}
+// Every order of the panel. Returns a truthy value when it is done (the amount for a sale).
+export function boardDo(id,what,k,n){const h=hq();if(!ownedIds().includes(id)||!peek(keyOf(id)))return 0;const c=BD.of(h.gov,id),L=BD.holders(h.gov,h.ma,id),rev=revOf(h,id),pay=maPay(h),end=(why,amt=0)=>{if(why)note(h,'*',amt,why);write(h);return amt>0?amt:1;},nm=labelOf(id);
+ if(what==='at'){h.gov.at=id;return end();}
+ if(what==='sell'){if(BD.refused(c,L)||h.ma.sale[id])return 0;if(k==='pub'){write(h);return h.ma.list[id]?maSellShares(id,MA.SHARES*.1):maIpo(id,.1);}if(!BD.PRIVATE.includes(k)||BD.roomFor(L,k)<BD.LOT-1e-9)return 0;
+  const got=BD.sellPrice(c,L,k,BD.LOT,valOf(h,id).value,MA.bidBonus(h.ma));c.hold[k]=r2((c.hold[k]??0)+BD.LOT);h.ma.out[id]=r2((h.ma.out[id]??0)+BD.LOT);h.money+=got;return end(`🤝 5 % de ${nm} vendus (${BD.HOLD[k].n.toLowerCase()})`,got);}
+ if(what==='back'){if(k==='pub')return maBuyShares(id,Math.min(MA.SHARES*BD.LOT,h.ma.list[id]?.float??0))?1:0;const f=Math.min(BD.LOT,c.hold[k]??0);if(!(f>0)||!pay(BD.backPrice(c,L,f,valOf(h,id).value)))return 0;
+  c.hold[k]=r2(c.hold[k]-f);if(!(c.hold[k]>.001))delete c.hold[k];h.ma.out[id]=r2((h.ma.out[id]??0)-f);if(!(h.ma.out[id]>.001))delete h.ma.out[id];return end(`🤝 Parts de ${nm} rachetées`);}
+ if(what==='hire'){if(!BD.SEATS[k]||!BD.GRADE[n]||c.comex[k])return 0;c.comex[k]={g:n,lv:0};return end(`👔 ${BD.SEATS[k].who} rejoint le comex de ${nm}`);}
+ if(what==='train'){const m=c.comex[k];if(!m||!pay(Math.round(BD.trainCost(rev,k,m))))return 0;m.lv++;return end(`👔 Formation au comex de ${nm}`);}
+ if(what==='fire'){const m=c.comex[k];if(!m||!pay(Math.round(BD.payOf(rev,k,m.g)/4)))return 0;delete c.comex[k];return end(`👔 ${BD.SEATS[k].who} quitte ${nm}`);}
+ if(what==='tip'){if(!c.comex[k]||k==='dg'||BD.tipOn(c,k)||!pay(Math.round(BD.TIP.cost*rev)))return 0;c.tip[k]=c.years+BD.TIP.years;return end(`💡 ${BD.TIPS[kindOf(id)]?.[k]??'Conseil'} (${nm})`);}
+ if(what==='div'){if(!BD.DIVS.includes(k))return 0;c.div=k;return end();}
+ if(what==='mand'){if(!BD.MAND[k])return 0;c.mand=k;c.inv=null;return end();}
+ return 0;}
+// For the managing directors (dg.js): what each may still spend this month, and the note of what they decided.
+export function dgView(id){const h=hq(),c=h.gov.c[id],o=stateOf(id);if(!c?.comex.dg||!o)return null;const inv=BD.budget(c,o.day??1,o.money,h.money);write(h);return {mand:c.mand,left:inv.left,hqLeft:inv.hq,money:Math.max(0,o.money??0),tip:Math.round(BD.TIP.cost*revOf(h,id)),c};}
+export function dgDone(id,text,cost=0,from='left'){const h=hq(),c=h.gov.c[id];if(!c)return;if(cost>0&&c.inv)c.inv[from]=Math.max(0,c.inv[from]-cost);BD.acted(c,text);write(h);}

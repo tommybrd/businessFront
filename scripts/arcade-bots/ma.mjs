@@ -49,9 +49,8 @@ store.set('flux-camping-v1', JSON.stringify({ money: 500, day: 3, rep: 2.5, last
 
 console.log('— Ouverture du capital et bourse');
 { money(0); const v = HO.valueOf('arcade').value;
-  const got = HO.maStake('arcade', .1); assert(got > 0 && got < v * .1 && HO.holdingMoney() === got, `10 % vendus à des investisseurs : ${got} $ (avec une décote)`);
-  for (let i = 0; i < 4; i++) HO.maStake('arcade', .1); assert(!HO.maStake('arcade', .1) && Math.abs(HO.maView().rows.arcade.owned - .6) < 1e-9, 'jamais plus de 49 % hors du groupe : il garde le contrôle');
-  money(1e9); assert(HO.maBuyBack('arcade', .4) && HO.maView().rows.arcade.owned === 1, 'les parts se rachètent (plus cher qu’elles ont été vendues)');
+  const got = HO.boardDo('arcade', 'sell', 'fund'); assert(got > 0 && got < v * .05 && HO.holdingMoney() === got, `5 % vendus à un fonds : ${got} $ (avec une décote)`);
+  money(1e9); assert(HO.boardDo('arcade', 'back', 'fund') && HO.maView().rows.arcade.owned === 1, 'les parts se rachètent (plus cher qu’elles ont été vendues)');
   money(0); assert(!HO.maIpo('arcade', .25), `pas d’introduction en bourse sous ${MA.IPO_MIN} $ de valeur`);
   store.set('flux-arcade-v1', JSON.stringify({ money: 30000, day: 9, rep: 4, lastDay: { day: 8, revenue: 3000 } }));
   const v2 = HO.valueOf('arcade').value, ipo = HO.maIpo('arcade', .25); assert(ipo > 0 && HO.maView().rows.arcade.list.float === 250 && HO.maView().rows.arcade.owned === .75, `introduction de 25 % : ${ipo} $ levés (valeur ${v2} $)`);

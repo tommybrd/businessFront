@@ -42,7 +42,7 @@ export function createTube(){return {schema:1,money:60,day:1,clock:0,report:0,t:
 const L=s=>s.levels,eff=s=>1+.15*L(s).pc;
 // Comments nobody answers fade away (gone after ~1.2 days) and leave a bad taste that slowly fades too: the audience cools down.
 export const ghostPenalty=s=>clamp((s.ghost??0)/COMMENT_WORK*.012,0,.35);
-export const loyalty=s=>clamp(1.05-.03*(s.comments/COMMENT_WORK)-ghostPenalty(s),.5,1.05);
+export const loyalty=s=>clamp(1.05-.03*(s.comments/COMMENT_WORK)-ghostPenalty(s)+.2*(s.gov?.qual??0),.5,1.05+.15*(s.gov?.qual??0));
 export const quality=s=>(1+.1*L(s).cam+.08*L(s).mic+.08*L(s).light)*(s.partners.studio?1.25:1);
 // Realistic ceilings, so that a channel that takes off never runs away: the audience is the world's (500 million subscribers at most, the
 // last ones ever harder to win), a subscriber watches about two videos a day, the pay per thousand views tops out at 70 $, and the

@@ -713,7 +713,7 @@ export const starsOf=mood=>mood>=86?5:mood>=72?4:mood>=55?3:mood>=35?2:1;
 function checkout(s,c){const P=s.pitches[c.pitch],stars=starsOf(c.mood),bad=stars<=3&&c.gripe,text=bad?oneOf(WORDS[c.gripe]??['Bof.']):stars>=4?oneOf(PRAISE[c.joy]??PRAISE.any):'Correct, sans plus.';
  {const R=c.kind==='mobil'?s.rent[PITCHES[c.pitch].n]:null;if(R?.tier)R.cond=Math.max(0,R.cond-TIERS[R.tier].wear*(.7+Math.random()*.6));}
  P.by=null;P.trash+=KINDS[c.kind].trash;P.noisy=false;P.down=false;c.in=false;c.phase='leave';c.act=null;c.stars=stars;
- s.rep=clamp(s.rep+(stars-s.rep)*.12,0,5);s.today.departures++;s.today.stars+=stars;s.reviews.unshift({day:s.day,stars,text,who:TYPES[c.type].name,icon:TYPES[c.type].icon});if(s.reviews.length>12)s.reviews.length=12;
+ s.rep=clamp(s.rep+(Math.min(5,stars+(s.gov?.qual??0))-s.rep)*.12,0,5);s.today.departures++;s.today.stars+=stars;s.reviews.unshift({day:s.day,stars,text,who:TYPES[c.type].name,icon:TYPES[c.type].icon});if(s.reviews.length>12)s.reviews.length=12;
  if(stars===5){const tip=Math.round(.1*(c.paid??0));if(tip){s.money+=tip;s.today.revenue+=tip;}}popup(s,'★'.repeat(stars)+'☆'.repeat(5-stars),c.x,c.z,stars>=4?'money':stars===3?'info':'bad');}
 
 // ---- Water and power. Water: the camp buys from the mains by the unit, or pumps its own from a borehole into a water tower of limited
@@ -907,10 +907,12 @@ function walk(s,p,input,dt,boxes){const len=Math.hypot(input.x,input.z);
  collide(p,boxes);}
 const STILL={x:0,z:0};
 // `input` moves the player; left out, the player keeps the last one given (a replica moves the host's character that way).
-export function stepCamping(s,dt,input){dt=Math.min(dt,.1);s.t+=dt;if(s.xp&&PITCHES.length!==BASE_N+s.xp.length)syncPitches(s);const p=s.player;if(input)p.input={x:input.x,z:input.z};const boxes=obstacles(s),calm=dt/(s.pace||1);
+// What the committee brings on each sale (s.gov.sale, see board.js) is added to whatever this step took in.
+export function stepCamping(s,dt,input){const T=s.today,was=T.revenue;stepAll(s,dt,input);const more=(T.revenue-was)*((s.gov?.sale??1)-1);if(more>0){s.money+=more;(s.today===T?T:s.lastDay).revenue+=more;}}
+function stepAll(s,dt,input){dt=Math.min(dt,.1);s.t+=dt;if(s.xp&&PITCHES.length!==BASE_N+s.xp.length)syncPitches(s);const p=s.player;if(input)p.input={x:input.x,z:input.z};const boxes=obstacles(s),calm=dt/(s.pace||1);
  walk(s,p,p.input??STILL,calm,boxes);interact(s,p,dt);playerExtras(s,p,dt);
  for(const g of s.guests){g.cap=p.cap;g.speed=p.speed;walk(s,g,g.input,calm,boxes);interact(s,g,dt);playerExtras(s,g,dt);}
- for(const h of s.helpers){if(h.autoMode&&(h.rethink=(h.rethink??0)-dt)<=0){h.rethink=25;const l=mostNeeded(s,h);if(l!==h.loop){putBack(s,h.carry);h.carry=[];h.loop=l;h.phase=null;h.idle=0;h.moving=false;}}stepHelper(s,h,dt);}
+ for(const h of s.helpers){if(h.autoMode&&(h.rethink=(h.rethink??0)-dt)<=0){h.rethink=25;const l=mostNeeded(s,h);if(l!==h.loop){putBack(s,h.carry);h.carry=[];h.loop=l;h.phase=null;h.idle=0;h.moving=false;}}stepHelper(s,h,dt*(s.gov?.spd??1));}
  stepAutoBots(s,dt);
  stepDay(s,dt);stepOven(s,dt);stepKitchen(s,dt);stepClub(s,dt);stepShuttle(s,dt);stepAqua(s,dt);stepRentals(s,dt);stepResources(s,dt);stepInspect(s,dt);stepWork(s,dt);stepEvents(s,dt);stepShow(s,dt);stepSpawn(s,dt);stepCampers(s,dt);
  if(s.popups.length){let old=false;for(const pp of s.popups){pp.t+=calm;if(pp.t>=1.6)old=true;}if(old)s.popups=s.popups.filter(pp=>pp.t<1.6);}}

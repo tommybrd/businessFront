@@ -7,6 +7,8 @@ export const HIRE={base:200,growth:1.22,refund:.4};
 export const UPG={vit:{base:150,growth:1.5,max:Infinity},auto:[500,1500]};
 export const AUTO_NAMES=['','Programmé','Polyvalent','Autonome'];
 export const speedOf=h=>1+.3*h.vit;
+// What the committee of the business brings (s.gov, set by holding.js, rules in board.js): faster robots, better reviews, more spent on each sale (see earn).
+export const teamSpeed=s=>s.gov?.spd??1,careOf=s=>s.gov?.qual??0;
 export const near=(a,b,r)=>Math.hypot(a.x-b[0],a.z-b[1])<=r;
 export function popup(s,text,x,z,kind='info'){s.popups.push({id:s.nextId++,text,x,z,kind,t:0});if(s.popups.length>10)s.popups.shift();}
 // The walking director (the player): moves in the room, and works by standing on a station's pad.
@@ -41,8 +43,8 @@ export function makeCrew(game){
    if(h.loop==='rest'){h.moving=false;h.at=null;continue;}
    let tgt=h.loop;h.at=tgt;
    const S=game.stations[tgt],i=count[tgt]=(count[tgt]??-1)+1,sx=S.x+((i%6)-2.5)*.78,sz=S.z+1.5+Math.floor(i/6)*.8,dx=sx-h.x,dz=sz-h.z,d=Math.hypot(dx,dz);
-   if(d>.12){const st=Math.min(d,WALK*(1+.04*h.vit)*dt);h.x+=dx/d*st;h.z+=dz/d*st;h.heading=Math.atan2(dx,dz);h.moving=true;}else h.moving=false;
-   const units=speedOf(h)*dt,used=d<=.4?game.work(s,tgt,units,h):0,busy=d<=.4?Math.min(1,used/units):.35,l=h.load??.5;h.load=l+(busy-l)*(1-Math.exp(-dt/LOAD_WINDOW));}}
+   if(d>.12){const st=Math.min(d,WALK*(1+.04*h.vit)*teamSpeed(s)*dt);h.x+=dx/d*st;h.z+=dz/d*st;h.heading=Math.atan2(dx,dz);h.moving=true;}else h.moving=false;
+   const units=speedOf(h)*teamSpeed(s)*dt,used=d<=.4?game.work(s,tgt,units,h):0,busy=d<=.4?Math.min(1,used/units):.35,l=h.load??.5;h.load=l+(busy-l)*(1-Math.exp(-dt/LOAD_WINDOW));}}
  const workload=h=>h.loop==='rest'||h.load==null?null:h.load;
  // Saves from before a field existed get it.
  function fix(s){for(const h of s.helpers){h.vit=Math.max(0,Math.min(UPG.vit.max,h.vit|0));h.auto=UPG.auto.length+1;h.paid=h.paid>0?h.paid:0;h.x=Number.isFinite(h.x)?h.x:game.dock[0];h.z=Number.isFinite(h.z)?h.z:game.dock[1];
@@ -56,5 +58,5 @@ export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const soft=(x,C)=>x<=0||!(C>0)?x:C*x/Math.sqrt(C*C+x*x);
 // What a business keeps of `amount` earned now when its market is worth at most `cap` $ a day: the day's gross takings (today.gross) go
 // through `soft`, so the first million counts in full and the next ones less and less (never more than `cap` in a day). today.sat = lost.
-export function earn(s,amount,cap){if(!(amount>0))return amount;const T=s.today,g=T.gross??0,kept=soft(g+amount,cap)-soft(g,cap);T.gross=g+amount;T.sat=(T.sat??0)+amount-kept;return kept;}
+export function earn(s,amount,cap){if(!(amount>0))return amount;amount*=s.gov?.sale??1;const T=s.today,g=T.gross??0,kept=soft(g+amount,cap)-soft(g,cap);T.gross=g+amount;T.sat=(T.sat??0)+amount-kept;return kept;}
 export const cost=(base,growth,n)=>Math.round(base*growth**n/5)*5;
