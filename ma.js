@@ -3,7 +3,7 @@
 //  - Valuation: what a business is worth = its cash + half of what its robots cost + a multiple of its recent profit (sector, growth,
 //    reputation), minus its unpaid bills, never below what its business is worth on paper (`floor`).
 //  - Sale: buyers bid after an audit; the player accepts a bid, waits for the next round or withdraws.
-//  - Opening the capital: a stake (up to 49 %, the group always keeps control) sold to private investors or floated on the stock market.
+//  - Opening the capital: up to 49 % (the group always keeps control) floated on the stock market here, or sold to private shareholders (board.js, kept in `out`).
 //    A listed business has a share price that follows its value with the mood of the market; shares can be sold or bought back.
 //  - Acquisitions: competitors to buy. Their customers join the business of the same kind (more demand, without limit), their cash
 //    comes with them; when the group has no business of that kind yet, the competitor becomes it, in a free office.
@@ -20,7 +20,7 @@ export const SECTORS={
  hotel:{label:'Hôtellerie',margin:.35,mult:15,names:['Hôtel du Parc', 'Le Grand Hôtel', 'Hôtel des Arts', 'Résidence Azur', 'Hôtel Bellevue', 'Le Relais']},
  gym:{label:'Sport et loisirs',margin:.3,mult:14,names:['FitClub', 'Muscle Factory', 'Énergie Sport', 'Cardio Plus', 'Gym Tonic', 'Active Center']},
  btp:{label:'Construction',margin:.15,mult:8,names:['Bâti Ouest', 'Construire Plus', 'Maçons Réunis', 'BTP Horizon', 'Les Bâtisseurs', 'Béton & Co']}};
-export const SHARES=1000,MAX_OUT=.49,IPO_MIN=15000,IPO_FEE=.05,PRIVATE_DISCOUNT=.85,PRIVATE_BUYBACK=1.1,TICK=5,BID_LIFE=600,DEAL_EVERY=480;
+export const SHARES=1000,MAX_OUT=.49,IPO_MIN=15000,IPO_FEE=.05,TICK=5,BID_LIFE=600,DEAL_EVERY=480;
 export const DESK={analysts:{name:'Analystes',desc:'Meilleures offres des acheteurs et des investisseurs',base:800,growth:1.8},
  network:{name:'Réseau d’affaires',desc:'Plus d’entreprises à racheter, renouvelées plus souvent',base:700,growth:1.8},
  lawyers:{name:'Avocats d’affaires',desc:'Audits plus courts, rachats moins chers',base:900,growth:1.8}};
@@ -74,12 +74,6 @@ export function acceptBid(m,id,bidId){const S=m.sale[id],b=S?.bids.find(x=>x.id=
 
 // ---- Opening the capital ----
 export const room=(m,id)=>Math.max(0,MAX_OUT-(1-owned(m,id)));
-// Private investors: a stake `frac` of the business at a discount. Returns the cash raised (0 if impossible).
-export function sellStake(m,id,frac,value){frac=Math.round(frac*100)/100;if(!(frac>0)||frac>room(m,id)+1e-9||m.sale[id])return 0;
- m.out[id]=Math.round(((m.out[id]??0)+frac)*100)/100;return Math.round(value*frac*(PRIVATE_DISCOUNT+bidBonus(m)));}
-export const buybackPrice=(m,id,frac,value)=>Math.round(value*Math.min(frac,m.out[id]??0)*PRIVATE_BUYBACK);
-export function buyBack(m,id,frac,value,pay){frac=Math.min(frac,m.out[id]??0);if(!(frac>0))return false;if(!pay(buybackPrice(m,id,frac,value)))return false;
- m.out[id]=Math.round((m.out[id]-frac)*100)/100;if(m.out[id]<=0)delete m.out[id];return true;}
 // Stock market: the price of one share at the IPO (a premium when the business grows), what floating `frac` brings in.
 export const ipoPrice=(m,v)=>Math.round(v.value/SHARES*clamp(1.05+.25*v.growth+bidBonus(m),.9,1.5)*100)/100;
 export const canList=(m,id,v)=>!m.list[id]&&!m.sale[id]&&!v.empty&&v.value>=IPO_MIN;

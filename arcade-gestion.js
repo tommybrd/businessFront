@@ -26,7 +26,7 @@ const nf=(v,d=0)=>v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFract
 const stars=v=>'★'.repeat(v)+'☆'.repeat(5-v);
 // Forecast of a day, with the profit the last closed accounts would give on those takings (before the director's pay and corporate tax).
 export function outlook(s){const f=E.forecast(s,{priceOf:k=>E.price(s,k)}),b=s.fin?.last,known=b&&!b.grace&&b.revenue>0;
- const rate=known?(b.buy+b.opex-(b.own??0))/b.revenue:.32,fix=known?b.fixed+b.staff+b.upkeep:null;
+ const rate=known?(b.buy+b.opex-(b.own??0))/b.revenue:.32,fix=known?b.fixed+b.staff+b.upkeep+(b.comex??0):null;
  return {...f,profit:fix==null?null:f.revenue*(1-rate)-fix-f.own,yesterday:known&&b.day===s.lastDay?.day?b.ebe:null};}
 export function mountGestion({state,act,openTeam}){
  const st=document.createElement('style');st.textContent=CSS;document.head.append(st);

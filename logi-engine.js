@@ -44,7 +44,7 @@ const segDist=(p,a,b)=>{const A=NODES[a],B=NODES[b],dx=B.x-A.x,dz=B.z-A.z,t=clam
 export const towns=s=>NODES.map((q,i)=>i).filter(i=>i&&NODES[i].zone<=n(s,'area'));
 export const capOf=(s,h)=>(h?VEH[h.veh].cap:4)+n(s,'hold');
 const weather=s=>s.event?.k==='storm'?(has(s,'gps')?.82:.65):1;
-export const speedOf=(s,h)=>VEH[h.veh].speed*(1+.05*h.vit)*(1+.06*n(s,'motor'))*weather(s);
+export const speedOf=(s,h)=>VEH[h.veh].speed*(s.gov?.spd??1)*(1+.05*h.vit)*(1+.06*n(s,'motor'))*weather(s);
 export const depotCap=s=>18+8*n(s,'racks'),sortRate=s=>.6*(1+.3*n(s,'sort'));
 const demand=s=>38*(towns(s).length/4)*(1+.12*n(s,'mkt'))*(has(s,'night')?1.3:1)*(.35+.22*s.rep)*(s.event?.k==='sales'?2:1)*(s.share??1);
 export const ordersPerDay=s=>soft(demand(s),26*towns(s).length),appeal=s=>clamp((demand(s)/ordersPerDay(s))**.5,1,8);

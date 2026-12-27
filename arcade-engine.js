@@ -507,7 +507,7 @@ function spawnCustomer(s){const burger=s.unlocked.burger&&Math.random()<.55?1+Ma
  else{const q=s.customers.filter(x=>x.phase==='queue');c.phase='queue';c.reg=openRegisters(s).sort((a,b)=>q.filter(x=>x.reg===a).length-q.filter(x=>x.reg===b).length)[0];}
  s.customers.push(c);}
 // Money of a sale: by card straight to the account (minus the fee), in cash on the pile of the till.
-function collect(s,amount,where,[x,z],tag=''){s.today.revenue+=amount;
+function collect(s,amount,where,[x,z],tag=''){amount*=s.gov?.sale??1;s.today.revenue+=amount;
  if(where==='card'){const fee=amount*CARD_FEE;s.money+=amount-fee;s.fees+=fee;s.cardSales+=amount;popup(s,`💳 +${Math.round(amount-fee)} $${tag}`,x,z,'card');}
  else{s.piles[where]+=amount;s.cashSales+=amount;popup(s,`💵 +${Math.round(amount)} $${tag}`,x,z);}}
 // A customer served in less than FAST_WAIT seconds leaves a tip of TIP on top of the bill.
@@ -519,7 +519,7 @@ function pay(s,c,where,[x,z]){const fast=c.wait<FAST_WAIT,amount=bill(s,c)*(fast
 function stepCustomers(s,dt){const pos=[0,0],kpos=Array.from({length:kioskCount(s)},()=>0);let pi=0,gone=false,atPickup=0;const pickupHead=[];for(const c of s.customers)if(c.phase==='pickup')atPickup++;
  for(const c of s.customers){
   if(c.phase==='queue'){const r=c.reg,R=REGISTERS[r],i=pos[r]++;move(c,queueSpot(r,i),dt,.05);c.wait+=dt;if(i===0&&!c.moving){c.heading=Math.PI;
-    const player=near(s.player,R.serve,1.1)||s.guests.some(g=>near(g,R.serve,1.1));if(player||s.cashiers[r]){c.pick-=dt;if(c.pick<=0){for(const k of PRODUCTS)if(c.got[k]<c.wants[k]&&s.shelves[k]>0){s.shelves[k]--;c.got[k]++;c.pick=player?.25:.45/(1+.2*(s.cashiers[r].vit??0));break;}}}
+    const player=near(s.player,R.serve,1.1)||s.guests.some(g=>near(g,R.serve,1.1));if(player||s.cashiers[r]){c.pick-=dt;if(c.pick<=0){for(const k of PRODUCTS)if(c.got[k]<c.wants[k]&&s.shelves[k]>0){s.shelves[k]--;c.got[k]++;c.pick=player?.25:.45/(1+.2*(s.cashiers[r].vit??0))/(s.gov?.spd??1);break;}}}
     if(done(c))pay(s,c,c.card&&hasTerminal(s,r)?'card':r,R.pos);}}
   else if(c.phase==='kiosk'){const k=c.kiosk,i=kpos[k]++;move(c,kioskSpot(s,k,i),dt,.05);c.wait+=dt;
    if(i===0&&!c.moving){c.heading=Math.PI;if(atPickup<pickupCap(s)){c.order+=dt;if(c.order>=KIOSK_ORDER){c.phase='pickup';c.ordered=s.t;atPickup++;}}}}
@@ -576,7 +576,7 @@ function stepDrive(s,dt){const D=s.drive;if(!s.unlocked.drive)return;
  let i=0;D.pick-=dt;
  for(const c of D.cars){if(c.phase==='queue'){const tz=DRIVE.stop+i*DRIVE.gap,head=i===0;i++;const d=tz-c.z;c.moving=Math.abs(d)>.05;c.z+=Math.sign(d)*Math.min(Math.abs(d),5*dt);c.wait+=dt;
    if(head&&!c.moving&&D.pick<=0){const k=PRODUCTS.find(k=>c.got[k]<c.wants[k]&&D.pad.includes(k));if(k){D.pad.splice(D.pad.indexOf(k),1);c.got[k]++;D.pick=.3;}}
-   if(done(c)){const amount=bill(s,c)*1.1,fee=amount*CARD_FEE;s.money+=amount-fee;s.fees+=fee;s.cardSales+=amount;s.served++;s.today.served++;s.today.revenue+=amount;review(s,c,{patience:DRIVE.patience,inside:false});c.phase='leave';popup(s,`🚗 +${Math.round(amount-fee)} $`,DRIVE.road,c.z,'card');}
+   if(done(c)){const amount=bill(s,c)*1.1*(s.gov?.sale??1),fee=amount*CARD_FEE;s.money+=amount-fee;s.fees+=fee;s.cardSales+=amount;s.served++;s.today.served++;s.today.revenue+=amount;review(s,c,{patience:DRIVE.patience,inside:false});c.phase='leave';popup(s,`🚗 +${Math.round(amount-fee)} $`,DRIVE.road,c.z,'card');}
    else if(c.wait>DRIVE.patience){const part=bill(s,c);c.phase='leave';s.lost++;s.today.lost++;review(s,c,{lost:true,patience:DRIVE.patience,inside:false});if(part>0)collect(s,part,'card',[DRIVE.road,c.z],' 😕');else popup(s,'🚗 😠 −★',DRIVE.road,c.z,'bad');}}
   else{c.moving=true;c.z-=7*dt;}}
  D.cars=D.cars.filter(c=>c.z>-26);}
@@ -612,7 +612,7 @@ const STILL={x:0,z:0};
 export function stepArcade(s,dt,input){dt=Math.min(dt,.1);s.t+=dt;const p=s.player;if(input)p.input={x:input.x,z:input.z};
  const calm=dt/(s.pace||1);walk(s,p,p.input??STILL,calm);interact(s,p,dt);playerExtras(s,p,dt);
  for(const g of s.guests){g.cap=p.cap;g.speed=p.speed;walk(s,g,g.input,calm);interact(s,g,dt);playerExtras(s,g,dt);}
- for(const h of s.helpers)stepHelper(s,h,dt);
+ for(const h of s.helpers)stepHelper(s,h,dt*(s.gov?.spd??1));
  stepBelts(s,dt);
  for(const pl of s.plots)if(!pl.ripe){pl.grow+=dt/growTime(s,pl);if(pl.grow>=1){pl.grow=1;pl.ripe=true;}}
  for(let i=0;i<cowCount(s);i++){const c=s.cows[i];if(!c.ready){c.grow+=dt/COW_TIME;if(c.grow>=1){c.grow=1;c.ready=true;}}}

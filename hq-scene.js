@@ -3,9 +3,10 @@ import {bakeGroup} from './static-bake.js';
 import {studio,look,kit,person,robot,pose,release,plant} from './models.js';
 import {zoom,initZoom} from './zoom.js';
 import {gameNow} from './speed.js';
-import {COLD,DEPOT,STORE,OWN,LOBBY,ROOM_W,BACK,WALL,CONSOLE,BANK,BUY,MA,doorOf,roomsOf,roomKey,CONTROL,roomX,slotsOf,lobbyOf,expandCost} from './hq-engine.js';
+import {COLD,DEPOT,STORE,OWN,LOBBY,ROOM_W,BACK,WALL,CONSOLE,BANK,BUY,MA,TABLE,BOARD,doorOf,roomsOf,roomKey,CONTROL,roomX,slotsOf,lobbyOf,expandCost} from './hq-engine.js';
 import {kindOf} from './instances.js';
 import {createEstate,PLOTS} from './hq-estate.js';
+import {ALL,SEATS} from './board.js';
 import {money as fmtM,num as fmtN} from './money.js';
 
 // Low-poly view of the HQ: a lobby with a control console, and one room per business along the back wall. Nothing here decides anything.
@@ -33,7 +34,7 @@ export function createHqScene(canvas,getState,getInfo){
  {buildHall(lobbyOf(getState()));
   const rug=new THREE.Mesh(new THREE.PlaneGeometry(7,7),new THREE.MeshStandardMaterial({color:'#2b6fd6',roughness:.9}));rug.rotation.x=-Math.PI/2;rug.position.set(CONSOLE.x,.02,CONSOLE.z);rug.receiveShadow=true;scene.add(rug);
   const logo=sign(7,1.2);logo.userData.set('🏛️ MARKETFRONT','Siège du groupe',{bg:'#ffffff00',fg:'#7d8e99',subfg:'#9aa8b1'});logo.position.set(0,.05,6.6);logo.material.depthTest=true;scene.add(logo);
-  for(const px of [-12.8,-9,9,12.8]){plant(fixed,px,7.6,mat,1.6);}
+  for(const px of [-12.8,-9,5.2,16.4]){plant(fixed,px,7.6,mat,1.6);}
   for(const [px,pz] of [[-6,-5.6],[6,-5.6]]){box(fixed,1.3,.45,.7,px,.22,pz,'#9aa8b1');box(fixed,1.3,.5,.18,px,.65,pz-.3,'#9aa8b1');}}
  // ---- Rooms: one group per slot, rebuilt when the building changes ----
  const rooms=[];let builtKey='';
@@ -180,6 +181,15 @@ export function createHqScene(canvas,getState,getInfo){
  const estate=createEstate({THREE,scene,box,cyl,ball,sign,mat,geo,bake:bakeGroup});let ownAt=gameNow();
  // Personal money really spent or received: it flies between the director and what was bought (or the bank for investments).
  function ownFx(log){if(!Array.isArray(log))return;let top=ownAt;for(const [ts,kind,amt] of log){if(!(ts>ownAt))continue;top=Math.max(top,ts);if(!amt)continue;const me={get x(){return hero.position.x},get z(){return hero.position.z}},P=PLOTS[kind]??(kind==='flat'?{x:OWN.x,z:OWN.z-1.5}:BANK),to={x:P.x,z:P.z};if(amt<0)flyBills(me,to,amt);else flyBills(to,me,amt);}ownAt=top;}
+ // ---- The committee of the business chosen in « 👔 Direction »: a chair for each seat, taken once somebody is appointed (the empty one is the player's) ----
+ const members=[],boardSign=sign(4.6,1);{const g=new THREE.Group(),{x,z}=TABLE,rg=new THREE.Mesh(new THREE.PlaneGeometry(8.6,4.4),new THREE.MeshStandardMaterial({color:'#2f4a5e',roughness:.95}));rg.rotation.x=-Math.PI/2;rg.position.set(x,.02,z-.1);rg.receiveShadow=true;scene.add(rg);
+  box(g,5.4,.14,1.5,x,.86,z+.15,'#8a5a34');for(const d of [-1.9,1.9])box(g,.5,.8,.9,x+d,.4,z+.15,'#5b3a22');
+  const chair=(cx,cz,a)=>{const c=new THREE.Group();c.position.set(cx,0,cz);c.rotation.y=a;box(c,.72,.12,.7,0,.5,0,'#26343f');box(c,.72,.95,.12,0,1.02,-.36,'#26343f');box(c,.12,.5,.12,0,.25,0,'#9aa8b1');box(c,.6,.06,.6,0,.05,0,'#9aa8b1');g.add(c);};
+  const at=[[x+3.25,z+.15,-Math.PI/2],...[-1.95,-.65,.65,1.95].map(d=>[x+d,z-1.15,0])];for(const p of at)chair(...p);chair(x-3.25,z+.15,Math.PI/2);
+  for(let i=0;i<4;i++)box(g,.46,.03,.34,x-1.95+i*1.3,.95,z-.25,'#f6f8fa');box(g,.34,.03,.46,x+2.3,.95,z+.15,'#f6f8fa');scene.add(g);bakeGroup(g);
+  ALL.forEach((k,i)=>{const p=person({shirt:SEATS[k].c,suit:'#e8eef2',pants:i?'#2b2a40':'#1f2f4d',seed:[1,3,6,2,7][i]});p.position.set(at[i][0],.12,at[i][1]);p.rotation.y=at[i][2];p.visible=false;scene.add(p);members.push([k,p]);});
+  boardSign.position.set(x,3.5,z-1.2);scene.add(boardSign);}
+ const boardPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),new THREE.MeshStandardMaterial({color:'#4a5f8a',emissive:'#4a5f8a',emissiveIntensity:.5,roughness:.5}));boardPad.scale.set(1.2,1,1.2);boardPad.position.set(BOARD.x,.05,BOARD.z);scene.add(boardPad);
  // ---- The player ----
  const hero=person({shirt:'#23395d',suit:'#c9302c',pants:'#1f2f4d',seed:0});scene.add(hero);
  const sun0=new THREE.Vector3(8,22,10);let t=0,face=0;
@@ -195,6 +205,7 @@ export function createHqScene(canvas,getState,getInfo){
   life(dt,S,I,roomsOf(S));ownFx(I.own?.log);estate.update(I.own,t);
   drawStores(I.stores);maSign.userData.set('🤝 Fusions & acquisitions',I.ma??'Valeur · cession · bourse · rachats',{bg:'#5b3fb0'});maPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+2);maScreen.material.emissiveIntensity=.6+.3*Math.sin(t*7);
   consoleSign.userData.set('📊 Salle de contrôle',I.console??'Vue du groupe',{bg:'#2b6fd6'});conPad.material.emissiveIntensity=.4+.25*Math.sin(t*3);bankSign.userData.set('🏦 Banque du groupe',I.bank??'Épargne · crédit · bourse',{bg:'#2f7d4a'});{const B=I.buy??{line:'Factures · fournisseurs',n:0,late:0};buySign.userData.set('🧾 Direction des achats',B.line,{bg:B.late?'#b3261e':B.news?'#a35f0e':'#c2771c'});buyPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+2);sheets.forEach((m,i)=>{m.visible=i<Math.min(36,B.n*2);m.material.color.set(i<B.late*2?'#f3b2ad':'#f6f8fa');});}bankPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+1);coin.rotation.y=t*1.6;coin.position.y=2.4+Math.sin(t*2)*.08;coin.scale.setScalar(1+coinKick*.6);
+  {const B=I.board,n=B?.seats.length??0;boardSign.userData.set(B?`👔 Comex · ${B.name}`:'👔 Comex',n?`${n} membre${n>1?'s':''} sur 5`:'personne pour le moment',{bg:'#4a5f8a'});for(const [k,m] of members){m.visible=!!B?.seats.includes(k);if(m.visible)pose(m,t,{sit:true});}boardPad.material.emissiveIntensity=.4+.25*Math.sin(t*3+3);}
   const p=S;let da=p.face-face;da=Math.atan2(Math.sin(da),Math.cos(da));face+=da*Math.min(1,dt*12);hero.rotation.y=face;
   const moving=I.moving;hero.position.set(p.x,0,p.z);pose(hero,t,{move:moving});
   const cx=camera.userData.x??p.x,cz=camera.userData.z??p.z,nx=cx+(p.x-cx)*Math.min(1,dt*4),nz=cz+(p.z-cz)*Math.min(1,dt*4);camera.userData.x=nx;camera.userData.z=nz;

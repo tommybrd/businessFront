@@ -1,6 +1,6 @@
 // What the hands-on businesses share besides the jobs (biz-jobs.js): the start state, the levels and one-off options they buy, the network of
 // identical sites, public reviews and the reputation they make, daily contracts, and saves (including those of the first, simpler version).
-import {DAY,clamp,cost,earn,popup} from './biz-core.js';
+import {DAY,careOf,clamp,cost,earn,popup} from './biz-core.js';
 import {migrate} from './biz-jobs.js';
 import {money as fmtM} from './money.js';
 export const REVCAP=1e9;
@@ -8,7 +8,7 @@ export const baseState=(money,x,z)=>({schema:2,money,day:1,clock:0,report:0,t:0,
  rep:3,reviews:[],goal:0,served:0,event:null,lastDay:null,today:{revenue:0,served:0,lost:0,bills:0,fees:0}});
 // The network: other sites run exactly like this one. Each level opens more of them; what is sold (and spent) here counts for all.
 export const sites=s=>1.35**(s.levels.net|0),siteCount=s=>Math.max(1,Math.round(sites(s)));
-export const netLevel=(name,icon,what,base=25000)=>({name,icon,group:'Réseau',desc:`Ouvre d’autres ${what} qui copient vos réglages : ventes et achats ×1,35 par niveau. Demande une réputation d’au moins ★ 3,8`,base,growth:1.9,block:s=>s.rep>=3.8?'':'★ 3,8 requis'});
+export const netLevel=(name,icon,what,base=25000)=>({name,icon,group:'Réseau',desc:`Ouvre d’autres ${what} qui copient vos réglages : ventes et achats ×1,35 par niveau. Demande une réputation d’au moins ★ 3,8`,base,growth:1.9,block:s=>s.gov?.no?'Refusé par vos actionnaires':s.rep>=3.8?'':'★ 3,8 requis'});
 export function makeShop(LEVELS,OPTIONS={}){const n=(s,k)=>s.levels[k]|0,has=(s,k)=>!!s.modules[k];
  const price=(k,L)=>cost(LEVELS[k].base,LEVELS[k].growth,L);
  function list(s){const out=[];for(const [id,L] of Object.entries(LEVELS)){const k=n(s,id),top=L.max!=null&&k>=L.max,why=top?'Max':L.block?.(s)||'',p=why?null:price(id,k);
@@ -24,7 +24,7 @@ export function makeShop(LEVELS,OPTIONS={}){const n=(s,k)=>s.levels[k]|0,has=(s,
 export function sell(s,v,x,z,label=''){const got=earn(s,v*sites(s),REVCAP);s.money+=got;s.today.revenue+=got;if(x!=null)popup(s,`+${fmtM(got)}${label?' '+label:''}`,x,z,'money');return got;}
 export function pay(s,v,what='bills'){const f=Math.min(Math.max(0,s.money),v);s.money-=f;s.today[what]=(s.today[what]??0)+f;return f;}
 // A public review: r stars (1..5) and why. The reputation follows the reviews; the last ones are kept for the panel.
-export function review(s,who,r,txt,weight=.05){r=clamp(r,1,5);s.rep=clamp(s.rep+(r-s.rep)*weight,1,5);s.reviews.unshift({who,r:Math.round(r*10)/10,txt,day:s.day});if(s.reviews.length>14)s.reviews.length=14;s.today.stars=(s.today.stars??0)+r;s.today.notes=(s.today.notes??0)+1;}
+export function review(s,who,r,txt,weight=.05){r=clamp(r+careOf(s),1,5);s.rep=clamp(s.rep+(r-s.rep)*weight,1,5);s.reviews.unshift({who,r:Math.round(r*10)/10,txt,day:s.day});if(s.reviews.length>14)s.reviews.length=14;s.today.stars=(s.today.stars??0)+r;s.today.notes=(s.today.notes??0)+1;}
 export const starsOf=r=>'★ '+r.toFixed(1).replace('.',',');
 export const reviewRows=s=>s.reviews.length?s.reviews.map(v=>({icon:v.who,name:starsOf(v.r),sub:`${v.txt} · jour ${v.day}`,tone:v.r>=4?'ok':v.r>=2.8?'warn':'bad'})):[{icon:'💬',name:'Aucun avis pour l’instant',sub:'Chaque client laisse une note avec sa raison.'}];
 // What people complain about most in the last reviews: the first thing to fix.
