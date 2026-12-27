@@ -55,9 +55,14 @@ export function infoOf(kind,id){const M=MARKETS[id],i=['r1','r2','r3'].indexOf(i
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a)),pos=v=>Number.isFinite(v)&&v>0?v:0,int=v=>Math.max(0,Math.floor(pos(v)));
 export const siteYear=y=>clamp(y,FMIN,FMAX);
 export const fresh=(F=F0)=>({F:siteYear(F),scope:0,dir:1,t:0,y:{n:0,net:0},paid:0,mk:Object.fromEntries(IDS.map(id=>[id,{own:0,fr:0,ad:0,q:[],riv:SHARES0[id].slice()}]))});
+// The book of a network: one line a month (what `month` closes), the last twelve. inv: what the HQ spent on it (sites, works, equipment…).
+export const BOOK=['own','roy','cost','pay','work','tax','net','inv'];
+// Notes what the treasury of the HQ has just spent on this network; the next closed month carries it.
+export const spent=(c,n)=>{if(n>0)c.sp=pos(c.sp)+n;};
 export const newExp=()=>({at:null,c:{}});
 export function fixExp(e){if(!e||typeof e!=='object')e=newExp();if(!Number.isFinite(e.at))e.at=null;if(!e.c||typeof e.c!=='object')e.c={};
- for(const [k,c0] of Object.entries(e.c)){if(!TRADE[k]||!c0||typeof c0!=='object'){delete e.c[k];continue;}const c=c0,d=fresh(c.F);c.F=d.F;c.scope=clamp(c.scope|0,0,3);c.dir=Math.max(1,c.dir|0);c.t=clamp(c.t,0,1);c.y=c.y&&c.y.n>=0?{n:c.y.n|0,net:+c.y.net||0}:d.y;c.paid=pos(c.paid);
+ for(const [k,c0] of Object.entries(e.c)){if(!TRADE[k]||!c0||typeof c0!=='object'){delete e.c[k];continue;}const c=c0,d=fresh(c.F);c.F=d.F;c.scope=clamp(c.scope|0,0,3);c.dir=Math.max(1,c.dir|0);c.t=clamp(c.t,0,1);c.y=c.y&&c.y.n>=0?{n:c.y.n|0,net:+c.y.net||0}:d.y;c.paid=pos(c.paid);c.sp=pos(c.sp);
+  c.bk=(Array.isArray(c.bk)?c.bk:[]).filter(b=>b&&typeof b==='object').slice(-MONTHS).map(b=>Object.fromEntries(BOOK.map(q=>[q,Number.isFinite(b[q])?b[q]:0])));
   const mk=c.mk&&typeof c.mk==='object'?c.mk:{};c.mk=Object.fromEntries(IDS.map(id=>{const m=mk[id]??{};return [id,{own:int(m.own),fr:int(m.fr),ad:int(m.ad),q:(Array.isArray(m.q)?m.q:[]).filter(j=>j&&(j[0]==='own'||j[0]==='fr')&&j[1]>0&&j[2]>0),riv:Array.isArray(m.riv)&&m.riv.length===3&&m.riv.every(v=>v>0)?m.riv:SHARES0[id].slice()}];}));}
  return e;}
 // ---- What the network sells and leaves in a year. `note`: the rating of the business (0 to 5) ----
@@ -74,7 +79,11 @@ export const share=(c,kind,id,note)=>100*sales(c,kind,id,note).all/sizeOf(c,id);
 export const scaleShare=(c,kind,sc,note)=>{const L=marketsOf(sc);return 100*L.reduce((t,id)=>t+sales(c,kind,id,note).all,0)/L.reduce((t,id)=>t+sizeOf(c,id),0);};
 // `c.net` (network.js), when the trade has one, says what its sites are worth: f[market] = {o,f} on the sales, g on the margin; pay: the zone managers.
 // rev: what the group takes in; net: what is left after corporate tax.
-export function totals(c,kind,note){const T=TRADE[kind];let rev=0,gain=0;for(const id of IDS){const v=sales(c,kind,id,note);rev+=v.own+T.roy*v.fr;gain+=T.marg*(c.net?.f?.[id]?.g??1)*v.own+.9*T.roy*v.fr;}gain-=c.net?.pay??0;return {rev,net:gain-MONTHS*corpTax(gain/MONTHS)};}
+export function totals(c,kind,note){const p=parts(c,kind,note);return {rev:p.own+p.roy,net:p.net};}
+// The same year in detail: sales of the own sites, fees of the franchises, what they cost (following a franchise takes a tenth of its fee),
+// the zone managers, the tax; `by`: sales, fees and costs of each market.
+export function parts(c,kind,note){const T=TRADE[kind],by={},p={own:0,roy:0,cost:0,pay:c.net?.pay??0,by};for(const id of IDS){const v=sales(c,kind,id,note),roy=T.roy*v.fr,cost=v.own*(1-T.marg*(c.net?.f?.[id]?.g??1))+.1*roy;by[id]={own:v.own,roy,cost};p.own+=v.own;p.roy+=roy;p.cost+=cost;}
+ const gain=p.own+p.roy-p.cost-p.pay;p.tax=MONTHS*corpTax(gain/MONTHS);p.net=gain-p.tax;return p;}
 // What one more site would add in a year (what:'own'|'fr'), once open.
 export function adds(c,kind,id,note,what='own'){const a=totals(c,kind,note).net,m=c.mk[id];m[what]++;const b=totals(c,kind,note).net;m[what]--;return b-a;}
 // ---- Prices ----
@@ -102,7 +111,8 @@ export function growDir(c,spend){if(!spend(dirPrice(c)))return false;c.dir++;ret
 // The end of a month: the sites under way open, the profit of the month is returned (after tax).
 // `each`: the decisions of the network (network.js), played once the new sites are open; what it returns was spent on top.
 export function month(c,kind,note,each){for(const m of Object.values(c.mk)){for(const j of m.q)j[1]--;for(const j of m.q)if(j[1]<=0)m[j[0]]+=j[2];m.q=m.q.filter(j=>j[1]>0);}
- const spent=each?.(kind,c)??0,net=totals(c,kind,note).net/MONTHS-spent;c.y.n++;c.y.net+=net;c.paid+=net;return net;}
+ const work=each?.(kind,c)??0,P=parts(c,kind,note),net=P.net/MONTHS-work,r=v=>Math.round(v);c.y.n++;c.y.net+=net;c.paid+=net;
+ c.bk=[...(c.bk??[]),{own:r(P.own/MONTHS),roy:r(P.roy/MONTHS),cost:r(P.cost/MONTHS),pay:r(P.pay/MONTHS),work:r(work),tax:r(P.tax/MONTHS),net:r(net),inv:r(c.sp??0)}].slice(-MONTHS);c.sp=0;return net;}
 // info: {kind:{note, sec}} of the trades the group runs (sec: seconds of a month). paid(kind,net,year): year is the total of the year when one ends.
 export function tick(e,now,info,paid,each){if(e.at==null||now<e.at)e.at=now;const dt=Math.min(60,(now-e.at)/1000);e.at=now;
  for(const [kind,c] of Object.entries(e.c)){const I=info[kind];if(!I||!c.scope)continue;c.t+=dt/I.sec;while(c.t>=1){c.t--;const net=month(c,kind,I.note,each);let y=null;if(c.y.n>=MONTHS){y=c.y.net;c.y={n:0,net:0};}paid(kind,net,y);}}
