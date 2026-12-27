@@ -283,7 +283,7 @@ export function createCampingScene(canvas,getState){
     const back=new THREE.Group();back.position.y=-.3;d.add(back);d.userData.back=back;const tag=sprite(1.6,.42);tag.position.y=.75;d.add(tag);d.userData.tag=tag;d.position.set(a.x,2.2,a.z);scene.add(d);drones.set(k,d);}
    d.visible=L>0;if(!L)continue;const f=Math.min(1,dt*5);d.position.x+=(a.x-d.position.x)*f;d.position.z+=(a.z-d.position.z)*f;d.position.y=(a.rest>0?2.6:1.7)+Math.sin(time*3+k.length)*.08;
    d.userData.rotors.forEach((r,i)=>{r.rotation.y=time*30+i;});d.userData.lamp.material.emissive.set(a.rest>0?(Math.sin(time*6)>0?'#f2a33a':'#4a3000'):'#38e07a');
-   stackOf(d.userData.back,a.carry,carryLayout(a.carry.length));pill(d.userData.tag,`🏭 ${MISSIONS.find(m=>m.id===k)?.icon??''} niv. ${L}`,{bg:'#26343fdd',fg:'#fff',size:.42});}
+   const load=k==='cash'?cashList(a.cash):a.carry;stackOf(d.userData.back,load,carryLayout(load.length));pill(d.userData.tag,`🏭 ${k==='cash'?'💵':MISSIONS.find(m=>m.id===k)?.icon??''} niv. ${L}`,{bg:'#26343fdd',fg:'#fff',size:.42});}
   if(s.stars!==gateStars){gateStars=s.stars;gateSign(s.stars);}
   {const I=s.inspect,on=I.state==='on';inspector.visible=on;if(on){const f=Math.min(.999,1-I.t/INSPECT_LEN)*(INSPECT_PATH.length-1),i=Math.floor(f),a=INSPECT_PATH[i],b=INSPECT_PATH[i+1],u=f-i,x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u;
    animate(inspector,{x,z,heading:Math.atan2(b[0]-a[0],b[1]-a[1]),moving:true},time);pill(inspTag,I.why?`🧑‍⚕️ ${I.why}`:`🧑‍⚕️ ${Math.ceil(I.t)} s`,I.why?{bg:'#e8483aee',fg:'#fff'}:{bg:'#26343fee',fg:'#fff'});}}

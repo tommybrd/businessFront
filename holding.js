@@ -36,7 +36,7 @@ export const holdingMoney=()=>raw()?hq().money:null;
 // What the HQ may do with its treasury: pay a founding fee or an upgrade (false when it cannot afford it).
 export function spend(n){const h=hq();if(!(n>=0)||h.money<n)return false;h.money-=n;write(h);return true;}
 // ---- Net worth: the HQ treasury, the bank, and what each business keeps (cash, tills, safe), all read-only ----
-export function wealthOf(o){if(!o||typeof o!=='object')return 0;let w=(o.money>0?o.money:0)+(o.safe>0?o.safe:0)+(Array.isArray(o.piles)?o.piles.reduce((a,b)=>a+(b>0?b:0),0):0);return Math.round(w);}
+export function wealthOf(o){if(!o||typeof o!=='object')return 0;let w=(o.money>0?o.money:0)+(o.safe>0?o.safe:0)+(Array.isArray(o.piles)?o.piles.reduce((a,b)=>a+(b>0?b:0),0):0)+(o.autoBots?.cash?.cash>0?o.autoBots.cash.cash:0);return Math.round(w);}
 export function bankWorth(h){const b=h.bank;return Math.round(b.savings+portfolio(b)-b.debt);}
 export function netWorth(){const h=hq();return Math.round(h.money+bankWorth(h)+companiesWorth(h));}
 // History of the group for the HQ chart: [time, HQ treasury, net worth], one point every half minute (kept to 240 points).

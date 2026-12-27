@@ -15,4 +15,4 @@ const OWN={
  gym:(m,s)=>{const seen=[];let t=0;for(const g of s.gear??[]){if(!g)continue;t+=m.gearCost({gear:seen},g.t)+sum(g.level,l=>m.upCost({t:g.t,level:l}));seen.push(g);}return t;}};
 export function equipPaid(kind,m,s){if(!m||!s)return null;try{let t=OWN[kind]?.(m,s)??0;if(m.GAME?.upgrades)for(const u of m.GAME.upgrades(s))t+=pos(u.spent?.());return Math.round(t+vals(s.paid).reduce((a,v)=>a+pos(v),0));}catch{return null;}}
 // All the cash of a business: its account, its safe, its tills, and what the robots or the tubes are carrying to the safe.
-export function cashAll(s){if(!s)return 0;const add=(l,k)=>(Array.isArray(l)?l:[]).reduce((t,x)=>t+pos(k?x?.[k]:x),0);return pos(s.money)+pos(s.safe)+add(s.piles)+add(s.helpers,'cashAmt')+add(s.capsules,'amt');}
+export function cashAll(s){if(!s)return 0;const add=(l,k)=>(Array.isArray(l)?l:[]).reduce((t,x)=>t+pos(k?x?.[k]:x),0);return pos(s.money)+pos(s.safe)+add(s.piles)+add(s.helpers,'cashAmt')+add(s.capsules,'amt')+pos(s.autoBots?.cash?.cash);}
