@@ -1,5 +1,6 @@
 // HotelFront seen from above without its roof: the lobby in front, then one row of rooms per floor, the lift on the right. Rooms are drawn from
 // the state (type, renovation, dirty bed, breakdown); services bought appear on the terrace; guests carry their wish above their head.
+import {num as fmtN} from './money.js';
 import {COLS,FLOORS,GAP,LIFT,DESK,LINEN,KITCHEN,DOOR,GUESTS,TYPES,slotPos,openSlots,cor} from './hotel-engine.js';
 import {plant} from './models.js';
 import {createCrowd,createKeyed,createMarks} from './biz-people.js';
@@ -40,4 +41,4 @@ export function hotelDecor(api){const {THREE,scene,group:F,mat,box,cyl,ball,glow
   for(const [k,b] of Object.entries(EXTRA))if((S.levels[k]|0)>0)keyed.set('x'+k,'1',b);keyed.sweep();
   floorTags.forEach((s,f)=>s.userData.set(f?(f*COLS<open?`Étage ${f}`:`🔒 Étage ${f}`):'Rez-de-ch.','',{bg:f*COLS<open?'#5b4a78':'#9a93a6'}));
   const list=S.guests.map(g=>{const G=GUESTS[g.kind],q=g.t/(G.wait*(g.asked?1.5:1)),ask=g.ask;return {id:g.id,x:g.x,z:g.z,c:G.c,k:g.kind==='family'?1.05:1,icon:ask?ask.icon:g.st==='in'?null:g.st==='wait'&&g.asked?TYPES[G.likes[0]].icon:g.icon,tone:ask?(ask.t<12?'bad':'warn'):g.st==='wait'?(q>.7?'bad':q>.4?'warn':'ok'):g.mood};});
-  crowd.update(list,t);marks.end();const c=S.levels.net|0;chain.visible=c>0;if(c>0)chain.userData.set(`🌍 ${Math.round(1.35**c)} hôtels`,'',{bg:'#6d3fb0'});}};}
+  crowd.update(list,t);marks.end();const c=S.impl?.n??1;chain.visible=c>1;if(c>1)chain.userData.set(`🌍 ${fmtN(c)} hôtels`,'',{bg:'#6d3fb0'});}};}

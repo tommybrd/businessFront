@@ -1,4 +1,5 @@
 // GymFront's floor: the machines you placed (coloured by zone, shinier with each level), a rest corner, the front desk.
+import {num as fmtN} from './money.js';
 import {slotPos,openSlots,COLS,ROWS,GEAR,GROUPS,PROFILES,DESK,DOOR,TOWEL,noisy} from './gym-engine.js';
 import {plant} from './models.js';
 import {createCrowd,createKeyed,createMarks} from './biz-people.js';
@@ -23,4 +24,4 @@ export function gymDecor(api){const {THREE,scene,group:F,mat,box,cyl,ball,sign}=
    keyed.set('g'+i,m?m.t+m.level:'0',g=>slot(g,i,m));if(!m)marks.put('➕','',p.x,.7,p.z,.7);else if(m.st==='broken')marks.put('🔧','bad',p.x,2+Math.sin(t*5)*.1,p.z-.5,.95);else if(m.dirt>.6&&!m.by)marks.put('🧴','warn',p.x,1.7,p.z-.5,.7);else if(noisy(S,i))marks.put('🔊','warn',p.x+.9,1,p.z+.7,.5);}
   for(const [k,b] of Object.entries(EXTRA))if((S.levels[k]|0)>0)keyed.set('x'+k,'1',b);keyed.sweep();
   crowd.update(S.people.map(p=>{const P=PROFILES[p.prof],use=p.st==='use',j=use?Math.sin(t*8+p.id)*.05:0;return {id:p.id,x:p.x,z:p.z+j,c:P.c,h:Math.PI,fit:use,icon:p.st==='sign'?'✍️':p.st==='door'?(p.trial?'🆕':P.icon):p.st==='next'&&p.w>1?GROUPS[p.steps[0]]?.icon:p.st==='out'?p.icon:null,tone:p.st==='sign'?(p.t>14?'bad':'ok'):p.st==='door'?(p.t>16?'bad':p.t>9?'warn':'ok'):p.st==='next'?(p.w>5?'bad':'warn'):p.mood};}),t);marks.end();
-  const nl=S.levels.net|0;net.visible=nl>0;if(nl)net.userData.set(`🌍 ${Math.round(1.35**nl)} salles`,'',{bg:'#24823f'});}};}
+  const nl=S.impl?.n??1;net.visible=nl>1;if(nl>1)net.userData.set(`🌍 ${fmtN(nl)} salles`,'',{bg:'#24823f'});}};}

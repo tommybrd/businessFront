@@ -27,7 +27,7 @@ export function mountMa({panel,tabs,body,ctx,onChange}){let tab='value',key='';
    body.append(el('p',null,'Ce que vaut chaque entreprise : sa trésorerie, la moitié du prix de ses robots, et un multiple de son bénéfice récent selon le secteur, la croissance et la réputation, moins les factures impayées. C’est cette valeur que comptent la Valorisation du groupe, les acheteurs et la bourse.'));
    for(const id of ids){const r=R[id],S=SECTORS[kindOf(id)],d=el('div','xfer');d.append(el('b',null,`${nameOf(id)} · ${fmt(r.value)}${r.owned<1?` · le groupe en détient ${pct(r.owned)}`:''}`));
     if(r.empty){d.append(el('small',null,'Pas encore ouverte : elle vaut son prix sur le papier. Entrez-y pour la faire grandir.'));body.append(d);continue;}
-    const lines=[['💰 Trésorerie',r.cash],['🤖 Robots (50 % de leur prix)',r.robots],[`🏪 Fonds de commerce · ${fmt(r.revenue)}/jour × ${pct(r.margin)} de marge × ${r.mult} jours`,r.goodwill],['🧾 Factures impayées',-r.debts]];
+    const lines=[['💰 Trésorerie',r.cash],['🤖 Robots (50 % de leur prix)',r.robots],[`🏪 Fonds de commerce · ${fmt(r.revenue)}/jour × ${pct(r.margin)} de marge × ${r.mult} jours`,r.goodwill],...(r.network?[['🌍 Implantations',r.network]]:[]),['🧾 Factures impayées',-r.debts]];
     for(const [a,v] of lines){if(!v)continue;const m=el('div','mv');m.append(el('span',null,a),el('b',v<0?'down':null,(v<0?'− ':'+ ')+fmt(Math.abs(v))));d.append(m);}
     const why=[`Secteur ${S?.label??''}`,`croissance ${r.growth>=0?'+':''}${pct(r.growth)}`,`réputation ×${r.rep.toFixed(2).replace('.',',')}`];if(r.demand>1)why.push(`clientèle rachetée +${pct(r.demand-1)}`);
     if(r.value<=r.floor)why.push('valeur plancher (prix de fondation)');d.append(el('small',null,why.join(' · ')));

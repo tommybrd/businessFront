@@ -119,7 +119,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  let meAt=-1e9;function hud(){const s=state;$('money').textContent=fmt(s.money)+' $';const now=performance.now();if(now-meAt>1000){meAt=now;$('me').textContent=fmtM(myMoney());}$('daylabel').textContent=`${game.dayLabel} ${s.day}`;$('daygauge').style.width=(s.clock/90*100)+'%';
   const list=game.hud(s);if(!chips){chips=new Map();for(const c of list){const d=el('div','chip');d.title=c.title??'';d.append(el('small',null,c.label),el('b',null,''));$('hud').append(d);chips.set(c.id,d);}}
   for(const c of list){const d=chips.get(c.id);if(d){d.querySelector('b').textContent=c.value;d.querySelector('small').textContent=c.label;d.title=c.title??'';}}
-  const shown=BILAN.report($('report'),s),h=game.hint(s);$('hint').textContent=h;$('hint').hidden=!h||(!!game.act&&shown);}
+  const shown=BILAN.report($('report'),s),h=s.moved>=s.day?`🌍 Votre réseau${s.impl?.n>1?` (×${s.impl.n})`:''} est passé au 🏛️ QG, dans Implantations : il y rapporte chaque mois`:game.hint(s);$('hint').textContent=h;$('hint').hidden=!h||(!!game.act&&shown);}
  const save=()=>{try{localStorage.setItem(game.key,JSON.stringify(state));}catch{}};
  let last=performance.now(),saveAt=0,hudAt=0,holdAt=0;
  const buyer=makeTileBuyer(game);
