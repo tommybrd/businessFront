@@ -14,7 +14,7 @@
   #hint{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#26343fdd;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:15px;max-width:min(92vw,560px);text-align:center;z-index:2;pointer-events:none}
   #reset{position:fixed;left:12px;bottom:max(18px,env(safe-area-inset-bottom));z-index:3;border:0;border-radius:12px;background:#ffffffd0;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;color:#26343f;cursor:pointer}
   #dock{position:fixed;right:12px;bottom:max(18px,env(safe-area-inset-bottom));z-index:3;display:flex;gap:8px}
-  #hint{max-width:min(calc(100vw - 470px),520px);left:calc(50% - 120px)}
+  #hint{width:max-content;box-sizing:border-box;bottom:max(74px,calc(env(safe-area-inset-bottom) + 74px))}
   .brand{font-size:13px;letter-spacing:.3px;max-width:200px}.brand small{letter-spacing:0}
   .panel.wide{width:min(430px,calc(100vw - 24px))}
   .tabs{display:flex;gap:6px;margin:8px 0}.tabs button{flex:1;border:0;border-radius:9px;background:#eef2f4;padding:8px 4px;font:inherit;font-size:13px;font-weight:800;color:#26343f;cursor:pointer}.tabs button[aria-pressed="true"]{background:#26343f;color:#fff}

@@ -96,7 +96,11 @@ console.log('— Zoom');
   const Z = await import('../../dist/zoom.js'); let seen = 0; Z.onZoom(() => seen++);
   assert(Z.zoom() === 1, 'zoom par défaut : 100 %');
   Z.setZoom(5); assert(Z.zoom() <= 3 && Z.zoom() > 2, 'zoom limité vers le haut'); Z.setZoom(.01); assert(Z.zoom() >= .5 && Z.zoom() < 1, 'zoom limité vers le bas');
-  Z.setZoom(1.5); assert(Z.zoom() === 1.5 && seen >= 3 && Object.values(mem).includes('1.5'), 'le niveau est annoncé aux scènes et mémorisé'); }
+  Z.setZoom(1.5); assert(Z.zoom() === 1.5 && seen >= 3 && Object.values(mem).includes('1.5'), 'le niveau est annoncé aux scènes et mémorisé');
+  // A scene must follow the level: either it subscribes (`onZoom`), or its frame loop recomputes the view every time.
+  const fs = await import('node:fs'), dir = new URL('../../dist/', import.meta.url);
+  for (const f of fs.readdirSync(dir).filter(f => /-scene\.js$/.test(f))) { const s = fs.readFileSync(new URL(f, dir), 'utf8'); if (!s.includes('initZoom(canvas)')) continue;
+    assert(/onZoom\(\w+\)/.test(s) || /function update\(dt\)\{[^\n]*\bresize\(\);/.test(s), `${f} : la vue suit le niveau de zoom`); } }
 console.log('— Achat « Max » (planification)');
 { const TEAM = await import('../../dist/team-ui.js');
   const at = (lv) => k => Math.round(150 * 1.5 ** (lv + k));

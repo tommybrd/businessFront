@@ -22,13 +22,18 @@ export function initZoom(canvas){if(typeof document==='undefined'||document.getE
  // On a phone the counters fill the whole width on several rows: the buttons go right under them.
  const place=()=>{const h=document.querySelector('.hud')?.getBoundingClientRect();box.style.top=h&&h.height&&h.left<56?Math.round(h.bottom+8)+'px':'';};
  place();addEventListener('resize',place);const hud=document.querySelector('.hud');if(hud&&typeof ResizeObserver!=='undefined')new ResizeObserver(place).observe(hud);else setTimeout(place,800);
- canvas.addEventListener('wheel',e=>{e.preventDefault();setZoom(Z*Math.exp(-e.deltaY*(e.ctrlKey?.012:.0013)));},{passive:false});
+ // Firefox may count the wheel in lines or pages rather than pixels; one event never moves the view by more than about 40 %.
+ canvas.addEventListener('wheel',e=>{e.preventDefault();const px=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?innerHeight:1);setZoom(Z*Math.exp(Math.max(-.35,Math.min(.35,-px*(e.ctrlKey?.012:.0013)))));},{passive:false});
  addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;
-  if(e.key==='+'||e.key==='='){setZoom(Z*1.2);}else if(e.key==='-'||e.key==='_'){setZoom(Z/1.2);}else if(e.key==='0'){setZoom(1);}});
- // Two fingers: the first finger's joystick is cancelled, the second one never reaches the game's own handlers.
- const ptr=new Map();let d0=1,z0=1,pinching=false,own=false;const dist=()=>{const p=[...ptr.values()];return Math.max(20,Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]));};
+  if(e.key==='+'||e.key==='='){setZoom(Z*1.2);}else if(e.key==='-'||e.key==='_'){setZoom(Z/1.2);}else if(e.key==='0'||e.code==='Digit0'){setZoom(1);}});
+ // Two fingers: the first finger's joystick is cancelled, the second one never reaches the game's own handlers, and neither does the last finger left on the glass (`multi`).
+ const ptr=new Map();let d0=1,z0=1,pinching=false,multi=false,own=false;const dist=()=>{const p=[...ptr.values()];return Math.max(20,Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]));};
  canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;ptr.set(e.pointerId,[e.clientX,e.clientY]);
-  if(ptr.size>=2){if(ptr.size===2){const first=[...ptr.keys()][0];own=true;canvas.dispatchEvent(new PointerEvent('pointercancel',{pointerId:first,bubbles:true}));own=false;d0=dist();z0=Z;pinching=true;}e.stopImmediatePropagation();}},true);
- canvas.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);if(pinching&&ptr.size>=2){setZoom(z0*dist()/d0);e.stopImmediatePropagation();}},true);
- const up=e=>{if(own)return;if(ptr.delete(e.pointerId)&&ptr.size<2){if(pinching)e.stopImmediatePropagation();pinching=false;}};
+  if(ptr.size>=2){if(ptr.size===2){const first=[...ptr.keys()][0];own=true;canvas.dispatchEvent(new PointerEvent('pointercancel',{pointerId:first,bubbles:true}));own=false;d0=dist();z0=Z;pinching=multi=true;}e.stopImmediatePropagation();}},true);
+ canvas.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);if(pinching&&ptr.size>=2)setZoom(z0*dist()/d0);if(multi)e.stopImmediatePropagation();},true);
+ const up=e=>{if(own||!ptr.delete(e.pointerId))return;if(multi)e.stopImmediatePropagation();if(ptr.size===2){d0=dist();z0=Z;}if(ptr.size<2)pinching=false;if(!ptr.size)multi=false;};
+ // A finger forgotten when the page loses the focus must not turn the next touch into a pinch.
+ addEventListener('blur',()=>{ptr.clear();pinching=multi=false;});
+ // Safari on a Mac sends its own events for a trackpad pinch (and would zoom the whole page).
+ let g0=1;canvas.addEventListener('gesturestart',e=>{e.preventDefault();g0=Z;});canvas.addEventListener('gesturechange',e=>{e.preventDefault();if(!ptr.size&&e.scale>0)setZoom(g0*e.scale);});canvas.addEventListener('gestureend',e=>e.preventDefault());
  canvas.addEventListener('pointerup',up,true);canvas.addEventListener('pointercancel',up,true);}
