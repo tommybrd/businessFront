@@ -10,13 +10,16 @@ const { cashAll } = await import('../../dist/assets.js');
 console.log('— BurgerFront : gobelets et lait');
 { const all = () => { const s = A.loadArcade({ schema: 1, player: {}, plots: [], money: 0, unlocked: Object.fromEntries([...A.STAFF_IDS, ...A.UNLOCKS.map(u => u.id)].map(id => [id, true])) }); s.eventTimer = 1e12; s.helpers = []; return s; };
   const got = (src, id, l) => { const s = all(); s.levels[id] = l; let t = 0; s.sources[src].n = 0; for (let i = 0; i < 1200; i++) { A.stepArcade(s, .05, still); t += s.sources[src].n; s.sources[src].n = 0; } return t; };
-  for (const [src, id, name] of [['cups', 'cupFeed', 'gobelets'], ['milk', 'milkFeed', 'lait']]) {
+  for (const [src, id, name] of [['cups', 'cupFeed', 'gobelets'], ['milk', 'milkFeed', 'lait'], ['meat', 'meatFeed', 'viande']]) {
     const s = all(); s.money = 1e5; const u = A.visibleUnlocks(s).find(x => x.id === id); assert(u, `${name} : la case d’amélioration est proposée`);
     const cap = A.sourceCap(s, src); s.player.x = u.pos[0]; s.player.z = u.pos[1]; for (let t = 0; t < 40 && !A.lvl(s, id); t += .05) A.stepArcade(s, .05, still);
     assert(A.lvl(s, id) === 1 && A.sourceCap(s, src) > cap, `${name} : acheté en restant sur la case, plus de stock (${cap} → ${A.sourceCap(s, src)})`);
     const n = [0, 1, 4].map(l => got(src, id, l)); assert(n[1] > n[0] * 1.1 && n[2] > n[0] * 1.7, `${name} livrés en une minute : ${n.join(', ')} aux niveaux 0, 1 et 4`); }
+  { const cut = l => { const s = all(); s.levels.lvButcher = l; let t = 0; for (let i = 0; i < 1200; i++) { s.stations.butcher.in = 12; A.stepArcade(s, .05, still); t += s.stations.butcher.out; s.stations.butcher.out = 0; } return t; }, n = [0, 2, 8].map(cut); assert(n[1] > n[0] * 1.3 && n[2] > n[1] * 1.6, `boucherie : ${n.join(', ')} viandes par minute aux niveaux 0, 2 et 8`);
+    const s = all(), u = A.visibleUnlocks(s).find(x => x.id === 'lvButcher'); assert(u, 'la boucherie s’améliore'); s.money = 1e5; s.player.x = u.pos[0]; s.player.z = u.pos[1]; for (let t = 0; t < 40 && !A.lvl(s, 'lvButcher'); t += .05) A.stepArcade(s, .05, still); assert(A.lvl(s, 'lvButcher') === 1, 'en restant sur sa case');
+    const near = A.LEVELS.filter(L => ['meatFeed', 'lvButcher'].includes(L.id)).flatMap(L => [...A.LEVELS.filter(o => o !== L && Array.isArray(o.pos)).map(o => [o.id, o.pos]), ...Object.entries(A.STATIONS).flatMap(([k, o]) => [[k, o.pos], [k + ' entrée', A.inZone(o.pos)], [k + ' sortie', A.outZone(o.pos)]])].map(([k, p]) => [L.id, k, Math.hypot(p[0] - L.pos[0], p[1] - L.pos[1])])).filter(x => x[2] < 1.6); assert(!near.length, 'leurs cases ne touchent rien ' + JSON.stringify(near)); }
   const s = all(), t0 = A.stationTime(s, 'icecream'); s.levels.milkFeed = 2; assert(A.stationTime(s, 'icecream') < t0, 'la machine à glaces suit');
-  assert(!A.visibleUnlocks(A.createArcade()).some(u => ['cupFeed', 'milkFeed'].includes(u.id)), 'rien avant d’avoir ouvert les sodas et les glaces'); }
+  assert(!A.visibleUnlocks(A.createArcade()).some(u => ['cupFeed', 'milkFeed', 'meatFeed', 'lvButcher'].includes(u.id)), 'rien avant d’avoir ouvert les sodas et les glaces'); }
 
 console.log('— CampingFront : le cash');
 { const mk = l => { const s = C.createCamping(); s.money = 1e4; s.player.x = -10; s.player.z = 0; s.unlocked.shop = true; for (let i = 0; i < l; i++) assert(C.manage(s, 'equip', 'cash'), `collecte achetée, niveau ${i + 1}`); return s; };

@@ -34,7 +34,7 @@ export function buyUnit(s,id){if(!unitAvailable(s,id))return false;const p=unitP
 // Where the machines stand: the big ones line up behind the first one, the small ones (nuggets, salads, coffee) share its worktop. Past UNITS_SHOWN the sign counts them.
 export const UNITS_SHOWN=4,COLUMN=['fryer','grill','burger','soda','icecream'],UNIT_STEP=1.25;
 export const unitPos=(id,i)=>{const [x,z]=STATIONS[id].pos;return COLUMN.includes(id)?[x,z-UNIT_STEP*Math.min(i,UNITS_SHOWN-1)]:[x,z];};
-const LINE={fryer:'lvFryer',grill:'lvGrill',burger:'lvBurger',soda:'lvSoda'};
+const LINE={fryer:'lvFryer',grill:'lvGrill',burger:'lvBurger',soda:'lvSoda',butcher:'lvButcher'};
 // Saves from the time of "Friteuse 2", "Grill 3"…: those extra machines are folded into levels (one extra machine = 4 levels).
 const EXTRA={fryer:['fryer2','fryer3'],grill:['grill2','grill3'],burger:['burger2','burger3'],soda:['soda2','soda3']};
 export const baseOf=id=>STATIONS[id].base??id;
@@ -108,6 +108,8 @@ export const LEVELS=[
  {id:'lvBurger',name:'Poste burger',after:'fastKitchen',base:450,growth:1.45,pos:[6.2,BACK_ROW],tip:'+25 % de capacité et de cadence'},
  {id:'lvSoda',name:'Machine à soda',after:'soda',base:350,growth:1.45,pos:[10.8,BACK_ROW],tip:'+25 % de capacité et de cadence'},
  {id:'chickenFeed',name:'Alimentation du poulet',after:'nuggets',base:260,growth:1.6,pos:[-6,-14.2],tip:'Poulet livré plus vite, +3 en stock, friteuse à nuggets plus rapide'},
+ {id:'meatFeed',name:'Viande en gros',after:'meat2',base:260,growth:1.55,pos:[4.2,-12.7],tip:'Viande livrée 19 % plus vite, +6 en stock'},
+ {id:'lvButcher',name:'Boucherie',after:'farm',base:300,growth:1.45,pos:[-5.9,4.2],tip:'+25 % de capacité et de cadence'},
  {id:'cupFeed',name:'Gobelets en gros',after:'soda',base:240,growth:1.55,pos:[13,BACK_ROW],tip:'Gobelets livrés 19 % plus vite, +6 en stock'},
  {id:'milkFeed',name:'Lait en citerne',after:'dessert',base:260,growth:1.55,pos:[16.5,-13.4],tip:'Lait livré 19 % plus vite, +4 en stock, machine à glaces plus rapide'},
  {id:'saladFert',name:'Engrais du potager',after:'salad',base:240,growth:1.6,pos:[-9.9,-14.7],tip:'Salades 15 % plus vite, bar à salades plus rapide'},
@@ -190,8 +192,8 @@ const CHAIN_LEVEL={nugget:'chickenFeed',coffee:'beanRoast',saladbar:'saladFert',
 const lineMul=(s,id)=>1+.25*(LINE[id]?lvl(s,LINE[id]):0);
 export const stationCaps=(s,id)=>({inCap:Math.round(STATIONS[id].inCap*stockMul(s)*lineMul(s,id)*units(s,id)),outCap:Math.round(STATIONS[id].outCap*stockMul(s)*lineMul(s,id)*units(s,id))});
 export const shelfCap=(s,k)=>Math.round(SHELVES[k].cap*(s.unlocked.shelf2?1.6:1)*stockMul(s));
-// Chicken, coffee beans, cups and milk each have a level that fills their delivery faster and holds more (all but the cups speed up their machine too, see stationTime).
-const FEED={chicken:'chickenFeed',beans:'beanRoast',cups:'cupFeed',milk:'milkFeed'},FEED_CAP={cups:6,milk:4};
+// Meat, chicken, coffee beans, cups and milk each have a level that fills their delivery faster and holds more (all but meat and cups speed up their machine too, see stationTime).
+const FEED={meat:'meatFeed',chicken:'chickenFeed',beans:'beanRoast',cups:'cupFeed',milk:'milkFeed'},FEED_CAP={meat:6,cups:6,milk:4};
 export const sourceCap=(s,k)=>Math.round(((k==='meat'&&s.unlocked.meat2?16:SOURCES[k].cap)+(FEED[k]?(FEED_CAP[k]??3)*lvl(s,FEED[k]):0))*stockMul(s));
 const sourceEvery=(s,k)=>(k==='meat'&&s.unlocked.meat2?1.1:SOURCES[k].every)*(FEED[k]?.84**lvl(s,FEED[k]):1)*(s.mkt?.slow?.[k]?2:1);
 export const plotOpen=(s,p)=>p.zone===3?!!s.unlocked.salad&&(!p.tier||lvl(s,'serre')>=p.tier):p.zone===1||!!s.unlocked.field2;
