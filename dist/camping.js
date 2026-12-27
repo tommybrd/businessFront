@@ -142,7 +142,7 @@ let reviewKey='';function renderReviews(){const s=state,key=JSON.stringify(s.rev
 $('reviews').addEventListener('click',()=>{$('reviewspanel').hidden=!$('reviewspanel').hidden;$('teampanel').hidden=$('handspanel').hidden=$('gestionpanel').hidden=true;scene.setShowMissions(false);reviewKey='';renderReviews();});$('reviewsclose').addEventListener('click',()=>$('reviewspanel').hidden=true);
 let last=performance.now(),saveAt=0,hudAt=0,holdAt=0,meAt=-1e9;
 const save=()=>{if(guest())return;try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}};
-function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;
  // A guest moves its own character and lets the copy of the host's game run on between two refreshes.
  room.frame(dt,now);if(now-holdAt>500){holdAt=now;syncMoney(state,ID);}
  scene.update(state.pace===0?0:dt);
