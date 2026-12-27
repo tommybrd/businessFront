@@ -1,6 +1,7 @@
 // The businesses of the group: one line each (`cost` is what founding it from the HQ costs, 0 for the first business). Each business is
 // its own page with its own save. The games only have a « 🏛️ QG » button: going from one business to another is done at the HQ
 // (its doors, or « 🎯 Piloter » → « Entreprises »).
+import {kindOf,netPage} from './instances.js';
 export const COMPANIES=[
  {id:'arcade',name:'BurgerFront',icon:'🍔',kind:'Restaurant-ferme',href:'./arcade.html',key:'flux-arcade-v1',cost:0,floor:'#f0a43a',intro:'Cultivez, grillez, servez : un restaurant de burgers sans fin.'},
  {id:'camping',name:'CampingFront',icon:'🌴',kind:'Camping du Paradis ★★★',href:'./camping.html',key:'flux-camping-v1',cost:500,floor:'#7dae58',day:'Épisode',intro:'Soleil, ragots et karaoké : dirigez un camping de vacances, façon sitcom.'},
@@ -13,7 +14,8 @@ export const COMPANIES=[
  {id:'btp',name:'BuildFront',icon:'🏗️',kind:'BTP',href:'./btp.html',key:'flux-btp-v1',cost:1200,floor:'#e0c48c',intro:'Gagnez des appels d’offres et bâtissez étage par étage, avec la météo et les délais contre vous.'}];
 const CSS=`#qgbtn{border:0;border-radius:12px;background:#ffffffe8;padding:9px 13px;font:inherit;font-size:14px;font-weight:800;color:#26343f;cursor:pointer;box-shadow:0 3px 0 #0002;text-decoration:none;display:inline-block}
 @media(max-width:600px){#qgbtn{padding:10px 10px;white-space:nowrap}}`;
-// The way back to the HQ, first button of the dock.
+// The way back to the HQ, first button of the dock (from the pilot shop of a network: back to the network).
 export function mountCompanies(currentId,dock){
  const st=document.createElement('style');st.textContent=CSS;document.head.append(st);
- const qg=document.createElement('a');qg.id='qgbtn';qg.href='./hq.html?from='+currentId;qg.title='Retourner au QG du groupe';qg.setAttribute('aria-label','Retour au QG');qg.textContent=matchMedia('(max-width:600px)').matches?'🏛️':'🏛️ QG';dock.prepend(qg);}
+ const qg=document.createElement('a');qg.id='qgbtn';qg.href='./hq.html?from='+currentId;qg.title='Retourner au QG du groupe';qg.setAttribute('aria-label','Retour au QG');qg.textContent=matchMedia('(max-width:600px)').matches?'🏛️':'🏛️ QG';
+ const net=netPage(kindOf(currentId));if(net){qg.href=net;qg.title='Retourner au réseau : ce restaurant est votre magasin pilote';qg.setAttribute('aria-label','Retour au réseau');qg.textContent=matchMedia('(max-width:600px)').matches?'🌍':'🌍 Réseau';}dock.prepend(qg);}

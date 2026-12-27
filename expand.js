@@ -69,11 +69,12 @@ export const dirCap=c=>Math.round(6*1.7**(c.dir-1)),followed=c=>IDS.reduce((t,id
 export const care=c=>clamp(dirCap(c)/Math.max(1,followed(c)),.5,1);
 export const sizeOf=(c,id)=>MARKETS[id].size*c.F;
 const quality=note=>.4+.15*clamp(note,1,5);
-export function sales(c,kind,id,note){const M=MARKETS[id],m=c.mk[id],n=m.own+m.fr;if(!n)return {all:0,own:0,fr:0};const T=TRADE[kind],one=quality(note)*care(c)*perf(kind,id,m.ad)*UNIT[M.sc]*siteOf(c)*(1+(T.syn??0)*(1-Math.exp(-(n-1)/6))),top=CAP*sizeOf(c,id),all=top*(1-Math.exp(-n*one/top));return {all,own:all*m.own/n,fr:all*m.fr/n};}
+export function sales(c,kind,id,note){const M=MARKETS[id],m=c.mk[id],n=m.own+m.fr;if(!n)return {all:0,own:0,fr:0};const f=c.net?.f?.[id],own=m.own*(f?.o??1),fr=m.fr*(f?.f??1),w=own+fr;const T=TRADE[kind],one=quality(note)*care(c)*perf(kind,id,m.ad)*UNIT[M.sc]*siteOf(c)*(1+(T.syn??0)*(1-Math.exp(-(n-1)/6))),top=CAP*sizeOf(c,id),all=top*(1-Math.exp(-w*one/top));return {all,own:all*own/w,fr:all*fr/w};}
 export const share=(c,kind,id,note)=>100*sales(c,kind,id,note).all/sizeOf(c,id);
 export const scaleShare=(c,kind,sc,note)=>{const L=marketsOf(sc);return 100*L.reduce((t,id)=>t+sales(c,kind,id,note).all,0)/L.reduce((t,id)=>t+sizeOf(c,id),0);};
+// `c.net` (network.js), when the trade has one, says what its sites are worth: f[market] = {o,f} on the sales, g on the margin; pay: the zone managers.
 // rev: what the group takes in; net: what is left after corporate tax.
-export function totals(c,kind,note){const T=TRADE[kind];let rev=0,gain=0;for(const id of IDS){const v=sales(c,kind,id,note);rev+=v.own+T.roy*v.fr;gain+=T.marg*v.own+.9*T.roy*v.fr;}return {rev,net:gain-MONTHS*corpTax(gain/MONTHS)};}
+export function totals(c,kind,note){const T=TRADE[kind];let rev=0,gain=0;for(const id of IDS){const v=sales(c,kind,id,note);rev+=v.own+T.roy*v.fr;gain+=T.marg*(c.net?.f?.[id]?.g??1)*v.own+.9*T.roy*v.fr;}gain-=c.net?.pay??0;return {rev,net:gain-MONTHS*corpTax(gain/MONTHS)};}
 // What one more site would add in a year (what:'own'|'fr'), once open.
 export function adds(c,kind,id,note,what='own'){const a=totals(c,kind,note).net,m=c.mk[id];m[what]++;const b=totals(c,kind,note).net;m[what]--;return b-a;}
 // ---- Prices ----
@@ -99,11 +100,12 @@ export function act(c,kind,id,what,n,note,spend){const m=c.mk[id];if(!m||!K[what
 export function growDir(c,spend){if(!spend(dirPrice(c)))return false;c.dir++;return true;}
 // ---- Time ----
 // The end of a month: the sites under way open, the profit of the month is returned (after tax).
-export function month(c,kind,note){for(const m of Object.values(c.mk)){for(const j of m.q)j[1]--;for(const j of m.q)if(j[1]<=0)m[j[0]]+=j[2];m.q=m.q.filter(j=>j[1]>0);}
- const net=totals(c,kind,note).net/MONTHS;c.y.n++;c.y.net+=net;c.paid+=net;return net;}
+// `each`: the decisions of the network (network.js), played once the new sites are open; what it returns was spent on top.
+export function month(c,kind,note,each){for(const m of Object.values(c.mk)){for(const j of m.q)j[1]--;for(const j of m.q)if(j[1]<=0)m[j[0]]+=j[2];m.q=m.q.filter(j=>j[1]>0);}
+ const spent=each?.(kind,c)??0,net=totals(c,kind,note).net/MONTHS-spent;c.y.n++;c.y.net+=net;c.paid+=net;return net;}
 // info: {kind:{note, sec}} of the trades the group runs (sec: seconds of a month). paid(kind,net,year): year is the total of the year when one ends.
-export function tick(e,now,info,paid){if(e.at==null||now<e.at)e.at=now;const dt=Math.min(60,(now-e.at)/1000);e.at=now;
- for(const [kind,c] of Object.entries(e.c)){const I=info[kind];if(!I||!c.scope)continue;c.t+=dt/I.sec;while(c.t>=1){c.t--;const net=month(c,kind,I.note);let y=null;if(c.y.n>=MONTHS){y=c.y.net;c.y={n:0,net:0};}paid(kind,net,y);}}
+export function tick(e,now,info,paid,each){if(e.at==null||now<e.at)e.at=now;const dt=Math.min(60,(now-e.at)/1000);e.at=now;
+ for(const [kind,c] of Object.entries(e.c)){const I=info[kind];if(!I||!c.scope)continue;c.t+=dt/I.sec;while(c.t>=1){c.t--;const net=month(c,kind,I.note,each);let y=null;if(c.y.n>=MONTHS){y=c.y.net;c.y={n:0,net:0};}paid(kind,net,y);}}
  return e;}
 // ---- The « network » levels CaféFront, HotelFront, LogiFront, GymFront and BuildFront used to sell: each made sales and costs × 1.35.
 // They become sites that sell as much as what the business loses: regional ones first, then the country and the world. `year`: its turnover of a year, network included.
