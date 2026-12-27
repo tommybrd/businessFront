@@ -11,7 +11,7 @@ export const baseState=(money,x,z)=>({schema:2,money,day:1,clock:0,report:0,t:0,
 export const sites=s=>1.35**(s.levels.net|0),siteCount=s=>Math.max(1,s.impl?.n??Math.round(sites(s)));
 export const netLevel=()=>({gone:true,name:'Réseau',icon:'🌍',group:'Réseau',desc:'',base:0,growth:1});
 export function makeShop(LEVELS,OPTIONS={}){const n=(s,k)=>s.levels[k]|0,has=(s,k)=>!!s.modules[k];
- const price=(k,L)=>cost(LEVELS[k].base,LEVELS[k].growth,L);
+ const price=(k,L)=>LEVELS[k].price?.(L)??cost(LEVELS[k].base,LEVELS[k].growth,L);
  function list(s){const out=[];for(const [id,L] of Object.entries(LEVELS)){if(L.gone)continue;const k=n(s,id),top=L.max!=null&&k>=L.max,why=top?'Max':L.block?.(s)||'',p=why?null:price(id,k);
    out.push({id,group:L.group,name:L.name,icon:L.icon,desc:L.desc,level:k,max:L.max,price:p,why,afford:p!=null&&s.money>=p,priceAt:why?null:j=>L.max!=null&&k+j>=L.max?null:price(id,k+j),spent:()=>{let t=0;for(let i=0;i<k;i++)t+=price(id,i);return t;}});}
   for(const [id,O] of Object.entries(OPTIONS)){const own=has(s,id);out.push({id:'mod:'+id,group:O.group??(O.fee?'Contrats':'Services'),name:O.name,icon:O.icon,desc:O.desc+(O.fee?` · ${O.fee} $ par jour`:''),level:own?1:0,max:1,price:own?null:O.price,why:own?'En place':'',afford:!own&&s.money>=O.price,owned:own,cancel:own&&O.fee?'stop:'+id:null,spent:()=>own?O.price:0});}

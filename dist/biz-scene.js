@@ -25,7 +25,11 @@ export function createBizScene(canvas,game,getState,decor){
  // ---- Room: floor, back and left walls ----
  const B=game.bounds,fixed=new THREE.Group(),W=B.x1-B.x0+3,D=B.z1-B.z0+3,cxr=(B.x0+B.x1)/2,czr=(B.z0+B.z1)/2;scene.add(fixed);
  if(game.outdoor){const f=new THREE.Mesh(new THREE.PlaneGeometry(W+70,D+70),new THREE.MeshStandardMaterial({color:new THREE.Color(game.floor??'#a9cf86').multiplyScalar(.76),roughness:1}));f.rotation.x=-Math.PI/2;f.position.set(cxr,-.02,czr);f.receiveShadow=true;scene.add(f);}
- else{const f=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({color:new THREE.Color(game.floor??'#e4e9ee').multiplyScalar(.84),roughness:.8}));f.rotation.x=-Math.PI/2;f.position.set(cxr,0,czr);f.receiveShadow=true;scene.add(f);
+ // A place that grows towards the back (`game.back(S)`: where it ends now) gets a floor and walls that stretch with it.
+ let stretch=null;if(game.back){const f=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({color:new THREE.Color(game.floor??'#e4e9ee').multiplyScalar(.84),roughness:.8}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;scene.add(f);
+  const wall=box(scene,W,3.6,.3,cxr,1.8,0,game.wall??'#f2f4f6'),side=box(scene,.3,3.6,1,B.x0-1.5,1.8,0,game.wall2??'#e6eaee'),foot=box(scene,W,.2,.3,cxr,.1,0,'#9aa8b1',false),k=side.scale.z;let last=null;
+  stretch=S=>{const z0=game.back(S);if(z0===last)return;last=z0;const d=B.z1-z0+3,c=(z0+B.z1)/2;f.scale.set(W,d,1);f.position.set(cxr,0,c);side.scale.z=k*d;side.position.z=c;wall.position.z=z0-1.5;foot.position.z=z0-1.3;};}
+ else if(!game.outdoor){const f=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({color:new THREE.Color(game.floor??'#e4e9ee').multiplyScalar(.84),roughness:.8}));f.rotation.x=-Math.PI/2;f.position.set(cxr,0,czr);f.receiveShadow=true;scene.add(f);
   box(fixed,W,3.6,.3,cxr,1.8,B.z0-1.5,game.wall??'#f2f4f6');box(fixed,.3,3.6,D,B.x0-1.5,1.8,czr,game.wall2??'#e6eaee');box(fixed,W,.2,.3,cxr,.1,B.z0-1.3,'#9aa8b1',false);}
  const api={THREE,scene,sun,hemi,renderer,camera,group:fixed,mat,box,cyl,ball,glow,sign,emoji,B,stations:game.stations};
  const D0=decor?.(api)??{};const colors=D0.colors??{};bakeGroup(fixed);
@@ -48,7 +52,7 @@ export function createBizScene(canvas,game,getState,decor){
  function resize(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
   const a=w/h;if(game.fit){const q=seen(),W=q.w,D=q.d,hw=(W*.937+D*.35)/2,hh=(D*.937+W*.35)/2*.8+1,v=Math.max(hh*(a<1?1:1.12),hw/a*(a<1?.62:1.02))/zoom();camera.top=v;camera.bottom=-v;camera.left=-v*a;camera.right=v*a;camera.updateProjectionMatrix();return;}
   const v=(a<1?(B.x1-B.x0)/a*.78:(B.z1-B.z0)*(h<500?.94:1.05))/zoom();camera.top=v;camera.bottom=-v;camera.left=-v*a;camera.right=v*a;camera.updateProjectionMatrix();}
- function update(dt){t+=dt;const S=getState();frameView(dt);resize();
+ function update(dt){t+=dt;const S=getState();stretch?.(S);frameView(dt);resize();
   // director
   const p=S.player;let da=p.heading-face;da=Math.atan2(Math.sin(da),Math.cos(da));face+=da*Math.min(1,dt*12);hero.rotation.y=face;hero.position.set(p.x,0,p.z);carried(hero,p.carry?.icon);pose(hero,t,{move:p.moving,carry:!!p.carry,work:!!p.working&&!p.moving});
   // stations: the pad glows with how much work waits there
