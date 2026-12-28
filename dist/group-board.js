@@ -9,7 +9,7 @@ import {GRADE,MAND,ALL,SEATS,talent,size,reach} from './board.js';
 import {SOCIAL,MONTHS} from './finance.js';
 const pos=v=>Number.isFinite(v)&&v>0?v:0,r4=v=>Math.round(v*1e4)/1e4;
 export const MONTH=90;
-export const GS={dg:{i:'🧭',n:'Direction du groupe',who:'Andréa Faure',d:'Règle 🎯 Piloter pour les entreprises sans direction générale'},
+export const GS={dg:{i:'🧭',n:'Direction générale du groupe',who:'Andréa Faure',d:'Règle 🎯 Piloter pour les entreprises sans direction générale'},
  fin:{i:'🏦',n:'Finances du groupe',who:'Maxime Colin',d:'Charges et crédit moins chers partout'},
  ops:{i:'🧾',n:'Achats du groupe',who:'Noa Perret',d:'Achats, loyers et entretien négociés pour toutes les entreprises'},
  com:{i:'🤝',n:'Développement',who:'Lou Bertin',d:'Rachats moins chers, ventes d’entreprises et de parts mieux payées'},
