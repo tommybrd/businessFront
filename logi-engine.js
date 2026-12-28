@@ -1,6 +1,7 @@
 // LogiFront — a delivery company on a real map: parcels reach the depot, are sorted, and vehicles run rounds along the roads to the towns
 // before the deadline. The player drives a van too. You decide the fleet (scooter, van, truck), the way rounds are made, which contracts to
 // sign, where to open pick-up points, and how far to extend the network; roadworks, storms and sales change the plan. Pure JSON state, no DOM.
+import {track} from './idle.js';
 import {DAY,makeCrew,movePlayer,tickClock,stepPopups,popup,clamp,soft,LOAD_WINDOW} from './biz-core.js';
 import {makeGoals} from './biz-jobs.js';
 import * as K from './biz-kit.js';
@@ -78,7 +79,7 @@ function stepVehicle(s,h,dt,i){const V=VEH[h.veh];let busy=1;
    if(d<=st){h.x=N.x;h.z=N.z;h.node=t;h.path.shift();}else{h.x+=dx/d*st;h.z+=dz/d*st;}}
   else{const at=h.node,mine=h.cargo.filter(o=>o.to===at);if(mine.length){for(const o of mine)deliver(s,o,h.x,h.z);h.cargo=h.cargo.filter(o=>o.to!==at);h.stop=(1.2+1.5*mine.length)/(1+.3*(s.relay[at]|0));}
    else if(h.cargo.length)h.path=route(s,at,nextStop(s,h));else if(at!==0)h.path=route(s,at,0);else{h.st='dock';h.wait=.4;}}}
- const l=h.load??.5;h.load=l+(busy-l)*(1-Math.exp(-dt/LOAD_WINDOW));h.at=h.loop;h.carry=null;}
+ const l=h.load??.5;h.load=l+(busy-l)*(1-Math.exp(-dt/LOAD_WINDOW));track(h,busy,dt);h.at=h.loop;h.carry=null;}
 // The director's own van: loads by waiting at the depot, delivers by reaching the town.
 function stepPlayer(s,dt,inp){const p=s.player,road=ROADS.some(([a,b],i)=>i!==s.closed&&Math.max(NODES[a].zone??0,NODES[b].zone??0)<=n(s,'area')&&segDist(p,a,b)<1);p.road=road;movePlayer(s,dt*(road?1.05:.6)*(1+.03*n(s,'motor'))*weather(s),inp,BOUNDS);p.working=null;
  if(near(p,NODES[0],3.4)){s.sortP+=dt*.35;const used=p.cargo.reduce((t,o)=>t+KINDS[o.kind].size,0),room=capOf(s)-used;p.wait=(p.wait??0)-dt;if(room>0&&p.wait<=0&&s.orders.length){const ts=new Set(p.cargo.map(o=>o.to)),L=s.orders.filter(o=>KINDS[o.kind].size<=room).sort((a,b)=>(ts.has(b.to)-ts.has(a.to))*60+a.left-b.left)[0];if(L){s.orders=s.orders.filter(o=>o!==L);p.cargo.push(L);p.wait=.7/(1+.25*n(s,'dock'));p.working='z0';}}}

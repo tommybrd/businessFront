@@ -2,6 +2,7 @@
 // the farm and the deliveries to the machines and the shelves, serves customers, collects cash and spends it on unlock
 // tiles. Helpers and robots take over the same loops. Every chain can be scaled up forever through levelled upgrades.
 // The simulation runs in real seconds; the 3D view only draws this state.
+import {track} from './idle.js';
 import {DAY,OPEN,isOpen,hourOf,dayMul,openHours,openLen,drainMul,restHours,REF_HOURS,CLEAN_OK,priceMul,visitMul,shop,recordOrder,review,cleanliness,wipe,stepManage,openDay,fixManage,foldAds,act,MANAGE,rivals} from './arcade-manage.js';
 export * from './arcade-manage.js';
 export const SAVE_SCHEMA=2,RADIUS=1.05,PLAYER_R=.32;
@@ -458,7 +459,7 @@ function pickStation(s,base,kind){const ids=Object.keys(STATIONS).filter(id=>bas
 export const LOAD_WINDOW=60;
 export const workload=h=>h.loop==='rest'||h.charging||h.load==null?null:h.load;
 function stepHelper(s,h,dt){if(h.loop==='rest'){h.moving=false;return;}const x=h.x,z=h.z,n=h.carry.length,was=!!h.charging;stepHelperCore(s,h,dt);if(was||h.charging)return;
- const busy=h.moving||Math.hypot(h.x-x,h.z-z)>1e-4||h.carry.length!==n,l=h.load??.5;h.load=l+((busy?1:0)-l)*(1-Math.exp(-dt/LOAD_WINDOW));}
+ const busy=h.moving||Math.hypot(h.x-x,h.z-z)>1e-4||h.carry.length!==n,l=h.load??.5;h.load=l+((busy?1:0)-l)*(1-Math.exp(-dt/LOAD_WINDOW));track(h,busy?1:0,dt);}
 function stepHelperCore(s,h,dt){if(h.loop==='rest'){h.moving=false;return;}
  // Robots: the battery drains while they move; when low (and their hands are empty, or it is flat) they go and charge.
  if(h.robot){if(h.charging){if(move(h,DOCK,dt,.35)){h.batt=Math.min(h.battMax,h.batt+dt*h.battMax/CHARGE_TIME);if(h.batt>=h.battMax)h.charging=false;}return;}

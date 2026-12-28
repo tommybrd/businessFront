@@ -79,11 +79,12 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  const vitAt=(what,level)=>what==='vit'?k=>Math.round(UPG.vit.base*UPG.vit.growth**(level+k)):null;
  const speedRobots=S=>S.helpers.map(h=>({id:h.id,what:'vit',level:h.vit,priceAt:vitAt('vit',h.vit)}));
  let teamKey='';function renderTeam(){const S=state,C=game.crew,can=p=>S.money>=p?1:0,price=C.hirePrice(S);
-  const key=S.helpers.map(h=>h.id+h.loop+h.vit+h.autoMode).join()+'|'+can(price)+'/'+price+C.hireBlock(S)+'|'+S.helpers.map(h=>can(C.upgradePrice(S,'vit',h.id)??1e9)).join('')+'|'+TEAM.maxSig(speedRobots(S),S.money),list=$('teamlist');if(key===teamKey)return;teamKey=key;list.textContent='';
+  const key=S.helpers.map(h=>h.id+h.loop+h.vit+h.autoMode).join()+'|'+can(price)+'/'+price+C.hireBlock(S)+'|'+S.helpers.map(h=>can(C.upgradePrice(S,'vit',h.id)??1e9)).join('')+'|'+TEAM.maxSig(speedRobots(S),S.money)+'|'+TEAM.idleSig(S),list=$('teamlist');if(key===teamKey)return;teamKey=key;list.textContent='';
   const after=()=>{teamKey='';renderTeam();},up=(what,id,icon,label,level,note)=>({icon,label,level,price:C.upgradePrice(S,what,id),why:C.upgradeBlock(S,what,id),afford:S.money>=(C.upgradePrice(S,what,id)??1e9),note,money:S.money,priceAt:vitAt(what,level),onmax:n=>{for(let i=0;i<n;i++)if(!C.upgrade(S,what,id))break;after();},onclick:()=>{if(C.upgrade(S,what,id))after();}});
   if(S.helpers.length)list.append(TEAM.loadSummary());
+  {const idle=TEAM.idleBox(S,game.id,id=>C.fire(S,id),after);if(idle)list.append(idle);}
   {const bulk=TEAM.teamUpgradeButton(speedRobots(S),S.money,buys=>{for(const b of buys)if(!C.upgrade(S,b.what,b.id))break;after();});if(bulk)list.append(bulk);}
-  for(const h of S.helpers){const r=TEAM.row('🤖',h.name);r.append(TEAM.badges(['⚡ Vitesse '+h.vit]),TEAM.loadBar(h.id),
+  for(const h of S.helpers){const r=TEAM.row('🤖',h.name);r.append(TEAM.badges(['⚡ Vitesse '+h.vit,TEAM.costTag(game.id,h.paid)]),TEAM.loadBar(h.id),
    TEAM.missionSelect(h.id,h.name,C.missionsFor(S,h),h.autoMode?'auto':h.loop,v=>{C.assign(S,h.id,v);after();}),
    TEAM.upgradeBar([up('vit',h.id,'⚡','Vitesse',h.vit)]),
    TEAM.fireBtn('Renvoyer '+h.name+(h.paid?' (remboursé '+fmt(h.paid*.4)+' $)':''),()=>{C.fire(S,h.id);after();}));list.append(r);}
@@ -100,7 +101,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
    if(u.cancel){const c=el('button','stop','Résilier');c.type='button';c.onclick=()=>{if(game.buy(S,u.cancel)){upKey='';renderUp();}};col.append(c);}
    d.append(tx,col);box.append(d);}}
  // ---- Diagnostic panel: what the business can sell right now ----
- function renderDiag(){if(game.diagnostics)drawDiag($('diagbody'),{...game.diagnostics(state),gov:state.gov?.cx});}
+ function renderDiag(){if(game.diagnostics)drawDiag($('diagbody'),{...game.diagnostics(state),gov:state.gov?.cx,aid:state.aid});}
  const panels=['teampanel','uppanel','diagpanel',...(game.panels??[]).map(p=>'p-'+p.id)],closeAll=except=>{for(const id of panels)if(id!==except)$(id).hidden=true;scene.setShowMissions(!$('teampanel').hidden);};
  $('team').addEventListener('click',()=>{const p=$('teampanel');closeAll('teampanel');p.hidden=!p.hidden;scene.setShowMissions(!p.hidden);teamKey='';renderTeam();loads();});$('teamclose').addEventListener('click',()=>{$('teampanel').hidden=true;scene.setShowMissions(false);});
  if(game.diagnostics){$('diag').addEventListener('click',()=>{const p=$('diagpanel');closeAll('diagpanel');p.hidden=!p.hidden;if(!p.hidden)renderDiag();});$('diagclose').addEventListener('click',()=>$('diagpanel').hidden=true);}

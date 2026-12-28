@@ -63,11 +63,12 @@ const vitAt=(what,level)=>what==='vit'?k=>Math.round(ENG.UPG.vit.base*ENG.UPG.vi
 const speedRobots=S=>S.helpers.map(h=>({id:h.id,what:'vit',level:h.vit,priceAt:vitAt('vit',h.vit)}));
 let teamKey='';function renderTeam(){const S=state,kinds=['reception','shop','stage','worker'],can=p=>S.money>=p?1:0,aff=kinds.map(k=>can(ENG.hirePrice(S,k))+'/'+ENG.hireBlock(S,k)+ENG.hirePrice(S,k)).join();
  const ups=S.helpers.map(h=>can(ENG.upgradePrice(S,'vit',h.id)??1e9)).join('');
- const key=S.helpers.map(h=>h.id+h.loop+h.vit+h.auto+h.autoMode+missionsFor(S,h).length).join()+'|'+['reception','shop','stage'].map(k=>S.posts[k]?1:0).join()+'|'+aff+'|'+ups+'|'+TEAM.maxSig(speedRobots(S),S.money);if(key===teamKey)return;teamKey=key;const list=$('teamlist');list.textContent='';if(S.helpers.length)list.append(TEAM.loadSummary());
+ const key=S.helpers.map(h=>h.id+h.loop+h.vit+h.auto+h.autoMode+missionsFor(S,h).length).join()+'|'+['reception','shop','stage'].map(k=>S.posts[k]?1:0).join()+'|'+aff+'|'+ups+'|'+TEAM.maxSig(speedRobots(S),S.money)+'|'+TEAM.idleSig(S);if(key===teamKey)return;teamKey=key;const list=$('teamlist');list.textContent='';if(S.helpers.length)list.append(TEAM.loadSummary());
  const bulk=TEAM.teamUpgradeButton(speedRobots(S),S.money,buys=>{for(const b of buys)if(!hireDirect('upgrade',b.what,b.id))break;teamKey='';renderTeam();});if(bulk)list.append(bulk);
  const after=()=>{teamKey='';renderTeam();},up=(what,id,icon,label,level)=>({icon,label,level,price:ENG.upgradePrice(S,what,id),why:ENG.upgradeBlock(S,what,id),afford:S.money>=(ENG.upgradePrice(S,what,id)??1e9),money:S.money,priceAt:vitAt(what,level),onmax:n=>{for(let i=0;i<n;i++)if(!hireDirect('upgrade',what,id))break;after();},onclick:()=>{if(hireDirect('upgrade',what,id))after();}});
+ {const idle=TEAM.idleBox(S,'camping',id=>hireDirect('fire','worker',id),after);if(idle)list.append(idle);}
  for(const k of ['reception','shop','stage'])if(S.posts[k]){const r=TEAM.row('🤖',ENG.HIRE.posts[k].label,'Tient son poste toute la journée');r.append(TEAM.fireBtn('Renvoyer '+ENG.HIRE.posts[k].label,()=>{hireDirect('fire',k);after();}));list.append(r);}
- for(const h of S.helpers){const r=TEAM.row('🤖',h.name);r.append(TEAM.badges(['⚡ Vitesse '+h.vit]));r.append(TEAM.loadBar(h.id));
+ for(const h of S.helpers){const r=TEAM.row('🤖',h.name);r.append(TEAM.badges(['⚡ Vitesse '+h.vit,TEAM.costTag('camping',h.paid)]));r.append(TEAM.loadBar(h.id));
   r.append(TEAM.missionSelect(h.id,h.name,missionsFor(S,h),h.autoMode?'auto':h.loop,v=>{if(guest())room.send({t:'mission',id:h.id,loop:v});assignMission(state,h.id,v);after();}));
   r.append(TEAM.upgradeBar([up('vit',h.id,'⚡','Vitesse',h.vit)]),TEAM.fireBtn('Renvoyer '+h.name+(h.paid?' (remboursé '+Math.round(h.paid*ENG.HIRE.refund)+' $)':''),()=>{hireDirect('fire','worker',h.id);after();}));list.append(r);}
  if(!list.children.length){const p=document.createElement('p');p.textContent='Personne pour l’instant : embauchez un robot de réception ci-dessous.';list.append(p);}
@@ -135,7 +136,7 @@ function renderGestion(){const s=state,P=s.pricing,key=JSON.stringify([gTab,P,s.
   for(let k=s.stars+1;k<=5;k++){body.append(gel('b','',`${STAR_NAMES[k-1]}`));for(const r of STAR_RULES.filter(r=>r.star===k)){const ok=r.ok(s);body.append(gel('div','rule '+(ok?'ok':'no'),`${ok?'✔':'○'} ${r.label}`));}}
   if(s.stars>=5)body.append(gel('p','','Cinq étoiles : le camping est classé au plus haut niveau. Bravo, directeur !'));}}
 $('gestion').addEventListener('click',()=>{$('gestionpanel').hidden=!$('gestionpanel').hidden;$('teampanel').hidden=$('handspanel').hidden=$('reviewspanel').hidden=$('multipanel').hidden=true;scene.setShowMissions(false);gKey='';renderGestion();});$('gestionclose').addEventListener('click',()=>$('gestionpanel').hidden=true);
-mountDiag({after:$('gestion'),read:()=>({...campingDiag(state,ENG),gov:state.gov?.cx}),onOpen:()=>scene.setShowMissions(false)});
+mountDiag({after:$('gestion'),read:()=>({...campingDiag(state,ENG),gov:state.gov?.cx,aid:state.aid}),onOpen:()=>scene.setShowMissions(false)});
 const BILAN=mountBilan({after:$('gestion'),id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
 mountRivals({id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
 // Guest book: the latest reviews left by campers when they leave.

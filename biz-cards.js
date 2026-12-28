@@ -11,7 +11,7 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 export function makeCards(act){{const st=el('style');st.textContent=CSS;document.head.append(st);}
  const shape=r=>r.group!=null?'g':r.tabs?'t~'+r.tabs.map(t=>t.act).join('~'):[r.icon!=null,r.sub!=null,r.badges?.length??0,r.bar!=null,...(r.buttons??[]).map(b=>b.act)].join('~');
  function make(r){if(r.group!=null){const e=el('div','grp');return {e,set(q){if(e.textContent!==q.group)e.textContent=q.group;}};}
-  if(r.tabs){const e=el('div','ctabs');for(const t of r.tabs){const x=el('button',null,t.label);x.type='button';x.onclick=()=>act(t.act);e.append(x);}return {e,set(q){q.tabs.forEach((t,i)=>{const x=e.children[i];if(x.className!==(t.on?'on':''))x.className=t.on?'on':'';x.setAttribute('aria-pressed',!!t.on);});}};}
+  if(r.tabs){const e=el('div','ctabs');for(const t of r.tabs){const x=el('button',null,t.label);x.type='button';x.onclick=()=>act(t.act);e.append(x);}return {e,set(q){q.tabs.forEach((t,i)=>{const x=e.children[i];if(x.textContent!==t.label)x.textContent=t.label;if(x.className!==(t.on?'on':''))x.className=t.on?'on':'';x.setAttribute('aria-pressed',!!t.on);});}};}
   const e=el('div','card2'),ico=el('span','ico'),name=el('b');e.append(ico,name);const sub=r.sub!=null?el('small'):null;if(sub)e.append(sub);
   const bd=r.badges?.length?el('div','bd'):null;if(bd){for(const _ of r.badges)bd.append(el('i'));e.append(bd);}const pg=r.bar!=null?el('div','pg'):null;if(pg){pg.append(el('i'));e.append(pg);}
   const bt=r.buttons?.length?el('div','bt'):null;if(bt){for(const b of r.buttons){const x=el('button');x.type='button';x.onclick=()=>act(b.act);bt.append(x);}e.append(bt);}
