@@ -23,6 +23,10 @@ export const interestOf=(G,n=MONTHS)=>(savingsYear(G.bank)-loanCost(G.bank)*(1-(
 export function resultAll(G,n=MONTHS){const U=unitsOf(G,n),r=Object.fromEntries(LINES.map(k=>[k,sum(U,u=>u[k])]));r.units=U;r.act=actionsOf(G,n);r.gcx=committeeOf(G,n);r.ebe-=r.act+r.gcx;r.intr=interestOf(G,n);r.net+=r.intr-r.act-r.gcx;r.others=sum(U,u=>pos(u.net)*(1-u.owned));return r;}
 // Growth: for each part, its latest months against as many before them; a part too young to compare is left out, so opening a business is no growth.
 export function growthAll(U){let now=0,was=0;for(const u of U){const M=u.months,k=Math.min(6,Math.floor(M.length/2));if(k<2)continue;now+=sum(M.slice(-k),m=>m.rev)/k;was+=sum(M.slice(-2*k,-k),m=>m.rev)/k;}return was>0?now/was-1:null;}
+// The year of each business on its sign at the HQ: {id: {n, rev, net, rate, growth}}. The only business of its trade carries its network, as it is
+// the same company for the player; with several of them, each shows its own sales alone. No growth while the network is too young to compare: that of one shop would say nothing of the whole.
+export function signsOf(G){const U=unitsOf(G),out={};for(const u of U){if(u.net_)continue;const net=U.filter(v=>!v.net_&&v.kind===u.kind).length===1?U.find(v=>v.net_&&v.kind===u.kind):null,L=net&&u.n?[u,net]:[u],rev=sum(L,v=>v.rev),n=sum(L,v=>v.net);
+ out[u.id]={n:u.n,rev,net:n,rate:rev>=1?n/rev:null,growth:net&&net.months.length<4?null:growthAll(L)};}return out;}
 // The months of the whole, oldest first, as far back as parts making four fifths of the turnover were known.
 export function monthsAll(U,intr=0){const L=U.filter(u=>u.months.length),tot=sum(L,u=>u.months.at(-1).rev);let n=0;for(let k=1;k<=MONTHS;k++)if(L.length&&sum(L.filter(u=>u.months.length>=k),u=>u.months.at(-1).rev)>=.8*tot&&L.some(u=>u.months.length>=k))n=k;
  return Array.from({length:n},(_,i)=>{const at=n-i,o={rev:0,net:intr};for(const u of L){const m=u.months.at(-at);if(m){o.rev+=m.rev;o.net+=m.net;}}return o;});}

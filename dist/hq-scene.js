@@ -18,12 +18,14 @@ export function createHqScene(canvas,getState,getInfo){
  sun.castShadow=true;sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:90});const hemi=new THREE.HemisphereLight('#ffffff','#8fa3b0',1.5);scene.add(sun,sun.target,hemi);
  const mats=new Map(),mat=c=>{if(!mats.has(c))mats.set(c,look(c));return mats.get(c);},{box,cyl,ball}=kit(mat);studio(renderer,scene,hemi);
  const geo={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,18),sphere:new THREE.SphereGeometry(1,14,10),cone:new THREE.ConeGeometry(1,1,4)};
- // A flat canvas drawing used as a sign: redrawn only when its text changes.
+ // A flat canvas drawing used as a sign: redrawn only when its text changes. `sub` may be a list of lines: the sign grows by `row` for each one more.
  const trend=g=>Math.abs(g)<.005?'stable':`${g>0?'▲':'▼'} ${Math.min(999,Math.round(Math.abs(g)*100))} %`;
+ // The share of the turnover kept as profit: one decimal under 10 %.
+ const rate=v=>`${Math.max(-999,Math.min(999,v*100)).toLocaleString('fr-FR',{maximumFractionDigits:Math.abs(v)<.1?1:0}).replace('-','−')} %`;
  function sign(w,h,cw=512){const c=document.createElement('canvas');c.width=cw;c.height=Math.round(cw*h/w);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map,depthTest:false,transparent:true}));s.scale.set(w,h,1);s.renderOrder=20;let key='';
-  s.userData.set=(title,sub,{bg='#26343f',fg='#fff',subfg='#cfe3ee',big=0}={})=>{const k=title+'|'+sub+bg;if(k===key)return;key=k;const x=c.getContext('2d'),W=c.width,H=c.height;x.clearRect(0,0,W,H);x.fillStyle=bg;x.beginPath();x.roundRect(4,4,W-8,H-8,H*.22);x.fill();
-   x.textAlign='center';x.textBaseline='middle';x.fillStyle=fg;x.font=`900 ${Math.round(H*(sub?.4:.5))}px system-ui`;x.fillText(title,W/2,sub?H*.36:H/2,W-30);if(sub){x.fillStyle=subfg;x.font=`${big?800:700} ${Math.round(H*(big?.3:.24))}px system-ui`;x.fillText(sub,W/2,H*.74,W-30);}map.needsUpdate=true;};
+  s.userData.set=(title,sub,{bg='#26343f',fg='#fff',subfg='#cfe3ee',big=0,row=.46}={})=>{const k=title+'|'+sub+bg;if(k===key)return;key=k;const T=Array.isArray(sub)?sub:[sub],hh=h+row*(T.length-1),px=Math.round(cw*hh/w);if(c.height!==px){c.height=px;map.dispose();s.scale.set(w,hh,1);}const x=c.getContext('2d'),W=c.width,H=c.height,U=cw*h/w;x.clearRect(0,0,W,H);x.fillStyle=bg;x.beginPath();x.roundRect(4,4,W-8,H-8,U*.22);x.fill();
+   x.textAlign='center';x.textBaseline='middle';x.fillStyle=fg;x.font=`900 ${Math.round(U*(sub?.4:.5))}px system-ui`;x.fillText(title,W/2,sub?U*.36:H/2,W-30);if(sub){x.fillStyle=subfg;x.font=`${big?800:700} ${Math.round(U*(big?.3:.24))}px system-ui`;T.forEach((l,i)=>x.fillText(l,W/2,U*.74+i*cw*row/w,W-30));}map.needsUpdate=true;};
   return s;}
  const emoji=(e,size=1.6)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.font='96px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(e,64,72);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:true}));s.scale.set(size,size,1);return s;};
@@ -103,7 +105,7 @@ export function createHqScene(canvas,getState,getInfo){
    else if(amt<0&&id!=='*'&&id!=='bank'&&!w.startsWith('📒'))flyBills(room(id),HQP,amt);}
   ledgerAt=top;}
  const beaconList=[],beaconAt=i=>beaconList[i]??=(()=>{const e=emoji('🔥',1.5);e.visible=false;live.add(e);return e;})();
- function popup(i,text,bg){let s=pops.pop();if(!s){s=sign(2.4,.62,256);live.add(s);}s.userData.set(text,'',{bg});s.visible=true;s.position.set(roomX(i)+(Math.random()-.5)*1.6,5.7,WALL-.2);fx.push({k:'pop',s,t:0,life:2.2});}
+ function popup(i,text,bg){let s=pops.pop();if(!s){s=sign(2.4,.62,256);live.add(s);}s.userData.set(text,'',{bg});s.visible=true;s.position.set(roomX(i)+(Math.random()-.5)*1.6,6.7,WALL-.2);fx.push({k:'pop',s,t:0,life:2.2});}
  function moneyFx(i,d){popup(i,(d>0?'+':'−')+fmtM(Math.abs(d)),d>0?'#2f9e4fee':'#e8483aee');}
  function addPerson(i,robot){const cx=roomX(i),id=roomsOf(getState())[i]?.id,g=mini(robot?ACC[kindOf(id)]??'#4a90e8':GUESTC[Math.floor(Math.random()*GUESTC.length)],robot);Object.assign(g.userData,{wait:0,path:[],robot,speed:robot?1.6:1.9+Math.random()*.6});
   if(robot){g.position.set(cx+(Math.random()-.5)*2*RX,0,Z0+Math.random()*(Z1-Z0));rl(i).staff.push(g);}
@@ -138,7 +140,7 @@ export function createHqScene(canvas,getState,getInfo){
    const b=beaconAt(i),alert=inf.down?'🔥':inf.late?'⚠️':null;b.visible=!!alert;if(alert){b.position.set(cx+2.6,6,WALL-.2);const k=1.4+.25*Math.sin(t*7);b.scale.set(k,k,1);}});
   for(let k=fx.length-1;k>=0;k--){const e=fx[k];e.t+=dt;if(e.t<0)continue;const u=e.t/e.life;
    if(e.k==='bill'){e.s.visible=true;const v=Math.min(1,u),x=e.x0+(e.to.x-e.x0)*v,z=e.z0+(e.to.z-e.z0)*v;e.s.position.set(x,1.6+Math.sin(Math.PI*v)*2.6,z);e.s.material.rotation=Math.sin(e.t*e.spin)*.5;e.s.material.opacity=v>.85?(1-v)/.15+.05:1;if(u>=1){if(e.home)coinKick=1;live.remove(e.s);e.s.material.dispose();fx.splice(k,1);}}
-   else{e.s.position.y=5.7+u*1.6;e.s.material.opacity=u>.7?(1-u)/.3:1;if(u>=1){e.s.visible=false;e.s.material.opacity=1;pops.push(e.s);fx.splice(k,1);}}}
+   else{e.s.position.y=6.7+u*1.4;e.s.material.opacity=u>.7?(1-u)/.3:1;if(u>=1){e.s.visible=false;e.s.material.opacity=1;pops.push(e.s);fx.splice(k,1);}}}
   coinKick=Math.max(0,coinKick-dt*3);}
  
 // ---- Control console: more screens at each level ----
@@ -198,9 +200,9 @@ export function createHqScene(canvas,getState,getInfo){
  function resize(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
   const a=w/h,v=(a<1?16:13.5)/zoom();camera.top=v;camera.bottom=-v;camera.left=-v*a;camera.right=v*a;camera.updateProjectionMatrix();}
  function update(dt){t+=dt;const S=getState(),I=getInfo();resize();if(roomKey(S)!==builtKey)build();if(S.control!==conLevel)buildConsole(S.control);
-  roomsOf(S).forEach((r,i)=>{const sg=signAt(i),pad=padAt(i),d=doorOf(i),cx=roomX(i);sg.position.set(cx,4.7,WALL-.2);pad.position.set(d.x,.1,d.z);
-   const inf=I.rooms?.[r.id];
-   if(r.state==='open'){const y=inf?.year,loss=y?.n&&y.net<0;sg.userData.set((inf?.tag||r.company.icon)+' '+r.name+(inf?.started&&inf.scale?' · '+inf.scale:''),y?.n?`${loss?'Perte':'Bénéfice'} ${fmtM(Math.abs(y.net))} / an${y.growth==null?'':` · CA ${trend(y.growth)}`}`:(inf?.line??r.company.kind)+(inf?.started?' · bénéfice à venir':''),{big:y?.n?1:0,subfg:y?.n?'#fff':undefined,bg:inf?.down||loss||inf?.tag==='🚨'?'#b3261e':inf?.late?'#a1792d':'#26343f'});pad.material.color.set('#2f9e4f');pad.material.emissive.set('#2f9e4f');}
+  roomsOf(S).forEach((r,i)=>{const sg=signAt(i),pad=padAt(i),d=doorOf(i),cx=roomX(i);pad.position.set(d.x,.1,d.z);
+   const inf=I.rooms?.[r.id];sg.position.set(cx,r.state==='open'&&inf?.year?.n?4.93:4.7,WALL-.2);
+   if(r.state==='open'){const y=inf?.year,loss=y?.n&&y.net<0;sg.userData.set((inf?.tag||r.company.icon)+' '+r.name+(inf?.started&&inf.scale?' · '+inf.scale:''),y?.n?[`Résultat ${loss?'−':''}${fmtM(Math.abs(y.net))} / an${y.rate==null?'':` · ${rate(y.rate)}`}`,`CA ${fmtM(y.rev)} / an${y.growth==null?'':` · ${trend(y.growth)}`}`]:(inf?.line??r.company.kind)+(inf?.started?' · bénéfice à venir':''),{big:y?.n?1:0,subfg:y?.n?'#fff':undefined,bg:inf?.down||loss||inf?.tag==='🚨'?'#b3261e':inf?.late?'#a1792d':'#26343f'});pad.material.color.set('#2f9e4f');pad.material.emissive.set('#2f9e4f');}
    else{sg.userData.set('🏗️ Bureau libre','Choisissez l’entreprise à ouvrir',{bg:'#6b7a84'});pad.material.color.set('#9aa8b1');pad.material.emissive.set('#6b7a84');}
    pad.material.emissiveIntensity=.35+.25*Math.sin(t*3+i);});
   {const n=slotsOf(S),sg=signAt(n),pad=padAt(n),d=doorOf(n);sg.position.set(roomX(n),4.7,WALL-.2);pad.position.set(d.x,.1,d.z);sg.userData.set('🏗️ Agrandir le QG',`+1 bureau · ${fmtM(expandCost(S))}`,{bg:'#a1792d'});pad.material.color.set('#f2b233');pad.material.emissive.set('#f2b233');pad.material.emissiveIntensity=.35+.25*Math.sin(t*3+n);}

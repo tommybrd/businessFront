@@ -17,6 +17,11 @@ console.log('— Résultat');
   const r = GB.resultAll(G), g = G.cos.find(x => x.id === 'gym').b.year, h = G.cos.find(x => x.id === 'hotel').b.year; assert(near(r.net - r.intr, g.net + h.net, 2) && near(r.rev, g.revenue + h.revenue, 2), 'le total est la somme des bilans de chaque entreprise');
   const gr = GB.growthAll(r.units); assert(gr > 0 && gr < .2, `croissance ${(gr * 100).toFixed(1)} % : l’hôtel, trop jeune, ne la fausse pas`); assert(GB.monthsAll(r.units).length >= 3, 'des mois à dessiner'); }
 
+{ const G = HO.groupBooks(), S = GB.signsOf(G), y = G.cos.find(x => x.id === 'gym').b.year; assert(near(S.gym.net, y.net) && near(S.gym.rev, y.revenue) && near(S.gym.rate, y.net / y.revenue, 1e-6) && S.gym.growth > 0, 'l’enseigne du QG dit le même résultat, le même CA et la même croissance que le bilan');
+  const alone = { ...G, nets: [] }, L = GB.unitsOf(G); assert(Object.keys(S).join() === L.filter(u => !u.net_).map(u => u.id).join() && Object.keys(GB.signsOf(alone)).length === 2, 'une enseigne par entreprise');
+  const EX = await import('../../dist/expand.js'), c = EX.fresh(1e6); c.scope = 1; const net = bk => ({ ...G, nets: [{ kind: 'gym', c: { ...c, bk }, note: 4, part: 1, value: 0 }] }), bks = n => Array.from({ length: n }, (_, i) => ({ ...(c.bk?.[0] ?? {}), own: 1e6 * (1 + i / 10), roy: 0, net: 1e5, cost: 0, pay: 0, tax: 0, cx: 0, work: 0 }));
+  const young = GB.signsOf(net([])), old = GB.signsOf(net(bks(12))); assert(young.gym.growth === null && old.gym.growth > .3 && old.gym.rev > 1e6 && old.hotel.rev === S.hotel.rev, 'le réseau compte sur l’enseigne, sans croissance tant qu’il est trop jeune'); }
+
 console.log('— Bilan');
 { const G = HO.groupBooks(), A = GB.balanceAll(G, 5000); assert(near(A.me + A.minor + A.debt + A.owed + A.bills, A.all), 'les deux côtés sont égaux'); assert(A.debt === 5000 && G.bank.slate === 2e9 - 5000 && A.me > 0, 'l’ardoise est hors bilan : le groupe est de nouveau dans le vert'); assert(A.owed === 1200 && A.cash >= 1049000, 'reste à payer et cash du groupe');
   const cash0 = A.cash; HO.transfer('gym', 1e5); assert(near(GB.balanceAll(HO.groupBooks()).cash, cash0, 2), 'un virement ne change pas le cash du groupe'); HO.transfer('gym', -5e4);

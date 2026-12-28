@@ -22,7 +22,7 @@ import {mountPilot} from './pilot-ui.js';
 import {mountIdeas} from './ideas-ui.js';
 import {GOODS,STORES,daysOf} from './market.js';
 import {holdDraw} from './hold.js';
-import {groupHtml,seatOf,CSS as groupCss} from './group-bilan.js';
+import {groupHtml,signsOf,seatOf,CSS as groupCss} from './group-bilan.js';
 import {groupBooks} from './holding.js';
 let ownCache=null,ownAtT=-1e9;const ownNow=()=>{const n=performance.now();if(n-ownAtT>400){ownAtT=n;const v=ownView();ownCache={goods:Object.fromEntries(Object.entries(v.o.goods).map(([k,g])=>[k,g.l])),log:v.o.log,fortune:v.fortune,line:'Fortune personnelle '+fmtM(v.fortune)};}return ownCache;};
 let logCache=[],logAt=0;const logNow=()=>{const n=performance.now();if(n-logAt>500){logAt=n;logCache=ledger();}return logCache;};
@@ -43,8 +43,8 @@ function buyLine(){const now=performance.now();if(now-buyAt>2000){buyAt=now;try{
 // The cold room and the warehouse: how many days of each product they hold.
 let stAt=-1e9,stVal=null,pilot=null;const dayTxt=d=>d<.95?'moins d’un jour':`${Math.round(d)} jour${Math.round(d)>1?'s':''}`;
 function storesNow(){const now=performance.now(),V=pilot?.view();if(V&&now-stAt>500){stAt=now;const res=Object.keys(V.m.res).map(k=>[k,Math.min(99,daysOf(V.m,k,V.uses[k]??0))]).filter(x=>x[1]>0),line=t=>res.filter(([k])=>GOODS[k].st===t).map(([k,d])=>`${GOODS[k].i} ${dayTxt(d)}`).join(' · ')||'vide';stVal={res:Object.fromEntries(res),lv:V.m.lv,lines:Object.fromEntries(Object.keys(STORES).map(t=>[t,line(t)]))};}return stVal;}
-// The year of a business on its sign, with its sites when they belong to it alone.
-const yearOfRoom=r=>{const y=pilot?.view()?.rows[r.id]?.year,x=expNow()[kindOf(r.id)];return y?.n&&x?.sole===r.id?{...y,net:y.net+x.net}:y;};
+// The year of a business on its sign: the same figures as in 📊 Bilan.
+let sgAt=-1e9,sgVal={};const yearOfRoom=r=>{const n=performance.now();if(n-sgAt>1500){sgAt=n;try{sgVal=signsOf(groupBooks());}catch{}}return sgVal[r.id];};
 const scene=createHqScene($('hq'),()=>S,()=>({moving,own:ownNow(),log:logNow(),console:'Valorisation '+fmt(netWorth0),bank:'Épargne · crédit · bourse',buy:buyLine(),stores:storesNow(),ma:maLine(),board:boardNow(),rooms:Object.fromEntries(rows.map(r=>[r.id,{line:line(r),started:r.started,money:r.money,workers:r.workers,down:r.down,late:r.late,tag:tagNow()[r.id],year:yearOfRoom(r),scale:SCALES[expNow()[kindOf(r.id)]?.scope??0].n.toLowerCase()}]))}));
 let netWorth0=0;
 // What the M&A counter shows: the value of the group's businesses and the deals waiting.
