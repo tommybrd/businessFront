@@ -2,7 +2,7 @@
 // Everything is read from and written to holding.js; nothing here knows the rules of a business.
 import {holdDraw} from './hold.js';
 import {accounts,transfer,setSweep,ledger,holdingMoney,bank,bankDo,bankLevel,groupRevenue,bankWorth} from './holding.js';
-import {kindOf,labelOf,iconOf,validId} from './instances.js';
+import {kindOf,labelOf,iconOf,validId,netPage} from './instances.js';
 import {listed,rate,loanLimit,portfolio,levelCost,LEVELS,loanRate,loanCost,LOAN_STEPS,NIGHT,YEAR,STOCK_EVERY,savingsCap} from './bank.js';
 import {money as fmtM,num as fmtN} from './money.js';
 const fmt=v=>fmtM(v),pct=v=>(v*100).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %';
@@ -29,7 +29,7 @@ export function mountBank({panel,tabs,body,onChange}){let tab='transfers',key=''
     const r1=el('div','btns');r1.append(el('span','lab','Envoyer'));r1.append(...shares(pc,cash,v=>transfer(c.id,v)));
     const r2=el('div','btns');r2.append(el('span','lab','Rapatrier'));r2.append(...shares(pc,()=>Math.max(0,accounts()[c.id]?.money??0),v=>transfer(c.id,-v)));
     const rule=el('label','rule','Versement automatique chaque jour : ');const sel=el('select');for(const p of [0,.25,.5,.75,1]){const o=el('option',null,p?`${Math.round(p*100)} % des recettes`:'aucun');o.value=p;o.selected=Math.abs(a.sweep-p)<.001;sel.append(o);}sel.onchange=()=>{setSweep(c.id,+sel.value);again();};rule.append(sel);
-    d.append(four(r1),four(r2),rule);body.append(d);}
+    d.append(four(r1),four(r2),rule);if(netPage(kindOf(c.id)))d.append(el('small',null,'Sa caisse est aussi celle de son réseau : la même part du bénéfice des autres sites est versée chaque mois.'));body.append(d);}
    const L=ledger().slice(0,8);body.append(el('h3',null,'📒 Derniers mouvements'));if(!L.length)body.append(el('p',null,'Rien pour l’instant.'));
    for(const [t,id,amt,why] of L){const name=validId(id)?iconOf(id)+' '+labelOf(id):id==='bank'?'🏦 Banque':'🏛️ QG',d=el('div','mv');d.append(el('span',null,`${new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${name} · ${why}`),el('b',amt>0?'up':amt<0?'down':'',amt?(amt>0?'+':'−')+fmt(Math.abs(amt)):''));body.append(d);}
   }

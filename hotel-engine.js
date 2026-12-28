@@ -48,7 +48,7 @@ export const W=makeWorkers({missions:MISSIONS,dock:[-6,6.6],sources:{linen:LINEN
 const count=(s,k,v=1)=>{s.n[k]=(s.n[k]??0)+v;};
 export const GOALS=makeGoals([{t:'Placez-vous à l’accueil 🛎️ pour enregistrer un client',n:1,v:s=>s.n.in??0,r:40},{t:'Prenez du linge 🧺 et nettoyez les chambres 🧹',n:2,v:s=>s.n.clean??0,r:60},{t:'Touchez un emplacement vide et construisez une chambre',n:4,v:s=>s.rooms.filter(Boolean).length,r:80},
  {t:'Répondez aux demandes en chambre 🍽️ 🧺',n:3,v:s=>s.n.service??0,r:120},{t:'Recevez 25 clients',n:25,v:s=>s.served,r:250},{t:'Ouvrez 3 types de chambres différents',n:3,v:s=>new Set(s.rooms.filter(Boolean).map(r=>r.type)).size,r:300},{t:'Ouvrez le premier étage',n:1,v:s=>n(s,'floors'),r:600},
- {t:'Aménagez 12 chambres',n:12,v:s=>s.rooms.filter(Boolean).length,r:1500},{t:'Atteignez une réputation de ★ 4,5',n:45,v:s=>Math.floor(s.rep*10),r:3000},{t:'Ouvrez un deuxième hôtel (🏛️ QG, 🌍 Implantations)',n:1,v:s=>K.siteCount(s)>1?1:0,r:6000},
+ {t:'Aménagez 12 chambres',n:12,v:s=>s.rooms.filter(Boolean).length,r:1500},{t:'Atteignez une réputation de ★ 4,5',n:45,v:s=>Math.floor(s.rep*10),r:3000},{t:'Ouvrez un deuxième hôtel (🌍 Implantations)',n:1,v:s=>K.siteCount(s)>1?1:0,r:6000},
  {t:'Montez à 8 étages (🏢 Étages)',n:8,v:s=>1+n(s,'floors'),r:20000},{t:'Un office à chaque étage',n:1,v:s=>officeNext(s)>1?1:0,r:20000},{t:'Aménagez 100 chambres',n:100,v:s=>built(s),r:80000},{t:'Montez à 30 étages',n:30,v:s=>1+n(s,'floors'),r:500000}]);
 const room=(type,level=0)=>({type,level,st:'free',wear:0,g:null});
 const newAuto=()=>({on:true,aim:'even',hand:{},no:{},why:{},t:0});
