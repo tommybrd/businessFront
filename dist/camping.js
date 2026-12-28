@@ -157,7 +157,7 @@ function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;
  room.frame(dt,now);if(now-holdAt>500){holdAt=now;syncMoney(state,ID);}
  scene.update(state.pace===0?0:dt);
  if(now-hudAt>150){hudAt=now;COMEX.draw();const s=state;$('money').textContent=fmtM(s.money);$('cashwait').textContent=fmtM(s.piles[0]+s.piles[1]);$('pitches').textContent=occupied(s)+'/'+openPitches(s);
-  $('traffic').textContent='×'+traffic(s).toFixed(1);$('rep').textContent='★ '+s.rep.toFixed(1);const m=avgMood(s);$('mood').textContent=m==null?'—':Math.round(m)+' %';const f=m==null?0:m/100;$('gauge').style.width=(f*100)+'%';$('gauge').style.background=f>.6?'#4fbf5a':f>.35?'#f0a830':'#e8483a';
+  $('traffic').textContent='×'+traffic(s).toFixed(1);$('rep').textContent='★ '+s.rep.toFixed(1);const m=avgMood(s);$('mood').textContent=m==null?'—':Math.round(m)+' %';const f=m==null?0:m/100;$('gauge').style.width=Math.round(f*100)+'%';$('gauge').style.background=f>.6?'#4fbf5a':f>.35?'#f0a830':'#e8483a';
   $('lost').textContent=s.lost+(s.lost>1?' partis':' parti');$('hint').textContent=hintOf(s,hint());$('hint').hidden=!$('hint').textContent;$('team').hidden=false;hud2();if(room.net)room.renderMulti();if(!$('equippanel').hidden)renderEquip();if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();TEAM.updateLoads($('teamlist'),state.helpers.map(h=>({id:h.id,load:ENG.workload(h),note:h.loop==='rest'?'💤 en pause':h.charging?'🔋 en charge':'mesure en cours…'})));}if(!$('reviewspanel').hidden)renderReviews();if(!$('gestionpanel').hidden)renderGestion();}
  if(now-saveAt>3000){saveAt=now;save();}}
 // Clock, bills, current event and the report of the quarter or the year that just ended.

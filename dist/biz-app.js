@@ -25,7 +25,7 @@ button,select,a{touch-action:manipulation;-webkit-tap-highlight-color:transparen
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .hud{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 24px);gap:8px;z-index:2}
 .chip{background:#ffffffe8;color:#26343f;border-radius:14px;padding:7px 13px;font-weight:900;font-size:20px;box-shadow:0 3px 0 #0002}.chip small{display:block;font-size:10px;font-weight:700;color:#6b7a84}
-.gauge{height:7px;border-radius:4px;background:#e3e8eb;margin-top:4px;overflow:hidden}.gauge i{display:block;height:100%;width:0;border-radius:4px;background:#4fbf5a;transition:width .3s}
+.gauge{height:7px;border-radius:4px;background:#e3e8eb;margin-top:4px;overflow:hidden}.gauge i{display:block;height:100%;width:0;border-radius:4px;background:#4fbf5a}
 .brand{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));z-index:2;background:#ffffffe8;color:#26343f;border-radius:14px;padding:7px 12px;font-weight:900;font-size:13px;letter-spacing:.3px;max-width:200px;box-shadow:0 3px 0 #0002}.brand small{display:block;font-size:10px;font-weight:700;color:#6b7a84}
 #hint{position:fixed;left:50%;bottom:max(76px,calc(env(safe-area-inset-bottom) + 76px));transform:translateX(-50%);background:#26343fdd;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:15px;max-width:min(calc(100vw - 24px),560px);text-align:center;z-index:2;pointer-events:none}
 #reset{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));z-index:3;border:0;border-radius:12px;background:#ffffffd0;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;color:#26343f;cursor:pointer}
@@ -126,7 +126,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  const touch=(cx,cy)=>{const g=game.tap?scene.ground(cx,cy):null,o=g&&game.tap(state,g.x,g.z);if(!o){closeCard();return;}closeAll();touched=o;scene.select(o);showCard();};
  // ---- HUD, report, save ----
  let chips=null;
- function hud(){const s=state;$('money').textContent=fmt(s.money)+' €';$('daylabel').textContent=`${game.dayLabel} ${s.day}`;$('daygauge').style.width=(s.clock/90*100)+'%';
+ function hud(){const s=state;$('money').textContent=fmt(s.money)+' €';$('daylabel').textContent=`${game.dayLabel} ${s.day}`;$('daygauge').style.width=Math.round(s.clock/90*100)+'%';
   const list=game.hud(s);if(!chips){chips=new Map();for(const c of list){const d=el('div','chip');d.title=c.title??'';d.append(el('small',null,c.label),el('b',null,''));$('hud').append(d);chips.set(c.id,d);}}
   for(const c of list){const d=chips.get(c.id);if(d){d.querySelector('b').textContent=c.value;d.querySelector('small').textContent=c.label;d.title=c.title??'';}}
   const shown=BILAN.report($('report'),s),h=s.moved>=s.day?`🌍 Votre réseau${s.impl?.n>1?` (×${s.impl.n})`:''} a maintenant sa page, 🌍 Réseau : il rapporte chaque mois dans votre caisse`:hintOf(s,game.hint(s));$('hint').textContent=h;$('hint').hidden=!h||(!!game.act&&shown);}

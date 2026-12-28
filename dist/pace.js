@@ -10,6 +10,9 @@ export const rateFor=({since,holding,focus})=>holding||since<CALM?(focus?LIVE:ID
 export const rate=()=>rateFor({since:now()-touched,holding:down||held.size>0,focus:document.hasFocus()});
 // Is it time to draw? A little early counts: a screen never gives its pictures at the exact millisecond.
 export const due=(gap,r)=>gap>=1000/r-4;
+// The counters are written several times a second, nearly always with what they already say: the browser would lay the page out and paint it again
+// each time. A text that does not change is left alone.
+if(typeof Node!=='undefined'){const D=Object.getOwnPropertyDescriptor(Node.prototype,'textContent');Object.defineProperty(Node.prototype,'textContent',{...D,set(v){const a=this.firstChild;if(a&&a===this.lastChild&&a.nodeType===3&&a.data===String(v))return;D.set.call(this,v);}});}
 export function pace(frame){if(!pace.on){pace.on=true;const on=(t,f)=>addEventListener(t,e=>{f(e);touched=now();},{capture:true,passive:true}),free=()=>{held.clear();down=false;};
   on('keydown',e=>held.add(e.code));on('keyup',e=>{if(e.key==='Meta')held.clear();held.delete(e.code);});on('pointerdown',()=>{down=true;});on('pointerup',()=>{down=false;});on('pointercancel',()=>{down=false;});on('wheel',()=>{});on('resize',()=>{});on('focus',()=>{});addEventListener('blur',free);document.addEventListener('visibilitychange',free);}
  let last=-1e9;const step=t=>{requestAnimationFrame(step);if(!due(t-last,rate()))return;last=t;frame(t);};requestAnimationFrame(step);}
