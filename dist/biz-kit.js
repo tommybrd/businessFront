@@ -25,7 +25,7 @@ export function makeShop(LEVELS,OPTIONS={}){const n=(s,k)=>s.levels[k]|0,has=(s,
 export function sell(s,v,x,z,label=''){const got=earn(s,v*sites(s),REVCAP);s.money+=got;s.today.revenue+=got;if(x!=null)popup(s,`+${fmtM(got)}${label?' '+label:''}`,x,z,'money');return got;}
 export function pay(s,v,what='bills'){const f=Math.min(Math.max(0,s.money),v);s.money-=f;s.today[what]=(s.today[what]??0)+f;return f;}
 // A public review: r stars (1..5) and why. The reputation follows the reviews; the last ones are kept for the panel.
-export function review(s,who,r,txt,weight=.05){r=clamp(r+careOf(s),1,5);s.rep=clamp(s.rep+(r-s.rep)*weight,1,5);s.reviews.unshift({who,r:Math.round(r*10)/10,txt,day:s.day});if(s.reviews.length>14)s.reviews.length=14;s.today.stars=(s.today.stars??0)+r;s.today.notes=(s.today.notes??0)+1;}
+export function review(s,who,r,txt,weight=.05){if(s.path?.old&&Math.random()<.25+.3*s.path.k){r-=.5+.7*s.path.k;txt=s.path.t.toLowerCase();}r=clamp(r+careOf(s),1,5);s.rep=clamp(s.rep+(r-s.rep)*weight,1,5);s.reviews.unshift({who,r:Math.round(r*10)/10,txt,day:s.day});if(s.reviews.length>14)s.reviews.length=14;s.today.stars=(s.today.stars??0)+r;s.today.notes=(s.today.notes??0)+1;}
 export const starsOf=r=>'★ '+r.toFixed(1).replace('.',',');
 export const reviewRows=s=>s.reviews.length?s.reviews.map(v=>({icon:v.who,name:starsOf(v.r),sub:`${v.txt} · jour ${v.day}`,tone:v.r>=4?'ok':v.r>=2.8?'warn':'bad'})):[{icon:'💬',name:'Aucun avis pour l’instant',sub:'Chaque client laisse une note avec sa raison.'}];
 // What people complain about most in the last reviews: the first thing to fix.

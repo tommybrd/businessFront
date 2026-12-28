@@ -718,7 +718,7 @@ const WORDS={paper:['Plus de papier depuis mardi.','J’ai dû emprunter le roul
  any:['On revient l’an prochain, même emplacement !','Accueil au top, on recommande.','Le directeur court partout, mais ça marche.','Calme, propre, et de l’ombre : parfait.','Le coin le plus sympa de la région, ne le dites à personne.','Un camping où l’on se sent comme à la maison. En plus bruyant.','Le directeur est dépassé mais adorable : 5 étoiles pour l’effort.','Bronzés, repus, heureux. Que demander de plus ?','Mon beau-frère a tout critiqué, sauf le camping. C’est dire.','Vacances de rêve : on a même pas voulu rentrer.']};
 const oneOf=l=>l[Math.floor(Math.random()*l.length)];
 export const starsOf=mood=>mood>=86?5:mood>=72?4:mood>=55?3:mood>=35?2:1;
-function checkout(s,c){const P=s.pitches[c.pitch],stars=starsOf(c.mood),bad=stars<=3&&c.gripe,text=bad?oneOf(WORDS[c.gripe]??['Bof.']):stars>=4?oneOf(PRAISE[c.joy]??PRAISE.any):'Correct, sans plus.';
+function checkout(s,c){const tired=!!s.path?.old&&Math.random()<.25+.3*s.path.k;if(tired)c.mood=Math.max(0,c.mood-16);const P=s.pitches[c.pitch],stars=starsOf(c.mood),bad=stars<=3&&c.gripe,text=tired&&stars<5?s.path.t+'.':bad?oneOf(WORDS[c.gripe]??['Bof.']):stars>=4?oneOf(PRAISE[c.joy]??PRAISE.any):'Correct, sans plus.';
  {const R=c.kind==='mobil'?s.rent[PITCHES[c.pitch].n]:null;if(R?.tier)R.cond=Math.max(0,R.cond-TIERS[R.tier].wear*(.7+Math.random()*.6));}
  P.by=null;P.trash+=KINDS[c.kind].trash;P.noisy=false;P.down=false;c.in=false;c.phase='leave';c.act=null;c.stars=stars;
  s.rep=clamp(s.rep+(Math.min(5,stars+(s.gov?.qual??0))-s.rep)*.12,0,5);s.today.departures++;s.today.stars+=stars;s.reviews.unshift({day:s.day,stars,text,who:TYPES[c.type].name,icon:TYPES[c.type].icon});if(s.reviews.length>12)s.reviews.length=12;

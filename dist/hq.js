@@ -15,6 +15,8 @@ import {mountOwn} from './wealth-ui.js';
 import {mountBoard} from './hq-board.js';
 import {boardView,expBrief} from './holding.js';
 import {mountExpand} from './hq-expand.js';
+import {mountPath} from './hq-path.js';
+import {pathTags} from './holding.js';
 import {SCALES} from './expand.js';
 import {mountPilot} from './pilot-ui.js';
 import {GOODS,STORES,daysOf} from './market.js';
@@ -42,13 +44,14 @@ let stAt=-1e9,stVal=null,pilot=null;const dayTxt=d=>d<.95?'moins d’un jour':`$
 function storesNow(){const now=performance.now(),V=pilot?.view();if(V&&now-stAt>500){stAt=now;const res=Object.keys(V.m.res).map(k=>[k,Math.min(99,daysOf(V.m,k,V.uses[k]??0))]).filter(x=>x[1]>0),line=t=>res.filter(([k])=>GOODS[k].st===t).map(([k,d])=>`${GOODS[k].i} ${dayTxt(d)}`).join(' · ')||'vide';stVal={res:Object.fromEntries(res),lv:V.m.lv,lines:Object.fromEntries(Object.keys(STORES).map(t=>[t,line(t)]))};}return stVal;}
 // The year of a business on its sign, with its sites when they belong to it alone.
 const yearOfRoom=r=>{const y=pilot?.view()?.rows[r.id]?.year,x=expNow()[kindOf(r.id)];return y?.n&&x?.sole===r.id?{...y,net:y.net+x.net}:y;};
-const scene=createHqScene($('hq'),()=>S,()=>({moving,own:ownNow(),log:logNow(),console:'Valorisation '+fmt(netWorth0),bank:'Épargne · crédit · bourse',buy:buyLine(),stores:storesNow(),ma:maLine(),board:boardNow(),rooms:Object.fromEntries(rows.map(r=>[r.id,{line:line(r),started:r.started,money:r.money,workers:r.workers,down:r.down,late:r.late,year:yearOfRoom(r),scale:SCALES[expNow()[kindOf(r.id)]?.scope??0].n.toLowerCase()}]))}));
+const scene=createHqScene($('hq'),()=>S,()=>({moving,own:ownNow(),log:logNow(),console:'Valorisation '+fmt(netWorth0),bank:'Épargne · crédit · bourse',buy:buyLine(),stores:storesNow(),ma:maLine(),board:boardNow(),rooms:Object.fromEntries(rows.map(r=>[r.id,{line:line(r),started:r.started,money:r.money,workers:r.workers,down:r.down,late:r.late,tag:tagNow()[r.id],year:yearOfRoom(r),scale:SCALES[expNow()[kindOf(r.id)]?.scope??0].n.toLowerCase()}]))}));
 let netWorth0=0;
 // What the M&A counter shows: the value of the group's businesses and the deals waiting.
 let maAt=0,maVal='Valeur · cession · bourse · rachats';
 function maLine(){const now=performance.now();if(now-maAt>3000){maAt=now;try{const V=maView(),w=Object.values(V.rows).reduce((t,r)=>t+r.value*r.owned,0);maVal=`Entreprises ${fmt(w)} · ${V.ma.deals.length} à racheter`;}catch{}}return maVal;}
 // The committee table: who sits there, for the business last chosen in the panel.
 // The scale of each trade (local, regional, national, worldwide), for the signs and the global view.
+let tagAt=-1e9,tagVal={};const tagNow=()=>{const n=performance.now();if(n-tagAt>1500){tagAt=n;tagVal=pathTags();}return tagVal;};
 let expUi=null,exAt=-1e9,exVal={};
 function expNow(){const now=performance.now();if(now-exAt>1500){exAt=now;try{exVal=expBrief();}catch{}}return exVal;}
 let boardUi=null,bdAt=-1e9,bdVal=null;
@@ -119,8 +122,13 @@ const finUi=mountFin({panel:$('finpanel'),tabs:$('fintabs'),body:$('finbody'),on
 const openFin=tab=>{boardUi?.close();$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();expUi?.close();buyUi.close();maUi.close();finUi.open(tab);};
 // ---- Shareholders and committee of each business (👔 Direction, or the table right of the hall) ----
 boardUi=mountBoard({panel:$('boardpanel'),body:$('boardbody'),onChange:()=>{hudAt=0;bdAt=-1e9;},onPick:()=>{bdAt=-1e9;}});
-const openExp=k=>{pilot.close();ownUi.close();$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();buyUi.close();maUi.close();finUi.close();boardUi.close();expUi.open(typeof k==='string'?k:undefined);};
+const openExp=k=>{pilot.close();ownUi.close();$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();buyUi.close();maUi.close();finUi.close();boardUi.close();pathUi.close();expUi.open(typeof k==='string'?k:undefined);};
 expUi=mountExpand({panel:$('exppanel'),body:$('expbody'),onChange:()=>{hudAt=0;exAt=-1e9;}});
+// ---- The life of each business, from the workshop to the unicorn (📈 Trajectoire). Every other panel closes it with « Implantations ». ----
+const pathUi=mountPath({panel:$('pathpanel'),body:$('pathbody'),names:()=>S.names,onChange:()=>{hudAt=0;rowsAt=-9;tagAt=-1e9;},onClosed:(id,t)=>{closeCompany(S,id);save();rowsAt=-9;flash('🚪 '+t);}});
+const expClose=expUi.close;expUi.close=()=>{expClose();pathUi.close();};
+const openPath=id=>{pilot.close();ownUi.close();$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();buyUi.close();maUi.close();finUi.close();boardUi.close();expUi.close();pathUi.open(typeof id==='string'?id:undefined);};
+$('pathbtn').addEventListener('click',()=>{if(pathUi.isOpen)pathUi.close();else openPath();});$('pathclose').addEventListener('click',()=>pathUi.close());
 $('expbtn').addEventListener('click',()=>{if(expUi.isOpen)expUi.close();else openExp();});$('expclose').addEventListener('click',()=>expUi.close());
 const openBoard=id=>{pilot.close();ownUi.close();$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();expUi?.close();buyUi.close();maUi.close();finUi.close();boardUi.open(typeof id==='string'?id:undefined);};
 $('boardbtn').addEventListener('click',()=>{if(boardUi.isOpen)boardUi.close();else openBoard();});$('boardclose').addEventListener('click',()=>boardUi.close());
@@ -165,10 +173,10 @@ function hint(){if(msg&&performance.now()-msgAt<5000)return msg;const sp=spot,r=
 let hudAt=0;function hud(now){if(now-hudAt<250)return;hudAt=now;refreshRows(now);netWorth0=netWorth();const m=holdingMoney()??0;$('money').textContent=fmt(m);$('worth').textContent=fmt(netWorth0);$('me').textContent=fmt(myMoney());$('count').textContent=`${rows.length}/${slotsOf(S)}`;$('hint').textContent=hint();
  // On a phone the hint and the action button share the bottom of the screen: the hint sits above the button.
  {const h=$('hint').style;if(innerWidth<=600&&!$('enter').hidden)h.setProperty('bottom',`${Math.round(innerHeight-$('enter').getBoundingClientRect().top+8)}px`,'important');else h.removeProperty('bottom');}
- if(!$('globalpanel').hidden&&now-gAt>2500){gAt=now;renderGlobal(false);}if(bankUi.isOpen)bankUi.draw();if(buyUi.isOpen)buyUi.draw();if(maUi.isOpen)maUi.draw();if(finUi.isOpen)finUi.draw();if(boardUi.isOpen)boardUi.draw();if(expUi.isOpen)expUi.draw();if(now-beatAt>4000){beatAt=now;heartbeat();}}
+ if(!$('globalpanel').hidden&&now-gAt>2500){gAt=now;renderGlobal(false);}if(bankUi.isOpen)bankUi.draw();if(buyUi.isOpen)buyUi.draw();if(maUi.isOpen)maUi.draw();if(finUi.isOpen)finUi.draw();if(boardUi.isOpen)boardUi.draw();if(expUi.isOpen)expUi.draw();if(pathUi.isOpen)pathUi.draw();if(now-beatAt>4000){beatAt=now;heartbeat();}}
 let beatAt=0;
 let gAt=0,last=performance.now(),saveAt=0;
 function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;moving=moveHq(S,dt,input());updateSpot(dt);scene.update(dt);hud(now);if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
 addEventListener('pagehide',save);
-window.__hq={get state(){return S},scene,rows:()=>rows,found:(kind,slot)=>foundCompany(S,kind,spend,slot),expand:()=>expandHq(S,spend),open:openGlobal,openBank,openBuy,openMa,openFin,openOwn,openBoard,openExp,pilot};
+window.__hq={get state(){return S},scene,rows:()=>rows,found:(kind,slot)=>foundCompany(S,kind,spend,slot),expand:()=>expandHq(S,spend),open:openGlobal,openBank,openBuy,openMa,openFin,openOwn,openBoard,openExp,openPath,pilot};
 startBackground(null);requestAnimationFrame(frame);
