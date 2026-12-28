@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
+import {ground,apron,ring,HALL} from './surfaces.js';
 import {studio,look,kit,person,robot,pose,release,plant} from './models.js';
 import {zoom,initZoom} from './zoom.js';
 import {gameNow} from './speed.js';
@@ -29,10 +30,10 @@ export function createHqScene(canvas,getState,getInfo){
  // ---- Lobby: floor, back wall, plants, the HQ logo on the ground ----
  const fixed=new THREE.Group();scene.add(fixed);let hall=null,hallW=0;
  function buildHall(L){if(hall){scene.remove(hall);hall.traverse(o=>{o.geometry?.dispose?.();});}hall=new THREE.Group();scene.add(hall);hallW=L.x1;const w=L.x1-L.x0,d=L.z1-L.z0,c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');for(let i=0;i<8;i++)for(let j=0;j<8;j++){x.fillStyle=(i+j)%2?'#e9edf0':'#d6dde2';x.fillRect(i*32,j*32,32,32);}
-  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/4,d/4);t.colorSpace=THREE.SRGBColorSpace;const f=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({map:t,color:'#e4e5e6',roughness:.6}));f.rotation.x=-Math.PI/2;f.position.set((L.x0+L.x1)/2,0,(L.z0+L.z1)/2);f.receiveShadow=true;hall.add(f);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/4,d/4);t.colorSpace=THREE.SRGBColorSpace;const f=new THREE.Mesh(new THREE.PlaneGeometry(w,d),ground('#cbccca','marble'));f.rotation.x=-Math.PI/2;f.position.set((L.x0+L.x1)/2,0,(L.z0+L.z1)/2);f.receiveShadow=true;hall.add(f);
   box(hall,w+1,.5,.5,(L.x0+L.x1)/2,.25,L.z1+.1,'#7d8e99');for(const [a,b] of [[L.z0,-4.6],[-1.6,L.z1]])box(hall,.5,.5,b-a,L.x0-.2,.25,(a+b)/2,'#7d8e99');box(hall,.5,.5,d,L.x1+.2,.25,(L.z0+L.z1)/2,'#7d8e99');}
- {buildHall(lobbyOf(getState()));
-  const rug=new THREE.Mesh(new THREE.PlaneGeometry(7,7),new THREE.MeshStandardMaterial({color:'#2b6fd6',roughness:.9}));rug.rotation.x=-Math.PI/2;rug.position.set(CONSOLE.x,.02,CONSOLE.z);rug.receiveShadow=true;scene.add(rug);
+ {buildHall(lobbyOf(getState()));{const Y=new THREE.Mesh(new THREE.PlaneGeometry(320,260),ground('#8d9294','concrete'));Y.rotation.x=-Math.PI/2;Y.position.y=-.18;Y.receiveShadow=true;scene.add(Y);}
+  const rug=new THREE.Mesh(new THREE.PlaneGeometry(7,7),ground('#2f4a6b','carpet'));rug.rotation.x=-Math.PI/2;rug.position.set(CONSOLE.x,.02,CONSOLE.z);rug.receiveShadow=true;scene.add(rug);
   const logo=sign(7,1.2);logo.userData.set('🏛️ MARKETFRONT','Siège du groupe',{bg:'#ffffff00',fg:'#7d8e99',subfg:'#9aa8b1'});logo.position.set(0,.05,6.6);logo.material.depthTest=true;scene.add(logo);
   for(const px of [-12.8,-9,5.2,16.4]){plant(fixed,px,7.6,mat,1.6);}
   for(const [px,pz] of [[-6,-5.6],[6,-5.6]]){box(fixed,1.3,.45,.7,px,.22,pz,'#9aa8b1');box(fixed,1.3,.5,.18,px,.65,pz-.3,'#9aa8b1');}}
@@ -41,8 +42,9 @@ export function createHqScene(canvas,getState,getInfo){
  // Signs and door pads, one per office (and one for the building site), made when the building grows.
  const signs=[],pads=[];
  const signAt=i=>signs[i]??=(()=>{const s=sign(5.4,1.15);s.position.y=4;scene.add(s);return s;})();
- const padAt=i=>pads[i]??=(()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.08,32),new THREE.MeshStandardMaterial({color:'#2f9e4f',emissive:'#2f9e4f',emissiveIntensity:.6,roughness:.5}));m.scale.set(1.15,1,1.15);scene.add(m);return m;})();
- function shell(g,cx,floor){box(g,ROOM_W,.12,BACK-WALL<0?WALL-BACK:8,cx,.06,(WALL+BACK)/2,floor,false);box(g,ROOM_W,3.2,.3,cx,1.6,BACK+.15,'#e6ebee');box(g,.3,2.2,WALL-BACK,cx-ROOM_W/2-.15,1.1,(WALL+BACK)/2,'#cfd8dd');box(g,.3,2.2,WALL-BACK,cx+ROOM_W/2+.15,1.1,(WALL+BACK)/2,'#cfd8dd');
+ const padAt=i=>pads[i]??=(()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.08,32),ring('#2f9e4f',.6));m.scale.set(1.15,1,1.15);scene.add(m);return m;})();
+ const floors=new Map(),made=(k,c)=>{const q=k+c;if(!floors.has(q))floors.set(q,ground(c,k));return floors.get(q);};
+ function shell(g,cx,floor,kind){const [FK,FC,WK,WC]=HALL[kind]??['concrete',floor,'paint','#c9cdcf'],put=(m,k,c)=>{m.material=made(k,c);};put(box(g,ROOM_W,.12,BACK-WALL<0?WALL-BACK:8,cx,.06,(WALL+BACK)/2,floor,false),FK,FC);put(box(g,ROOM_W,3.2,.3,cx,1.6,BACK+.15,'#fff'),WK,WC);for(const e of [-1,1])put(box(g,.3,2.2,WALL-BACK,cx+e*(ROOM_W/2+.15),1.1,(WALL+BACK)/2,'#fff'),'paint','#cfd0ce');
   box(g,.45,3,.45,cx-ROOM_W/2+.2,1.5,WALL-.1,'#7d8e99');box(g,.45,3,.45,cx+ROOM_W/2-.2,1.5,WALL-.1,'#7d8e99');box(g,ROOM_W,.45,.45,cx,3.1,WALL-.1,'#7d8e99');}
  const decor={
   arcade(g,cx){box(g,4,.9,1,cx,.55,BACK+2,'#c8643a');box(g,4.2,.14,1.2,cx,1.05,BACK+2,'#f6ecd6');for(const i of [-1.4,0,1.4]){cyl(g,.34,.5,cx+i,.3,BACK+3.6,'#d8342a');cyl(g,.06,.5,cx+i,.3,BACK+3.6,'#9aa8b1');}
@@ -70,7 +72,7 @@ export function createHqScene(canvas,getState,getInfo){
  function build(){const S=getState(),list=roomsOf(S),L=lobbyOf(S);builtKey=roomKey(S);if(L.x1!==hallW)buildHall(L);for(const g of rooms)scene.remove(g);rooms.length=0;for(let i=0;i<RL.length;i++)clearRoom(i);
   {const n=list.length,g=new THREE.Group(),cx=roomX(n);shell(g,cx,'#b9a77a');decor.build(g,cx);for(let k=0;k<ROOM_W;k+=.6)box(g,.3,.06,.12,cx-ROOM_W/2+.3+k,.14,BACK+.5,k%1.2<.6?'#f2b233':'#26343f',false);scene.add(g);bakeGroup(g);rooms.push(g);}
   list.forEach((r,i)=>{const g=new THREE.Group(),cx=roomX(i);
-   shell(g,cx,r.state==='open'?r.company.floor:r.state==='build'?'#b9a77a':'#c4cdd2');(decor[r.state==='open'?r.kind:r.state]||decor.plot)(g,cx,r);
+   shell(g,cx,r.state==='open'?r.company.floor:r.state==='build'?'#b9a77a':'#c4cdd2',r.state==='open'?r.kind:null);(decor[r.state==='open'?r.kind:r.state]||decor.plot)(g,cx,r);
    if(r.state==='open'){const e=emoji(r.company.icon,2.4);e.position.set(cx,2.3,BACK+.5);g.add(e);}
    if(r.state==='build')for(let k=0;k<ROOM_W;k+=.6)box(g,.3,.06,.12,cx-ROOM_W/2+.3+k,.14,BACK+.5,k%1.2<.6?'#f2b233':'#26343f',false);
    scene.add(g);bakeGroup(g);rooms.push(g);});}
@@ -142,7 +144,7 @@ export function createHqScene(canvas,getState,getInfo){
 // ---- Control console: more screens at each level ----
  const con=new THREE.Group();con.position.set(CONSOLE.x,0,CONSOLE.z);scene.add(con);let conLevel=-1;const coin=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.1,24),new THREE.MeshStandardMaterial({color:'#f4c542',emissive:'#f4c542',emissiveIntensity:.35,metalness:.6,roughness:.3}));coin.geometry.rotateX(Math.PI/2);coin.position.y=2.35;coin.castShadow=true;
  const consoleSign=sign(4.2,1);consoleSign.position.set(0,3.4,0);scene.add(consoleSign);consoleSign.position.set(CONSOLE.x,3.5,CONSOLE.z);
- const conPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),new THREE.MeshStandardMaterial({color:'#2b6fd6',emissive:'#4a90e8',emissiveIntensity:.55,roughness:.5}));conPad.scale.set(1.9,1,1.9);conPad.position.set(CONSOLE.x,.05,CONSOLE.z);scene.add(conPad);
+ const conPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),ring('#2b6fd6',.55));conPad.scale.set(1.9,1,1.9);conPad.position.set(CONSOLE.x,.05,CONSOLE.z);scene.add(conPad);
  function buildConsole(level){conLevel=level;while(con.children.length)con.remove(con.children[0]);const g=new THREE.Group();
   box(g,3.2,.9,1.1,0,.45,-.2,'#3b4a55');box(g,3.4,.12,1.3,0,.95,-.2,'#9aa8b1');
   const n=1+level;for(let i=0;i<n;i++){const x=(i-(n-1)/2)*1.05,m=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#12212b',emissive:i%2?'#3fbf7a':'#4a90e8',emissiveIntensity:.8}));m.scale.set(.95,.7,.08);m.position.set(x,1.65,-.6);m.rotation.x=-.12;g.add(m);box(g,.08,.5,.08,x,1.2,-.6,'#9aa8b1');}
@@ -153,14 +155,14 @@ export function createHqScene(canvas,getState,getInfo){
   for(let i=-1;i<=1;i+=2){box(g,.35,2.4,.35,bx+i*2.4,1.2,bz-.2,'#c9bf9f');}box(g,5.3,.3,.7,bx,2.55,bz-.2,'#c9bf9f');
   for(let i=0;i<3;i++)box(g,.5,.25,.35,bx-1.4+i*.6,1.15,bz,'#2f9e4f');scene.add(g);bakeGroup(g);}
  const bankSign=sign(4.4,1);bankSign.position.set(BANK.x,3.7,BANK.z-2.8);scene.add(bankSign);
- const bankPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),new THREE.MeshStandardMaterial({color:'#2f9e4f',emissive:'#3fbf6a',emissiveIntensity:.5,roughness:.5}));bankPad.scale.set(1.6,1,1.6);bankPad.position.set(BANK.x,.05,BANK.z);scene.add(bankPad);
+ const bankPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),ring('#2f9e4f',.5));bankPad.scale.set(1.6,1,1.6);bankPad.position.set(BANK.x,.05,BANK.z);scene.add(bankPad);
  const bankMat=new THREE.Mesh(new THREE.PlaneGeometry(4,3),new THREE.MeshStandardMaterial({color:'#e9dfc0',roughness:.9}));bankMat.rotation.x=-Math.PI/2;bankMat.position.set(BANK.x,.02,BANK.z-1);bankMat.receiveShadow=true;scene.add(bankMat);
  // ---- Purchasing department: a desk with the group's invoices piled on it (one sheet per bill, red when late) and a pad to stand on ----
  {const g=new THREE.Group(),bx=BUY.x,bz=BUY.z-2.6;box(g,4.6,.9,1.1,bx,.45,bz,'#4a5f73');box(g,4.8,.12,1.3,bx,.95,bz,'#e8eef2');box(g,4.6,2.4,.35,bx,1.2,bz-.9,'#d5dde3');
   for(let i=0;i<3;i++){box(g,1.1,1.6,.5,bx-1.6+i*1.6,.8,bz-1.6,'#8a9aa6');for(let k=0;k<3;k++)box(g,.9,.04,.04,bx-1.6+i*1.6,.4+k*.5,bz-1.34,'#5b6a73',false);}
   box(g,.9,.6,.06,bx+1.3,1.45,bz-.2,'#26343f');scene.add(g);bakeGroup(g);{const sc=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#12212b',emissive:'#f2a33a',emissiveIntensity:.8}));sc.scale.set(.82,.5,.02);sc.position.set(bx+1.3,1.45,bz-.16);scene.add(sc);}}
  const buySign=sign(4.4,1);buySign.position.set(BUY.x,3.7,BUY.z-2.8);scene.add(buySign);
- const buyPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),new THREE.MeshStandardMaterial({color:'#f2a33a',emissive:'#f2a33a',emissiveIntensity:.5,roughness:.5}));buyPad.scale.set(1.6,1,1.6);buyPad.position.set(BUY.x,.05,BUY.z);scene.add(buyPad);
+ const buyPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),ring('#f2a33a',.5));buyPad.scale.set(1.6,1,1.6);buyPad.position.set(BUY.x,.05,BUY.z);scene.add(buyPad);
  const buyMat=new THREE.Mesh(new THREE.PlaneGeometry(4,3),new THREE.MeshStandardMaterial({color:'#dfe6ea',roughness:.9}));buyMat.rotation.x=-Math.PI/2;buyMat.position.set(BUY.x,.02,BUY.z-1);buyMat.receiveShadow=true;scene.add(buyMat);
  const sheets=[];for(let i=0;i<36;i++){const m=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#f6f8fa',roughness:.8}));m.scale.set(.55,.035,.4);const pile=i%3,lvl=Math.floor(i/3);m.position.set(BUY.x-1.4+pile*.75,1.03+lvl*.04,BUY.z-2.55);m.rotation.y=((i*37)%7-3)*.05;m.visible=false;scene.add(m);sheets.push(m);}
  // ---- Reserves of raw materials: a cold room and a warehouse, one crate for each day kept (8 at most drawn for a product, the sign gives the true figure) ----
@@ -170,26 +172,26 @@ export function createHqScene(canvas,getState,getInfo){
  ['viande','lait','poulet'].forEach((k,i)=>{crates[k]=Array.from({length:8},(_,j)=>box(scene,.7,.38,.7,COLD.x-1.2+i*.9,.31+(j>>1)*.42,COLD.z+(j%2?-.55:.35),CRATE[k]));});
  ['bois','acier','emb','farine','grain'].forEach((k,i)=>{crates[k]=Array.from({length:8},(_,j)=>box(scene,.58,.33,.5,DEPOT.x-1.4+i*.7,(j>3?1.42:.47)+(j%4>>1)*.36,DEPOT.z+(j%2?-.42:.2),CRATE[k]));});
  const coldSign=sign(3.2,.86),depotSign=sign(3.2,.86);coldSign.position.set(COLD.x,2.9,COLD.z-1);depotSign.position.set(DEPOT.x,3.1,DEPOT.z-.6);scene.add(coldSign,depotSign);
- const storePad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),new THREE.MeshStandardMaterial({color:'#2b8fd6',emissive:'#2b8fd6',emissiveIntensity:.5,roughness:.5}));storePad.scale.set(1.3,1,1.3);storePad.position.set(STORE.x,.05,STORE.z);scene.add(storePad);
+ const storePad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),ring('#2b8fd6',.5));storePad.scale.set(1.3,1,1.3);storePad.position.set(STORE.x,.05,STORE.z);scene.add(storePad);
  function drawStores(I){for(const [k,L] of Object.entries(crates)){const n=Math.min(8,Math.ceil((I?.res?.[k]??0)-.05));L.forEach((m,j)=>{m.visible=j<n;});}coldSign.userData.set('❄️ Chambre froide',I?.lines?.fresh??'vide');depotSign.userData.set('📦 Entrepôt',I?.lines?.dry??'vide');storePad.material.emissiveIntensity=.4+.25*Math.sin(t*3+1);}
  // ---- M&A counter, at the front of the hall: a low counter with a ticker screen and a bell, the pad in front of it ----
  {const g=new THREE.Group(),bx=MA.x,bz=MA.z+1.25;box(g,3.6,.8,.7,bx,.4,bz,'#3b2f5c');box(g,3.8,.1,.9,bx,.85,bz,'#e8e2f4');box(g,.5,.25,.5,bx-1.3,1,bz,'#c9a227');scene.add(g);bakeGroup(g);}
  const maScreen=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#12212b',emissive:'#7a5cd6',emissiveIntensity:.8}));maScreen.scale.set(1.6,.5,.05);maScreen.position.set(MA.x+.6,1.2,MA.z+1.1);maScreen.rotation.x=-.5;scene.add(maScreen);
  const maSign=sign(4.4,1);maSign.position.set(MA.x,2.5,MA.z+1.6);maSign.scale.multiplyScalar(.8);scene.add(maSign);
- const maPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),new THREE.MeshStandardMaterial({color:'#7a5cd6',emissive:'#7a5cd6',emissiveIntensity:.5,roughness:.5}));maPad.scale.set(1.3,1,1.3);maPad.position.set(MA.x,.05,MA.z);scene.add(maPad);
+ const maPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),ring('#7a5cd6',.5));maPad.scale.set(1.3,1,1.3);maPad.position.set(MA.x,.05,MA.z);scene.add(maPad);
  // ---- The director's own estate, left of the hall ----
  const estate=createEstate({THREE,scene,box,cyl,ball,sign,mat,geo,bake:bakeGroup});let ownAt=gameNow();
  // Personal money really spent or received: it flies between the director and what was bought (or the bank for investments).
  function ownFx(log){if(!Array.isArray(log))return;let top=ownAt;for(const [ts,kind,amt] of log){if(!(ts>ownAt))continue;top=Math.max(top,ts);if(!amt)continue;const me={get x(){return hero.position.x},get z(){return hero.position.z}},P=PLOTS[kind]??(kind==='flat'?{x:OWN.x,z:OWN.z-1.5}:BANK),to={x:P.x,z:P.z};if(amt<0)flyBills(me,to,amt);else flyBills(to,me,amt);}ownAt=top;}
  // ---- The committee of the business chosen in « 👔 Direction »: a chair for each seat, taken once somebody is appointed (the empty one is the player's) ----
- const members=[],boardSign=sign(4.6,1);{const g=new THREE.Group(),{x,z}=TABLE,rg=new THREE.Mesh(new THREE.PlaneGeometry(8.6,4.4),new THREE.MeshStandardMaterial({color:'#2f4a5e',roughness:.95}));rg.rotation.x=-Math.PI/2;rg.position.set(x,.02,z-.1);rg.receiveShadow=true;scene.add(rg);
+ const members=[],boardSign=sign(4.6,1);{const g=new THREE.Group(),{x,z}=TABLE,rg=new THREE.Mesh(new THREE.PlaneGeometry(8.6,4.4),ground('#3a4650','carpet'));rg.rotation.x=-Math.PI/2;rg.position.set(x,.02,z-.1);rg.receiveShadow=true;scene.add(rg);
   box(g,5.4,.14,1.5,x,.86,z+.15,'#8a5a34');for(const d of [-1.9,1.9])box(g,.5,.8,.9,x+d,.4,z+.15,'#5b3a22');
   const chair=(cx,cz,a)=>{const c=new THREE.Group();c.position.set(cx,0,cz);c.rotation.y=a;box(c,.72,.12,.7,0,.5,0,'#26343f');box(c,.72,.95,.12,0,1.02,-.36,'#26343f');box(c,.12,.5,.12,0,.25,0,'#9aa8b1');box(c,.6,.06,.6,0,.05,0,'#9aa8b1');g.add(c);};
   const at=[[x+3.25,z+.15,-Math.PI/2],...[-1.95,-.65,.65,1.95].map(d=>[x+d,z-1.15,0])];for(const p of at)chair(...p);chair(x-3.25,z+.15,Math.PI/2);
   for(let i=0;i<4;i++)box(g,.46,.03,.34,x-1.95+i*1.3,.95,z-.25,'#f6f8fa');box(g,.34,.03,.46,x+2.3,.95,z+.15,'#f6f8fa');scene.add(g);bakeGroup(g);
   ALL.forEach((k,i)=>{const p=person({shirt:SEATS[k].c,suit:'#e8eef2',pants:i?'#2b2a40':'#1f2f4d',seed:[1,3,6,2,7][i]});p.position.set(at[i][0],.12,at[i][1]);p.rotation.y=at[i][2];p.visible=false;scene.add(p);members.push([k,p]);});
   boardSign.position.set(x,3.5,z-1.2);scene.add(boardSign);}
- const boardPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),new THREE.MeshStandardMaterial({color:'#4a5f8a',emissive:'#4a5f8a',emissiveIntensity:.5,roughness:.5}));boardPad.scale.set(1.2,1,1.2);boardPad.position.set(BOARD.x,.05,BOARD.z);scene.add(boardPad);
+ const boardPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),ring('#4a5f8a',.5));boardPad.scale.set(1.2,1,1.2);boardPad.position.set(BOARD.x,.05,BOARD.z);scene.add(boardPad);
  // ---- The player ----
  const hero=person({shirt:'#23395d',suit:'#c9302c',pants:'#1f2f4d',seed:0});scene.add(hero);
  const sun0=new THREE.Vector3(8,22,10);let t=0,face=0;

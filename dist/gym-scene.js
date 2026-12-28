@@ -6,7 +6,7 @@ import {BATHS,ZONE,seats} from './gym-spa.js';
 import {createCrowd,createKeyed,createMarks} from './biz-people.js';
 const D='#2a3138',S='#c9d0d6';
 export function gymDecor(api){const {THREE,scene,camera,group:F,mat,box,cyl,ball,sign}=api,crowd=createCrowd(api),keyed=createKeyed(api),marks=createMarks({THREE,scene,crowd}),L=(txt,x,y,z,bg='#26343f',w=2.8)=>{const s=sign(w,.66);s.userData.set(txt,'',{bg});s.position.set(x,y,z);scene.add(s);return s;};
- box(F,25.6,.05,5,.4,.02,5.5,'#e6d6bc',false);box(F,3,.05,1.6,DOOR.x,.05,8.1,'#3fbf6a',false);
+ box(F,25.6,.05,5,.4,.02,5.5,'wood:#a87f56',false);box(F,3,.05,1.6,DOOR.x,.05,8.1,'carpet:#3b6b50',false);
  box(F,3.2,1.05,.8,DESK.x,.52,DESK.z,'#2f9e4f');box(F,3.4,.08,1,DESK.x,1.08,DESK.z,'#f4f7f5');box(F,.55,.4,.08,DESK.x-.7,1.36,DESK.z,'#1b2a33');
  for(let i=0;i<7;i++){box(F,.62,1.8,.5,-12+i*.66,.9,3,['#4a90e8','#5aa0f0'][i%2]);box(F,.08,.18,.04,-11.85+i*.66,1,3.27,S,false);}box(F,1.2,.8,.7,TOWEL.x,.4,TOWEL.z-1,'#dfe6ea');for(const k of [0,1,2])cyl(F,.09,.34,TOWEL.x-.3+k*.3,.97,TOWEL.z-1,['#3fbf9a','#f2a33a','#4a90e8'][k]);
  for(const x of [-6,-3.6]){box(F,1.7,.4,.55,x,.25,7,'#8a5a3a');}for(const x of [0,12]){plant(F,x,7.3,mat,1.15);}
@@ -24,7 +24,7 @@ export function gymDecor(api){const {THREE,scene,camera,group:F,mat,box,cyl,ball
  const EXTRA={gate:g=>{for(const x of [5.6,6.5,7.4,8.3])box(g,.18,.95,.8,x,.48,6.6,S);},mist:g=>{for(let i=0;i<3;i++)cyl(g,.28,.2,-9.8+i*.8,.12,6.6,'#ffffff');},bar:g=>{box(g,2.4,1,.7,10.6,.5,5.6,'#f2a33a');box(g,2.6,.08,.9,10.6,1.04,5.6,'#ffffff');for(let i=0;i<4;i++)cyl(g,.09,.3,9.8+i*.45,1.24,5.6,['#e8483a','#3fbf6a','#f4c542','#8e5fd0'][i]);},air:g=>{for(const x of [-9,-3]){const m=cyl(g,.3,3.5,x,3.3,-8.9,S);m.rotation.z=Math.PI/2;}},iot:g=>{box(g,1.4,.9,.08,-1,2.4,-9.3,'#1b2a33');box(g,1.2,.7,.04,-1,2.4,-9.24,'#38e0f0',false);}};
  // The free corner: benches and plants until the first bath, then the spa. A bath grows a little with its first levels.
  const corner=g=>{for(const z of [-6.4,-3.4])box(g,2.6,.4,.6,9.4,.25,z,'#8a5a3a');for(const [x,z] of [[6.6,-7],[12.2,-7],[12.2,-2.4]])plant(g,x,z,mat,1.15);},cx=(ZONE.x0+ZONE.x1)/2,cz0=(ZONE.z0+ZONE.z1)/2;
- const deck=g=>{box(g,ZONE.x1-ZONE.x0,.06,ZONE.z1-ZONE.z0,cx,.03,cz0,'#cfe6e2',false);for(let i=0;i<9;i++)box(g,.03,.07,ZONE.z1-ZONE.z0,ZONE.x0+.8+i*.86,.032,cz0,'#b4d5d0',false);box(g,.12,1.1,ZONE.z1-ZONE.z0-2.2,ZONE.x0,.55,cz0-1.1,'#e9f4f3');for(const [x,z] of [[ZONE.x0+.5,ZONE.z1-.5],[ZONE.x1-.4,-5]])plant(g,x,z,mat,.95);},
+ const deck=g=>{box(g,ZONE.x1-ZONE.x0,.06,ZONE.z1-ZONE.z0,cx,.03,cz0,'tile:#bfd3cf',false);for(let i=0;i<9;i++)box(g,.03,.07,ZONE.z1-ZONE.z0,ZONE.x0+.8+i*.86,.032,cz0,'#b4d5d0',false);box(g,.12,1.1,ZONE.z1-ZONE.z0-2.2,ZONE.x0,.55,cz0-1.1,'#e9f4f3');for(const [x,z] of [[ZONE.x0+.5,ZONE.z1-.5],[ZONE.x1-.4,-5]])plant(g,x,z,mat,.95);},
   water=(g,w,d,x,z,c,y=.36)=>{box(g,w+.34,y,d+.34,x,y/2,z,'#f4f7f5');box(g,w,.06,d,x,y+.01,z,c,false);};
  const SPAS={sauna:(g,v)=>{const [x,z]=BATHS.sauna.at,w=2.5+v*.15;box(g,w,.12,2.1,x,.1,z,'#a8753e');box(g,w,1.9,.12,x,1,z-1,'#c08a4e');for(const k of [-1,1])box(g,.12,1.9,2.1,x+k*w/2,1,z,'#c08a4e');box(g,w-.2,.4,.6,x,.32,z-.6,'#d9a86a');box(g,.5,.55,.45,x+w/2-.45,.4,z+.55,D);for(let i=0;i<3;i++)ball(g,.11,x+w/2-.6+i*.16,.72,z+.55,'#8a98a1');},
   cold:(g,v)=>{const [x,z]=BATHS.cold.at;water(g,1.3+v*.1,1.3+v*.1,x,z,'#7fd0f0',.55);for(const [a,b] of [[-.3,.2],[.35,-.25],[.05,.4]])box(g,.2,.12,.2,x+a,.6,z+b,'#ffffff',false);},

@@ -2,6 +2,7 @@ import {money as fmtM,num as fmtN} from './money.js';
 import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
 import {zoom,onZoom,initZoom} from './zoom.js';
+import {ground as made} from './surfaces.js';
 import {GRASS,grassMap,studio,look,kit,person as makePerson,robot as makeRobot,pose,release,loaded} from './models.js';
 import {STATIONS,SHELVES,SOURCES,REGISTERS,KIOSKS,PICKUP,COWS,PASTURE,kioskAt,tableAt,pickupSpot,pickupCap,armCount,lockerCount,lockerCols,LOCKERS,orderReady,DOOR,PRODUCTS,registerOpen,stationTime,stationCaps,shelfCap,sourceCap,sourceOpen,shelfOpen,cowCount,kioskCount,hasTerminal,
  inZone,outZone,shelfZone,stationOpen,visibleUnlocks,MEGAPHONE,adsLevel,PATIENCE,MISSIONS,KIOSK_ORDER,TABLES,SINK,DESK,DOCK,DRIVE,hourOf,washLevel,billsDue,REPAIR,TECH_DELAY,SAFE,ATM,BUY_DELAY,plotOpen,units,unitsUp,unitPos,UNITS_SHOWN,COLUMN,BELT_LEGS,beltLevel,beltEnds,beltItem,beltAvailable,ITEMS,market} from './arcade-engine.js';
@@ -93,9 +94,9 @@ export function createArcadeScene(canvas,getState){
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshStandardMaterial({color:GRASS,map:grassMap(160),roughness:.95}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  // Fixed decor (floor, walls, counter, outer fence, drive road and booth) is merged into a few meshes once built.
  const decorA=new THREE.Group();scene.add(decorA);
- box(decorA,22.4,.1,23,6.2,.05,-9,'#f7c97f',false);box(decorA,22.4,2.4,.3,6.2,1.2,-20.4,'#e6eef0');box(decorA,.3,2.4,1.6,-5,1.2,-11.7,'#e6eef0');box(decorA,22.4,.25,.3,6.2,2.5,-20.4,'#5bbf4a',false);
- box(decorA,14.4,1,.9,6,.5,-3.2,'#5fd6b4');box(decorA,14.4,.08,.95,6,1.04,-3.2,'#eafaf4',false);
- box(decorA,6.8,.06,8.2,DOOR[0],.09,2,'#e2b26a',false);box(decorA,14,.04,2,2,.03,9.5,'#59646b',false);box(decorA,7.6,.05,5.6,1,.095,1.4,'#efd9a6',false);
+ const tiled=made('#c4b08e','tile'),brick=made('#a85a41','brick');box(decorA,22.4,.1,23,6.2,.05,-9,'#fff',false).material=tiled;box(decorA,22.4,2.4,.3,6.2,1.2,-20.4,'#fff').material=brick;box(decorA,.3,2.4,1.6,-5,1.2,-11.7,'#fff').material=brick;box(decorA,22.4,.25,.3,6.2,2.5,-20.4,'#5bbf4a',false);
+ box(decorA,14.4,1,.9,6,.5,-3.2,'#7a5134');box(decorA,14.4,.08,.95,6,1.04,-3.2,'#e4e0d8',false);
+ box(decorA,6.8,.06,8.2,DOOR[0],.09,2,'#fff',false).material=tiled;box(decorA,14,.04,2,2,.03,9.5,'#fff',false).material=made('#6d7276','concrete');box(decorA,7.6,.05,5.6,1,.095,1.4,'#fff',false).material=made('#c9ae84','tile');
  // Pickup line: floor marks in front of the left part of the counter and a "Retrait" sign.
  const pickup=new THREE.Group();scene.add(pickup);let pickMarks=PICKUP.length;const addPickMark=([x,z])=>{for(const [w,d,dx,dz] of [[.56,.04,0,-.28],[.56,.04,0,.28],[.04,.56,-.28,0],[.04,.56,.28,0]])box(pickup,w,.015,d,x+dx,.1,z+dz,'#ffffff',false);};PICKUP.forEach(addPickMark);const sign=textPlane('RETRAIT · bornes',3.2,.5,{bg:'#e8483a'});sign.position.set(1.9,.55,-2.74);pickup.add(sign);
  // Potato field behind a wooden fence, open on the restaurant side; the lower part only exists once "Champ +6" is bought.
@@ -116,7 +117,7 @@ export function createArcadeScene(canvas,getState){
   const drops=Array.from({length:30},(_,i)=>{const d=new THREE.Mesh(geo.sphere,dropMat);d.scale.setScalar(.07);d.userData={phase:i/30,lane:i%2};g.add(d);return d;});return {g,drops,zone,spin:k*1.3};});
 
  // Pasture: darker grass, fence with a gate on the restaurant side, one cow per bought spot; a beef crate appears when ready.
- const farm=new THREE.Group();scene.add(farm);{const P=PASTURE,g=new THREE.Mesh(new THREE.PlaneGeometry(P.x1-P.x0,P.z1-P.z0),mat('#8fc75a'));g.rotation.x=-Math.PI/2;g.position.set((P.x0+P.x1)/2,.02,(P.z0+P.z1)/2);g.receiveShadow=true;farm.add(g);
+ const farm=new THREE.Group();scene.add(farm);{const P=PASTURE,g=new THREE.Mesh(new THREE.PlaneGeometry(P.x1-P.x0,P.z1-P.z0),new THREE.MeshStandardMaterial({color:'#93b25f',map:grassMap(24),roughness:1}));g.rotation.x=-Math.PI/2;g.position.set((P.x0+P.x1)/2,.02,(P.z0+P.z1)/2);g.receiveShadow=true;farm.add(g);
   fence(farm,P.x0,P.z0,P.x1,P.z0);fence(farm,P.x0,P.z1,P.x1,P.z1);fence(farm,P.x0,P.z0,P.x0,P.z1);fence(farm,P.x1,P.z0,P.x1,P.gate[0]);fence(farm,P.x1,P.gate[1],P.x1,P.z1);
   box(farm,1.6,.35,.5,-11.4,.18,7.7,'#8a6a45');box(farm,1.5,.08,.4,-11.4,.36,7.7,'#5fa8e0',false);}
  function cowModel(){const g=new THREE.Group(),body=new THREE.Group();g.add(body);box(body,.95,.5,.5,0,.62,0,'#f6f3ee');for(const [x,z,w] of [[-.2,.26,.3],[.22,-.26,.26],[.05,.26,.18]])box(body,w,.3,.02,x,.66,z,'#2b2b2b',false);box(body,.22,.3,.6,-.2,.66,0,'#2b2b2b').scale.set(.25,.32,.51);
@@ -244,7 +245,7 @@ export function createArcadeScene(canvas,getState){
  // Charging dock for the robots.
  const dock=new THREE.Group();dock.position.set(DOCK[0],0,DOCK[1]);scene.add(dock);box(dock,1.2,.5,.6,0,.25,0,'#59646b');box(dock,.9,.3,.05,0,.6,.31,'#2b3a44');const dockLamp=box(dock,.3,.08,.02,0,.62,.34,'#4fbf5a',false);box(dock,1.3,.03,1.3,0,.02,.95,'#5fe0ff',false);padIcon(dock,'🔋',0,.95,.05,.8);
  // Drive: the road east of the restaurant, a booth with its window, the pad where orders are put, and the cars in line.
- const drive=new THREE.Group();scene.add(drive);box(drive,2.6,.04,44,DRIVE.road,.03,-6,'#59646b',false);for(let z=-26;z<16;z+=2.4)box(drive,.12,.01,1.2,DRIVE.road,.06,z,'#f4f1ea',false);
+ const drive=new THREE.Group();scene.add(drive);box(drive,2.6,.04,44,DRIVE.road,.03,-6,'asphalt:#53585c',false);for(let z=-26;z<16;z+=2.4)box(drive,.12,.01,1.2,DRIVE.road,.06,z,'#f4f1ea',false);
  box(drive,.3,2.2,2.2,16.9,1.1,DRIVE.pad[1],'#e8483a');box(drive,.32,.7,1,16.9,1.2,DRIVE.pad[1],'#7fb7d9');const dsign=textPlane('DRIVE',1.2,.36,{bg:'#e8483a'});dsign.position.set(17.06,1.95,DRIVE.pad[1]);dsign.rotation.y=Math.PI/2;drive.add(dsign);
  box(drive,1.1,.04,1.1,DRIVE.pad[0],.12,DRIVE.pad[1],'#7fb7d9',false);padIcon(drive,'🚗',DRIVE.pad[0],DRIVE.pad[1],.15,.8);const drivePile=new THREE.Group();drivePile.position.set(DRIVE.pad[0],.14,DRIVE.pad[1]);drive.add(drivePile);
  bakeGroup(drive);
@@ -365,7 +366,7 @@ export function createArcadeScene(canvas,getState){
    if(a.id===focus)me=a;animate(g,a,time);pill(g.userData.tag,a.id===focus?'Vous':a.name,a.id===focus?{bg:'#ffe08aee'}:{});stackOf(g.userData.back,a.carry,carryLayout(a.carry.length));}
   if(guests.size>s.guests.length)for(const [id,g] of guests)if(!s.guests.some(a=>a.id===id)){drop(g);guests.delete(id);}
   // Camera follows this screen's player from the front-top, like a tabletop diorama.
-  const px=me.x,pz=me.z,cx=camera.userData.x??px,cz=camera.userData.z??pz,nx=cx+(px-cx)*Math.min(1,dt*4),nz=cz+(pz-cz)*Math.min(1,dt*4);camera.userData.x=nx;camera.userData.z=nz;camera.position.set(nx+6,20,nz+15);camera.lookAt(nx,0,nz-1);sun.position.set(nx-10,30,nz+12);sun.target.position.set(nx,0,nz);}
+  const px=me.x,pz=me.z,cx=camera.userData.x??px,cz=camera.userData.z??pz,nx=cx+(px-cx)*Math.min(1,dt*4),nz=cz+(pz-cz)*Math.min(1,dt*4);camera.userData.x=nx;camera.userData.z=nz;camera.position.set(nx+6,20,nz+15);camera.lookAt(nx,0,nz-1);sun.position.set(nx-17,25,nz+11);sun.target.position.set(nx,0,nz);}
  // The view is recomputed when the canvas changes size AND when the zoom level changes (nothing else would do it here: the frame loop never touches the frustum).
  function frame(){const r=canvas.getBoundingClientRect(),aspect=r.width/Math.max(1,r.height),half=(aspect<1?(r.width<500?8.6:10):(r.height<500?6.6:8.5))/zoom();camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();return r;}
  function resize(){const r=frame();renderer.setSize(r.width,r.height,false);}

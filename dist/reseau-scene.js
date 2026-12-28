@@ -17,7 +17,7 @@ export function createNetScene(canvas,getView,{onPick}){
  sun.castShadow=true;sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:110});sun.shadow.normalBias=.04;const hemi=new THREE.HemisphereLight('#ffffff','#8fa3b0',1.15);scene.add(sun,sun.target,hemi);
  const mats=new Map(),mat=c=>{if(!mats.has(c))mats.set(c,look(c));return mats.get(c);},{box,cyl,ball}=kit(mat);studio(renderer,scene,hemi);
  const cone=new THREE.ConeGeometry(1,1,9),up=(g,r,h,x,y,z,c)=>{const o=new THREE.Mesh(cone,mat(c));o.scale.set(r,h,r);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
- {const f=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshStandardMaterial({color:'#a9bac6',roughness:.9}));f.rotation.x=-Math.PI/2;f.position.y=-.42;f.receiveShadow=true;scene.add(f);}
+ {const f=new THREE.Mesh(new THREE.PlaneGeometry(400,400),mat('concrete:#8d9599'));f.rotation.x=-Math.PI/2;f.position.y=-.42;f.receiveShadow=true;scene.add(f);}
  function sign(w,h,cw=512){const c=document.createElement('canvas');c.width=cw;c.height=Math.round(cw*h/w);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map,depthTest:false,transparent:true}));s.scale.set(w,h,1);s.renderOrder=20;let key='';
   s.userData.set=(title,sub,bg='#26343f')=>{const k=title+'|'+sub+bg;if(k===key)return;key=k;const x=c.getContext('2d'),A=c.width,B=c.height;x.clearRect(0,0,A,B);x.fillStyle=bg;x.beginPath();x.roundRect(4,4,A-8,B-8,B*.24);x.fill();x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.font=`900 ${Math.round(B*(sub?.4:.52))}px system-ui`;x.fillText(title,A/2,sub?B*.35:B/2,A-30);if(sub){x.font=`700 ${Math.round(B*.29)}px system-ui`;x.fillText(sub,A/2,B*.73,A-30);}map.needsUpdate=true;};return s;}
  const icons=new Map(),icon=e=>{if(!icons.has(e)){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.strokeStyle='#26343f';x.lineWidth=6;x.beginPath();x.arc(64,56,48,0,7);x.fill();x.stroke();x.fillStyle='#26343f';x.beginPath();x.moveTo(50,100);x.lineTo(78,100);x.lineTo(64,124);x.fill();x.font='56px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(e,64,60);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;icons.set(e,new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));}
@@ -25,7 +25,7 @@ export function createNetScene(canvas,getView,{onPick}){
  // ---- One miniature. Sites are drawn at the middle of their cell, the front towards the player ----
  const WALL=e=>e>=75?'#f6ecd6':e>=62?'#ddd0b0':'#a99f88';
  const {TRADES,land,soil}=createModels({box,cyl,ball,up,W});
- function site(g,s,x,z,u){const own=s.k==='own',M=TRADES[s.t],TOP=M.top??1.05,house=M.house,emblem=M.emblem,PK=PKOF[s.t],roof=own?'#d8342a':'#2b6fb0',wall=WALL(s.e);box(g,2.6,.06,2.9,x,.05,z,'#c3cace',false);
+ function site(g,s,x,z,u){const own=s.k==='own',M=TRADES[s.t],TOP=M.top??1.05,house=M.house,emblem=M.emblem,PK=PKOF[s.t],roof=own?'#d8342a':'#2b6fb0',wall=WALL(s.e);box(g,2.6,.06,2.9,x,.05,z,'concrete:#aeb0ae',false);
   if(u>=100){box(g,1.5,3,1.1,x,1.5,z-.55,own?'#8fb7cf':'#7f9fc6');for(let i=0;i<4;i++)box(g,1.54,.06,1.14,x,.6+i*.65,z-.55,'#f6f8fa',false);box(g,1.6,.18,1.2,x,3.06,z-.55,roof);house(g,x,z+.45,.62,roof,wall);emblem(g,x,3.2,z-.55,.9);}
   else if(u>=10){house(g,x-.62,z-.75,.6,roof,wall);house(g,x+.62,z-.75,.6,roof,wall);house(g,x,z+.4,.72,roof,wall);emblem(g,x-.1,TOP*.72+.06,z+.4,.8);}
   else{house(g,x,z-.3,1,roof,wall);emblem(g,x-.35,TOP+.05,z-.3,1);}
@@ -53,7 +53,7 @@ export function createNetScene(canvas,getView,{onPick}){
  function chosen(c,id){const L=listOf(c,id),hot=s=>c.net.pb.some(p=>p.i===s.i)?2:s.w?1:0,q=c.mk[id].q.flatMap(j=>Array.from({length:Math.min(4,j[2])},()=>j)),room=Math.max(1,MAX-Math.min(4,q.length));
   const show=L.length>room?[...L].sort((a,b)=>hot(b)-hot(a)||a.i-b.i).slice(0,room).sort((a,b)=>a.i-b.i):L;return {show,q:q.slice(0,MAX-show.length),more:c.mk[id].own+c.mk[id].fr-show.length};}
  function tray(id,V,cx,cz){const c=V.c,I=infoOf(V.kind,id),u=UNIT[I.sc],{show,q,more}=chosen(c,id),D=rows*CD+BACK+.6,g=new THREE.Group(),T={id,g,sprites:[],x:cx,z:cz};g.position.set(cx,0,cz);
-  box(g,W+.4,.4,D+.4,0,-.22,0,'#8a6a4a');box(g,W,.1,D,0,-.03,0,GROUND[id]??soil(V.kind,id),false);const zb=-D/2+BACK/2;(DECOR[id]??land(V.kind,id))(g,zb);
+  box(g,W+.4,.4,D+.4,0,-.22,0,'#8a6a4a');box(g,W,.1,D,0,-.03,0,'yard:'+(GROUND[id]??soil(V.kind,id)),false);const zb=-D/2+BACK/2;(DECOR[id]??land(V.kind,id))(g,zb);
   const cell=n=>[(n%COLS-(COLS-1)/2)*CW,-D/2+BACK+.3+CD*(Math.floor(n/COLS)+.5)];
   show.forEach((s,n)=>{const [x,z]=cell(n);site(g,s,x,z,u);spots.set(s.i,{x:cx+x,z:cz+z,u});const pb=c.net.pb.find(p=>p.i===s.i),e=pb?PB[pb.k].i:s.w?'🚧':s.k==='own'&&!s.d?'👤':s.k==='fr'&&s.c<50?'⚠️':s.e<62?'🔧':null;
    if(e){const b=icon(e);b.position.set(cx+x,u>=100?4.6:Math.max(2.5,(TRADES[V.kind].top??1.05)+1.45),cz+z-.3);b.userData={y:b.position.y,hot:!!pb};scene.add(b);T.sprites.push(b);}

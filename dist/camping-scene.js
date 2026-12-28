@@ -61,10 +61,10 @@ export function createCampingScene(canvas,getState){
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshStandardMaterial({color:GRASS,map:grassMap(160),roughness:.95}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  // Everything fixed (paths, road, gate, lamp posts, trees, palms, flamingos) goes in `decor`, merged into a few meshes once built.
  const decor=new THREE.Group();scene.add(decor);
- box(decor,2,.05,43,0,.03,-12.5,'#d2c096',false);
- for(const [x0,x1,z] of [[-14,0,2.15],[-14,0,-1.85],[-14,0,-5.85],[-14,0,-9.85],[-14,0,-15.85],[0,33.5,-5.85],[0,33.5,-9.85],[14.4,33.5,-15],[-14,0,-21.85],[-14,8,-27.85]])box(decor,x1-x0,.04,1.3,(x0+x1)/2,.03,z,'#d2c096',false);
- box(decor,72,.05,2.6,8,.03,ROAD_Z,'#59646b',false);for(let x=-18;x<36;x+=2.4)box(decor,1.2,.01,.12,x,.06,ROAD_Z,'#f4f1ea',false);
- box(decor,12,.04,3.2,0,.02,7.2,'#d2c096',false);
+ box(decor,2,.05,43,0,.03,-12.5,'path:#c7b388',false);
+ for(const [x0,x1,z] of [[-14,0,2.15],[-14,0,-1.85],[-14,0,-5.85],[-14,0,-9.85],[-14,0,-15.85],[0,33.5,-5.85],[0,33.5,-9.85],[14.4,33.5,-15],[-14,0,-21.85],[-14,8,-27.85]])box(decor,x1-x0,.04,1.3,(x0+x1)/2,.03,z,'path:#c7b388',false);
+ box(decor,72,.05,2.6,8,.03,ROAD_Z,'asphalt:#53585c',false);for(let x=-18;x<36;x+=2.4)box(decor,1.2,.01,.12,x,.06,ROAD_Z,'#f4f1ea',false);
+ box(decor,12,.04,3.2,0,.02,7.2,'path:#c7b388',false);
  let gateSign=()=>{},gateStars=1;
  {const g=new THREE.Group();g.position.set(GATE[0],0,GATE[1]);decor.add(g);for(const x of [-2.1,2.1])box(g,.22,2.6,.22,x,1.3,0,'#8a5a35');box(g,4.5,.6,.16,0,2.7,0,'#1aa6a6');
   const gc=document.createElement('canvas');gc.width=512;gc.height=60;const gt=new THREE.CanvasTexture(gc);gt.colorSpace=THREE.SRGBColorSpace;
@@ -175,7 +175,7 @@ export function createCampingScene(canvas,getState){
  function lodgeModel(){const g=new THREE.Group();box(g,3.4,.15,2.6,0,.1,.1,'#c9a46a',false);const b=new THREE.Mesh(geo.pyr,mat('#e8dcc0'));b.scale.set(1.9,1.5,1.9);b.position.set(0,.95,-.2);b.rotation.y=Math.PI/4;b.castShadow=true;g.add(b);const d=box(g,.7,.9,.03,0,.55,.78,'#6b4428',false);d.userData.base='#6b4428';g.userData.glow=[d];return g;}
  function cabaneModel(){const g=new THREE.Group();cyl(g,.35,3,-.6,1.5,-.4,'#7a4a2a');cyl(g,.3,3,.8,1.5,-.4,'#7a4a2a');ball(g,1.7,0,3.4,-.4,'#3d8a36',.55);box(g,2.6,.15,2,0,2.3,0,'#c9a46a');box(g,1.8,1.1,1.4,0,2.95,-.1,'#d9a35a');box(g,2.1,.18,1.7,0,3.6,-.1,'#8a4a2a');const w=box(g,.4,.4,.04,0,3,.62,'#7fb7d9',false);w.userData.base='#7fb7d9';g.userData.glow=[w];box(g,.2,2.2,.1,1.3,1.1,.9,'#8a5a35');return g;}
  function ownerModel(){const g=new THREE.Group();box(g,3,1.4,1.7,0,.75,-.3,'#d9e3d0');box(g,3.3,.18,2,0,1.6,-.3,'#8a4a2a');box(g,.7,1.1,.04,-.8,.6,.57,'#6b4428',false);const w=box(g,.6,.5,.04,.6,.95,.57,'#7fb7d9',false);w.userData.base='#7fb7d9';g.userData.glow=[w];box(g,3.2,.04,.04,0,.35,1.4,'#c98a4a');for(const x of [-1.5,-.5,.5,1.5])box(g,.06,.5,.06,x,.25,1.4,'#c98a4a');for(const [x,c] of [[-1,'#ff4d6d'],[.2,'#f6c945'],[1.1,'#ff8fa3']])ball(g,.14,x,.2,1.2,c);return g;}
- function mobilModel(){const g=new THREE.Group();box(g,3,1.5,1.8,0,.8,-.3,'#d9a35a');box(g,3.3,.2,2.1,0,1.65,-.3,'#8a4a2a');box(g,.7,1.1,.04,-.8,.65,.62,'#6b4428',false);g.userData.glow=[];for(const x of [.3,1.05]){const w=box(g,.5,.5,.04,x,1,.62,'#7fb7d9',false);w.userData.base='#7fb7d9';g.userData.glow.push(w);}box(g,3.1,.08,.8,0,.1,.9,'#d2c096',false);box(g,.7,.45,.7,1.1,.3,1.1,'#e8483a');return g;}
+ function mobilModel(){const g=new THREE.Group();box(g,3,1.5,1.8,0,.8,-.3,'#d9a35a');box(g,3.3,.2,2.1,0,1.65,-.3,'#8a4a2a');box(g,.7,1.1,.04,-.8,.65,.62,'#6b4428',false);g.userData.glow=[];for(const x of [.3,1.05]){const w=box(g,.5,.5,.04,x,1,.62,'#7fb7d9',false);w.userData.base='#7fb7d9';g.userData.glow.push(w);}box(g,3.1,.08,.8,0,.1,.9,'path:#c7b388',false);box(g,.7,.45,.7,1.1,.3,1.1,'#e8483a');return g;}
  const pitches=[],makePitch=(P,i)=>{const g=new THREE.Group();g.position.set(P.x,0,P.z);scene.add(g);const patch=box(g,3,.03,2.5,0,.04,0,P.kind==='tent'?'#6d9a45':'#c9b98c',false);box(g,3.2,.03,2.7,0,.025,0,P.kind==='tent'?'#cfc191':'#a8976a',false);  let unit=new THREE.Group();g.add(unit);
   const trash=new THREE.Group();trash.position.set(.5,0,1.4);g.add(trash);const tag=sprite(1.5,.42);tag.position.set(0,2.4,.3);g.add(tag);
   return {g,P,patch,unit,trash,tag,made:null};};
@@ -366,7 +366,7 @@ export function createCampingScene(canvas,getState){
    if(a.id===focus)me=a;animate(g,a,time);pill(g.userData.tag,a.id===focus?'Vous':a.name,a.id===focus?{bg:'#ffe08aee'}:{});stackOf(g.userData.back,a.carry,carryLayout(a.carry.length));}
   if(guests.size>s.guests.length)for(const [id,g] of guests)if(!s.guests.some(a=>a.id===id)){drop(g);guests.delete(id);}
   // Camera follows this screen's player from the front-top, like a tabletop diorama.
-  const px=me.x,pz=me.z,cx=camera.userData.x??px,cz=camera.userData.z??pz,nx=cx+(px-cx)*Math.min(1,dt*4),nz=cz+(pz-cz)*Math.min(1,dt*4);camera.userData.x=nx;camera.userData.z=nz;camera.position.set(nx+6,20,nz+15);camera.lookAt(nx,0,nz-1);sun.position.set(nx-10,30,nz+12);sun.target.position.set(nx,0,nz);}
+  const px=me.x,pz=me.z,cx=camera.userData.x??px,cz=camera.userData.z??pz,nx=cx+(px-cx)*Math.min(1,dt*4),nz=cz+(pz-cz)*Math.min(1,dt*4);camera.userData.x=nx;camera.userData.z=nz;camera.position.set(nx+6,20,nz+15);camera.lookAt(nx,0,nz-1);sun.position.set(nx-17,25,nz+11);sun.target.position.set(nx,0,nz);}
  const TYPESICON=c=>({hiker:'🎒',family:'👨‍👩‍👧',youth:'🎸',retired:'🧓',couple:'💑',beaufrere:'🧔',mamie:'👵'})[c.type]??'⛺';
  // The view is recomputed when the canvas changes size AND when the zoom level changes (nothing else would do it here: the frame loop never touches the frustum).
  function frame(){const r=canvas.getBoundingClientRect(),aspect=r.width/Math.max(1,r.height),half=(aspect<1?(r.width<500?8.6:10):(r.height<500?6.6:8.5))/zoom();camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();return r;}

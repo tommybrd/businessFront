@@ -4,6 +4,7 @@ import {zoom,initZoom} from './zoom.js';
 import {PAD} from './biz-core.js';
 import {createTiles} from './biz-tiles.js';
 import {money} from './money.js';
+import {ROOMS,ground as made,apron,ring} from './surfaces.js';
 import {studio,look,kit,person,robot,pose,release} from './models.js';
 // Low-poly view of a desk business (SaaS, YouTuber): a room with one station per job, the director and the robots walking between them.
 // Nothing here decides anything. `decor(api)` (one per business) draws the fixed furniture and may return {colors:{stationId:'#hex'}, dynamic(S,t)}.
@@ -11,7 +12,7 @@ export function createBizScene(canvas,game,getState,decor){
  initZoom(canvas);
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(game.bg);
  const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-12,12,9,-9,.1,200),sun=new THREE.DirectionalLight('#fff4e0',2.2),small=matchMedia('(max-width:700px),(pointer:coarse)').matches;
- sun.castShadow=true;sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:1,far:80});sun.position.set(8,22,10);const hemi=new THREE.HemisphereLight('#ffffff','#9fb0bc',1.6);scene.add(sun,sun.target,hemi);if(game.reach){Object.assign(sun.shadow.camera,{left:-game.reach,right:game.reach,top:game.reach,bottom:-game.reach});}
+ sun.castShadow=true;sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:1,far:80});sun.position.set(13,19,10);const hemi=new THREE.HemisphereLight('#ffffff','#9fb0bc',1.6);scene.add(sun,sun.target,hemi);if(game.reach){Object.assign(sun.shadow.camera,{left:-game.reach,right:game.reach,top:game.reach,bottom:-game.reach});}
  const mats=new Map(),mat=(c,o={})=>{const k=c+JSON.stringify(o);if(!mats.has(k))mats.set(k,look(c,o));return mats.get(k);},{box,cyl,ball}=kit(mat);studio(renderer,scene,hemi);
  const geo={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,18),sphere:new THREE.SphereGeometry(1,14,10),cone:new THREE.ConeGeometry(1,1,4)};
  const glow=(p,w,h,d,x,y,z,c)=>{const m=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#10202b',emissive:c,emissiveIntensity:.9,roughness:.4}));m.scale.set(w,h,d);m.position.set(x,y,z);p.add(m);return m;};
@@ -23,19 +24,20 @@ export function createBizScene(canvas,game,getState,decor){
  const emoji=(e,size=1.4)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.font='96px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(e,64,72);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:true}));s.scale.set(size,size,1);return s;};
  // ---- Room: floor, back and left walls ----
- const B=game.bounds,fixed=new THREE.Group(),W=B.x1-B.x0+3,D=B.z1-B.z0+3,cxr=(B.x0+B.x1)/2,czr=(B.z0+B.z1)/2;scene.add(fixed);
- if(game.outdoor){const f=new THREE.Mesh(new THREE.PlaneGeometry(W+70,D+70),new THREE.MeshStandardMaterial({color:new THREE.Color(game.floor??'#a9cf86').multiplyScalar(.76),roughness:1}));f.rotation.x=-Math.PI/2;f.position.set(cxr,-.02,czr);f.receiveShadow=true;scene.add(f);}
+ const B=game.bounds,fixed=new THREE.Group(),W=B.x1-B.x0+3,D=B.z1-B.z0+3,cxr=(B.x0+B.x1)/2,czr=(B.z0+B.z1)/2,[FK,FC,WK,WC]=ROOMS[game.id]??['concrete',game.floor??'#e4e9ee','paint',game.wall??'#f2f4f6'];scene.add(fixed);
+ const wallMat=WK?made(WC,WK):null,dress=m=>{m.material=wallMat;return m;},yard=game.outdoor?null:apron(scene,cxr,czr,W,D,game.bg);
+ if(game.outdoor){const f=new THREE.Mesh(new THREE.PlaneGeometry(W+70,D+70),made(new THREE.Color(FC??game.floor??'#a9cf86').multiplyScalar(.76),FK));f.rotation.x=-Math.PI/2;f.position.set(cxr,-.02,czr);f.receiveShadow=true;scene.add(f);}
  // A place that grows towards the back (`game.back(S)`: where it ends now) gets a floor and walls that stretch with it.
- let stretch=null;if(game.back){const f=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({color:new THREE.Color(game.floor??'#e4e9ee').multiplyScalar(.84),roughness:.8}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;scene.add(f);
-  const wall=box(scene,W,3.6,.3,cxr,1.8,0,game.wall??'#f2f4f6'),side=box(scene,.3,3.6,1,B.x0-1.5,1.8,0,game.wall2??'#e6eaee'),foot=box(scene,W,.2,.3,cxr,.1,0,'#9aa8b1',false),k=side.scale.z;let last=null;
-  stretch=S=>{const z0=game.back(S);if(z0===last)return;last=z0;const d=B.z1-z0+3,c=(z0+B.z1)/2;f.scale.set(W,d,1);f.position.set(cxr,0,c);side.scale.z=k*d;side.position.z=c;wall.position.z=z0-1.5;foot.position.z=z0-1.3;};}
- else if(!game.outdoor){const f=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({color:new THREE.Color(game.floor??'#e4e9ee').multiplyScalar(.84),roughness:.8}));f.rotation.x=-Math.PI/2;f.position.set(cxr,0,czr);f.receiveShadow=true;scene.add(f);
-  box(fixed,W,3.6,.3,cxr,1.8,B.z0-1.5,game.wall??'#f2f4f6');box(fixed,.3,3.6,D,B.x0-1.5,1.8,czr,game.wall2??'#e6eaee');box(fixed,W,.2,.3,cxr,.1,B.z0-1.3,'#9aa8b1',false);}
+ let stretch=null;if(game.back){const f=new THREE.Mesh(new THREE.PlaneGeometry(1,1),made(FC,FK));f.rotation.x=-Math.PI/2;f.receiveShadow=true;scene.add(f);
+  const wall=dress(box(scene,W,3.6,.3,cxr,1.8,0,'#ffffff')),side=dress(box(scene,.3,3.6,1,B.x0-1.5,1.8,0,'#ffffff')),foot=box(scene,W,.2,.3,cxr,.1,0,'#9aa8b1',false),k=side.scale.z;let last=null;
+  stretch=S=>{const z0=game.back(S);if(z0===last)return;last=z0;const d=B.z1-z0+3,c=(z0+B.z1)/2;f.scale.set(W,d,1);f.position.set(cxr,0,c);side.scale.z=k*d;side.position.z=c;yard.slab.scale.z=(d+1.4)/(D+1.4);yard.slab.position.z=c;wall.position.z=z0-1.5;foot.position.z=z0-1.3;};}
+ else if(!game.outdoor){const f=new THREE.Mesh(new THREE.PlaneGeometry(W,D),made(FC,FK));f.rotation.x=-Math.PI/2;f.position.set(cxr,0,czr);f.receiveShadow=true;scene.add(f);
+  dress(box(fixed,W,3.6,.3,cxr,1.8,B.z0-1.5,'#ffffff'));dress(box(fixed,.3,3.6,D,B.x0-1.5,1.8,czr,'#ffffff'));box(fixed,W,.2,.3,cxr,.1,B.z0-1.3,'#9aa8b1',false);}
  const api={THREE,scene,sun,hemi,renderer,camera,group:fixed,mat,box,cyl,ball,glow,sign,emoji,B,stations:game.stations};
  const D0=decor?.(api)??{};const colors=D0.colors??{};bakeGroup(fixed);
  // ---- Stations: a pad to stand on and a label ----
  const pads={},labels={};
- for(const [id,S] of Object.entries(game.stations)){const c=colors[id]??'#4a90e8',m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.07,32),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.4,roughness:.5}));m.scale.set(1.15,1,1.15);m.position.set(S.x,.06,S.z+PAD*.5);scene.add(m);pads[id]=m;
+ for(const [id,S] of Object.entries(game.stations)){const c=colors[id]??'#4a90e8',m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.07,32),ring(c,.4));m.scale.set(1.15,1,1.15);m.position.set(S.x,.06,S.z+PAD*.5);scene.add(m);pads[id]=m;
   const l=sign(3.1,.72);l.position.set(S.x,3.1,S.z-.2);scene.add(l);labels[id]=l;}
  // ---- Robots and the director ----
  // What a character carries: a real object in its hands when the business draws one (`held`), the icon above its head otherwise.
