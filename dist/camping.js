@@ -11,6 +11,7 @@ import {createCampingScene} from './camping-scene.js';
 import * as ENG from './camping-engine.js';
 import {createRoom} from './room.js';
 import {pageId,keyOf,labelOf} from './instances.js';
+import {mountBizIdeas} from './ideas-ui.js';
 import {mountCompanies} from './companies.js';
 import * as TEAM from './team-ui.js';
 import {syncMoney,leave,myMoney} from './holding.js';
@@ -141,6 +142,7 @@ mountDiag({after:$('gestion'),read:()=>({...campingDiag(state,ENG),gov:state.gov
 const COMEX=mountComex({panel:$('teampanel'),id:ID});
 const BILAN=mountBilan({after:$('gestion'),id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
 mountRivals({id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
+mountBizIdeas({id:ID,read:()=>state,diag:()=>campingDiag(state,ENG),load:h=>ENG.workload(h),onOpen:()=>scene.setShowMissions(false)});
 // Guest book: the latest reviews left by campers when they leave.
 let reviewKey='';function renderReviews(){const s=state,key=JSON.stringify(s.reviews.slice(0,3))+s.reviews.length;if(key===reviewKey)return;reviewKey=key;const list=$('reviewlist');list.textContent='';
  $('reviewsum').textContent=s.reviews.length?`Note moyenne du camping : ★ ${s.rep.toFixed(1)} sur 5 · ${s.reviews.length} dernier${s.reviews.length>1?'s':''} avis`:'Pas encore d’avis : ils arrivent quand les premiers campeurs repartent.';
