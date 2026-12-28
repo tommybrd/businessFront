@@ -1,6 +1,7 @@
 import {hintOf} from './path.js';
 import {mountDiag} from './diag-ui.js';
 import {mountBilan} from './bilan-ui.js';
+import {mountRivals} from './rivals-ui.js';
 import {arcadeDiag} from './diag.js';
 import './mobile.js';
 import {startBackground} from './background.js';
@@ -96,6 +97,7 @@ $('empty').addEventListener('click',doEmpty);$('pickall').addEventListener('clic
 labels();
 mountDiag({after:$('gestion'),read:()=>({...arcadeDiag(state,ENG),gov:state.gov?.cx}),onOpen:()=>scene.setShowMissions(false)});
 const BILAN=mountBilan({after:$('gestion'),id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
+mountRivals({id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
 let last=performance.now(),saveAt=0,hudAt=0,holdAt=0,meAt=-1e9;
 const save=()=>{if(guest())return;try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}};
 function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;

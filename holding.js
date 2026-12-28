@@ -6,6 +6,7 @@ import {gameNow} from './speed.js';
 import {newBank,fixBank,toSlate,loanLimit,tick as bankTick,act as bankAct,upgrade as bankUpgrade,portfolio} from './bank.js';
 import {fixBuy,procFor,catOfBill,sign as signSup,negotiate as negBuy} from './procure.js';
 import * as MA from './ma.js';
+import {kitOf} from './sheet.js';
 import {BASE,KINDS,INFO,kindOf,keyOf,knownIds,labelOf} from './instances.js';
 import * as FIN from './finance.js';
 import * as OWN from './wealth.js';
@@ -174,7 +175,7 @@ function maTick(h,now=gameNow()){const fair={};for(const id of Object.keys(h.ma.
 const maPay=h=>n=>{if(!(n>=0)||h.money<n)return false;h.money-=n;return true;};
 // Everything the M&A panel shows.
 export function maView(){const h=hq();maTick(h);const now=gameNow(),rows={};
- for(const id of ownedIds()){const v=valOf(h,id);rows[id]={...v,owned:MA.owned(h.ma,id),out:h.ma.out[id]??0,list:h.ma.list[id]??null,sale:h.ma.sale[id]??null,bids:MA.saleBids(h.ma,id,v.value,now),room:MA.room(h.ma,id),open:openElsewhere(id),refused:refusedBy(h,id),demand:MA.demandOf(h.ma,id),days:h.ma.days[id]??[]};}
+ for(const id of ownedIds()){const v=valOf(h,id);rows[id]={...v,year:FIN.yearOf(h.fin.year[id]),lost:useNow(h).tr[kindOf(id)]?.lost??0,owned:MA.owned(h.ma,id),out:h.ma.out[id]??0,list:h.ma.list[id]??null,sale:h.ma.sale[id]??null,bids:MA.saleBids(h.ma,id,v.value,now),room:MA.room(h.ma,id),open:openElsewhere(id),refused:refusedBy(h,id),demand:MA.demandOf(h.ma,id),days:h.ma.days[id]??[]};}
  write(h);return {money:h.money,rows,ma:h.ma,now};}
 export const valueOf=id=>valOf(hq(),id);
 export function maSale(id,on){const h=hq();if(on&&refusedBy(h,id))return false;const ok=on?MA.startSale(h.ma,id):MA.cancelSale(h.ma,id);if(ok)write(h);return ok;}
@@ -190,9 +191,9 @@ export function maIpo(id,frac){const h=hq();if(refusedBy(h,id))return 0;const go
 export function maSellShares(id,n){const h=hq();if(refusedBy(h,id))return 0;maTick(h);const got=MA.sellShares(h.ma,id,n);if(!got)return 0;mv(h,got,'ma');write(h);return got;}
 export function maBuyShares(id,n){const h=hq();maTick(h);const was=h.money,ok=MA.buyShares(h.ma,id,n,maPay(h));book(h,'ma',h.money-was);if(ok)write(h);return ok;}
 // Buying a competitor. Its cash goes to the business of that kind (straight into its save when it is closed, on its next visit otherwise).
-export function maBuyDeal(dealId,target){const h=hq();if(h.gov.c[target]&&refusedBy(h,target))return null;const was=h.money,d=MA.buyDeal(h.ma,dealId,maPay(h),target);if(!d)return null;book(h,'ma',h.money-was);const t=d.target,k=keyOf(t),o=peek(k);RV.joined(h.riv,d.kind,d.clients);
+export function maBuyDeal(dealId,target){const h=hq();if(h.gov.c[target]&&refusedBy(h,target))return null;const was=h.money,kept=!!target&&!ownedIds().includes(target),d=MA.buyDeal(h.ma,dealId,maPay(h),target);if(!d)return null;book(h,'ma',h.money-was);const t=d.target,k=keyOf(t),o=peek(k);if(kept)d.cash+=kitOf(d);RV.joined(h.riv,d.kind,d.clients);
  if(o&&!openElsewhere(t)){o.money=(o.money||0)+d.cash;hqIn(o,d.cash);o.share=demandFor(h,t);putSave(k,o);}else h.pend[t]=(h.pend[t]??0)+d.cash;
- note(h,t,d.cash,`🤝 Rachat de ${d.name} (trésorerie reprise)`);write(h);return d;}
+ note(h,t,d.cash,`🤝 Rachat de ${d.name} (trésorerie${kept?' et matériel':''} repris${kept?'':'e'})`);write(h);return d;}
 export function maDesk(k){const h=hq(),ok=MA.deskUp(h.ma,k,maPay(h));if(ok)write(h);return ok;}
 // ---- Accounts: charges, the director's pay, taxes (rules in finance.js) ----
 // When a business starts a new day, its last day is closed: charges and corporate tax leave its cash, the player's pay goes to the player's
@@ -245,7 +246,7 @@ const stateOf=id=>liveState(id)??peek(keyOf(id));
 // What the group buys of each material in a day of the HQ, from the average turnover of its businesses (read from the saves every 3 seconds).
 let useAt=-1e9,useVal={all:{},by:{},tr:{}};
 function computeUses(h){const all={},by={},tr={},mult=FIN.optMult(h.fin.opt,'buy');for(const id of ownedIds()){const o=stateOf(id),kind=kindOf(id);if(!o)continue;
-  const month=FIN.avgMonth(h.fin.year[id],o.lastDay?.revenue),rev=month*MK.DAY/MK.lenOf(kind),T=tr[kind]??={D:0,rev:0,rep:0,day:0,n:0};if(rev>0){T.D+=rev;T.rev+=month;}T.n++;T.day=Math.max(T.day,o.day??0);T.rep=Math.max(T.rep,+o.rep||0);T.note=Math.max(T.note??1,noteOf(kind,o));if(kind==='arcade'&&!T.good){T.good=o.unlocked?.burger?'burger':'fries';T.price=(T.good==='burger'?9:4)*(1+.1*(o.levels?.prix??0));}if(!(rev>0))continue;by[id]={};for(const [k,v] of Object.entries(MK.mixOf(kind,o))){const u=v*rev*mult;by[id][k]=u;all[k]=(all[k]??0)+u;}}return {all,by,tr};}
+  const month=FIN.avgMonth(h.fin.year[id],o.lastDay?.revenue),rev=month*MK.DAY/MK.lenOf(kind),T=tr[kind]??={D:0,rev:0,rep:0,day:0,n:0};if(rev>0){T.D+=rev;T.rev+=month;}T.n++;T.day=Math.max(T.day,o.day??0);T.rep=Math.max(T.rep,+o.rep||0);T.note=Math.max(T.note??1,noteOf(kind,o));if(kind!=='hotel'){const L=o.lastDay,a=+L?.lost>0?+L.lost:0,b=+(L?.served??L?.arrivals)>0?+(L.served??L.arrivals):0;if(a+b>=5)T.lost=Math.max(T.lost??0,a/(a+b));}if(kind==='arcade'&&!T.good){T.good=o.unlocked?.burger?'burger':'fries';T.price=(T.good==='burger'?9:4)*(1+.1*(o.levels?.prix??0));}if(!(rev>0))continue;by[id]={};for(const [k,v] of Object.entries(MK.mixOf(kind,o))){const u=v*rev*mult;by[id][k]=u;all[k]=(all[k]??0)+u;}}return {all,by,tr};}
 function useNow(h,force){const t=Date.now();if(force||t-useAt>3000||t<useAt){useAt=t;useVal=computeUses(h);}return useVal;}
 const usesOf=h=>useNow(h).all;
 // The trades the group is in, and what the competitors do to each (rules in rivals.js): the demand of a business, the texts, and what its page shows.
@@ -259,9 +260,13 @@ const payer=h=>n=>{if(!(n>=0)||h.money<n)return false;h.money-=n;return true;};
 // What the panel shows: treasury, market, uses, and one row per business with its state, its accounts of the year and its cash.
 export function pilotView(){const h=hq(),U=useNow(h),rows={};for(const id of ownedIds()){const o=stateOf(id),y=FIN.yearOf(h.fin.year[id]);rows[id]={o,year:y,use:U.by[id]??{},money:Math.max(0,Math.floor(o?.money??0)),pend:h.pend[id]??0,auto:!!h.buy.auto[id],dg:h.gov.c[id]?.comex.dg?h.gov.c[id].mand:inNet(h,id)?'pr':null,refused:refusedBy(h,id),path:o?pathRow(h,id,o):null};}
  return {money:h.money,m:h.mkt,uses:U.all,rows,r:h.riv,tr:U.tr,off:MA.dealDiscount(h.ma),refused:Object.fromEntries(Object.keys(U.tr).map(k=>[k,BD.kindRefused(h.gov,h.ma,ownedIds(),k)]))};}
+// Money for the competitors: from the till of the business that acts (`from`, shown in its accounts), else from the HQ.
+const payFrom=(h,from)=>n=>{const s=from&&liveState(from);if(s&&s.money>=n&&n>0){s.money-=n;if(s.today)s.today.own=(s.today.own??0)+n;return true;}return payer(h)(n);};
+// Going after the customers of a competitor.
+export function rivLure(id,rid,from=id){const h=hq(),k=kindOf(id),I=useNow(h,true).tr[k],was=h.money;if(!I)return null;const o=RV.lure(h.riv,k,rid,I,payFrom(h,from));if(!o)return null;book(h,'act',h.money-was);note(h,'*',h.money-was,`⚔️ ${RV.LURES[k][0]} : clients de ${o.n}`);write(h);return o;}
 // Competitors: answering an attack, buying one of them, and the two defences.
-export function rivAnswer(id,j){const h=hq(),a=h.riv.att.find(x=>x.id===id),D=a?useNow(h,true).tr[a.kind]?.D??0:0,was=h.money,o=RV.answer(h.riv,id,j,D,payer(h));if(!o)return null;book(h,'act',h.money-was);if(o.pay)note(h,'*',-RV.payOf(o,D),`⚔️ ${o.t}`);write(h);return rivalText(tradesOf(h),a)(o.say);}
-export function rivBuy(kind,id){const h=hq();if(BD.kindRefused(h.gov,h.ma,ownedIds(),kind))return null;const was=h.money,b=RV.buy(h.riv,kind,id,useNow(h,true).tr[kind]?.rev??0,MA.dealDiscount(h.ma),payer(h));if(!b)return null;book(h,'ma',h.money-was);note(h,'*',-b.price,`🤝 Rachat de ${b.n}`);write(h);return b;}
+export function rivAnswer(id,j,from=null){const h=hq(),a=h.riv.att.find(x=>x.id===id),D=a?useNow(h,true).tr[a.kind]?.D??0:0,was=h.money,o=RV.answer(h.riv,id,j,D,payFrom(h,from));if(!o)return null;book(h,'act',h.money-was);if(o.pay)note(h,'*',h.money-was,`⚔️ ${o.t}`);write(h);return rivalText(tradesOf(h),a)(o.say);}
+export function rivBuy(kind,id,from=null){const h=hq();if(BD.kindRefused(h.gov,h.ma,ownedIds(),kind))return null;const was=h.money,b=RV.buy(h.riv,kind,id,useNow(h,true).tr[kind]?.rev??0,MA.dealDiscount(h.ma),payFrom(h,from));if(!b)return null;book(h,'ma',h.money-was);note(h,'*',h.money-was,`🤝 Rachat de ${b.n}`);write(h);return b;}
 export function rivUp(k){const h=hq(),ok=RV.up(h.riv,k,payer(h));if(ok){note(h,'*',0,`${RV.DEF[k].i} ${RV.DEF[k].n} : niveau ${h.riv.lv[k]}`);write(h);}return ok;}
 export function mktReserve(k,days){const h=hq(),use=useNow(h,true).all[k]??0,n=MK.reserve(h.mkt,k,days,use,payer(h));if(n){note(h,'*',0,`📦 Réserve : ${MK.GOODS[k].n.toLowerCase()}`);write(h);}return n;}
 export function mktLock(k){const h=hq(),ok=MK.lock(h.mkt,k);if(ok)write(h);return ok;}
@@ -351,7 +356,7 @@ const expOf=(h,kind)=>{const H=homeYear(h,kind);return h.exp.c[kind]??EX.fresh(H
 export function expKinds(){return [...new Set(ownedIds().filter(id=>stateOf(id)).map(kindOf))];}
 export function expBrief(){const h=hq(),out={};for(const [k,c] of Object.entries(h.exp.c))if(c.scope){const t=EX.totals(c,k,noteNow(h,k)),f=expPart(h,k);out[k]={scope:c.scope,n:EX.sitesOf(c),rev:t.rev,net:t.net*f,sole:soleOf(k)};}return out;}
 export function expView(kind){const h=hq(),T=h.riv.tr[kind],I=useNow(h).tr[kind],c=expOf(h,kind),rev=I?.rev??0,off=MA.dealDiscount(h.ma);
- return {money:h.money,c,note:I?.note??3,home:homeYear(h,kind),part:expPart(h,kind),sec:MK.lenOf(kind),refused:BD.kindRefused(h.gov,h.ma,ownedIds(),kind),
+ return {money:h.money,c,note:I?.note??3,home:homeYear(h,kind),lost:I?.lost??0,part:expPart(h,kind),sec:MK.lenOf(kind),refused:BD.kindRefused(h.gov,h.ma,ownedIds(),kind),
   loc:T?{you:T.you,others:RV.othersOf(T),list:T.list.map(x=>({id:x.id,n:x.n,share:x.share,gain:RV.gainOf(x),big:RV.tooBig(T,x),price:RV.priceOf(h.riv,kind,x,rev,off)}))}:null};}
 // Orders of the panel: 'enter', 'dir', 'loc' (a competitor of the home market), or 'own' | 'buy' | 'fr' | 'ad' in a market.
 export function expDo(kind,what,id,n=1){if(what==='loc')return rivBuy(kind,id);const h=hq(),had=h.exp.c[kind],c=expOf(h,kind),nt=useNow(h,true).tr[kind]?.note??3,pay=payer(h),nm=INFO[kind]?.name;if(!nm||!homeYear(h,kind).n)return 0;

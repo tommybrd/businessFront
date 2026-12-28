@@ -1,6 +1,7 @@
 import {hintOf} from './path.js';
 import {mountDiag} from './diag-ui.js';
 import {mountBilan} from './bilan-ui.js';
+import {mountRivals} from './rivals-ui.js';
 import {campingDiag} from './diag.js';
 import './mobile.js';
 import {startBackground} from './background.js';
@@ -136,6 +137,7 @@ function renderGestion(){const s=state,P=s.pricing,key=JSON.stringify([gTab,P,s.
 $('gestion').addEventListener('click',()=>{$('gestionpanel').hidden=!$('gestionpanel').hidden;$('teampanel').hidden=$('handspanel').hidden=$('reviewspanel').hidden=$('multipanel').hidden=true;scene.setShowMissions(false);gKey='';renderGestion();});$('gestionclose').addEventListener('click',()=>$('gestionpanel').hidden=true);
 mountDiag({after:$('gestion'),read:()=>({...campingDiag(state,ENG),gov:state.gov?.cx}),onOpen:()=>scene.setShowMissions(false)});
 const BILAN=mountBilan({after:$('gestion'),id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
+mountRivals({id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
 // Guest book: the latest reviews left by campers when they leave.
 let reviewKey='';function renderReviews(){const s=state,key=JSON.stringify(s.reviews.slice(0,3))+s.reviews.length;if(key===reviewKey)return;reviewKey=key;const list=$('reviewlist');list.textContent='';
  $('reviewsum').textContent=s.reviews.length?`Note moyenne du camping : ★ ${s.rep.toFixed(1)} sur 5 · ${s.reviews.length} dernier${s.reviews.length>1?'s':''} avis`:'Pas encore d’avis : ils arrivent quand les premiers campeurs repartent.';

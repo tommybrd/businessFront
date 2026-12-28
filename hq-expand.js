@@ -5,6 +5,7 @@ import {expKinds,expView,expDo} from './holding.js';
 import * as EX from './expand.js';
 import {INFO} from './instances.js';
 import {money as fmt,num} from './money.js';
+import {sheetOf,marginOf,backText} from './sheet.js';
 const CSS=`#exppanel{width:min(500px,calc(100vw - 24px));font-size:14.5px;line-height:1.4;overscroll-behavior:contain}#exppanel *{min-width:0;box-sizing:border-box}#exppanel button{font:inherit;color:inherit;border:0;cursor:pointer}#exppanel button:disabled{cursor:not-allowed}#exppanel button:focus-visible{outline:3px solid #2b6fd6;outline-offset:2px}
 #exppanel header button{width:40px;height:40px;border-radius:10px;font-size:16px}#exppanel h3{font-size:16px;margin:12px 0 4px}#exppanel p{font-size:13.5px;color:#4c5b64;margin:5px 0;font-weight:600}
 #exppanel .cos{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:5px;margin:8px 0}#exppanel .cos button{background:#eef2f4;border-radius:11px;min-height:44px;font-size:21px;line-height:1}#exppanel .cos [aria-pressed=true]{background:#26343f}
@@ -21,6 +22,8 @@ const CSS=`#exppanel{width:min(500px,calc(100vw - 24px));font-size:14.5px;line-h
 @media(max-width:600px){#exppanel .kpi{grid-template-columns:repeat(2,1fr)}#exppanel .act{grid-template-columns:repeat(2,1fr)}#exppanel .steps button{font-size:13px}}`;
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),nf=(v,d=1)=>v.toLocaleString('fr-FR',{maximumFractionDigits:d}),pct=v=>v>0&&v<.1?'moins de 0,1 %':`${nf(v,v<10?1:0)} %`,COL=['#2f7d46','#c2571a','#7a4cc0','#2b6fb0','#8796a0'];
 const wait=(n,sec)=>`${n} mois`+(n*sec<90?'':` (${Math.round(n*sec/60)} min)`);
+// A local competitor in one line: what it brings every year, and when it is paid back.
+function buyNote(r,L,V,kind){const H=V.home;if(!(H.rev>0))return `+${r.gain} points de marché`;const s=sheetOf({price:r.price,year:H.rev,more:r.gain/L.you,margin:marginOf(kind,{n:H.n,revenue:H.rev,net:H.net}),lost:V.lost});return `+${r.gain} points · ${s.profit<0?'− ':'+ '}${fmt(Math.abs(s.profit))} de bénéfice par an · remboursé ${backText(s)}`;}
 export function mountExpand({panel,body,onChange}){document.head.append(Object.assign(document.createElement('style'),{textContent:CSS}));
  let kind=null,view=null,qty=1,how=false,key='',say='',sayAt=0,V=null;const held=holdDraw(panel);
  const word=n=>n>1?EX.TRADE[kind].many:EX.TRADE[kind].one,you=()=>V.loc?.you??0,part=i=>EX.heldShare(V.c,kind,i,V.note,you());
@@ -31,7 +34,7 @@ export function mountExpand({panel,body,onChange}){document.head.append(Object.a
   return `<div class="gate"><b>${X.i} Devenir une entreprise ${X.f}</b><ul>${li(a>=X.need[0],`${X.need[0]} % du marché ${X.need[1]} (vous : ${pct(a)})`)}${li(V.note>=EX.NOTE,`Note de ${EX.NOTE} au moins (vous : ${nf(V.note)})`)}${li(V.money>=cost,`${fmt(cost)} pour ${X.what}`)}${V.refused?li(false,'L’accord de vos actionnaires (voir 👔 Direction)'):''}</ul><button type="button" class="b g" data-do="enter" ${ok&&!V.refused&&V.money>=cost?'':'disabled'}>${X.go} · ${fmt(cost)}</button></div>`;}
  function local(){const L=V.loc;if(!L)return `<h3>Votre marché local</h3><p>Vos premiers concurrents arrivent après quelques jours d’ouverture. Vous verrez ici leurs parts, et vous pourrez les racheter.</p>`;
   return `<h3>Votre marché local</h3>${bar([[L.you,COL[0]],...L.list.map((r,i)=>[r.share,COL[i%3+1]]),[L.others,COL[4]]])}<div class="row"><s style="background:${COL[0]}"></s><span>${INFO[kind].name}<small>vous</small></span><b>${pct(L.you)}</b></div>`
-   +L.list.map((r,i)=>`<div class="row"><s style="background:${COL[i%3+1]}"></s><span>${esc(r.n)} · ${pct(r.share)}<small>${r.big?'rachat refusé : vous dépasseriez 60 %':`rachat : +${r.gain} points, +${Math.round(100*r.gain/L.you)} % de clients`}</small></span>${btn('loc:'+r.id,'','Racheter',r.price,r.big||V.refused)}</div>`).join('')
+   +L.list.map((r,i)=>`<div class="row"><s style="background:${COL[i%3+1]}"></s><span>${esc(r.n)} · ${pct(r.share)}<small>${r.big?'rachat refusé : vous dépasseriez 60 %':buyNote(r,L,V,kind)}</small></span>${btn('loc:'+r.id,'','Racheter',r.price,r.big||V.refused)}</div>`).join('')
    +`<div class="row"><s style="background:${COL[4]}"></s><span>Les petits indépendants<small>sans marque</small></span><b>${pct(L.others)}</b></div>`;}
  function market(id){const c=V.c,I=EX.infoOf(kind,id),m=c.mk[id],u=EX.UNIT[I.sc],open=EX.isOpen(c,id),v=EX.share(c,kind,id,V.note),k=(100-v)/100,rs=m.riv.map((r,i)=>[r*k,COL[i+1]]),P=w=>EX.price(c,kind,id,w),has=m.own+m.fr+m.q.length,
    q=m.q.map(j=>`${j[0]==='own'?'🏗️':'🤝'} ${num(j[2]*u)} dans ${wait(j[1],V.sec)}`).join(', '),more=EX.adds(c,kind,id,V.note);

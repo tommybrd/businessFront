@@ -25,12 +25,12 @@ function marketRows(V,out){const {m,uses,money}=V;for(const e of m.ev){if(m.ans[
   const o=[],loss=use*(e.m-1),have=MK.daysOf(m,e.k,use);if(have>=len-.25)continue;
   const n=Math.min(Math.ceil(need-have),Math.floor(room*2)/2),cost=MK.reserveCost(m,e.k,n,use);
   if(!on&&G.st&&n>=.5)o.push({t:`Faire ${days(n)} de réserve`,s:`Payée au prix d’aujourd’hui${e.short?', livraisons couvertes':''}${n+have<need-.25?` · la place manque pour les ${need} jours`:''}`,v:usd(cost),off:money<cost,run:()=>HO.mktReserve(e.k,n)&&`${store.i} ${days(n)} de ${name} en réserve au QG. Vos entreprises y puiseront toutes seules.`});
-  if(!on&&!MK.locked(m,e.k))o.push({t:`Bloquer le prix ${MK.LOCK_DAYS} jours`,s:`${pc(MK.LOCK-1)} au lieu de ${pc(e.m-1)}${e.short?', mais livraisons lentes':''}`,v:usd(use*(MK.LOCK-1))+' / jour',run:()=>HO.mktLock(e.k)&&`${G.i} Prix bloqué pendant ${MK.LOCK_DAYS} jours : ${name}.`});
+  if(!on&&!MK.locked(m,e.k))o.push({t:`Bloquer le prix ${MK.LOCK_DAYS} jours`,s:`${pc(MK.LOCK-1)} au lieu de ${pc(e.m-1)}${e.short?', mais livraisons lentes':''}`,v:usd(use*(MK.LOCK-1)*MK.LOCK_DAYS)+' en tout',run:()=>HO.mktLock(e.k)&&`${G.i} Prix bloqué pendant ${MK.LOCK_DAYS} jours : ${name}.`});
   const P=MK.productOf(e.k),shops=P?who.filter(id=>kindOf(id)==='arcade'&&shareOf(V.rows[id].o,P)>0):[];
-  if(shops.length){const gain=shops.reduce((t,id)=>t+dayRev(V,id)*shareOf(V.rows[id].o,P)*MK.RIVALS,0),W={burger:'Burger',nuggets:'Nuggets',icecream:'Glace',coffee:'Café'}[P];o.push({t:'Suivre les concurrents',s:`${W} à ${pc(MK.RIVALS)} pendant la hausse, puis retour à votre prix`,v:`+${usd(gain)} / jour`,run:()=>HO.mktFollow(e.id)&&`${G.i} ${W} : ${on?'le prix suit les concurrents':'le prix montera avec celui des concurrents'}, puis reviendra tout seul.`});}
+  if(shops.length){const gain=shops.reduce((t,id)=>t+dayRev(V,id)*shareOf(V.rows[id].o,P)*MK.RIVALS,0),W={burger:'Burger',nuggets:'Nuggets',icecream:'Glace',coffee:'Café'}[P];o.push({t:'Suivre les concurrents',s:`${W} à ${pc(MK.RIVALS)} pendant la hausse, puis retour à votre prix`,v:`+${usd(gain*len)} en tout`,run:()=>HO.mktFollow(e.id)&&`${G.i} ${W} : ${on?'le prix suit les concurrents':'le prix montera avec celui des concurrents'}, puis reviendra tout seul.`});}
   if(!o.length)continue;
   out.push({id:'ev'+e.id,b,who,pick:o.map((x,j)=>[j,x.t.startsWith('Faire')?cost:0]),i:G.i,lvl:'red',t:`${e.short?'Pénurie':'Hausse'} : ${name}`,sub:on?`En cours, encore ${MK.left(e.to-m.t)}`:`Dans ${MK.left(e.from-m.t)}, pendant ${days(e.to-e.from)}`,v:'−'+usd(loss*len),vs:'si rien',
-   d:`${e.why} Prix ${pc(e.m-1)}${e.short?' et livraisons deux fois plus lentes':''}.${e.k==='viande'&&shops.some(id=>V.rows[id].o.unlocked?.farm)?' Votre élevage n’est pas touché.':''}`,no:`Sans réponse : environ ${usd(loss)} de plus par jour${e.short&&e.k==='viande'?', et des steaks qui manquent aux heures de pointe':''}.`,o});}}
+   d:`${e.why} Prix ${pc(e.m-1)}${e.short?' et livraisons deux fois plus lentes':''}.${e.k==='viande'&&shops.some(id=>V.rows[id].o.unlocked?.farm)?' Votre élevage n’est pas touché.':''}`,no:`Sans réponse : environ ${usd(loss*Math.max(.5,e.to-Math.max(m.t,e.from)))} de plus en tout${e.short&&e.k==='viande'?', et des steaks qui manquent aux heures de pointe':''}.`,o});}}
 // Turnover of a business in a day of the HQ.
 export const dayRev=(V,id)=>{const y=V.rows[id].year,r=y.n?y.revenue/MONTHS:V.rows[id].o?.lastDay?.revenue??0;return r*MK.DAY/MK.lenOf(kindOf(id));};
 function billRows(V,out){const list=HO.groupBills().filter(b=>b.late&&!b.queued),by={};for(const b of list)(by[b.id]??=[]).push(b);
@@ -64,14 +64,16 @@ const BY={
    o:[{t:'Signer',s:'Colis payés 25 % de plus',v:'+'+usd(x.bonus*branches(s)),run:()=>order(id,['sign:'+x.id])&&`🤝 Contrat signé avec ${x.name}.`},{t:'Refuser',s:'Une autre offre prendra sa place',v:'',run:()=>{HO.pilotNote({no:key});return 'Offre refusée.';}}]});}};
 // ---- The competitors (rivals.js): the attacks as decisions, and what the « Rivaux » tab shows. V.r: their record, V.tr: the trades of the group.
 const bizOf=(V,kind)=>Object.keys(V.rows).filter(id=>kindOf(id)===kind).sort((a,b)=>dayRev(V,b)-dayRev(V,a));
-export function attack(V,a){const r=V.r,d=RV.defOf(a),D=V.tr[a.kind]?.D??0,T=HO.rivalText(V.tr,a),on=RV.live(r,a),cost=RV.attackCost(r,a,D),o=RV.ansOf(a),l=RV.loyal(r),pts=n=>`${String(Math.round(n*10)/10).replace('.',',')} point${n>=2?'s':''}`;
- return {id:a.id,on,ans:!!o,perm:!!d.perm,i:d.i,t:`${RV.rivalOf(r,a).n} ${d.verb}`,when:on?`Encore ${MK.left(a.to-r.t)}`:`Dans ${MK.left(a.from-r.t)}`,cost,left:o?cost*o.k+(o.own??0)*D:cost,d:T(d.d),
-  no:d.perm?`Sans réponse : ${pts(d.perm*l)} de part de marché perdus pour de bon, environ ${usd(cost)} par jour.`:`Sans réponse : ${d.loss?`${Math.round(d.loss*l*100)} % de clients en moins, `:''}environ ${usd(cost)} par jour.`,
+// Days of the HQ in a year of this trade: what an attack or a material costs is told over the whole attack, or over a year.
+export const yearOf=kind=>12*MK.lenOf(kind)/MK.DAY;
+export function attack(V,a){const r=V.r,d=RV.defOf(a),D=V.tr[a.kind]?.D??0,T=HO.rivalText(V.tr,a),on=RV.live(r,a),cost=RV.attackCost(r,a,D),o=RV.ansOf(a),l=RV.loyal(r),N=d.perm?yearOf(a.kind):Math.max(0,a.to-Math.max(r.t,a.from)),per=d.perm?'par an':'en tout',pts=n=>`${String(Math.round(n*10)/10).replace('.',',')} point${n>=2?'s':''}`;
+ return {id:a.id,on,ans:!!o,perm:!!d.perm,i:d.i,t:`${RV.rivalOf(r,a).n} ${d.verb}`,when:on?`Encore ${MK.left(a.to-r.t)}`:`Dans ${MK.left(a.from-r.t)}`,cost,left:o?cost*o.k+(o.own??0)*D:cost,sum:cost*N,leftSum:(o?cost*o.k+(o.own??0)*D:cost)*N,per,d:T(d.d),
+  no:d.perm?`Sans réponse : ${pts(d.perm*l)} de part de marché perdus pour de bon, environ ${usd(cost*N)} par an.`:`Sans réponse : ${d.loss?`${Math.round(d.loss*l*100)} % de clients en moins, `:''}environ ${usd(cost*N)} en tout.`,
   pick:(()=>{const n=d.perm?12:Math.max(0,a.to-Math.max(r.t,a.from)),all=x=>RV.payOf(x,D)+(cost*x.k+(x.own??0)*D)*n;return d.o.map((x,j)=>[j,RV.payOf(x,D),all(x)]).filter(p=>p[2]<cost*n).sort((p,q)=>p[2]-q[2]);})(),
-  o:d.o.map((x,j)=>({t:x.t,s:T(x.s),v:x.pay?usd(RV.payOf(x,D)):`−${usd(x.own*D)} / jour`,off:V.money<RV.payOf(x,D),run:()=>HO.rivAnswer(a.id,j)}))};}
+  o:d.o.map((x,j)=>({t:x.t,s:T(x.s),v:x.pay?usd(RV.payOf(x,D)):`−${usd(x.own*D*N)} en tout`,cost:RV.payOf(x,D),off:V.money<RV.payOf(x,D),run:()=>HO.rivAnswer(a.id,j)}))};}
 export const buyOut=(V,kind,x)=>{const rev=V.tr[kind]?.rev??0,price=RV.priceOf(V.r,kind,x,rev,V.off);return {price,full:RV.priceOf(V.r,kind,{...x,f:100},rev,V.off),gain:RV.gainOf(x),big:RV.tooBig(V.r.tr[kind],x),no:!!V.refused?.[kind],run:()=>{const b=HO.rivBuy(kind,x.id);return b&&`${b.n} rejoint votre groupe : +${b.gain} point${b.gain>1?'s':''} de part de marché.`;}};};
 function rivalRows(V,out){const r=V.r;for(const a of r.att){const who=bizOf(V,a.kind);if(!who.length||a.ans!=null||!RV.seen(r,a)||!(V.tr[a.kind]?.D>0))continue;const x=attack(V,a);
-  out.push({id:'riv:'+a.id,b:who[0],who,i:x.i,lvl:x.on||RV.defOf(a).s===0?'red':'am',t:x.t,sub:x.when,v:'−'+usd(x.cost),vs:'par jour',pick:x.pick,d:x.d,no:x.no,o:x.o});}
+  out.push({id:'riv:'+a.id,b:who[0],who,i:x.i,lvl:x.on||RV.defOf(a).s===0?'red':'am',t:x.t,sub:x.when,v:'−'+usd(x.sum),vs:x.per,pick:x.pick,d:x.d,no:x.no,o:x.o});}
  for(const [kind,T] of Object.entries(r.tr)){const who=bizOf(V,kind);if(who.length)for(const x of T.list){const key='weak:'+x.id;if(x.f>=RV.WEAK||V.m.no.includes(key))continue;const B=buyOut(V,kind,x);if(B.big||B.no)continue;
   out.push({id:key,b:who[0],who,i:'🤝',lvl:'ok',t:`${x.n} est à bout de forces`,sub:'À racheter',v:usd(B.price),vs:`au lieu de ${usd(B.full)}`,pick:[[0,B.price]],d:`Ses attaques l’ont épuisé. Ses clients rejoindraient ${labelOf(who[0])}.`,no:'Sans réponse : il se refait une santé en quelques jours et son prix remonte.',
    o:[{t:'Le racheter',s:`+${B.gain} point${B.gain>1?'s':''} de part de marché`,v:usd(B.price),off:V.money<B.price,run:B.run},{t:'Laisser passer',s:'L’offre reste visible dans l’onglet Rivaux',v:'',run:()=>{HO.pilotNote({no:key});return `${x.n} reste votre concurrent.`;}}]});}}}
@@ -88,8 +90,8 @@ export function decisions(V){const out=[];rivalRows(V,out);marketRows(V,out);bil
 // Runs a choice and remembers it under « Réglé ». Returns the text shown to the player.
 export function decide(d,j){const o=d?.o?.[j];if(!o||o.off)return null;const r=o.run();if(!r)return null;HO.pilotNote({done:d.i&&!r.startsWith(d.i)&&!/^\p{Emoji_Presentation}/u.test(r)?`${d.i} ${r}`:r});return r;}
 // ---- Figures of the panel ----
-export function summary(V){let net=0,known=false;for(const r of Object.values(V.rows))if(r.year.n){net+=r.year.net;known=true;}const extra=Object.keys(V.uses).reduce((t,k)=>t+V.uses[k]*(MK.costNow(V.m,k)-1),0),stock=Object.values(V.m.res).reduce((t,r)=>t+r.q*r.pay,0);
- const riv=Object.keys(V.r.tr).reduce((t,k)=>t+rivalLoss(V,k),0);
+export function summary(V){let net=0,known=false;for(const r of Object.values(V.rows))if(r.year.n){net+=r.year.net;known=true;}const extra=Object.keys(V.rows).reduce((t,id)=>t+extraOf(V,id)*yearOf(kindOf(id)),0),stock=Object.values(V.m.res).reduce((t,r)=>t+r.q*r.pay,0);
+ const riv=Object.keys(V.r.tr).reduce((t,k)=>t+rivalLoss(V,k)*yearOf(k),0);
  return {money:V.money,net:known?net:null,extra,stock,riv};}
 export const extraOf=(V,id)=>Object.entries(V.rows[id].use).reduce((t,[k,u])=>t+u*(MK.costNow(V.m,k)-1),0);
 // Materials, the ones that need attention first.

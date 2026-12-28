@@ -12,6 +12,7 @@ import {AUTO_NAMES,UPG} from './biz-core.js';
 import * as TEAM from './team-ui.js';
 import {money as fmtM,num as fmtN} from './money.js';
 import {mountBilan} from './bilan-ui.js';
+import {mountRivals} from './rivals-ui.js';
 import {makeCards} from './biz-cards.js';
 import {makeTileBuyer} from './biz-tiles.js';
 // The page of a desk business (SaaS, YouTuber): HUD, the director's controls, the "Équipe" and company panels, the report of each quarter and year and the local save.
@@ -108,7 +109,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  const act=o=>{if(o.startsWith('shop:')?game.buy(state,o.slice(5)):game.act(state,o)){upKey='';drawCards();}},CARDS=makeCards(act);const drawPanel=p=>CARDS.draw($('p-'+p.id).querySelector('.cards'),p.view(state));
  function drawCards(){for(const p of game.panels??[])if(!$('p-'+p.id).hidden)drawPanel(p);if(touched)showCard();}
  for(const p of game.panels??[]){const box=$('p-'+p.id);$('b-'+p.id).addEventListener('click',()=>{closeAll(box.id);closeCard();box.hidden=!box.hidden;if(!box.hidden)drawPanel(p);});box.querySelector('header button').addEventListener('click',()=>box.hidden=true);}
- $('dock').classList.add('many');const BILAN=mountBilan({after:$('up'),id:game.id,read:()=>state,onOpen:()=>{closeAll();closeCard();}});panels.push('bilanpanel');
+ $('dock').classList.add('many');const BILAN=mountBilan({after:$('up'),id:game.id,read:()=>state,onOpen:()=>{closeAll();closeCard();}});panels.push('bilanpanel');mountRivals({id:game.id,read:()=>state,onOpen:()=>{closeAll();closeCard();}});panels.push('rivpanel');
  let touched=null;const card=el('section','panel objcard');card.hidden=true;document.body.append(card);
  function closeCard(){touched=null;card.hidden=true;scene.select(null);}
  function showCard(){const c=game.card?.(state,touched);if(!c){closeCard();return;}card.hidden=false;let hd=card.querySelector('header');if(!hd){hd=el('header');const x=el('button',null,'✕');x.setAttribute('aria-label','Fermer');x.onclick=closeCard;hd.append(el('b'),x);card.append(hd,el('div','cards'));}hd.firstChild.textContent=c.title;CARDS.draw(card.querySelector('.cards'),[...c.rows,...gearRows()]);}

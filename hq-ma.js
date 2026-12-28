@@ -1,6 +1,7 @@
 // The M&A panel of the HQ: what each business is worth and why, selling it, opening its capital, the stock market, competitors to buy and
 // the levels of the desk. Rules in ma.js, money and saves in holding.js; the offices (which business is where) belong to hq.js (`ctx`).
 import {holdDraw} from './hold.js';
+import {sheetOf,sheetRows,sheetWarn,marginOf,keepRows} from './sheet.js';
 import {maView,maSale,maAccept,maIpo,maSellShares,maBuyShares,maBuyDeal,maDesk} from './holding.js';
 import {COMPANIES} from './companies.js';
 import {kindOf,labelOf,iconOf} from './instances.js';
@@ -9,6 +10,7 @@ import {money as fmtM,num as fmtN} from './money.js';
 const fmt=v=>fmtM(v),pct=v=>Math.round(v*100)+' %';
 const el=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
 const TABS=[['value','💎 Valeur'],['sell','🤝 Cession'],['market','🔔 Bourse'],['buy','🛒 Rachats'],['desk','🛠️ Comptoir']];
+const ok0=(d,V)=>V.money>=d.price,sheet=rows=>{const s=el('div','sheet');for(const [a,v,c] of rows){const r=el('div',c||null);r.append(el('span',null,a),el('b',null,v));s.append(r);}return s;};
 const co=id=>COMPANIES.find(c=>c.id===kindOf(id)),nameOf=id=>`${iconOf(id)} ${labelOf(id)}`;
 function spark(hist){const w=84,h=30,mn=Math.min(...hist),mx=Math.max(...hist),ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('width',w);svg.setAttribute('height',h);
  const pl=document.createElementNS(ns,'polyline');pl.setAttribute('points',hist.map((v,i)=>`${(i/Math.max(1,hist.length-1)*w).toFixed(1)},${(h-2-(v-mn)/Math.max(.01,mx-mn)*(h-4)).toFixed(1)}`).join(' '));
@@ -62,13 +64,13 @@ export function mountMa({panel,tabs,body,ctx,onChange}){let tab='value',key='';
     body.append(d);}}
   else if(tab==='buy'){const left=Math.max(0,Math.ceil((M.deals[0]?.until??now)-now)/60000);
    body.append(sum([['Trésorerie du QG',fmt(V.money)],['Entreprises à reprendre',`${M.deals.length} (réseau : ${dealCount(M)})`],['Remise des avocats',`−${pct(dealDiscount(M))}`]]));
-   body.append(el('p',null,'Des concurrents à racheter. Fusionnez-les avec une de vos entreprises du même métier (leur clientèle s’ajoute, sans limite, et leur trésorerie lui est versée), ou gardez-les comme une entreprise de plus du groupe, sous leur nom, dans un bureau libre.'));
+   body.append(el('p',null,'Deux façons de reprendre un concurrent. Fusionner : ses clients et sa trésorerie vont à une de vos entreprises du même métier. Garder : il devient une entreprise de plus, à aménager dans un bureau libre.'));
    for(const d0 of M.deals){const same=ids.filter(id=>kindOf(id)===d0.kind),slot=ctx.freeSlot()>=0,c=co(d0.kind),d=el('div','xfer');
-    d.append(el('b',null,`${c?.icon??''} ${d0.name} · ${SECTORS[d0.kind].label} · ${d0.tag}`));
+    d.append(el('b',null,`${c?.icon??''} ${d0.name} · ${SECTORS[d0.kind].label} · ${d0.tag}`));if(!ok0(d0,V))d.append(el('small','down',`Il manque ${fmt(d0.price-V.money)} à la trésorerie du QG.`));
     d.append(el('small',null,`Recettes ${fmt(d0.rev*12)} par an · trésorerie ${fmt(d0.cash)} · clientèle +${pct(d0.clients)} · offre valable ${Math.max(0,Math.ceil((d0.until-now)/60000))} min`));
     const row=el('div','btns'),ok=V.money>=d0.price;
-    for(const id of same)row.append(btn(`➕ Fusionner avec ${labelOf(id)} · ${fmt(d0.price)}`,()=>maBuyDeal(d0.id,id),ok&&!R[id].refused));if(same.length&&same.every(id=>R[id].refused))d.append(el('small','down','Vos actionnaires refusent cette fusion : remontez leur confiance dans 👔 Direction.'));
-    row.append(btn(`🏢 Garder « ${d0.name} » dans un bureau · ${fmt(d0.price)}`,()=>{if(ctx.freeSlot()<0)return;const t=ctx.nextId(d0.kind);if(maBuyDeal(d0.id,t))ctx.adopt(d0.kind,d0.name);},ok&&slot));
+    for(const id of same){const y=R[id].year,sh=sheetOf({price:d0.price,cash:d0.cash,year:y.revenue,more:d0.clients/R[id].demand,margin:marginOf(d0.kind,y),lost:R[id].lost});d.append(el('b','shh',`➕ Fusionner avec ${labelOf(id)}`),y.revenue>0?sheet(sheetRows(sh)):el('small',null,'Cette entreprise n’a pas encore de ventes : ses comptes diront ce que la fusion rapporte.'));const w=y.revenue>0?sheetWarn(sh):'';if(w)d.append(el('small','down','⚠️ '+w));const g=el('div','btns');g.append(btn(`Fusionner · ${fmt(d0.price)}`,()=>maBuyDeal(d0.id,id),ok&&!R[id].refused));d.append(g);}if(same.length&&same.every(id=>R[id].refused))d.append(el('small','down','Vos actionnaires refusent cette fusion : remontez leur confiance dans 👔 Direction.'));
+    d.append(el('b','shh',`🏢 Garder « ${d0.name} » dans un bureau`),sheet(keepRows(d0)));row.append(btn(`Garder · ${fmt(d0.price)}`,()=>{if(ctx.freeSlot()<0)return;const t=ctx.nextId(d0.kind);if(maBuyDeal(d0.id,t))ctx.adopt(d0.kind,d0.name);},ok&&slot));
     if(!slot)d.append(el('small',null,'Aucun bureau libre pour la garder à part : construisez-en un au bout du hall.'));d.append(row);body.append(d);}
    if(!M.deals.length)body.append(el('p',null,'Aucune affaire pour le moment : revenez dans quelques minutes.'));
    body.append(el('small',null,`Nouvelles affaires toutes les ${Math.round(8/(1+.25*M.level.network))} min environ${left?'':''}.`));}
