@@ -43,7 +43,7 @@ store.set('marketfront-holding', JSON.stringify({ v: 2, money: 5e6, pend: {}, ru
 const save = () => store.set(key, JSON.stringify(s)); let day = s.day; const play = n => { const end = s.day + n; while (s.day < end) { E.step(m, s, .1); if (s.day !== day) { day = s.day; HO.settleClosed('bakery', s); save(); } } };
 save(); HO.settleClosed('bakery', s); play(10);
 { const before = HO.boardView().rows.bakery; assert(before && before.rev > 0 && before.cost === 0, 'le QG voit l’entreprise et son chiffre d’affaires');
-  const hq0 = HO.holdingMoney(), got = HO.boardDo('bakery', 'sell', 'fund'); assert(got > 0 && HO.holdingMoney() === hq0 + got && near(HO.boardView().rows.bakery.L.fund, .05), `vendre 5 % à un fonds : ${got} $ au QG`);
+  const hq0 = HO.holdingMoney(), got = HO.boardDo('bakery', 'sell', 'fund'); assert(got > 0 && HO.holdingMoney() === hq0 + got && near(HO.boardView().rows.bakery.L.fund, .05), `vendre 5 % à un fonds : ${got} € au QG`);
   for (const k of BD.ALL) assert(HO.boardDo('bakery', 'hire', k, 1), `${BD.SEATS[k].n} : nomination`); assert(!HO.boardDo('bakery', 'hire', 'fin', 2), 'un seul membre par poste');
   play(1); assert(s.gov?.cx?.length === 5 && s.gov.spd > 1 && s.gov.sale > 1, 'l’entreprise reçoit les effets et la liste de son comex');
   assert(FIN.yearOf(rec().fin.year.bakery).comex > 0, 'les salaires du comex sont dans ses comptes');
@@ -54,7 +54,7 @@ console.log('— Direction générale');
   const lv = JSON.stringify(s.lv ?? s.levels ?? {}), q = HO.holdingMoney(); DG.invest(); assert(HO.holdingMoney() === q && !rec().gov.c.bakery.acts.length, 'prudente : elle n’investit pas');
   HO.boardDo('bakery', 'mand', 'eq'); const v = HO.dgView('bakery'); assert(near(v.left, Math.floor(v.money * .1), 1.01), 'équilibrée : au plus 10 % de la caisse par mois'); void lv;
   let spent = 0; BG.engineOf('bakery'); await new Promise(r => setTimeout(r, 50)); for (let i = 0; i < 40; i++) DG.direct(); const after = JSON.parse(store.get(key)); spent = 3e5 - after.money; assert(rec().gov.c.bakery.acts.length > 0, `elle agit et le note (${rec().gov.c.bakery.acts[0]})`);
-  assert(spent > 0 && spent <= v.left + 1, `elle dépense dans son budget (${Math.round(spent)} $ sur ${v.left} $)`);
+  assert(spent > 0 && spent <= v.left + 1, `elle dépense dans son budget (${Math.round(spent)} € sur ${v.left} €)`);
   assert(q - HO.holdingMoney() <= v.hqLeft + 1, 'et dans celui du QG');
   assert(BD.KEYS.every(k => BD.tipOn(rec().gov.c.bakery, k)) || HO.dgView('bakery').hqLeft < HO.dgView('bakery').tip, 'elle suit les conseils de ses membres');
   assert(HO.boardDo('bakery', 'fire', 'dg') && HO.dgView('bakery') === null, 'remerciée, elle ne décide plus'); }
@@ -67,7 +67,7 @@ console.log('— Comex d’un réseau');
     c.cx = BD.netEffects(gov, kind, rev, BD.costOf(gov, rev)); const Q = X.parts(c, kind, 4), real = pre(Q) - pre(P), said = BD.gains(gov, BD.reach(rev) * P.own); worst = Math.min(worst, real / said); best = Math.max(best, real / said); top = Math.max(top, Q.net / (Q.own + Q.roy)); }
   assert(worst > .6 && best < 1.35, `le gain annoncé est le gain réel (de ${Math.round(worst * 100)} à ${Math.round(best * 100)} %)`); assert(top < .36, `la marge reste raisonnable (au plus ${Math.round(top * 100)} %)`);
   edit(h => { h.ma.out.bakery = 0; h.money = 5e6; h.gov.c.bakery = full(1); h.gov.c.bakery.need = { fin: [.5, 'x'], ops: [.5, 'x'], com: [.5, 'x'], qual: [.5, 'x'] }; }); const a = HO.boardView().rows.bakery; assert(!a.lead && HB.comexTitle(a) === 'Comex', 'un seul établissement : un comex simple');
-  edit(h => { h.exp.c.bakery = net('bakery', 1); }); const b = HO.boardView().rows.bakery, V = HO.netView('bakery'); assert(b.lead?.scope === 1 && HB.comexTitle(b) === 'Comex régional' && b.rev > a.rev && b.cost > a.cost && b.gain > a.gain, `en régional, il dirige tout le réseau (salaires ${Math.round(a.cost)} → ${Math.round(b.cost)} $)`);
+  edit(h => { h.exp.c.bakery = net('bakery', 1); }); const b = HO.boardView().rows.bakery, V = HO.netView('bakery'); assert(b.lead?.scope === 1 && HB.comexTitle(b) === 'Comex régional' && b.rev > a.rev && b.cost > a.cost && b.gain > a.gain, `en régional, il dirige tout le réseau (salaires ${Math.round(a.cost)} → ${Math.round(b.cost)} €)`);
   assert(b.c.need.fin[1] !== 'x' && V.c.cx.pay > 0 && V.c.cx.s > 1, 'ses postes regardent le réseau, et l’améliorent'); const pilot = a.rev / b.rev; assert(near(V.c.cx.pay + b.cost * pilot, b.cost, 3), 'le pilote et le réseau se partagent les salaires, sans les payer deux fois');
   const w0 = HO.netView('bakery').c.cx.pay; HO.boardDo('bakery', 'fire', 'com'); assert(HO.netView('bakery').c.cx.pay < w0, 'un départ se voit tout de suite dans le réseau');
   for (const sc of [1, 2, 3]) { edit(h => { h.exp.c.bakery = net('bakery', sc); }); const r = HO.boardView().rows.bakery; for (const open of [null, 'com']) { const t = HB.comexHtml(r, 'bakery', { open, money: 1e6, mand: true }); if (/undefined|NaN|null/.test(t)) { console.error(t.match(/.{80}(undefined|NaN|null).{40}/)?.[0]); process.exit(1); } } assert(r.lead.zones.length === sc * 3 && HB.comexTitle(r) === ['', 'Comex régional', 'Comex national', 'Comex mondial'][sc], `${HB.comexTitle(r)} : ${r.lead.zones.length} zones`); }

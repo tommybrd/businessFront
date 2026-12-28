@@ -319,10 +319,10 @@ function playerExtras(s,a,dt){const calm=dt/(s.pace||1);
  // Walking over a spot on the floor wipes it.
  if(s.dirt.length&&a.moving&&wipe(s,a.x,a.z,.8)&&cleanliness(s)>=100)popup(s,'✨ Sol impeccable',a.x,a.z,'info');
  // Office desk: standing there pays the bills, oldest first, as long as the account covers them.
- s.deskCool-=dt;if(s.deskCool<=0&&near(a,DESK,1.7)){const b=s.bills[0];if(b&&wallet(s)>=b.amount){spend(s,b.amount);s.today.bills+=b.amount;s.bills.shift();s.deskCool=.35;popup(s,`🧾 ${b.label} −${b.amount} $`,DESK[0],DESK[1],'info');}}
+ s.deskCool-=dt;if(s.deskCool<=0&&near(a,DESK,1.7)){const b=s.bills[0];if(b&&wallet(s)>=b.amount){spend(s,b.amount);s.today.bills+=b.amount;s.bills.shift();s.deskCool=.35;popup(s,`🧾 ${b.label} −${b.amount} €`,DESK[0],DESK[1],'info');}}
  // A broken machine is repaired by standing next to it for a moment, its two trays included (they are 2 m away).
  const ev=s.event;if(ev?.kind==='panne'){const st=s.stations[ev.id];if(st?.broken&&(near(a,STATIONS[ev.id].pos,REPAIR_REACH)||near(a,unitPos(ev.id,st.broken.u??0),REPAIR_REACH))){st.broken.fix+=dt;if(st.broken.fix>=REPAIR){delete st.broken;s.event=null;popup(s,'🔧 Réparé !',a.x,a.z,'info');}}}if(s.unlocked.megaphone&&s.rushCool<=0&&near(a,MEGAPHONE,.9)){s.rush=RUSH.length;s.rushCool=RUSH.cooldown;popup(s,'📣 RUSH !',MEGAPHONE[0],MEGAPHONE[1],'info');}
- REGISTERS.forEach((r,i)=>{if(s.piles[i]>0&&near(a,r.cash,1.2)){const take=Math.round(s.piles[i]);if(s.unlocked.safe)s.safe+=s.piles[i];else s.money+=s.piles[i];s.piles[i]=0;popup(s,`💵 +${take} $${s.unlocked.safe?' → 🔐':''}`,r.cash[0],r.cash[1]);}});
+ REGISTERS.forEach((r,i)=>{if(s.piles[i]>0&&near(a,r.cash,1.2)){const take=Math.round(s.piles[i]);if(s.unlocked.safe)s.safe+=s.piles[i];else s.money+=s.piles[i];s.piles[i]=0;popup(s,`💶 +${take} €${s.unlocked.safe?' → 🔐':''}`,r.cash[0],r.cash[1]);}});
  let on=null;for(const u of visibleUnlocks(s)){if(!near(a,u.pos,.95)||wallet(s)<1)continue;on=u.key;if(a.buyKey!==u.key){a.buyKey=u.key;a.buyT=0;}a.buyT+=calm;if(!(s.paid[u.key]>0)&&a.buyT<BUY_DELAY)break;const left=u.price-(s.paid[u.key]??0),pay=Math.min(left,Math.floor(wallet(s)),Math.max(1,Math.ceil(u.price*calm*1.4)));
   spend(s,pay);s.paid[u.key]=(s.paid[u.key]??0)+pay;if(s.paid[u.key]>=u.price){delete s.paid[u.key];u.level?levelUp(s,u):unlock(s,u);}break;}
  if(!on){a.buyKey=null;a.buyT=0;}}
@@ -392,7 +392,7 @@ export const MISSIONS=[
  {id:'coffeeRun',label:'Machine à café → étagère',icon:'☕→🛒',needs:'coffee'},
  {id:'trays',label:'Débarrasser les tables → plonge',icon:'🍽️→🧽',needs:'terrace'},
  {id:'drive',label:'Étagères → drive',icon:'🛒→🚗',needs:'drive'},
- {id:'cashRun',label:'Caisses → coffre-fort',icon:'💵→🔐',humans:true,needs:'safe'},
+ {id:'cashRun',label:'Caisses → coffre-fort',icon:'💶→🔐',humans:true,needs:'safe'},
  {id:'nuggets',label:'Chaîne nuggets complète',icon:'🍗→🛒',humans:true,needs:'nuggets'},
  {id:'salad',label:'Chaîne salades complète',icon:'🥬→🥗→🛒',humans:true,needs:'salad'},
  {id:'coffee',label:'Chaîne cafés complète',icon:'☕→🛒',humans:true,needs:'coffee'},
@@ -485,7 +485,7 @@ function stepCash(s,h,kind,dt){h.wants=null;h.cashAmt??=0;
   if(r==null){if(h.cashAmt>0){h.step=1;return;}move(h,[REGISTERS[0].cash[0]+.9,REGISTERS[0].cash[1]-.8],dt,.3);return;}
   if(!move(h,[REGISTERS[r].cash[0],REGISTERS[r].cash[1]-.6],dt,.35))return;h.cashAmt+=s.piles[r];s.piles[r]=0;h.carry=bundlesOf(h.cashAmt);
   if(h.cashAmt>=40||!REGISTERS.some((R,i)=>s.piles[i]>0))h.step=1;return;}
- if(!move(h,[SAFE[0]-1.3,SAFE[1]+.9],dt,.35))return;if(h.cashAmt>0){s.safe+=h.cashAmt;popup(s,`🔐 +${Math.round(h.cashAmt)} $`,SAFE[0],SAFE[1]);}h.cashAmt=0;h.carry=[];h.step=0;}
+ if(!move(h,[SAFE[0]-1.3,SAFE[1]+.9],dt,.35))return;if(h.cashAmt>0){s.safe+=h.cashAmt;popup(s,`🔐 +${Math.round(h.cashAmt)} €`,SAFE[0],SAFE[1]);}h.cashAmt=0;h.carry=[];h.step=0;}
 // Drive helper: fetch from the counter shelves what the cars in line are waiting for, then bring it to the drive pad.
 function stepDriveTake(s,h,dt){h.wants=null;const k=PRODUCTS.find(k=>driveNeed(s,k)-count(h,k)>0&&s.shelves[k]>0);
  if(!k){h.moving=false;h.idle+=dt;if(h.carry.length&&h.idle>1){h.step=1;h.idle=0;}return;}
@@ -538,8 +538,8 @@ function spawnCustomer(s){const burger=s.unlocked.burger&&Math.random()<.55?1+Ma
  s.customers.push(c);}
 // Money of a sale: by card straight to the account (minus the fee), in cash on the pile of the till.
 function collect(s,amount,where,[x,z],tag=''){amount*=s.gov?.sale??1;s.today.revenue+=amount;
- if(where==='card'){const fee=amount*CARD_FEE;s.money+=amount-fee;s.fees+=fee;s.cardSales+=amount;popup(s,`💳 +${Math.round(amount-fee)} $${tag}`,x,z,'card');}
- else{s.piles[where]+=amount;s.cashSales+=amount;popup(s,`💵 +${Math.round(amount)} $${tag}`,x,z);}}
+ if(where==='card'){const fee=amount*CARD_FEE;s.money+=amount-fee;s.fees+=fee;s.cardSales+=amount;popup(s,`💳 +${Math.round(amount-fee)} €${tag}`,x,z,'card');}
+ else{s.piles[where]+=amount;s.cashSales+=amount;popup(s,`💶 +${Math.round(amount)} €${tag}`,x,z);}}
 // A customer served in less than FAST_WAIT seconds leaves a tip of TIP on top of the bill.
 export const FAST_WAIT=15,TIP=.1;
 function pay(s,c,where,[x,z]){const fast=c.wait<FAST_WAIT,amount=bill(s,c)*(fast?1+TIP:1);s.served++;s.today.served++;if(fast)s.today.tips=(s.today.tips??0)+1;review(s,c,{patience:PATIENCE});c.phase='leave';c.happy=true;leftAfter(s,c);
@@ -595,10 +595,10 @@ function stepEvents(s,dt){
  if(!s.event&&!s.replica){const id=Object.keys(s.stations).find(id=>STATIONS[id]&&s.stations[id].broken);if(id)s.event=panne(id);}
  const ev=s.event;
  if(ev){if(ev.kind==='retard'){ev.t-=dt;if(ev.t<=0)s.event=null;}
-  else if(ev.kind==='inspection'){ev.t-=dt;if(ev.t<=0){s.event=null;const ok=inspectionOk(s);s.rep=Math.max(0,Math.min(5,s.rep+(ok?.4:-.4)));if(ok)s.money+=80;popup(s,ok?'✅ Inspection réussie +80 $':'❌ Inspection ratée −★',s.player.x,s.player.z,ok?'info':'bad');}}
+  else if(ev.kind==='inspection'){ev.t-=dt;if(ev.t<=0){s.event=null;const ok=inspectionOk(s);s.rep=Math.max(0,Math.min(5,s.rep+(ok?.4:-.4)));if(ok)s.money+=80;popup(s,ok?'✅ Inspection réussie +80 €':'❌ Inspection ratée −★',s.player.x,s.player.z,ok?'info':'bad');}}
   else if(ev.kind==='panne'){const st=s.stations[ev.id];if(!st?.broken)s.event=null;
    // Nobody came: after TECH_DELAY seconds a technician repairs it and sends a bill.
-   else if((st.broken.t=(st.broken.t??0)+dt)>=TECH_DELAY){delete st.broken;s.event=null;s.bills.push({id:s.nextId++,label:'Dépannage',amount:TECH_FEE,due:s.t+BILL_DELAY,late:false});popup(s,`🔧 Technicien : facture ${TECH_FEE} $`,STATIONS[ev.id].pos[0],STATIONS[ev.id].pos[1],'bad');}}
+   else if((st.broken.t=(st.broken.t??0)+dt)>=TECH_DELAY){delete st.broken;s.event=null;s.bills.push({id:s.nextId++,label:'Dépannage',amount:TECH_FEE,due:s.t+BILL_DELAY,late:false});popup(s,`🔧 Technicien : facture ${TECH_FEE} €`,STATIONS[ev.id].pos[0],STATIONS[ev.id].pos[1],'bad');}}
   return;}
  if(s.served<25||!isOpen(s))return;s.eventTimer-=dt;if(s.eventTimer>0||s.replica)return;s.eventTimer=100+Math.random()*80;
  const kinds=['panne','retard','inspection'],kind=kinds[Math.floor(Math.random()*3)];
@@ -617,7 +617,7 @@ function stepDrive(s,dt){const D=s.drive;if(!s.unlocked.drive)return;
  let i=0;D.pick-=dt;
  for(const c of D.cars){if(c.phase==='queue'){const tz=DRIVE.stop+i*DRIVE.gap,head=i===0;i++;const d=tz-c.z;c.moving=Math.abs(d)>.05;c.z+=Math.sign(d)*Math.min(Math.abs(d),5*dt);c.wait+=dt;
    if(head&&!c.moving&&D.pick<=0){const k=PRODUCTS.find(k=>c.got[k]<c.wants[k]&&D.pad.includes(k));if(k){D.pad.splice(D.pad.indexOf(k),1);c.got[k]++;D.pick=.3;}}
-   if(done(c)){const amount=bill(s,c)*1.1*(s.gov?.sale??1),fee=amount*CARD_FEE;s.money+=amount-fee;s.fees+=fee;s.cardSales+=amount;s.served++;s.today.served++;s.today.revenue+=amount;review(s,c,{patience:DRIVE.patience,inside:false});c.phase='leave';popup(s,`🚗 +${Math.round(amount-fee)} $`,DRIVE.road,c.z,'card');}
+   if(done(c)){const amount=bill(s,c)*1.1*(s.gov?.sale??1),fee=amount*CARD_FEE;s.money+=amount-fee;s.fees+=fee;s.cardSales+=amount;s.served++;s.today.served++;s.today.revenue+=amount;review(s,c,{patience:DRIVE.patience,inside:false});c.phase='leave';popup(s,`🚗 +${Math.round(amount-fee)} €`,DRIVE.road,c.z,'card');}
    else if(c.wait>DRIVE.patience){const part=bill(s,c);c.phase='leave';s.lost++;s.today.lost++;review(s,c,{lost:true,patience:DRIVE.patience,inside:false});if(part>0)collect(s,part,'card',[DRIVE.road,c.z],' 😕');else popup(s,'🚗 😠 −★',DRIVE.road,c.z,'bad');}}
   else{c.moving=true;c.z-=7*dt;}}
  D.cars=D.cars.filter(c=>c.z>-26);}
@@ -627,7 +627,7 @@ function stepTubes(s,dt){let arrived=false;for(const c of s.capsules){c.t+=dt/TU
  if(!s.unlocked.tubes)return;s.tubeTimer-=dt;if(s.tubeTimer>0)return;s.tubeTimer=TUBE_EVERY;
  REGISTERS.forEach((R,r)=>{if(s.piles[r]>=1){s.capsules.push({id:s.nextId++,r,amt:s.piles[r],t:0});s.piles[r]=0;}});}
 // Night: the cash of the safe is taken to the business's account by the armoured van. (The bank, savings, loans and shares are the group's, kept at the HQ: see bank.js.)
-function bankNight(s){if(s.unlocked.bank&&s.safe>=1){const v=Math.round(s.safe);s.money+=s.safe;s.safe=0;popup(s,`🚚 Fourgon : ${v} $ → compte`,SAFE[0],SAFE[1],'info');}}
+function bankNight(s){if(s.unlocked.bank&&s.safe>=1){const v=Math.round(s.safe);s.money+=s.safe;s.safe=0;popup(s,`🚚 Fourgon : ${v} € → compte`,SAFE[0],SAFE[1],'info');}}
 // Network play. The host's game holds the other players in `s.guests`: same body and same hands as the player, each moved by the
 // input its owner last sent. Guests are never saved. On a guest's machine the game is a replica (`s.replica`) of the host's:
 // it runs between two snapshots to stay smooth, but rolls no dice (customers, cars and events only come from the host).

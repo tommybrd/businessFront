@@ -6,7 +6,7 @@
 //  - What it cannot pay for good is a crisis: the HQ bails it out, it shrinks, or it closes. The player is always warned before.
 // A month is a day of play. Everything is bounded: customers bought (PUSH), what an old offer can lose, and the sales a trade can reach (cap).
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a)),pos=v=>Number.isFinite(v)&&v>0?v:0;
-// g: best growth in a year; f: how fast the offer gets old; cap: the most it can sell in a year; k: what a very large one is worth for 1 $ of
+// g: best growth in a year; f: how fast the offer gets old; cap: the most it can sell in a year; k: what a very large one is worth for 1 € of
 // yearly sales; what: the offer; old: what customers say of an old one; mood: the temper of the trade.
 export const TR={saas:{g:1.7,f:1.5,cap:900e6,k:5,what:'Le logiciel',old:'Logiciel vieillissant',mood:'très rapide, fragile'},tube:{g:1.9,f:2,cap:600e6,k:4,what:'Les formats',old:'Toujours les mêmes vidéos',mood:'très rapide, très fragile'},
  arcade:{g:.9,f:1,cap:1.5e9,k:2.2,what:'La carte',old:'Toujours la même carte',mood:'rapide'},camping:{g:.6,f:.6,cap:800e6,k:2.6,what:'Les équipements',old:'Équipements démodés',mood:'posée, solide'},
@@ -33,7 +33,7 @@ export function growth(p,kind,R){const T=TR[kind],q=1-.9*p.age**1.5,room=Math.ma
 // What the head office takes on each sale once the business is large, and what accelerating costs, as shares of the sales.
 export const siege=R=>clamp(.025*Math.log10(Math.max(1,pos(R)/1e6)),0,.08);
 export const cost=p=>p?.mode?ACC:0;
-// What a business is worth, against the usual price of its trade (`base`: value for 1 $ of yearly sales): a large one is worth more, an old offer or a broken promise less.
+// What a business is worth, against the usual price of its trade (`base`: value for 1 € of yearly sales): a large one is worth more, an old offer or a broken promise less.
 export const worth=(p,kind,R,base)=>{const T=TR[kind],t=clamp(Math.log10(Math.max(1,pos(R)/1e6))/3);return Math.max(1,T.k/Math.max(.01,base))**t*(p?(p.age>OLD?1-.3*(p.age-OLD)/(1-OLD):1)*(p.lost?.7:1):1);};
 export const renewCost=R=>Math.round((.12*pos(R)+1000)/10)*10;
 // ---- A month goes by. R: yearly sales; month: sales of the month; owed: what it still cannot pay; value: today's. Returns what happened.

@@ -1,5 +1,5 @@
-// The panel « 💳 Moi »: everything the player does as a person, with the money of the account « Moi ». Opened from the chip 💳 Moi, in every game
-// and at the HQ, where a button of the bar opens it too and where it also holds the player's pay (`pay`, drawn by hq-fin.js). So it brings its own box and style. Rules in wealth.js, storage in holding.js; the rows are drawn by biz-cards.js (patched in place).
+// The panel « 💳 Moi »: everything the player does as a person, with the money of the account « Moi ». Opened at the HQ only,
+// from the chip 💳 Moi or the button of the bar; it also holds the player's pay (`pay`, drawn by hq-fin.js). It brings its own box and style. Rules in wealth.js, storage in holding.js; the rows are drawn by biz-cards.js (patched in place).
 import {ownView,ownAct,shareDo} from './holding.js';
 import * as W from './wealth.js';
 import {makeCards} from './biz-cards.js';
@@ -47,7 +47,7 @@ export function mountOwn({chip,pay,onChange,onOpen}={}){
    for(const [k,F] of Object.entries(W.FUNDS)){const f=o.funds[k],v=W.fundValue(o,k),d=v-f.cost,H=f.hist,ch=H.length>1?H[H.length-1]/H[H.length-2]-1:0,full=f.cost>=F.cap-10;
     R.push({icon:F.icon,name:`${F.name} · ${fmt(v)}`,sub:`${F.desc}. Verse ${pct(F.pay)} par an.`,badges:[`cours ${f.p.toFixed(0)} (${ch>=0?'+':''}${pct(ch)})`,f.p<92?'bon marché':f.p>108?'cher':'prix normal',v?`${d>=0?'gain':'perte'} ${fmt(Math.abs(d))}`:'rien placé',`maximum ${fmt(F.cap)}`],
      buttons:[bt('Placer 10 %',`fund:${k}:.1`,!(w.me>=100)||full),bt('Placer 50 %',`fund:${k}:.5`,!(w.me>=20)||full),bt('Vendre la moitié',`unfund:${k}:.5`,!v),bt('Tout vendre',`unfund:${k}:1`,!v)]});}
-   R.push({group:'À savoir'},{icon:'🏛️',name:'Impôts',sub:`${pct(W.FLAT,0)} sur les revenus et sur les gains à la vente ; les pertes se déduisent. Au-delà de 2 M $ investis, un impôt sur la fortune s’ajoute${y.tax?` : ${fmt(y.tax)} par an pour vous`:''}. Frais de ${pct(W.FEE,0)} à l’achat et à la vente.`});return R;},
+   R.push({group:'À savoir'},{icon:'🏛️',name:'Impôts',sub:`${pct(W.FLAT,0)} sur les revenus et sur les gains à la vente ; les pertes se déduisent. Au-delà de 2 M € investis, un impôt sur la fortune s’ajoute${y.tax?` : ${fmt(y.tax)} par an pour vous`:''}. Frais de ${pct(W.FEE,0)} à l’achat et à la vente.`});return R;},
   let({o,w}){const n=Object.values(o.flats).reduce((t,f)=>t+f.n,0),R=[{icon:'🔑',name:n?`${n} bien${n>1?'s':''} loué${n>1?'s':''}`:'Devenez propriétaire bailleur',sub:`Les loyers tombent chaque mois. Il y a des mois sans locataire et des travaux imprévus. Frais de notaire ${pct(W.NOTARY,0)} à l’achat, agence ${pct(W.AGENCY,0)} à la vente.`}];
    for(const [k,Q] of Object.entries(W.REALTY)){const f=o.flats[k],c=W.flatCost(k,f.renov),lock=W.locked(o,k),rc=W.renovCost(o,k),rg=W.renovGain(o,k);
     if(lock&&!f.n){R.push({icon:'🔒',name:`${Q.name} · ${fmt(c)}`,sub:`Demande un standing de ${Q.pres} (vous avez ${W.prestige(o)})`});continue;}

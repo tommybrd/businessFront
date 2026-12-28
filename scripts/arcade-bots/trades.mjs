@@ -53,9 +53,13 @@ for (const k of KINDS) {
   for (const t of cards) { const C = G.card(rich, t); if (!C) continue; for (const b of buttons(C.rows)) { if (b.off || b.on) continue; const u = G.load(JSON.parse(JSON.stringify(rich))); if (!G.act(u, b.act)) assert(false, `fiche ${t} : « ${b.label} » (${b.act}) ne fait rien`); nb++; } }
   assert(nb >= 8, `${nb} décisions proposées, toutes comprises`);
   assert(!G.act(rich, 'nimporte:quoi') && !G.act(rich, ''), 'un ordre inconnu est refusé');
+  // LogiFront: the vehicles are chosen in the team panel, one per robot; chosen on the road, the new one is paid at once and waits at the depot.
+  if (G.team) { const veh = [...new Set(rich.helpers.map(h => h.veh))].length; assert(!G.panels.some(p => p.id === 'fleet') && rich.helpers.every(h => G.team.row(rich, h).buttons.length === 3 && G.team.row(rich, h).buttons.filter(b => b.on).length === 1), `${rich.helpers.length} robots, chacun avec son véhicule à choisir dans l’équipe (${veh} types)`);
+    for (const st of ['dock', 'road']) { const t = G.load(JSON.parse(JSON.stringify(rich))), h = t.helpers.find(h => h.st === st); if (!h) continue; const b = G.team.row(t, h).buttons.find(b => !b.on), v = b.act.split(':')[2], m = t.money; assert(!b.off && G.act(t, b.act) && t.money < m && (st === 'dock' ? h.veh === v : h.next === v && h.veh !== v), st === 'dock' ? 'au dépôt, le véhicule change tout de suite' : 'en tournée, il est payé et réservé'); if (st === 'dock') continue;
+      assert(!G.act(t, `veh:${h.id}:${h.veh}`) && G.load(JSON.parse(JSON.stringify(t))).helpers.find(x => x.id === h.id).next === v, 'une seule réservation à la fois, gardée par la sauvegarde'); for (let i = 0; i < 6000 && h.next; i++) G.step(t, .05); assert(h.veh === v && !h.next, 'il est remplacé au retour au dépôt'); } }
   // Ceilings.
   const big = G.load(JSON.parse(JSON.stringify(w))); for (const u of G.upgrades(big)) if (!u.id.includes(':')) big.levels[u.id] = u.max ?? 120; big.money = 1e6; run(G, big, 200, { play: P.play, manage() {} });
-  assert(big.lastDay.revenue <= 1.001e9 && big.lastDay.revenue > w.lastDay.revenue && Number.isFinite(big.money), `niveaux 120 : ${M.money(big.lastDay.revenue)} par jour, plafond 1 Md $`);
+  assert(big.lastDay.revenue <= 1.001e9 && big.lastDay.revenue > w.lastDay.revenue && Number.isFinite(big.money), `niveaux 120 : ${M.money(big.lastDay.revenue)} par jour, plafond 1 Md €`);
   // One-off options and contracts.
   const o = G.create(); o.money = 1e6; const ups = G.upgrades(o), one = ups.find(x => x.id.startsWith('mod:')); assert(G.buy(o, one.id) && G.upgrades(o).find(x => x.id === one.id).owned && !G.buy(o, one.id), 'une option s’achète une fois');
   for (const u of ups.filter(x => x.id.startsWith('mod:') && x.id !== one.id)) G.buy(o, u.id); const con = G.upgrades(o).find(x => x.cancel); assert(con && G.buy(o, con.cancel) && !G.upgrades(o).find(x => x.id === con.id).owned, 'un contrat se signe et se résilie');

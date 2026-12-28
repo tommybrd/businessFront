@@ -13,7 +13,7 @@ save('marketfront-holding', { v: 2, money: 1e6, pend: {}, rules: {}, seen: {}, l
 
 console.log('— Résultat');
 { const G = HO.groupBooks(); assert(G.cos.length === 2 && !G.nets.length, 'deux entreprises, aucun réseau');
-  for (const n of [12, 3]) { const r = GB.resultAll(G, n), left = r.home + r.nets - r.buy - r.fixed - r.staff - r.upkeep - r.cx - r.cost - r.pay - r.work - r.act; assert(near(left, r.ebe, 5), `${n} mois : les lignes donnent le bénéfice d’exploitation (${Math.round(r.ebe)} $)`); assert(near(r.ebe - r.boss - r.tax + r.intr, r.net, 5), 'puis le résultat net'); }
+  for (const n of [12, 3]) { const r = GB.resultAll(G, n), left = r.home + r.nets - r.buy - r.fixed - r.staff - r.upkeep - r.cx - r.cost - r.pay - r.work - r.act; assert(near(left, r.ebe, 5), `${n} mois : les lignes donnent le bénéfice d’exploitation (${Math.round(r.ebe)} €)`); assert(near(r.ebe - r.boss - r.tax + r.intr, r.net, 5), 'puis le résultat net'); }
   const r = GB.resultAll(G), g = G.cos.find(x => x.id === 'gym').b.year, h = G.cos.find(x => x.id === 'hotel').b.year; assert(near(r.net - r.intr, g.net + h.net, 2) && near(r.rev, g.revenue + h.revenue, 2), 'le total est la somme des bilans de chaque entreprise');
   const gr = GB.growthAll(r.units); assert(gr > 0 && gr < .2, `croissance ${(gr * 100).toFixed(1)} % : l’hôtel, trop jeune, ne la fausse pas`); assert(GB.monthsAll(r.units).length >= 3, 'des mois à dessiner'); }
 
@@ -29,13 +29,13 @@ console.log('— Bilan');
 
 console.log('— Livre de trésorerie');
 { const exact = m => { const c = GB.cashSteps(HO.groupBooks()); assert(near(c.start + c.int + c.net + c.act + c.open + c.bank + c.intr + c.ma + c.div + c.qg, c.end, .01), `${m} : départ + mouvements = trésorerie`); return c; };
-  let c = exact('virements'); assert(c.int === -5e4, 'net envoyé aux entreprises : 50 000 $');
+  let c = exact('virements'); assert(c.int === -5e4, 'net envoyé aux entreprises : 50 000 €');
   HO.spend(2000); HO.bankDo('borrow', null, 3000); HO.bankDo('deposit', null, 1000); HO.payDividend(700); HO.bankLevel('rate'); HO.finOpt('buy'); c = exact('dépenses, banque, dividendes'); assert(c.bank === 2000 && c.div === -700 && c.qg <= -2600, `classés : banque ${c.bank}, dividendes ${c.div}, QG ${c.qg}`);
   for (let i = 0; i < 30; i++) { clock += 45e3; HO.heartbeat(); if (i % 5 === 0) HO.transfer('gym', 100); } c = exact('quinze mois plus tard'); assert(c.n === 12, 'douze mois gardés, pas plus');
   const o = JSON.parse(store.get('marketfront-holding')); o.book = { at: 'x', cur: { start: 'z' }, L: [null, 3] }; save('marketfront-holding', o); exact('livre abîmé'); delete o.book; save('marketfront-holding', o); exact('sauvegarde d’avant'); }
 
 { const o = JSON.parse(store.get('marketfront-holding')); o.gov = { c: { gym: { comex: { com: { g: 'jr', lv: 0 } } } } }; save('marketfront-holding', o); const G0 = HO.groupBooks(), S = Object.keys((await import('../../dist/board.js')).GRADE)[0]; HO.boardDo('gym', 'fire', 'com'); HO.boardDo('gym', 'hire', 'com', S);
-  const m0 = HO.holdingMoney(); assert(HO.boardDo('gym', 'tip', 'com'), 'une idée du comex'); const c = GB.cashSteps(HO.groupBooks()), paid = m0 - HO.holdingMoney(); assert(paid > 0 && c.act <= -paid, `payée ${paid} $ par le QG, sur sa propre ligne`); assert(HO.ledger()[0][2] === -Math.round(paid), 'et son prix est dans les derniers mouvements');
+  const m0 = HO.holdingMoney(); assert(HO.boardDo('gym', 'tip', 'com'), 'une idée du comex'); const c = GB.cashSteps(HO.groupBooks()), paid = m0 - HO.holdingMoney(); assert(paid > 0 && c.act <= -paid, `payée ${paid} € par le QG, sur sa propre ligne`); assert(HO.ledger()[0][2] === -Math.round(paid), 'et son prix est dans les derniers mouvements');
   for (let i = 0; i < 3; i++) { clock += 91e3; HO.heartbeat(); } const G = HO.groupBooks(), r = GB.resultAll(G, 12), u = r.units.reduce((t, x) => t + x.net, 0); assert(r.act > 0 && near(r.net, u + r.intr - r.act, 1), 'elle pèse sur le résultat du groupe'); }
 
 console.log('— Affichage');

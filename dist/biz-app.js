@@ -7,12 +7,11 @@ import {mountBizIdeas} from './ideas-ui.js';
 import {startBackground} from './background.js';
 import {createBizScene} from './biz-scene.js';
 import {mountCompanies} from './companies.js';
-import {syncMoney,leave,myMoney} from './holding.js';
+import {syncMoney,leave} from './holding.js';
 import {rate,play} from './speed.js';
-import {mountOwn} from './wealth-ui.js';
 import {AUTO_NAMES,UPG} from './biz-core.js';
 import * as TEAM from './team-ui.js';
-import {money as fmtM,num as fmtN} from './money.js';
+import {num as fmtN} from './money.js';
 import {mountBilan} from './bilan-ui.js';
 import {mountBizExpand} from './expand-ui.js';
 import {mountRivals} from './rivals-ui.js';
@@ -34,6 +33,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .panel{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(64px,calc(env(safe-area-inset-bottom) + 64px));z-index:5;width:min(360px,calc(100vw - 24px));max-height:min(70vh,560px);overflow:auto;background:#fffffff5;color:#26343f;border-radius:16px;box-shadow:0 8px 30px #0004;padding:12px 14px;box-sizing:border-box}
 .panel header{display:flex;justify-content:space-between;align-items:center;font-size:16px}.panel header button{border:0;background:#eef2f4;border-radius:8px;width:30px;height:30px;font-size:14px;cursor:pointer}.panel p{margin:6px 0 10px;font-size:12.5px;color:#5b6a73}
 .worker{display:grid;grid-template-columns:32px 1fr;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid #e3e8eb}.worker .ico{grid-row:span 2;font-size:22px;text-align:center}.worker b{font-size:14px}.worker small{color:#6b7a84;font-weight:700}
+.worker .own{grid-column:2}.own .card2{display:grid;grid-template-columns:1fr;border:0;padding:0}.own .card2>.ico{display:none}.worker:has(.own)>.ico{align-self:start}
 .worker .fire{grid-column:2;justify-self:start;border:0;border-radius:8px;background:#fbe3e0;color:#a1281c;font:inherit;font-size:12.5px;font-weight:800;padding:5px 10px;cursor:pointer}
 .worker select{grid-column:2;width:100%;font:inherit;font-size:14px;padding:6px 8px;border-radius:9px;border:1.5px solid #d3dbe0;background:#fff;color:#26343f}
 #hirebar{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:2px solid #e3e8eb}#hirebar .hire{border:0;border-radius:11px;background:#2f9e4f;color:#fff;font:inherit;font-size:14.5px;font-weight:800;padding:10px 12px;cursor:pointer;text-align:left}#hirebar .hire:disabled{background:#9db8a5;cursor:not-allowed}#hirebar .hire small{display:block;font-weight:700;opacity:.85}
@@ -55,11 +55,11 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  const root=el('div');document.body.append(root);
  const fmt=v=>fmtN(v);
  root.innerHTML=`<div class="brand">${game.name.toUpperCase()}<small>${game.tagline} · alpha · ZQSD / doigt</small></div>
- <div class="hud" id="hud"><div class="chip money" title="Caisse de cette entreprise (l’argent du groupe est au QG)"><small>Caisse</small><b id="money">0 $</b></div><div class="chip me" title="Votre compte personnel : vos salaires nets et dividendes, après impôts (réglages au QG, bouton 💳 Moi)"><small>💳 Moi</small><b id="me">0 $</b></div><div class="chip" title="Une journée dure 90 secondes"><small id="daylabel">Jour 1</small><div class="gauge"><i id="daygauge"></i></div></div></div>
+ <div class="hud" id="hud"><div class="chip money" title="Caisse de cette entreprise (l’argent du groupe est au QG)"><small>Caisse</small><b id="money">0 €</b></div><div class="chip growth" id="growth"><small>Croissance</small><b>à venir</b></div><div class="chip" title="Une journée dure 90 secondes"><small id="daylabel">Jour 1</small><div class="gauge"><i id="daygauge"></i></div></div></div>
  <div id="hint" hidden></div><button id="reset">↺ Recommencer</button><div id="report" hidden aria-live="polite"></div>
- <div id="dock">${(game.panels??[]).map(p=>`<button id="b-${p.id}" title="${p.title}">${p.icon}<span> ${p.label}</span></button>`).join('')}<button id="up">${game.upgradesTitle.split(' ')[0]}<span> ${game.upgradesTitle.split(' ').slice(1).join(' ')}</span></button>${game.diagnostics?`<button id="diag" title="Diagnostic" aria-label="Diagnostic">${DIAG_ICON}<span> Diagnostic</span></button>`:''}<button id="team" title="Équipe">🤖<span> Équipe</span></button></div>
+ <div id="dock">${(game.panels??[]).map(p=>`<button id="b-${p.id}" title="${p.title}">${p.icon}<span> ${p.label}</span></button>`).join('')}<button id="up">${game.upgradesTitle.split(' ')[0]}<span> ${game.upgradesTitle.split(' ').slice(1).join(' ')}</span></button>${game.diagnostics?`<button id="diag" title="Diagnostic" aria-label="Diagnostic">${DIAG_ICON}<span> Diagnostic</span></button>`:''}<button id="team" title="${game.team?.title??'Équipe'}">🤖<span> Équipe</span></button></div>
  ${(game.panels??[]).map(p=>`<section id="p-${p.id}" class="panel" hidden aria-label="${p.title}"><header><b>${p.icon} ${p.title}</b><button aria-label="Fermer">✕</button></header><p>${p.help??''}</p><div class="cards"></div></section>`).join('')}
- <section id="teampanel" class="panel" hidden aria-label="Mon équipe"><header><b>🤖 Mon équipe</b><button id="teamclose" aria-label="Fermer">✕</button></header><p>Pas de limite d’effectif. 📊 La barre de charge montre la part du temps où chaque robot travaille vraiment : en dessous de 35 % il est sous-utilisé, au-dessus de 85 % il est saturé. 🧠 Dans la liste de missions, « Autonome » laisse le robot choisir seul le poste où l’on manque de bras (gratuit, pour tous les robots). Vous pouvez aussi toucher un robot dans la scène.</p><div id="teamlist"></div><div id="hirebar"></div></section>
+ <section id="teampanel" class="panel" hidden aria-label="${game.team?.title??'Mon équipe'}"><header><b>🤖 ${game.team?.title??'Mon équipe'}</b><button id="teamclose" aria-label="Fermer">✕</button></header><p>${game.team?game.team.help+' ':''}Pas de limite d’effectif. 📊 La barre de charge montre la part du temps où chaque robot travaille vraiment : en dessous de 35 % il est sous-utilisé, au-dessus de 85 % il est saturé. 🧠 Dans la liste de missions, « Autonome » laisse le robot choisir seul le poste où l’on manque de bras (gratuit, pour tous les robots). Vous pouvez aussi toucher un robot dans la scène.</p><div id="teamtop"></div><div id="teamlist"></div><div id="hirebar"></div></section>
  <section id="uppanel" class="panel" hidden aria-label="${game.upgradesTitle}"><header><b>${game.upgradesTitle}</b><button id="upclose" aria-label="Fermer">✕</button></header><p>${game.upgradesHelp}</p><div id="uplist"></div></section>
  <section id="diagpanel" class="panel" hidden aria-label="Diagnostic"><header><b>${DIAG_ICON} Diagnostic : le stock à vendre</b><button id="diagclose" aria-label="Fermer">✕</button></header><div id="diagbody"></div></section>
  <div id="stick" hidden><div id="knob"></div></div>`;
@@ -87,43 +87,45 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
   if(S.helpers.length)list.append(TEAM.loadSummary());
   {const idle=TEAM.idleBox(S,game.kind,id=>C.fire(S,id),after);if(idle)list.append(idle);}
   {const bulk=TEAM.teamUpgradeButton(speedRobots(S),S.money,buys=>{for(const b of buys)if(!C.upgrade(S,b.what,b.id))break;after();});if(bulk)list.append(bulk);}
-  for(const h of S.helpers){const r=TEAM.row('🤖',h.name);r.append(TEAM.badges(['⚡ Vitesse '+h.vit,TEAM.costTag(game.kind,h.paid)]),TEAM.loadBar(h.id),
+  for(const h of S.helpers){const r=TEAM.row('🤖',h.name);if(game.team){const o=el('div','own');o.dataset.own=h.id;r.append(o);}r.append(TEAM.badges(['⚡ Vitesse '+h.vit,TEAM.costTag(game.kind,h.paid)]),TEAM.loadBar(h.id),
    TEAM.missionSelect(h.id,h.name,C.missionsFor(S,h),h.autoMode?'auto':h.loop,v=>{C.assign(S,h.id,v);after();}),
    TEAM.upgradeBar([up('vit',h.id,'⚡','Vitesse',h.vit)]),
-   TEAM.fireBtn('Renvoyer '+h.name+(h.paid?' (remboursé '+fmt(h.paid*.4)+' $)':''),()=>{C.fire(S,h.id);after();}));list.append(r);}
+   TEAM.fireBtn('Renvoyer '+h.name+(h.paid?' (remboursé '+fmt(h.paid*.4)+' €)':''),()=>{C.fire(S,h.id);after();}));list.append(r);}
   if(!list.children.length){const p=el('p',null,'Personne pour l’instant : embauchez un robot ci-dessous.');list.append(p);}
   const bar=$('hirebar');bar.textContent='';bar.append(TEAM.hireButton('🤖','Robot',price,C.hireBlock(S),S.money>=price,()=>{if(C.hire(S,null))after();}));}
  const COMEX=mountComex({panel:$('teampanel'),id:game.id});
+ // What a business adds to its team (`game.team`: {title, help, top(S): rows, icon(S,h), row(S,h)}), e.g. the vehicle of each driver: patched in place while the panel is open.
+ function drawOwn(){if(!game.team||$('teampanel').hidden)return;CARDS.draw($('teamtop'),game.team.top(state));for(const h of state.helpers){const o=$('teamlist').querySelector(`[data-own="${h.id}"]`);if(!o)continue;CARDS.draw(o,[game.team.row(state,h)]);const i=o.parentElement.querySelector('.ico'),t=game.team.icon(state,h);if(i.textContent!==t)i.textContent=t;}}
  const loads=()=>TEAM.updateLoads($('teamlist'),state.helpers.map(h=>({id:h.id,load:game.workload(h),note:h.loop==='rest'?'💤 en pause':'mesure en cours…'})));
  // ---- Company panel: the business's levels ----
  let upKey='';function renderUp(){const S=state,list=game.upgrades(S),key=JSON.stringify(list.map(u=>[u.id,u.level,u.name,u.afford,u.owned,u.priceAt?TEAM.levelPlan(u.priceAt,S.money).n:0]));if(key===upKey)return;upKey=key;const box=$('uplist');box.textContent='';let group=null;
   for(const u of list){if(u.group&&u.group!==group){group=u.group;box.append(el('div','grp',group));}
    const d=el('div','grow'+(u.price==null?' max':'')+(u.owned?' owned':'')),tx=el('div');tx.append(el('b',null,`${u.icon} ${u.name}`),el('small',null,u.desc+(u.max>1?` · niveau ${u.level}/${u.max}`:u.max==null?` · niveau ${u.level}`:'')));
    if(u.max>1||u.max==null){const bar=el('div','lvbar'),i=el('i');i.style.width=(u.max?u.level/u.max*100:Math.min(100,u.level*10))+'%';bar.append(i);tx.append(bar);}
-   const col=el('div');const b=el('button',null,u.price==null?(u.why||'Max'):(u.priceLabel||fmt(u.price)+' $'));b.type='button';b.disabled=u.price==null||!u.afford;b.onclick=()=>{if(game.buy(S,u.id)){upKey='';renderUp();}};col.append(b);
-   if(u.priceAt){const pl=TEAM.levelPlan(u.priceAt,S.money);if(pl.n>=2){const m=el('button','maxbuy',`⏫ Max +${pl.n} · ${fmt(pl.total)} $`);m.type='button';m.onclick=()=>{let k=0;while(k<pl.n&&game.buy(S,u.id))k++;upKey='';renderUp();};col.append(m);}}
+   const col=el('div');const b=el('button',null,u.price==null?(u.why||'Max'):(u.priceLabel||fmt(u.price)+' €'));b.type='button';b.disabled=u.price==null||!u.afford;b.onclick=()=>{if(game.buy(S,u.id)){upKey='';renderUp();}};col.append(b);
+   if(u.priceAt){const pl=TEAM.levelPlan(u.priceAt,S.money);if(pl.n>=2){const m=el('button','maxbuy',`⏫ Max +${pl.n} · ${fmt(pl.total)} €`);m.type='button';m.onclick=()=>{let k=0;while(k<pl.n&&game.buy(S,u.id))k++;upKey='';renderUp();};col.append(m);}}
    if(u.cancel){const c=el('button','stop','Résilier');c.type='button';c.onclick=()=>{if(game.buy(S,u.cancel)){upKey='';renderUp();}};col.append(c);}
    d.append(tx,col);box.append(d);}}
  // ---- Diagnostic panel: what the business can sell right now ----
  function renderDiag(){if(game.diagnostics)drawDiag($('diagbody'),{...game.diagnostics(state),gov:state.gov?.cx,aid:state.aid});}
  const panels=['teampanel','uppanel','diagpanel',...(game.panels??[]).map(p=>'p-'+p.id)],closeAll=except=>{for(const id of panels)if(id!==except)$(id).hidden=true;scene.setShowMissions(!$('teampanel').hidden);};
- $('team').addEventListener('click',()=>{const p=$('teampanel');closeAll('teampanel');p.hidden=!p.hidden;scene.setShowMissions(!p.hidden);teamKey='';renderTeam();loads();});$('teamclose').addEventListener('click',()=>{$('teampanel').hidden=true;scene.setShowMissions(false);});
+ $('team').addEventListener('click',()=>{const p=$('teampanel');closeAll('teampanel');p.hidden=!p.hidden;scene.setShowMissions(!p.hidden);teamKey='';renderTeam();loads();drawOwn();});$('teamclose').addEventListener('click',()=>{$('teampanel').hidden=true;scene.setShowMissions(false);});
  if(game.diagnostics){$('diag').addEventListener('click',()=>{const p=$('diagpanel');closeAll('diagpanel');p.hidden=!p.hidden;if(!p.hidden)renderDiag();});$('diagclose').addEventListener('click',()=>$('diagpanel').hidden=true);}
  $('up').addEventListener('click',()=>{const p=$('uppanel');closeAll('uppanel');p.hidden=!p.hidden;upKey='';if(!p.hidden)renderUp();});$('upclose').addEventListener('click',()=>$('uppanel').hidden=true);
  // ---- The business's own panels and the card of a touched object: plain rows given by the engine (`view(S)`, `card(S,target)`), orders sent back with `act(S,order)` ----
  const act=o=>{if(o.startsWith('shop:')?game.buy(state,o.slice(5)):game.act(state,o)){upKey='';drawCards();}},CARDS=makeCards(act);const drawPanel=p=>CARDS.draw($('p-'+p.id).querySelector('.cards'),p.view(state));
  function drawCards(){for(const p of game.panels??[])if(!$('p-'+p.id).hidden)drawPanel(p);if(touched)showCard();}
  for(const p of game.panels??[]){const box=$('p-'+p.id);$('b-'+p.id).addEventListener('click',()=>{closeAll(box.id);closeCard();box.hidden=!box.hidden;if(!box.hidden)drawPanel(p);});box.querySelector('header button').addEventListener('click',()=>box.hidden=true);}
- $('dock').classList.add('many');const BILAN=mountBilan({after:$('up'),id:game.id,read:()=>state,onOpen:()=>{closeAll();closeCard();}});panels.push('bilanpanel');if(mountBizExpand({after:$('bilan'),id:game.id,read:()=>state,onOpen:()=>{closeAll();closeCard();}}))panels.push('exppanel');mountRivals({id:game.id,read:()=>state,onOpen:()=>{closeAll();closeCard();}});panels.push('rivpanel');mountBizIdeas({id:game.id,read:()=>state,diag:()=>game.diagnostics?.(state),load:h=>game.workload(h),onOpen:()=>{closeAll();closeCard();}});panels.push('ideapanel');
+ $('dock').classList.add('many');const BILAN=mountBilan({chip:$('growth'),after:$('up'),id:game.id,read:()=>state,onOpen:()=>{closeAll();closeCard();}});panels.push('bilanpanel');if(mountBizExpand({after:$('bilan'),id:game.id,read:()=>state,onOpen:()=>{closeAll();closeCard();}}))panels.push('exppanel');mountRivals({id:game.id,read:()=>state,onOpen:()=>{closeAll();closeCard();}});panels.push('rivpanel');mountBizIdeas({id:game.id,read:()=>state,diag:()=>game.diagnostics?.(state),load:h=>game.workload(h),onOpen:()=>{closeAll();closeCard();}});panels.push('ideapanel');
  let touched=null;const card=el('section','panel objcard');card.hidden=true;document.body.append(card);
  function closeCard(){touched=null;card.hidden=true;scene.select(null);}
  function showCard(){const c=game.card?.(state,touched);if(!c){closeCard();return;}card.hidden=false;let hd=card.querySelector('header');if(!hd){hd=el('header');const x=el('button',null,'✕');x.setAttribute('aria-label','Fermer');x.onclick=closeCard;hd.append(el('b'),x);card.append(hd,el('div','cards'));}hd.firstChild.textContent=c.title;CARDS.draw(card.querySelector('.cards'),[...c.rows,...gearRows()]);}
  // Under what a touched object is doing: the levels of the equipment it belongs to (`game.gear(target)` gives their ids).
- function gearRows(){const ids=game.gear?.(touched)??[],L=ids.map(id=>game.upgrades(state).find(u=>u.id===id)).filter(Boolean);return L.length?[{group:'Améliorer l’équipement'},...L.map(u=>({icon:u.icon,name:u.name,sub:u.desc,badges:[`niveau ${u.level}${u.max?' / '+u.max:''}`],buttons:[{label:u.price==null?(u.why||'Au maximum'):`Améliorer · ${fmt(u.price)} $`,act:'shop:'+u.id,off:u.price==null||!u.afford}]}))]:[];}
+ function gearRows(){const ids=game.gear?.(touched)??[],L=ids.map(id=>game.upgrades(state).find(u=>u.id===id)).filter(Boolean);return L.length?[{group:'Améliorer l’équipement'},...L.map(u=>({icon:u.icon,name:u.name,sub:u.desc,badges:[`niveau ${u.level}${u.max?' / '+u.max:''}`],buttons:[{label:u.price==null?(u.why||'Au maximum'):`Améliorer · ${fmt(u.price)} €`,act:'shop:'+u.id,off:u.price==null||!u.afford}]}))]:[];}
  const touch=(cx,cy)=>{const g=game.tap?scene.ground(cx,cy):null,o=g&&game.tap(state,g.x,g.z);if(!o){closeCard();return;}closeAll();touched=o;scene.select(o);showCard();};
  // ---- HUD, report, save ----
  let chips=null;
- let meAt=-1e9;function hud(){const s=state;$('money').textContent=fmt(s.money)+' $';const now=performance.now();if(now-meAt>1000){meAt=now;$('me').textContent=fmtM(myMoney());}$('daylabel').textContent=`${game.dayLabel} ${s.day}`;$('daygauge').style.width=(s.clock/90*100)+'%';
+ function hud(){const s=state;$('money').textContent=fmt(s.money)+' €';$('daylabel').textContent=`${game.dayLabel} ${s.day}`;$('daygauge').style.width=(s.clock/90*100)+'%';
   const list=game.hud(s);if(!chips){chips=new Map();for(const c of list){const d=el('div','chip');d.title=c.title??'';d.append(el('small',null,c.label),el('b',null,''));$('hud').append(d);chips.set(c.id,d);}}
   for(const c of list){const d=chips.get(c.id);if(d){d.querySelector('b').textContent=c.value;d.querySelector('small').textContent=c.label;d.title=c.title??'';}}
   const shown=BILAN.report($('report'),s),h=s.moved>=s.day?`🌍 Votre réseau${s.impl?.n>1?` (×${s.impl.n})`:''} a maintenant sa page, 🌍 Réseau : il rapporte chaque mois dans votre caisse`:hintOf(s,game.hint(s));$('hint').textContent=h;$('hint').hidden=!h||(!!game.act&&shown);}
@@ -131,7 +133,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  let last=performance.now(),saveAt=0,hudAt=0,holdAt=0;
  const buyer=makeTileBuyer(game);
  function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;const v=rate();play(state,dt,v,(s,d)=>game.step(s,d,input()));if(v&&buyer.step(state,dt)){upKey='';if(!card.hidden)showCard();}scene.tiles?.(buyer);if(now-holdAt>500){holdAt=now;syncMoney(state,game.id);}scene.update(v?dt:0);
-  if(now-hudAt>150){hudAt=now;hud();{const sh=innerWidth>900&&((game.span&&!card.hidden)||(game.panels??[]).some(p=>p.shift&&!$('p-'+p.id).hidden))?'translateX(-190px)':'';if(canvas.style.transform!==sh)canvas.style.transform=sh;}if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();loads();}COMEX.draw();if(!$('uppanel').hidden)renderUp();if(!$('diagpanel').hidden)renderDiag();if(game.act)drawCards();}
+  if(now-hudAt>150){hudAt=now;hud();{const sh=innerWidth>900&&((game.span&&!card.hidden)||(game.panels??[]).some(p=>p.shift&&!$('p-'+p.id).hidden))?'translateX(-190px)':'';if(canvas.style.transform!==sh)canvas.style.transform=sh;}if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();loads();}drawOwn();COMEX.draw();if(!$('uppanel').hidden)renderUp();if(!$('diagpanel').hidden)renderDiag();if(game.act)drawCards();}
   if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
  // Two taps to restart (no browser dialog, which embedded pages cannot show).
  const resetLabel=()=>phone.matches?'↺':'↺ Recommencer';$('reset').textContent=resetLabel();let armed=0;
@@ -139,4 +141,4 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
   armed=0;b.textContent=resetLabel();state=game.create();scene.reset();if(game.act)closeCard();teamKey=upKey='';save();});
  addEventListener('pagehide',()=>{syncMoney(state,game.id);save();leave(game.id);});
  window.__biz={get state(){return state},scene,game,step:(dt,i)=>game.step(state,dt,i)};
- mountOwn({chip:$('me').closest('.chip')});startBackground(game.id);requestAnimationFrame(frame);}
+ startBackground(game.id);requestAnimationFrame(frame);}

@@ -30,7 +30,7 @@ assert(!H.arriveFrom(s, 'inconnue'), 'une entreprise inconnue ne déplace person
 
 // Money: the HQ pays with its own treasury, never more than it holds.
 store.set('marketfront-holding', JSON.stringify({ v: 2, money: 300, pend: {}, rules: {}, seen: {}, log: [], hist: [] }));
-assert(holdingMoney() === 300, 'la trésorerie du QG vaut 300 $');
+assert(holdingMoney() === 300, 'la trésorerie du QG vaut 300 €');
 assert(!H.foundCompany(s, 'camping', spend) && !H.isFounded(s, 'camping') && holdingMoney() === 300, 'fonder sans assez d’argent échoue et ne débite rien');
 store.set('marketfront-holding', JSON.stringify({ v: 2, money: 600, pend: {}, rules: {}, seen: {}, log: [], hist: [] }));
 assert(H.foundCompany(s, 'camping', spend, 3) && H.isFounded(s, 'camping') && holdingMoney() === 600 - COMPANIES[1].cost && H.roomsOf(s)[3].id === 'camping', 'fonder le camping dans le bureau choisi (le 4ᵉ) débite la trésorerie du QG');
@@ -61,7 +61,7 @@ assert(rows.length === 2 && rows[0].revenue === 480 && rows[1].stars === 2.4, 'u
 const A = H.alerts(rows);
 assert(A.some(a => a.id === 'arcade' && /factures/.test(a.t)) && A.some(a => a.id === 'camping' && /clients/.test(a.t)) && A.some(a => a.id === 'camping' && /réputation/.test(a.t)), 'alertes : factures en retard, clients perdus, réputation basse');
 const F = H.forecast(rows, 3000);
-assert(F.perDay === 680 && F.next === 5000 && F.days === 3, `prévision : 680 $/jour, palier 5 000 $ dans 3 jours (${JSON.stringify(F)})`);
+assert(F.perDay === 680 && F.next === 5000 && F.days === 3, `prévision : 680 €/jour, palier 5 000 € dans 3 jours (${JSON.stringify(F)})`);
 assert(H.companyRows(H.createHq(), peek).length === 1, 'une entreprise non fondée n’apparaît pas dans le tableau');
 assert(H.alerts([{ id: 'x', icon: '🏢', name: 'X', started: false }]).length === 1, 'une entreprise jamais ouverte invite à entrer');
 

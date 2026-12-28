@@ -6,7 +6,8 @@ import {labelOf} from './instances.js';
 import {FIXED} from './finance.js';
 import {money as fmt} from './money.js';
 export const BILAN_ICON='💰';
-const CSS=`#bilanpanel{width:min(460px,calc(100vw - 24px));max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);overscroll-behavior:contain;font-size:13.5px;line-height:1.35}
+const CSS=`.chip.growth{cursor:pointer;outline-offset:2px}.chip.growth small{white-space:nowrap}.chip.growth .up{color:#24823f}.chip.growth .down{color:#b3271a}
+#bilanpanel{width:min(460px,calc(100vw - 24px));max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);overscroll-behavior:contain;font-size:13.5px;line-height:1.35}
 #bilanpanel [hidden]{display:none}#bilanpanel header button{width:36px;height:36px}#bilanpanel p{margin:6px 0;font-size:12.5px;color:#4c5b64}#bilanpanel h3{font-size:14.5px;margin:12px 0 5px}
 #bilanpanel .bv{border-radius:12px;padding:9px 12px;margin:9px 0;font-weight:700;background:#e6f5ea;color:#1c5e31}#bilanpanel .bv.bad{background:#fbe6e3;color:#8f1f14}#bilanpanel .bv.wait{background:#eef2f4;color:#26343f}#bilanpanel .bv b{display:block;font-size:15.5px;font-weight:900}
 #bilanpanel .bk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 10px;margin:0 0 10px}#bilanpanel .bk small{display:block;font-size:11.5px;font-weight:700;color:#4c5b64;white-space:nowrap}#bilanpanel .bk b{font-size:15.5px;font-weight:900;white-space:nowrap}
@@ -22,19 +23,24 @@ const CSS=`#bilanpanel{width:min(460px,calc(100vw - 24px));max-height:calc(100vh
 const el=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
 const pc=v=>Number.isFinite(v)?(v*100).toLocaleString('fr-FR',{maximumFractionDigits:Math.abs(v)<.1?1:0}).replace('-','−')+' %':'—',shown=v=>Math.abs(v)>=1;
 const TABS=[['res','Résultat'],['bil','Bilan'],['cash','Cash']];
-// The verdict at the top, in one sentence: what is left of 100 $ taken in, or the biggest cost of a business that loses money.
+// The verdict at the top, in one sentence: what is left of 100 € taken in, or the biggest cost of a business that loses money.
 export function verdict(B){const y=B.year;if(!y.n)return {cls:'wait',t:'Pas encore de comptes',x:B.grace?'Les 2 premiers mois sont offerts. Le premier mois compté se termine à la fin du 3e jour.':'Ils arrivent à la fin de la journée en cours.'};
  if(y.revenue<1)return {cls:'bad',t:'Aucune vente',x:`Elle n’a rien encaissé et coûte ${fmt(-y.net)} par an.`};const left=Math.round(y.net/y.revenue*100);
- if(left>=0&&y.net>=0)return {cls:'',t:'Rentable',x:`Sur 100 $ encaissés, il reste ${left} $ après toutes les charges et l’impôt.`};
+ if(left>=0&&y.net>=0)return {cls:'',t:'Rentable',x:`Sur 100 € encaissés, il reste ${left} € après toutes les charges et l’impôt.`};
  const [n,v]=[['les achats',y.opex+y.buy],['le loyer et les charges fixes',y.fixed],['les robots',y.staff],['l’entretien des machines',y.upkeep],['les salaires du comex',y.comex],['l’argent mis dans la croissance',y.grow],['votre salaire',y.salary+y.social]].sort((a,b)=>b[1]-a[1])[0];
- return {cls:'bad',t:'En perte',x:`Pour 100 $ encaissés, elle en dépense ${100-left}. Le plus gros poste : ${n}, ${pc(v/y.revenue)} du chiffre d’affaires.`};}
+ return {cls:'bad',t:'En perte',x:`Pour 100 € encaissés, elle en dépense ${100-left}. Le plus gros poste : ${n}, ${pc(v/y.revenue)} du chiffre d’affaires.`};}
 // The twelve months of cash as five steps: from the cash of the first known month to what is in the tills now.
 export function cashSteps(flow){if(!flow.length)return null;const S=k=>flow.reduce((t,f)=>t+(+f[k]||0),0),a=flow[0].start;return {n:flow.length,start:a,rev:S('rev'),out:S('out'),inv:S('inv'),hq:S('hq'),nt:S('nt'),div:S('div'),end:flow.at(-1).end};}
 // The report shown when a quarter (3 months) or a year (12) ends, never after an ordinary day: the sums of its months, null when there is none.
 export function periodOf(day,months){const n=day>0?day%12===0?12:day%3===0?3:0:0;if(!n)return null;const of=to=>months.filter(m=>m.day>to-n&&m.day<=to),L=of(day),was=of(day-n);if(L.at(-1)?.day!==day)return null;
  const S=k=>L.reduce((t,m)=>t+(+m[k]||0),0),rev=S('revenue'),old=was.reduce((t,m)=>t+m.revenue,0);
  return {year:n===12,title:n===12?`Bilan de l’année ${day/12}`:`Bilan du trimestre ${(day/3-1)%4+1}`,n:L.length,months:n,revenue:rev,charges:S('opex')+S('buy')+S('fixed')+S('staff')+S('upkeep')+S('comex')+S('grow'),comex:S('comex'),pay:S('salary')+S('social'),is:S('is'),net:S('result')-S('is'),growth:was.length===n&&old>0?rev/old-1:null};}
-export function mountBilan({after,id,read,onOpen}){document.head.append(Object.assign(el('style'),{textContent:CSS}));
+// The counter « growth » at the top of a business: its turnover of a year and how it moves, the same figures as the panel. `y`: yearOf (finance.js).
+export function growthOf(y){const g=y?.growth;if(!y?.n)return {small:'Croissance',big:'à venir',tone:'',title:'Le chiffre d’affaires et sa croissance s’affichent après les 2 premiers mois. Touchez pour ouvrir le bilan'};
+ if(g==null)return {small:'CA par an',big:fmt(y.revenue),tone:'',title:'Chiffre d’affaires sur un an. Sa croissance s’affiche dès que 4 mois sont connus. Touchez pour ouvrir le bilan'};
+ const flat=Math.abs(g)<.005;return {small:`CA ${fmt(y.revenue)} / an`,big:flat?'stable':`${g<0?'▼':'▲'} ${pc(Math.abs(g))}`,tone:flat?'':g<0?'down':'up',title:`Croissance du chiffre d’affaires : les ${y.span} derniers mois contre les ${y.span} d’avant. Touchez pour ouvrir le bilan`};}
+// `chip`: the counter of the page that shows this growth and opens the panel.
+export function mountBilan({after,id,read,onOpen,chip}){document.head.append(Object.assign(el('style'),{textContent:CSS}));
  const dock=after.parentElement,phone=matchMedia(dock.classList.contains('many')||dock.dataset.many?'(max-width:600px)':'(max-width:900px)'),b=el('button');b.id='bilan';b.type='button';b.title='Bilan financier de l’entreprise';b.setAttribute('aria-label','Bilan');
  const label=()=>{b.textContent=BILAN_ICON+(phone.matches?'':' Bilan');};label();phone.addEventListener?.('change',label);after.after(b);
  const p=el('section','panel');p.id='bilanpanel';p.hidden=true;p.setAttribute('aria-label','Bilan financier');const hd=el('header'),x=el('button',null,'✕'),box=el('div');x.type='button';x.setAttribute('aria-label','Fermer');hd.append(el('b',null,`${BILAN_ICON} Bilan de ${labelOf(id)}`),x);p.append(hd,box);document.body.append(p);
@@ -75,6 +81,8 @@ export function mountBilan({after,id,read,onOpen}){document.head.append(Object.a
  x.onclick=close;dock.addEventListener('click',e=>{if(!b.contains(e.target))close();});
  const open=()=>{for(const o of document.querySelectorAll('.panel,#teampanel,#copanel'))o.hidden=true;onOpen?.();draw(true);p.hidden=false;p.scrollTop=0;};b.addEventListener('click',()=>p.hidden?open():close());
  setInterval(()=>{if(!p.hidden&&!document.hidden)draw();},1000);
+ if(chip){const sm=chip.querySelector('small'),v=sm.nextElementSibling,put=(n,t)=>{if(n.textContent!==t)n.textContent=t;},tell=()=>{if(document.hidden)return;const s=read(),G=growthOf(s.replica?null:bilanOf(id,s).year);put(sm,G.small);put(v,s.replica?'—':G.big);v.className=G.tone;chip.title=s.replica?'Les comptes sont tenus par le joueur qui vous a invité':G.title;},t=()=>p.hidden?open():close();
+  chip.setAttribute('role','button');chip.tabIndex=0;chip.addEventListener('click',t);chip.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();t();}});tell();setInterval(tell,2000);}
  // The button under the report of a period.
  const link=()=>{const q=el('button','bilanlink',`${BILAN_ICON} Voir le bilan`);q.type='button';q.onclick=open;return q;};
  // Fills and shows the box of the page when a period has just ended (s.report counts its seconds down); true while it is shown.

@@ -26,7 +26,7 @@ const crew = (s, want = { clean: 1, sanit: 1, fix: 1, shop: 1, pool: 2, club: 1,
     const wp = nav(target), dx = wp[0] - P.x, dz = wp[1] - P.z, d = Math.hypot(dx, dz);
     E.stepCamping(s, .05, d > .25 ? { x: dx / d, z: dz / d } : still);
   }
-  assert(s.arrivals >= 5 && s.lost <= 3, `début de partie à la main : ${s.arrivals} arrivées, ${s.lost} partis, ${Math.round(s.money)} $, ${Object.keys(s.unlocked).length + Object.values(s.levels).reduce((a, b) => a + b, 0)} achats`);
+  assert(s.arrivals >= 5 && s.lost <= 3, `début de partie à la main : ${s.arrivals} arrivées, ${s.lost} partis, ${Math.round(s.money)} €, ${Object.keys(s.unlocked).length + Object.values(s.levels).reduce((a, b) => a + b, 0)} achats`);
 }
 
 // 2. A campsite with everything bought, the player idle: the staff keep it alive for ten days without an error.
@@ -93,9 +93,9 @@ const crew = (s, want = { clean: 1, sanit: 1, fix: 1, shop: 1, pool: 2, club: 1,
   { const v = E.loadCamping(JSON.parse(JSON.stringify(s))); v.money = 9000;
     const n = v.rent.findIndex((r, i) => r.tier && v.pitches[E.RENTAL_PITCH[i]].by == null);
     assert(n >= 0, 'un locatif est libre pour les opérations');
-    const val = E.resaleValue(v.rent[n]), m0 = v.money; assert(E.manage(v, 'sell', null, n) && v.money === m0 + val && !v.rent[n].tier, `revente d’un locatif : +${val} $`);
+    const val = E.resaleValue(v.rent[n]), m0 = v.money; assert(E.manage(v, 'sell', null, n) && v.money === m0 + val && !v.rent[n].tier, `revente d’un locatif : +${val} €`);
     assert(E.manage(v, 'buyused', 'premium') && v.rent[n].tier === 'premium' && v.rent[n].cond === 55, 'achat d’un locatif d’occasion (état 55 %)');
-    const cost = E.renovateCost(v.rent[n]), m1 = v.money; assert(E.manage(v, 'renovate', null, n) && v.rent[n].cond === 100 && v.money === m1 - cost, `rénovation : −${cost} $, état 100 %`);
+    const cost = E.renovateCost(v.rent[n]), m1 = v.money; assert(E.manage(v, 'renovate', null, n) && v.rent[n].cond === 100 && v.money === m1 - cost, `rénovation : −${cost} €, état 100 %`);
     const busy = v.rent.findIndex((r, i) => r.tier && v.pitches[E.RENTAL_PITCH[i]].by != null); if (busy >= 0) assert(!E.manage(v, 'sell', null, busy), 'on ne revend pas un locatif occupé');
     assert(E.manage(v, 'sublet', null, 0) && v.owners[0].sublet, 'un propriétaire accepte la sous-location');
     v.owners[0].mood = 5; v.clock = E.DAY - 1; const d = v.day; while (v.day === d) E.stepCamping(v, .05, still);
@@ -106,7 +106,7 @@ const crew = (s, want = { clean: 1, sanit: 1, fix: 1, shop: 1, pool: 2, club: 1,
     for (const x of [u, w]) { x.stars = 1; x.money = 5000; x.inspect = { state: 'idle', day: 0, t: 0, bad: 0, why: '', next: 0 }; }
     assert(E.starsReady(u) >= 2, `le camping complet est prêt pour ${E.STAR_NAMES[E.starsReady(u) - 1]} (${E.starsReady(u)} étoiles)`);
     const clean = (x) => { x.sanit.paper = 10; x.sanit.dirt = 0; for (const p of x.pitches) p.trash = 0; x.event = null; };
-    assert(E.manage(u, 'classify') && u.money === 5000 - E.INSPECT_FEE && u.inspect.state === 'asked', 'demander l’inspection coûte ' + E.INSPECT_FEE + ' $');
+    assert(E.manage(u, 'classify') && u.money === 5000 - E.INSPECT_FEE && u.inspect.state === 'asked', 'demander l’inspection coûte ' + E.INSPECT_FEE + ' €');
     let guard = 0; while (u.inspect.state !== 'on' && guard++ < 6000) E.stepCamping(u, .05, still);
     assert(u.inspect.state === 'on' && E.hourOf(u) >= 10, 'l’inspecteur arrive le lendemain matin');
     for (let i = 0; i < (E.INSPECT_LEN + 2) / .05; i++) { clean(u); E.stepCamping(u, .05, still); }
@@ -200,7 +200,7 @@ const crew = (s, want = { clean: 1, sanit: 1, fix: 1, shop: 1, pool: 2, club: 1,
   for (let t = 0; t < E.BUY_DELAY * .7; t += .05) E.stepCamping(s, .05, still);
   assert(s.money === 500, 'quitter la case remet la temporisation à zéro');
   for (let t = 0; t < E.BUY_DELAY + 3; t += .05) E.stepCamping(s, .05, still);
-  assert(s.unlocked.terminal && s.money < 500, `rester sur la case l’achète (${Math.round(500 - s.money)} $)`);
+  assert(s.unlocked.terminal && s.money < 500, `rester sur la case l’achète (${Math.round(500 - s.money)} €)`);
 }
 
 // 9. Green spaces: they grow wild without care, the player works on what he stands next to, the gardener keeps it all tidy.
@@ -228,11 +228,11 @@ const crew = (s, want = { clean: 1, sanit: 1, fix: 1, shop: 1, pool: 2, club: 1,
   assert(!E.UNLOCKS.some(u => gone.includes(u.id)) && !E.LEVELS.some(l => ['guards', 'equipe'].includes(l.id)), 'plus aucune case de personnel sur le plateau');
   assert(s.helpers.length === 0 && !s.posts.reception && E.hireBlock(s, 'reception') === '' && E.hireBlock(s, 'worker') !== '', 'on démarre seul : un réceptionniste d’abord');
   s.money = 50; assert(!E.manage(s, 'hire', 'reception'), 'sans argent, pas d’embauche');
-  s.money = 500; assert(E.manage(s, 'hire', 'reception') && s.posts.reception && s.unlocked.receptionist && s.money === 430, 'réceptionniste embauché pour 70 $');
+  s.money = 500; assert(E.manage(s, 'hire', 'reception') && s.posts.reception && s.unlocked.receptionist && s.money === 430, 'réceptionniste embauché pour 70 €');
   assert(E.visibleUnlocks(s).some(u => u.id === 'terminal') && E.visibleUnlocks(s).some(u => u.id === 'shop'), 'les cases suivantes apparaissent');
   assert(!E.manage(s, 'hire', 'reception') && E.hireBlock(s, 'shop') !== '' && E.hireBlock(s, 'stage') !== '', 'un seul réceptionniste ; épicier et animateur attendent leur local');
   const p1 = E.hirePrice(s, 'worker');
-  assert(E.manage(s, 'hire', 'worker') && s.helpers.length === 1 && s.unlocked.cleaner && E.hirePrice(s, 'worker') > p1, `un employé (${p1} $), le suivant coûte plus cher (${E.hirePrice(s, 'worker')} $)`);
+  assert(E.manage(s, 'hire', 'worker') && s.helpers.length === 1 && s.unlocked.cleaner && E.hirePrice(s, 'worker') > p1, `un employé (${p1} €), le suivant coûte plus cher (${E.hirePrice(s, 'worker')} €)`);
   assert(E.visibleUnlocks(s).some(u => u.id === 'sanit' || u.id === 'garden' || u.id === 'cart'), 'le premier employé ouvre les cases de confort');
   s.money = 5000; s.unlocked.shop = true; s.unlocked.pool = true; s.unlocked.kidsclub = true;
   assert(E.manage(s, 'hire', 'worker:pool') && s.helpers[1].loop === 'pool' && E.manage(s, 'hire', 'worker:club') && s.helpers[2].loop === 'club', 'embaucher directement sur une mission (maître-nageur, club)');
@@ -253,7 +253,7 @@ const crew = (s, want = { clean: 1, sanit: 1, fix: 1, shop: 1, pool: 2, club: 1,
   const [h, k] = s.helpers;
   assert(h.robot && h.vit === 0 && h.auto === E.UPG.auto.length + 1 && /^Robot/.test(h.name) && E.hireBlock(s, 'human') === 'inconnu', 'un robot : vitesse 0, déjà autonome, plus d’employé humain');
   const c0 = h.cap, v0 = h.speed, pr = E.upgradePrice(s, 'vit', h.id), m0 = s.money;
-  assert(E.manage(s, 'upgrade', 'vit', h.id) && h.vit === 1 && h.cap > c0 && h.speed > v0 && s.money === m0 - pr && k.vit === 0, `vitesse 1 : plus rapide et plus chargé (${pr} $), les autres robots ne changent pas`);
+  assert(E.manage(s, 'upgrade', 'vit', h.id) && h.vit === 1 && h.cap > c0 && h.speed > v0 && s.money === m0 - pr && k.vit === 0, `vitesse 1 : plus rapide et plus chargé (${pr} €), les autres robots ne changent pas`);
   assert(E.upgradePrice(s, 'vit', h.id) > pr, 'chaque niveau coûte plus cher');
   { const keep = s.money; s.money = 1e12; while (h.vit < 20) assert(E.manage(s, 'upgrade', 'vit', h.id), 'un niveau de vitesse de plus'); s.money = keep; } assert(h.vit === 20 && E.UPG.vit.max === Infinity && E.upgradeBlock(s, 'vit', h.id) === '', `la vitesse n’a pas de plafond (niveau ${h.vit})`);
   assert(!E.manage(s, 'upgrade', 'auto', h.id) && E.upgradePrice(s, 'auto', h.id) === null && E.missionsFor(s, h)[0].id === 'auto', 'plus d’automatisation à acheter : « Autonome » est un simple choix de la liste');

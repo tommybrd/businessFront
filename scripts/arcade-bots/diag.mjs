@@ -41,6 +41,6 @@ for (let t = 0; t < days * E.DAY; t += dt) {
 const pct = v => (100 * v / openT).toFixed(1) + ' %';
 console.log(`sans : ${[...skip].join(', ') || '—'} · ${days} jours · graine ${seedArg}`);
 console.log('étagère vide :', E.PRODUCTS.map(k => `${k} ${pct(empty[k])}`).join(' · '));
-console.log(`servis ${s.served - served0} · perdus ${s.lost - lost0} · ${Math.round(revenue / (openT / 60))} $/min d'ouverture`);
+console.log(`servis ${s.served - served0} · perdus ${s.lost - lost0} · ${Math.round(revenue / (openT / 60))} €/min d'ouverture`);
 console.log('stocks moyens :', Object.entries(avg).map(([k, v]) => `${k} ${(v / n).toFixed(1)}`).join(' · '));
 console.log('robots :', s.helpers.filter(h => h.robot).map(h => h.name).join(', '));

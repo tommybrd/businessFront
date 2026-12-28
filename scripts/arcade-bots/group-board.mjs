@@ -28,8 +28,8 @@ const play = n => { const end = s.day + n; while (s.day < end) { E.step(m, s, .1
 save(); HO.settleClosed('bakery', s); play(8); HO.heartbeat();
 { const q = HO.holdingMoney(); for (const k of BD.ALL) assert(HO.grpDo('hire', k, 1), `${GB.GS[k].n} : nomination`);
   assert(!HO.grpDo('hire', 'fin', 2) && HO.holdingMoney() === q, 'un seul membre par poste, et rien à payer le jour même');
-  const V = HO.grpView(); assert(V.cost > 0 && V.E.save > 0 && V.E.dg === 'pr', `les salaires s’affichent (${Math.round(V.cost)} $ par an)`);
-  const m0 = HO.holdingMoney(); HO.heartbeat(); assert(HO.holdingMoney() === m0, 'pas de paie avant la fin du mois'); later(90); HO.heartbeat(); const paid = m0 - HO.holdingMoney(); assert(near(paid, V.cost / FIN.MONTHS, V.cost * .02 + 2), `un mois de salaires quitte le QG (${paid} $)`);
+  const V = HO.grpView(); assert(V.cost > 0 && V.E.save > 0 && V.E.dg === 'pr', `les salaires s’affichent (${Math.round(V.cost)} € par an)`);
+  const m0 = HO.holdingMoney(); HO.heartbeat(); assert(HO.holdingMoney() === m0, 'pas de paie avant la fin du mois'); later(90); HO.heartbeat(); const paid = m0 - HO.holdingMoney(); assert(near(paid, V.cost / FIN.MONTHS, V.cost * .02 + 2), `un mois de salaires quitte le QG (${paid} €)`);
   HO.heartbeat(); assert(HO.holdingMoney() === m0 - paid, 'une seule fois par mois');
   play(1); assert(s.gov.cx.some(l => l[0] === '🏛️'), 'l’entreprise voit le comex du groupe'); if (CR) assert(CR.seatsOf(s.gov).length === 0, 'mais sa salle reste vide : personne n’y est nommé');
   HO.boardDo('bakery', 'hire', 'fin', 0); play(1); if (CR) assert(CR.seatsOf(s.gov).join() === 'fin', 'un membre nommé dans l’entreprise s’assoit dans la salle');
@@ -41,12 +41,12 @@ save(); HO.settleClosed('bakery', s); play(8); HO.heartbeat();
 
 console.log('— Parts achetées avec « Moi »');
 { const me = () => rec().fin.me, row = () => HO.sharesView().find(r => r.id === 'bakery'); edit(h => { h.fin.me = 0; }); assert(!HO.shareDo('bakery', 1) && !HO.shareDo('bakery', -1), 'sans argent ni part, rien ne se passe');
-  const v5 = Math.round(row().price * 5); edit(h => { h.fin.me = Math.ceil(row().price * 1.5); }); const q0 = HO.holdingMoney(), r = row(); assert(near(r.buy, .01), 'trop cher par 5 % : on peut acheter 1 %'); const p1 = HO.shareDo('bakery', 1); assert(p1 > 0 && HO.holdingMoney() === q0 + p1 && near(row().me, .01), `1 % acheté, ${p1} $ au QG`);
+  const v5 = Math.round(row().price * 5); edit(h => { h.fin.me = Math.ceil(row().price * 1.5); }); const q0 = HO.holdingMoney(), r = row(); assert(near(r.buy, .01), 'trop cher par 5 % : on peut acheter 1 %'); const p1 = HO.shareDo('bakery', 1); assert(p1 > 0 && HO.holdingMoney() === q0 + p1 && near(row().me, .01), `1 % acheté, ${p1} € au QG`);
   edit(h => { h.fin.me = v5 * 30; }); const m0 = me(), q1 = HO.holdingMoney(), p = HO.shareDo('bakery', 1); assert(near(row().me, .06) && near(m0 - me(), p, 1) && HO.holdingMoney() === q1 + p, 'puis 5 % d’un coup, de compte à compte, sans création d’argent');
   for (let i = 0; i < 40; i++) HO.shareDo('bakery', 1); const L = HO.boardView().rows.bakery.L; assert(near(row().me, .49) && BD.outside(L) <= .4901 && !row().buy, 'le groupe garde toujours 51 %'); assert(!HO.boardView().rows.bakery.refused && BD.others(L) < 1e-9, 'vous ne votez jamais contre vous-même');
   const o = HO.ownView(), f0 = o.fortune; edit(h => { h.own.eq = 0; }); assert(o.o.eq > 0 && near(o.o.eq, row().worth, 2) && near(OWN.fortune({ ...o.o, eq: 0 }, o.w), f0 - o.o.eq, 1), 'vos parts comptent dans votre fortune');
   HO.boardDo('bakery', 'div', .5); edit(h => { h.gov.c.bakery.y = { n: FIN.MONTHS - 1, net: 60000 }; }); s.money = 4e5; save(); const a = me(); play(1); const last = rec().gov.c.bakery.log[0] ?? rec().gov.c.bakery.log;
-  assert(last.me > 0 && near(last.me, last.paid * .49, 2) && near(last.me + last.hq + last.out, last.paid, 2), `l’assemblée verse votre part (${JSON.stringify(last)})`); assert(me() - a > 0 && near(me() - a, last.me * (1 - FIN.FLAT), 3), `elle arrive sur votre compte, impôt déduit (${Math.round(me() - a)} $)`);
+  assert(last.me > 0 && near(last.me, last.paid * .49, 2) && near(last.me + last.hq + last.out, last.paid, 2), `l’assemblée verse votre part (${JSON.stringify(last)})`); assert(me() - a > 0 && near(me() - a, last.me * (1 - FIN.FLAT), 3), `elle arrive sur votre compte, impôt déduit (${Math.round(me() - a)} €)`);
   edit(h => { h.money = 0; }); assert(!HO.shareDo('bakery', -1), 'un QG à sec ne peut pas racheter'); edit(h => { h.money = 1e9; });
   const w0 = me() + HO.holdingMoney(); let n = 0; while (HO.shareDo('bakery', -1) && n++ < 60); assert(row().me === 0 && !rec().own.shares.bakery && me() + HO.holdingMoney() <= w0 + 2, 'tout revendre n’invente pas d’argent'); }
 console.log('\nComex du groupe et parts personnelles : tout est vert.'); process.exit(0);

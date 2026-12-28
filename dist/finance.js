@@ -3,7 +3,7 @@
 // upkeep of its robots and machines, the director's pay (the player: a fixed part and a share of the day's operating profit) with its social
 // charges, then corporate tax on what is left. The pay reaches the player's own account after income tax; the HQ may also pay the player
 // dividends (flat tax). Levels bought at the HQ lower the charges and the taxable profit, never below a floor.
-// Corporate tax: 15 % on the first 3 500 $ of a day's profit, 25 % above. Social charges: 45 % on top of the director's gross pay.
+// Corporate tax: 15 % on the first 3 500 € of a day's profit, 25 % above. Social charges: 45 % on top of the director's gross pay.
 // Income tax: progressive brackets on the director's pay of a day (a day of play counts as a month). Dividends: flat tax of 30 %.
 export const IS={low:.15,upTo:3500,high:.25},SOCIAL=.45,FLAT=.30,GRACE=2;
 export const BRACKETS=[[950,0],[2400,.11],[6900,.30],[14800,.41],[Infinity,.45]];
@@ -12,7 +12,7 @@ export const BRACKETS=[[950,0],[2400,.11],[6900,.30],[14800,.41],[Infinity,.45]]
 // - fix: rent, insurance, accountant, local taxes: a share of the average turnover of the last months (the size of the place), never
 //   under `base` (grows with robots and machines);
 // - mach: upkeep of the machines, up to this share of the average turnover as the business automates;
-// - robot: each robot is leased and serviced like a member of staff: `robot` $ a month plus 3 % of what it cost (hiring and upgrades).
+// - robot: each robot is leased and serviced like a member of staff: `robot` € a month plus 3 % of what it cost (hiring and upgrades).
 export const FIXED={
  arcade:{what:'loyer, assurances, expert-comptable, taxes locales',buy:.32,fix:.10,mach:.06,robot:60,base:40,buyWhat:'matières premières, énergie, emballages, marketing'},
  camping:{what:'terrain, assurances, taxe de séjour, expert-comptable',buy:.20,fix:.18,mach:.06,robot:60,base:50,buyWhat:'eau, énergie, linge, animations, marketing'},
@@ -80,7 +80,7 @@ export function settle({L,kind,s,opt,pay,carry=0,owed=0,cash=0,day=0,avg,taxRate
  b.ir=r2(b.salary*taxRate(b.salary));b.net=r2(b.salary-b.ir);b.paid=r2(b.paid);return b;}
 // The household rate of the player: the brackets applied to the latest pay of every business together (`slips`, id → gross of its last day).
 export function householdRate(slips,id,gross){let t=gross;for(const [k,v] of Object.entries(slips??{}))if(k!==id)t+=pos(v);return t>0?incomeTax(t)/t:0;}
-// What 1 000 $ of profit becomes in the player's pocket: as pay (social charges, then income tax at the marginal rate) or as dividends (corporate tax, then flat tax).
+// What 1 000 € of profit becomes in the player's pocket: as pay (social charges, then income tax at the marginal rate) or as dividends (corporate tax, then flat tax).
 export function compare(slips){const total=Object.values(slips??{}).reduce((t,v)=>t+pos(v),0),m=marginal(total),gross=1000/(1+SOCIAL);
  return {salary:Math.round(gross*(1-m)),dividend:Math.round(1000*(1-IS.high)*(1-FLAT)),marginal:m};}
 // The rolling year of a business: its last 12 days of play (12 months), kept small. yearOf sums them; with fewer than 12 months known it

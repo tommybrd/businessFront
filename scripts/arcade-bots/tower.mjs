@@ -4,7 +4,7 @@
 let seed = 5; Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const H = await import('../../dist/hotel-engine.js'), G = H.GAME, { equipPaid } = await import('../../dist/assets.js');
 const assert = (c, m) => { if (!c) { console.error('ÉCHEC :', m); process.exit(1); } console.log('ok', m); };
-const still = { x: 0, z: 0 }, copy = o => JSON.parse(JSON.stringify(o)), k$ = v => Math.round(v / 1000) + ' k$';
+const still = { x: 0, z: 0 }, copy = o => JSON.parse(JSON.stringify(o)), kE = v => Math.round(v / 1000) + ' k€';
 console.log('— Construire');
 { const s = G.create(); s.money = 1e12; for (let i = 0; i < 40; i++) if (!G.buy(s, 'floors')) assert(false, 'un étage refusé');
   assert(H.floorsOf(s) === 41 && s.rooms.length === 246, '41 étages achetés un par un, sans plafond');
@@ -20,9 +20,9 @@ console.log('— Passer à l’échelle');
 const tower = (F, on) => { seed = 5; const s = G.create(); s.levels.floors = F - 1; s.money = 1e15; G.act(s, 'fillall'); for (const k of ['wifi', 'pool', 'resto', 'spa', 'mkt', 'stand', 'kiosk', 'cleaners', 'lift', 'care']) s.levels[k] = 6; s.levels.yield = 4; s.rep = 4; if (on) { s.office = Array(F).fill(2); s.levels.key = 10; s.levels.elev = Math.round(F / 4); }
   s.money = 0; let rev = 0, jobs = 0; const t0 = performance.now(); for (let i = 0; i < 9000; i++) { const d = s.day; G.step(s, .1, still); if (s.day !== d && s.day > 4) rev += s.lastDay.revenue / 7; jobs = Math.max(jobs, s.jobs.length); } return { rev, jobs, s, ms: (performance.now() - t0) / 9000 }; };
 { const a = tower(4, true), b = tower(20, false), c = tower(20, true), d = tower(60, true);
-  console.log(`   4 étages ${k$(a.rev)} · 20 sans équipement ${k$(b.rev)} · 20 équipés ${k$(c.rev)} · 60 équipés ${k$(d.rev)} par jour ; ${d.ms.toFixed(2)} ms par pas à 60 étages`);
+  console.log(`   4 étages ${kE(a.rev)} · 20 sans équipement ${kE(b.rev)} · 20 équipés ${kE(c.rev)} · 60 équipés ${kE(d.rev)} par jour ; ${d.ms.toFixed(2)} ms par pas à 60 étages`);
   assert(c.rev > a.rev * 3.8, 'cinq fois plus d’étages équipés, presque cinq fois plus de ventes'); assert(c.rev > b.rev * 1.4, 'sans offices ni clé sur téléphone, l’hôtel s’étouffe');
   assert(d.rev > c.rev * 2.4 && d.jobs < 200, 'à 60 étages, il tient encore'); assert(d.ms < 3, 'et le calcul reste léger');
-  for (const [x, F] of [[a, 4], [c, 20], [d, 60]]) { const days = H.towerCost(x.s, 1) / (x.rev / F); console.log(`   étage suivant après ${F} : ${k$(H.towerCost(x.s, 1))}, soit ${Math.round(days)} jours de ses ventes`); assert(days > 15 && days < 260, 'un étage de plus vaut encore la peine, sans être donné'); } }
+  for (const [x, F] of [[a, 4], [c, 20], [d, 60]]) { const days = H.towerCost(x.s, 1) / (x.rev / F); console.log(`   étage suivant après ${F} : ${kE(H.towerCost(x.s, 1))}, soit ${Math.round(days)} jours de ses ventes`); assert(days > 15 && days < 260, 'un étage de plus vaut encore la peine, sans être donné'); } }
 { const go = elev => { seed = 9; const s = G.create(); s.levels.floors = 29; s.levels.elev = elev; s.rooms = s.rooms.map(() => null); while (s.rooms.length < 180) s.rooms.push(null); s.rooms[179] = { type: 'std', level: 0, st: 'dirty', wear: 0, g: null }; const l = G.load(copy(s)); l.money = 1e4; G.crew.hire(l); let t = 0; for (; t < 400 && l.rooms[179].st === 'dirty'; t += .05) G.step(l, .05, still); return t; }; const a = go(0), b = go(8); assert(a < 60 && b < a * .7, `un robot va nettoyer au 29e en ${Math.round(a)} s, ${Math.round(b)} s avec des ascenseurs rapides`); }
 console.log('Tour : tout est vert.');

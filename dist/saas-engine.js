@@ -31,9 +31,9 @@ export const MODULES={api:{name:'API publique',icon:'🔌',price:600,loc:6,desc:
  market:{name:'Marketplace d’extensions',icon:'🧩',price:2800,loc:14,desc:'+20 % de revenu par client et +20 % de prospects'}};
 // Partners: a contract to sign (set-up fee) that pays off every day but costs a commission or a daily fee, and that you can cancel.
 export const PARTNERS={reseller:{name:'Revendeur partenaire',icon:'🤝',setup:400,fee:'12 % des recettes',desc:'×1,6 de prospects : il vend votre logiciel contre une commission'},
- cloud:{name:'Hébergeur cloud (CDN, autoscaling)',icon:'☁️',setup:800,fee:'18 $ par mois',desc:'−20 % de charge pour vos serveurs, et des pointes 60 % plus hautes avant la panne'},
+ cloud:{name:'Hébergeur cloud (CDN, autoscaling)',icon:'☁️',setup:800,fee:'18 € par mois',desc:'−20 % de charge pour vos serveurs, et des pointes 60 % plus hautes avant la panne'},
  integrator:{name:'Intégrateur d’entreprises',icon:'🏭',setup:1500,fee:'10 % des recettes',desc:'+25 % de revenu par client dès l’offre Business'},
- outsource:{name:'Support externalisé',icon:'🎧',setup:500,fee:'22 $ par mois',desc:'Traite la moitié des tickets sans vous'}};
+ outsource:{name:'Support externalisé',icon:'🎧',setup:500,fee:'22 € par mois',desc:'Traite la moitié des tickets sans vous'}};
 const FEES={cloud:18,outsource:22},COMMISSION={reseller:.12,integrator:.1},b=x=>x?1:0;
 // ---- The automation chains (saas-chains.js), turned into work. One customer asks for this much of each post, in units of work per second ----
 const YEAR=12*DAY,ONE={support:.004*TICKET_WORK,bugs:.0004*BUG_WORK,ops:.012},REF=.5;
@@ -80,7 +80,7 @@ const FAME=250;
 export const leadRate=(s,open=false)=>(!open&&waiting(s)?0:1)*(.05+.02*soft(s.features,FAME)*(1-.3*(s.dev??0))+linkRate(s,0))*(1+.25*b(s.modules.api))*(1+.2*b(s.modules.market))*(s.partners.reseller?1.6:1)*(.6+.16*s.rep)*(s.boost>0?3:1)*(s.down?0:1)*(s.share??1);
 export const arpu=s=>PLANS[s.plan].arpu*(1+.2*b(s.modules.market))*(s.partners.integrator&&s.plan>=2?1.25:1);
 export const income=s=>s.down?0:s.users*arpu(s)/DAY;
-// Realistic ceilings: the market counts 20 million client companies (the last ones ever harder to win) and is worth at most 1 Md$ a day.
+// Realistic ceilings: the market counts 20 million client companies (the last ones ever harder to win) and is worth at most 1 Md€ a day.
 export const MARKET=2e7,REV_CAP=1e9;
 const room=s=>Math.max(0,1-s.users/MARKET);
 export const tierOf=s=>s.users>=800?3:s.users>=150?2:s.users>=30?1:0;
@@ -150,9 +150,9 @@ export function loadSaas(raw){const s={...createSaas(),...raw};s.player={...crea
  for(const k of Object.keys(s.levels))if(LEVELS[k]||CH.LINKS[k])s.levels[k]=clamp(s.levels[k]|0,0,999);else delete s.levels[k];return crew.fix(s);}
 // ---- Upgrades (bought in the "Entreprise" panel): levels without limit, one-off product modules, partner contracts ----
 export function upgrades(s){const out=Object.entries(LEVELS).sort((x,y)=>(x[1].group?1:0)-(y[1].group?1:0)).map(([id,L])=>{const n=s.levels[id],price=cost(L.base,L.growth,n);return {id,group:L.group??'Infrastructure et équipe',name:L.name,icon:L.icon,desc:L.desc,level:n,price,why:'',afford:s.money>=price,priceAt:k=>cost(L.base,L.growth,n+k),spent:()=>{let t=0;for(let i=0;i<n;i++)t+=cost(L.base,L.growth,i);return t;}};});
- const pp=s.plan>=PLANS.length-1?null:PLAN_COST[s.plan];out.push({id:'plan',spent:()=>PLAN_COST.slice(0,s.plan).reduce((t,v)=>t+v,0),group:'Offre commerciale',name:'Offre : '+PLANS[s.plan].name+(pp==null?'':' → '+PLANS[s.plan+1].name),icon:'💳',desc:pp==null?'Toutes les offres sont ouvertes':`Chaque client paie ${PLANS[s.plan+1].arpu} $ par mois au lieu de ${PLANS[s.plan].arpu} $, mais convertit moins`,level:s.plan,max:PLANS.length-1,price:pp,why:pp==null?'niveau maximum':'',afford:pp!=null&&s.money>=pp});
+ const pp=s.plan>=PLANS.length-1?null:PLAN_COST[s.plan];out.push({id:'plan',spent:()=>PLAN_COST.slice(0,s.plan).reduce((t,v)=>t+v,0),group:'Offre commerciale',name:'Offre : '+PLANS[s.plan].name+(pp==null?'':' → '+PLANS[s.plan+1].name),icon:'💳',desc:pp==null?'Toutes les offres sont ouvertes':`Chaque client paie ${PLANS[s.plan+1].arpu} € par mois au lieu de ${PLANS[s.plan].arpu} €, mais convertit moins`,level:s.plan,max:PLANS.length-1,price:pp,why:pp==null?'niveau maximum':'',afford:pp!=null&&s.money>=pp});
  for(const [id,M] of Object.entries(MODULES)){const own=!!s.modules[id];out.push({id:'mod:'+id,spent:()=>own?M.price:0,group:'Le logiciel (modules)',name:M.name,icon:M.icon,desc:M.desc+` · +${M.loc} kLOC`,level:own?1:0,max:1,price:own?null:M.price,why:own?'Livré':'',afford:!own&&s.money>=M.price,owned:own});}
- for(const [id,P] of Object.entries(PARTNERS)){const own=!!s.partners[id];out.push({id:'par:'+id,spent:()=>own?P.setup:0,group:'Partenaires (contrats)',name:P.name,icon:P.icon,desc:`${P.desc} · coût : ${P.fee}`,level:own?1:0,max:1,price:own?null:P.setup,why:own?'Contrat actif':'',afford:!own&&s.money>=P.setup,owned:own,cancel:own?'stop:'+id:null,priceLabel:own?null:`Signer · ${P.setup} $`});}
+ for(const [id,P] of Object.entries(PARTNERS)){const own=!!s.partners[id];out.push({id:'par:'+id,spent:()=>own?P.setup:0,group:'Partenaires (contrats)',name:P.name,icon:P.icon,desc:`${P.desc} · coût : ${P.fee}`,level:own?1:0,max:1,price:own?null:P.setup,why:own?'Contrat actif':'',afford:!own&&s.money>=P.setup,owned:own,cancel:own?'stop:'+id:null,priceLabel:own?null:`Signer · ${P.setup} €`});}
  return out;}
 export const chainSpent=CH.spent;
 export function buy(s,id){if(id.startsWith('ch:')){const k=id.slice(3),L=CH.LINKS[k],p=L&&CH.linkPrice(k,s.levels[k]|0);if(!L||s.money<p)return false;s.money-=p;s.levels[k]=(s.levels[k]|0)+1;popup(s,`${L.icon} ${L.name} niveau ${s.levels[k]}`,s.player.x,s.player.z,'info');return true;}

@@ -26,17 +26,17 @@ const shock = (m, k, mult, from, to, short = 1) => { m.ev = [{ id: 99, k, m: mul
   assert(!MK.reserve(m, 'viande', 1, 100, pay) && !MK.reserve(m, 'carbu', 1, 100, pay), 'pleine, elle refuse ; le carburant ne se stocke pas');
   assert(MK.upStore(m, 'fresh', pay) && MK.room(m, 'viande', 100) > .9, 'un niveau de plus, un jour de plus'); assert(!MK.inUse(m, 'viande'), 'la réserve attend tant que le prix est normal');
   const arc = A.createArcade(); m.t = 3; const x0 = MK.settleDay(m, { id: 'arcade', kind: 'arcade', s: arc, rev: 1000 }); assert(near(x0.refund, 110 * MK.price(m, 'viande', 0), .6) && Math.abs(x0.extra) < 5, 'pendant la pénurie, le restaurant prend dans la réserve et la paie au prix du QG');
-  m.res = {}; m.t = 4; const x1 = MK.settleDay(m, { id: 'arcade', kind: 'arcade', s: arc, rev: 1000 }); assert(near(x1.extra, 66, .5) && x1.refund === 0, `sans réserve : +60 % sur la viande (${x1.extra.toFixed(0)} $ sur 1 000 $ de ventes)`);
+  m.res = {}; m.t = 4; const x1 = MK.settleDay(m, { id: 'arcade', kind: 'arcade', s: arc, rev: 1000 }); assert(near(x1.extra, 66, .5) && x1.refund === 0, `sans réserve : +60 % sur la viande (${x1.extra.toFixed(0)} € sur 1 000 € de ventes)`);
   arc.unlocked.farm = true; arc.levels.cows = 2; m.t = 5; const x2 = MK.settleDay(m, { id: 'arcade', kind: 'arcade', s: arc, rev: 1000 }); assert(x2.extra < 50 && x2.extra > 20, 'avec un élevage, la hausse pèse moins');
   assert(!MK.lock(m, 'viande'), 'trop tard pour bloquer le prix une fois la hausse commencée'); m.t = 1; assert(MK.lock(m, 'viande') && MK.costAt(m, 'viande', 3) === MK.LOCK && MK.costAt(m, 'viande', 11.5) === 1, 'bloqué avant : +8 % pendant 10 jours, puis prix normal'); }
 { // Buying in a promotion never makes money out of nothing: a reserve only lowers what is spent.
   const m = MK.newMkt(0); shock(m, 'bois', .75, 0, 2); let cash = 1e5; MK.reserve(m, 'bois', 7, 100, n => ((cash -= n), true)); const paid = 1e5 - cash; let back = 0; m.t = 2.01; for (let i = 0; i < 60; i++) { back += MK.settleDay(m, { id: 'btp', kind: 'btp', s: {}, rev: 1000 * .3 }).refund; m.t += .3; }
-  assert(near(paid, 525, 1) && near(back, paid, 6) && !m.res.bois, `une réserve de promotion est remboursée au prix payé, pas plus (${paid} $ payés, ${back.toFixed(0)} $ rendus)`); }
+  assert(near(paid, 525, 1) && near(back, paid, 6) && !m.res.bois, `une réserve de promotion est remboursée au prix payé, pas plus (${paid} € payés, ${back.toFixed(0)} € rendus)`); }
 
 console.log('— Les comptes');
 { const b0 = F.settle({ L: { revenue: 4000, bills: 200 }, kind: 'arcade', s: { helpers: [] }, opt: {}, cash: 1e5, day: 9 }), b1 = F.settle({ L: { revenue: 4000, bills: 200 }, kind: 'arcade', s: { helpers: [] }, opt: {}, cash: 1e5, day: 9, mkt: 264 }), b2 = F.settle({ L: { revenue: 4000, bills: 200 }, kind: 'arcade', s: { helpers: [] }, opt: {}, cash: 1e5, day: 9, mkt: -100 });
   assert(near(b1.buy - b0.buy, 264) && near(b0.ebe - b1.ebe, 264) && b1.mkt === 264 && b2.mkt === -100 && near(b2.ebe - b0.ebe, 100), 'la hausse s’ajoute aux achats du jour, la promotion s’en retire');
-  assert(b1.ebe > 0, `une pénurie de viande ne ruine pas un restaurant : bénéfice ${b0.ebe.toFixed(0)} → ${b1.ebe.toFixed(0)} $`); }
+  assert(b1.ebe > 0, `une pénurie de viande ne ruine pas un restaurant : bénéfice ${b0.ebe.toFixed(0)} → ${b1.ebe.toFixed(0)} €`); }
 
 console.log('— Dans les jeux');
 { const s = A.loadArcade({ schema: 1, player: {}, plots: [], money: 0, unlocked: Object.fromEntries([...A.STAFF_IDS, ...A.UNLOCKS.map(u => u.id)].map(id => [id, true])) }), m = MK.newMkt(0); shock(m, 'viande', 1.6, 2, 6);
@@ -81,5 +81,5 @@ console.log('— Équilibre sur la durée');
     for (let d = 0; d < 60; d++) { for (let i = 0; i < 30; i++) { clock += 10000; HO.syncMoney(s, 'arcade'); if (mode && i % 10 === 0) { const V = HO.pilotView(); for (const x of P.decisions(V)) if (x.id.startsWith('ev')) P.decide(x, 0); } } s.lastDay = { revenue: 4000, bills: 150 }; s.money += 3850; s.day++; HO.syncMoney(s, 'arcade'); ebe += s.fin.last.ebe; }
     return { total: HO.holdingMoney() + s.money - m0, ebe: ebe / 60 }; };
   const lazy = run(false), keen = run(true), base = F.settle({ L: { revenue: 4000, bills: 150 }, kind: 'arcade', s: { helpers: [] }, opt: {}, cash: 1e6, day: 9 }).ebe;
-  assert(lazy.ebe > base * .8 && lazy.ebe < base, `sans jamais répondre : bénéfice moyen ${base.toFixed(0)} → ${lazy.ebe.toFixed(0)} $ par jour`); assert(keen.ebe > lazy.ebe && keen.ebe < base * 1.12, `en répondant toujours : ${keen.ebe.toFixed(0)} $ par jour`); assert(keen.total > lazy.total - 2500, `trésorerie du groupe : ${keen.total.toFixed(0)} $ contre ${lazy.total.toFixed(0)} $`); }
+  assert(lazy.ebe > base * .8 && lazy.ebe < base, `sans jamais répondre : bénéfice moyen ${base.toFixed(0)} → ${lazy.ebe.toFixed(0)} € par jour`); assert(keen.ebe > lazy.ebe && keen.ebe < base * 1.12, `en répondant toujours : ${keen.ebe.toFixed(0)} € par jour`); assert(keen.total > lazy.total - 2500, `trésorerie du groupe : ${keen.total.toFixed(0)} € contre ${lazy.total.toFixed(0)} €`); }
 Date.now = realNow; process.exit(0);

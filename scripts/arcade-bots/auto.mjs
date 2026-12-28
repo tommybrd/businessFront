@@ -26,10 +26,10 @@ console.log('— CampingFront : le cash');
   const total = s => cashAll(s), none = C.createCamping(); none.player.x = -10; none.piles = [50, 0]; for (let i = 0; i < 1200; i++) C.stepCamping(none, .05, still); assert(none.piles[0] >= 50, 'sans elle, les billets attendent');
   const s = mk(1); s.piles = [300, 200]; const all = total(s), m = s.money; let carried = 0, prev = all, lost = 0;
   for (let i = 0; i < 1200; i++) { C.stepCamping(s, .05, still); carried = Math.max(carried, s.autoBots.cash.cash); if (total(s) < prev - 1) lost++; prev = total(s); }
-  assert(carried >= 499 && s.piles[0] + s.piles[1] < 499 && s.money >= m + 499, `les deux caisses vidées en une tournée, ${Math.round(carried)} $ portés au bureau`);
+  assert(carried >= 499 && s.piles[0] + s.piles[1] < 499 && s.money >= m + 499, `les deux caisses vidées en une tournée, ${Math.round(carried)} € portés au bureau`);
   assert(!lost, 'pas un dollar perdu en route');
   const mean = l => { const s = mk(l); let w = 0; for (let i = 0; i < 6000; i++) { s.piles[0] += .5; C.stepCamping(s, .05, still); w += s.piles[0]; } return w / 6000; };
-  const a = mean(1), b = mean(5); assert(b < a * .75, `chaque niveau laisse moins d’argent dehors : ${Math.round(a)} $ puis ${Math.round(b)} $ en attente`);
+  const a = mean(1), b = mean(5); assert(b < a * .75, `chaque niveau laisse moins d’argent dehors : ${Math.round(a)} € puis ${Math.round(b)} € en attente`);
   const q = mk(1); q.piles = [300, 0]; while (!(q.autoBots?.cash?.cash > 0)) C.stepCamping(q, .05, still); const r = C.loadCamping(copy(q)), t = total(r); for (let i = 0; i < 600; i++) C.stepCamping(r, .05, still); assert(r.money >= q.money + 299 && total(r) >= t - 1, 'partie rechargée en pleine tournée : l’argent arrive'); }
 
 console.log('— HotelFront : les tarifs');
@@ -38,7 +38,7 @@ console.log('— HotelFront : les tarifs');
   const play = (rooms, level, aim) => { let rev = 0, s; for (const sd of [3, 5, 9]) { seed = sd; s = G.create(); const T = ['std', 'biz', 'fam', 'duo', 'std', 'suite']; s.levels.floors = rooms / 6 - 1; s.rooms = s.rooms.map((_, i) => i < rooms ? { type: T[i % 6], level: 1, st: 'free', wear: 0, g: null } : null);
       for (const k of ['kiosk', 'cleaners', 'lift', 'care']) s.levels[k] = 10; for (const k of ['wifi', 'pool', 'resto', 'spa', 'mkt']) s.levels[k] = 3; s.rep = 4; s.levels.yield = level; s.auto.aim = aim ?? 'even';
       for (let i = 0; i < 27000; i++) { const d = s.day; G.step(s, .1, still); if (s.day !== d && s.day > 10) rev += s.lastDay.revenue / 60; } } return { rev, s }; };
-  for (const rooms of [6, 24]) { const out = {}; for (const [k, l, aim] of [['fixes', 0], ['fill', 1, 'fill'], ['even', 1], ['high', 1, 'high'], ['even8', 8], ['even20', 20]]) { out[k] = play(rooms, l, aim); console.log(`   ${rooms} chambres, ${k} : ${Math.round(out[k].rev)} $ par jour, ★ ${out[k].s.rep.toFixed(2)}, tarifs ${Object.values(out[k].s.rates).join(' ')}`); }
+  for (const rooms of [6, 24]) { const out = {}; for (const [k, l, aim] of [['fixes', 0], ['fill', 1, 'fill'], ['even', 1], ['high', 1, 'high'], ['even8', 8], ['even20', 20]]) { out[k] = play(rooms, l, aim); console.log(`   ${rooms} chambres, ${k} : ${Math.round(out[k].rev)} € par jour, ★ ${out[k].s.rep.toFixed(2)}, tarifs ${Object.values(out[k].s.rates).join(' ')}`); }
     assert(['fill', 'even', 'high', 'even8', 'even20'].every(k => out[k].rev > out.fixes.rev * 1.1), 'elle rapporte plus que des tarifs jamais touchés, quel que soit son but');
     assert(out.even20.rev < out.even.rev * 1.4 && out.even20.rev > out.even.rev * .9, 'les hauts niveaux aident sans s’emballer');
     assert(Object.values(out.even.s.rates).every(r => r >= .75), 'elle ne brade pas une chambre vide que personne ne trouve trop chère'); }

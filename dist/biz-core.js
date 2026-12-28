@@ -57,7 +57,7 @@ export function stepPopups(s,dt){if(!s.popups.length)return;dt/=s.pace||1;let ol
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // Realistic ceilings. `soft(x,C)` is x while x is small next to C, and never more than C: a market that saturates, not a wall.
 export const soft=(x,C)=>x<=0||!(C>0)?x:C*x/Math.sqrt(C*C+x*x);
-// What a business keeps of `amount` earned now when its market is worth at most `cap` $ a day: the day's gross takings (today.gross) go
+// What a business keeps of `amount` earned now when its market is worth at most `cap` € a day: the day's gross takings (today.gross) go
 // through `soft`, so the first million counts in full and the next ones less and less (never more than `cap` in a day). today.sat = lost.
 export function earn(s,amount,cap){if(!(amount>0))return amount;amount*=s.gov?.sale??1;const T=s.today,g=T.gross??0,kept=soft(g+amount,cap)-soft(g,cap);T.gross=g+amount;T.sat=(T.sat??0)+amount-kept;return kept;}
 export const cost=(base,growth,n)=>Math.round(base*growth**n/5)*5;

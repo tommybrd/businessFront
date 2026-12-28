@@ -21,7 +21,7 @@ const made = (id, n, broken) => { const s = all(); for (let i = 1; i < n; i++) A
 for (const id of IDS) { const one = made(id, 1), three = made(id, 3), hurt = made(id, 3, true), dead = made(id, 1, true);
   assert(Math.abs(three / one - 3) < .25 && Math.abs(hurt / one - 2) < .25 && dead === 0, `${id} : ${one} produits par minute, ${three} avec trois machines, ${hurt} si l’une est en panne`); }
 { const s = all(), c = A.stationCaps(s, 'burger').outCap, e = A.machinesCount(s), p = A.unitPrice(s, 'burger'), m = s.money;
-  assert(A.manage(s, 'unit', 'burger') && s.money === m - p && A.units(s, 'burger') === 2 && A.unitPrice(s, 'burger') > p, `un deuxième poste burger coûte ${p} $, le troisième ${A.unitPrice(s, 'burger')} $`);
+  assert(A.manage(s, 'unit', 'burger') && s.money === m - p && A.units(s, 'burger') === 2 && A.unitPrice(s, 'burger') > p, `un deuxième poste burger coûte ${p} €, le troisième ${A.unitPrice(s, 'burger')} €`);
   assert(A.stationCaps(s, 'burger').outCap === 2 * c && A.machinesCount(s) === e + 1, 'deux fois plus de place, et une machine de plus sur la facture d’électricité');
   assert(equipPaid('arcade', A, s) - equipPaid('arcade', A, { ...s, copies: {} }) === p, 'elle compte dans la valeur de l’équipement');
   const L = A.loadArcade(JSON.stringify(s)); assert(A.units(L, 'burger') === 2, 'elle est sauvegardée'); const bad = A.loadArcade(JSON.stringify({ ...JSON.parse(JSON.stringify(s)), copies: { burger: -3, rien: 4, grill: 'x' } })); assert(A.units(bad, 'burger') === 1 && !Object.keys(bad.copies).length, 'une sauvegarde abîmée est réparée'); }

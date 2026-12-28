@@ -22,7 +22,7 @@ export {TRENDS,THEMES,FORMATS} from './tube-show.js';
 export const LEVELS={cam:{name:'Caméra',icon:'📷',desc:'Qualité des vidéos +10 % par niveau',base:120,growth:1.5},mic:{name:'Micro et son',icon:'🎙️',desc:'Qualité des vidéos +8 % par niveau',base:100,growth:1.5},
  light:{name:'Éclairage et décor',icon:'💡',desc:'Qualité des vidéos +8 % par niveau',base:100,growth:1.5},pc:{name:'PC de montage',icon:'🖥️',desc:'Tournage et montage +15 % plus rapides',base:150,growth:1.5},
  seo:{name:'Titres et miniatures',icon:'🖼️',desc:'+10 % de vues par niveau',base:140,growth:1.5},subt:{name:'Sous-titres et langues',icon:'🌍',desc:'+12 % d’audience par niveau',base:160,growth:1.55},
- ads:{name:'Monétisation',icon:'💶',desc:'Revenu pour mille vues : 22 $ au départ, jusqu’à 70 $ (chaque niveau rapporte un peu moins)',base:180,growth:1.55},deal:{name:'Agent et sponsors',icon:'🤝',desc:'Un sponsor paie chaque vidéo dès 500 abonnés',base:400,growth:1.8},
+ ads:{name:'Monétisation',icon:'💶',desc:'Revenu pour mille vues : 22 € au départ, jusqu’à 70 € (chaque niveau rapporte un peu moins)',base:180,growth:1.55},deal:{name:'Agent et sponsors',icon:'🤝',desc:'Un sponsor paie chaque vidéo dès 500 abonnés',base:400,growth:1.8},
  desk:{name:'Rédaction en chef',icon:'🗞️',desc:'Les idées « au choix » suivent les tendances ; +4 % de vues par niveau',base:260,growth:1.5},
  queue:{name:'File de production',icon:'🗄️',group:'Automatisation de la production',desc:'+2 places dans chaque file (idées, rushs, montages) : la chaîne ne cale plus',base:200,growth:1.5},
  mIdea:{name:'IA de recherche d’idées',icon:'🧠',group:'Automatisation de la production',desc:'Trouve des idées sans personne : ~0,6 unité de travail par seconde et par niveau',base:240,growth:1.5},
@@ -32,11 +32,11 @@ export const LEVELS={cam:{name:'Caméra',icon:'📷',desc:'Qualité des vidéos 
  mMod:{name:'Modération automatique',icon:'🛡️',group:'Automatisation de la production',desc:'Répond aux commentaires : ~0,5 commentaire par seconde et par niveau',base:220,growth:1.5}};
 // Formats (bought once) and partners (contracts with a set-up fee, a daily fee or a commission; cancelable).
 export const MODULES={shorts:{name:'YouTube Shorts',icon:'📲',price:700,desc:'+30 % d’abonnés gagnés par vue'},live:{name:'Lives réguliers',icon:'🔴',price:1100,desc:'+15 % de vues ; 50 % de commentaires en plus'},
- merch:{name:'Boutique de goodies',icon:'👕',price:1800,desc:'Chaque jour : 5 % de vos abonnés en ventes (en $)'}};
+ merch:{name:'Boutique de goodies',icon:'👕',price:1800,desc:'Chaque jour : 5 % de vos abonnés en ventes (en €)'}};
 export const PARTNERS={agency:{name:'Agence / réseau de chaînes',icon:'📈',setup:600,fee:'15 % des recettes',desc:'+40 % de vues grâce à la promotion croisée'},
- editor:{name:'Monteur freelance',icon:'🧑‍💻',setup:500,fee:'20 $ par mois',desc:'Le montage va 60 % plus vite'},
- studio:{name:'Location de studio pro',icon:'🏬',setup:900,fee:'30 $ par mois',desc:'+25 % de qualité et tournage 30 % plus rapide'},
- brand:{name:'Contrat de marque',icon:'🏷️',setup:1200,fee:'aucun (obligation de publier)',desc:'Dès 1 500 abonnés : 60 $ + 1 % des abonnés par jour où vous publiez au moins une vidéo'}};
+ editor:{name:'Monteur freelance',icon:'🧑‍💻',setup:500,fee:'20 € par mois',desc:'Le montage va 60 % plus vite'},
+ studio:{name:'Location de studio pro',icon:'🏬',setup:900,fee:'30 € par mois',desc:'+25 % de qualité et tournage 30 % plus rapide'},
+ brand:{name:'Contrat de marque',icon:'🏷️',setup:1200,fee:'aucun (obligation de publier)',desc:'Dès 1 500 abonnés : 60 € + 1 % des abonnés par jour où vous publiez au moins une vidéo'}};
 const FEES={editor:20,studio:30},b=x=>x?1:0;
 export function createTube(){return {schema:1,money:60,day:1,clock:0,report:0,t:0,player:{x:0,z:5.2,heading:0,moving:false,working:null},helpers:[],nextId:1,popups:[],
  subs:20,views:0,published:0,ideas:1,raw:0,cut:0,ideaP:0,filmP:0,editP:0,thumbP:0,comments:0,videos:[],trend:null,levels:{cam:0,mic:0,light:0,pc:0,seo:0,subt:0,ads:0,deal:0,desk:0,queue:0,mIdea:0,mFilm:0,mEdit:0,mPub:0,mMod:0},ghost:0,modules:{},partners:{},show:SH.newShow(),
@@ -47,8 +47,8 @@ export const ghostPenalty=s=>clamp((s.ghost??0)/COMMENT_WORK*.012,0,.35);
 export const loyalty=s=>clamp(1.05-.03*(s.comments/COMMENT_WORK)-ghostPenalty(s)-SH.adWeary(s)+.2*(s.gov?.qual??0),.5,1.05+.15*(s.gov?.qual??0));
 export const quality=s=>(1+.1*L(s).cam+.08*L(s).mic+.08*L(s).light)*(s.partners.studio?1.25:1);
 // Realistic ceilings, so that a channel that takes off never runs away: the audience is the world's (500 million subscribers at most, the
-// last ones ever harder to win), a subscriber watches about two videos a day, the pay per thousand views tops out at 70 $, and the
-// channel's market is worth at most 300 M$ a day (see earn in biz-core.js).
+// last ones ever harder to win), a subscriber watches about two videos a day, the pay per thousand views tops out at 70 €, and the
+// channel's market is worth at most 300 M€ a day (see earn in biz-core.js).
 export const AUDIENCE=5e8,REV_CAP=3e8;
 export const viewCap=s=>5e4+2*s.subs;
 export const rpm=s=>+(22+48*(1-.88**L(s).ads)).toFixed(1);
@@ -60,7 +60,7 @@ const facts=s=>{const day=viewsPerDay(s)*rpm(s)/1000,rate=Math.max(.6,s.lastDay?
 function publish(s){SH.sync(s);const v0=SH.online(s,facts(s));s.cut--;s.published++;s.today.videos++;const tr=s.trend&&s.trend.t>0&&(!s.trend.th||s.trend.th===v0.t)?s.trend:null,viral=Math.random()<.04;let boost=(tr?tr.mult:1)*(viral?6:1);
  const q=quality(s)*(.92+Math.random()*.16);s.videos.push({id:s.nextId++,age:0,q,boost,...v0});if(viral)SH.ask(s,'suite',v0.t,facts(s));
  popup(s,viral?'🚀 Vidéo virale !':tr?`📈 Publiée en pleine tendance ${tr.name}`:'▶️ Vidéo publiée',STATIONS.thumb.x,STATIONS.thumb.z,viral?'money':'info');
- if(L(s).deal>0&&s.subs>=500){const fee=Math.round(earn(s,soft(25*L(s).deal*(1+s.subs/2000),2e5),REV_CAP));s.money+=fee;s.today.revenue+=fee;s.today.sponsors+=fee;popup(s,`🤝 Sponsor : +${fee} $`,STATIONS.thumb.x,STATIONS.thumb.z-1,'money');}}
+ if(L(s).deal>0&&s.subs>=500){const fee=Math.round(earn(s,soft(25*L(s).deal*(1+s.subs/2000),2e5),REV_CAP));s.money+=fee;s.today.revenue+=fee;s.today.sponsors+=fee;popup(s,`🤝 Sponsor : +${fee} €`,STATIONS.thumb.x,STATIONS.thumb.z-1,'money');}}
 // Work: each station takes work units and returns the ones it used. A stage only advances when it has something to work on and room for the result.
 function work(s,loop,units){
  if(loop==='idea'){if(s.ideas>=qcap(s))return 0;s.ideaP+=units;while(s.ideaP>=IDEA_WORK&&s.ideas<qcap(s)){s.ideaP-=IDEA_WORK;s.ideas++;}if(s.ideas>=qcap(s))s.ideaP=0;return units;}
@@ -84,7 +84,7 @@ function sim(s,dt){let views=0,paid=0,won=0,talk=0;for(const v of s.videos){cons
  const gain=won*.012*loyalty(s)*(1+.3*b(s.modules.shorts))*Math.max(0,1-s.subs/AUDIENCE);s.views+=views;s.subs+=gain;s.money+=rev;s.today.revenue+=rev;s.today.views+=views;s.today.subs+=gain;s.today.fees+=com;
  for(const k of Object.keys(FEES))if(s.partners[k]){const f=Math.min(Math.max(0,s.money),FEES[k]*(s.proc?.services??1)*dt/DAY);s.money-=f;s.today.fees+=f;}
  if(s.trend){s.trend.t-=dt;if(s.trend.t<=0)s.trend=null;}}
-function endDay(s){if(s.partners.brand&&s.subs>=1500&&s.today.videos>0){const fee=Math.round(earn(s,60+.01*s.subs,REV_CAP));s.money+=fee;s.today.revenue+=fee;s.today.sponsors+=fee;popup(s,`🏷️ Contrat de marque : +${fee} $`,0,0,'money');}const T=s.today,r={fees:Math.round(T.fees),own:Math.round(T.own??0),revenue:Math.round(T.revenue),views:Math.round(T.views),subs:Math.round(T.subs),videos:T.videos,sponsors:T.sponsors,total:Math.round(s.subs),sat:Math.round(T.sat??0)};SH.endShow(s,facts(s));s.today={revenue:0,views:0,subs:0,videos:0,sponsors:0,fees:0};
+function endDay(s){if(s.partners.brand&&s.subs>=1500&&s.today.videos>0){const fee=Math.round(earn(s,60+.01*s.subs,REV_CAP));s.money+=fee;s.today.revenue+=fee;s.today.sponsors+=fee;popup(s,`🏷️ Contrat de marque : +${fee} €`,0,0,'money');}const T=s.today,r={fees:Math.round(T.fees),own:Math.round(T.own??0),revenue:Math.round(T.revenue),views:Math.round(T.views),subs:Math.round(T.subs),videos:T.videos,sponsors:T.sponsors,total:Math.round(s.subs),sat:Math.round(T.sat??0)};SH.endShow(s,facts(s));s.today={revenue:0,views:0,subs:0,videos:0,sponsors:0,fees:0};
  return r;}
 export function stepTube(s,dt,input={x:0,z:0}){if(s.replica)return;s.t+=dt;movePlayer(s,dt,input,BOUNDS);crew.step(s,dt);playerWork(s,dt,STATIONS,(st,id,u)=>work(st,id,u));sim(s,dt);tickClock(s,dt,endDay);stepPopups(s,dt);}
 export function loadTube(raw){const d=createTube(),s={...d,...raw};s.player={...d.player,...(raw?.player??{})};s.levels={...d.levels,...(raw?.levels??{})};s.today={...d.today,...(raw?.today??{})};
@@ -93,7 +93,7 @@ export function loadTube(raw){const d=createTube(),s={...d,...raw};s.player={...
  for(const k of Object.keys(LEVELS))s.levels[k]=clamp(s.levels[k]|0,0,999);s.show=SH.fixShow(raw?.show);if(s.trend&&!s.trend.th)s.trend.th=SH.TRENDS.find(t=>t.name.slice(0,2)===String(s.trend.name).slice(0,2))?.th??'jeux';s.modules={...(raw?.modules??{})};for(const k of Object.keys(s.modules))if(!MODULES[k]||!s.modules[k])delete s.modules[k];s.partners={...(raw?.partners??{})};for(const k of Object.keys(s.partners))if(!PARTNERS[k]||!s.partners[k])delete s.partners[k];return crew.fix(s);}
 export function upgrades(s){const out=Object.entries(LEVELS).sort((x,y)=>(x[1].group?1:0)-(y[1].group?1:0)).map(([id,Lv])=>{const n=s.levels[id],price=cost(Lv.base,Lv.growth,n);return {id,group:Lv.group??'Matériel et chaîne',name:Lv.name,icon:Lv.icon,desc:Lv.desc,level:n,price,why:'',afford:s.money>=price,priceAt:k=>cost(Lv.base,Lv.growth,n+k),spent:()=>{let t=0;for(let i=0;i<n;i++)t+=cost(Lv.base,Lv.growth,i);return t;}};});
  for(const [id,M] of Object.entries(MODULES)){const own=!!s.modules[id];out.push({id:'mod:'+id,spent:()=>own?M.price:0,group:'Formats',name:M.name,icon:M.icon,desc:M.desc,level:own?1:0,max:1,price:own?null:M.price,why:own?'En place':'',afford:!own&&s.money>=M.price,owned:own});}
- for(const [id,P] of Object.entries(PARTNERS)){const own=!!s.partners[id];out.push({id:'par:'+id,spent:()=>own?P.setup:0,group:'Partenaires (contrats)',name:P.name,icon:P.icon,desc:`${P.desc} · coût : ${P.fee}`,level:own?1:0,max:1,price:own?null:P.setup,why:own?'Contrat actif':'',afford:!own&&s.money>=P.setup,owned:own,cancel:own?'stop:'+id:null,priceLabel:own?null:`Signer · ${P.setup} $`});}
+ for(const [id,P] of Object.entries(PARTNERS)){const own=!!s.partners[id];out.push({id:'par:'+id,spent:()=>own?P.setup:0,group:'Partenaires (contrats)',name:P.name,icon:P.icon,desc:`${P.desc} · coût : ${P.fee}`,level:own?1:0,max:1,price:own?null:P.setup,why:own?'Contrat actif':'',afford:!own&&s.money>=P.setup,owned:own,cancel:own?'stop:'+id:null,priceLabel:own?null:`Signer · ${P.setup} €`});}
  return out;}
 export function buy(s,id){if(id.startsWith('stop:')){const k=id.slice(5);if(!s.partners[k])return false;delete s.partners[k];popup(s,`${PARTNERS[k].icon} Contrat résilié`,s.player.x,s.player.z,'bad');return true;}
  const u=upgrades(s).find(x=>x.id===id);if(!u||u.price==null||s.money<u.price)return false;s.money-=u.price;
@@ -110,7 +110,7 @@ export function hint(s){if(!s.published&&s.ideas<1)return 'Placez-vous sur 💡 
 export function diagnostics(s){const cap=qcap(s),fresh=s.videos.filter(v=>v.age<2*DAY).length,rows=[goods('cut','🎬','Vidéos prêtes à publier',s.cut,cap,0,s.cut?'Il ne reste qu’à les mettre en ligne.':'Aucune vidéo d’avance.'),
   saleRow('live','▶️','Vidéos récentes en ligne',fmtN(fresh),fresh/6,!fresh?'bad':fresh<3?'warn':'ok',fresh?'Moins de 2 jours : ce sont elles qui rapportent le plus.':'Les anciennes ne rapportent presque plus.')];
  const list=s.videos.slice().sort((a,c)=>a.age-c.age).slice(0,8).map(v=>({label:`🎞️ Vidéo n°${v.id}${v.boost>=4?' 🚀':v.boost>1?' 📈':''}`,value:fmtN(dayViews(s,v))+' vues/j',note:`${(v.age/DAY).toFixed(1)} j · qualité ×${v.q.toFixed(2)}`}));
- return saleDiag(rows,[['Abonnés',fmtN(s.subs)+' ('+TIERS[tierOf(s)]+')'],['Vues / mois',fmtN(viewsPerDay(s))],['RPM',rpm(s)+' $ / 1000 vues'],['Fidélité',Math.round(loyalty(s)*100)+' %']],'La chaîne a des vidéos d’avance.',{list,listTitle:'Vidéos en ligne (les plus récentes)'});}
+ return saleDiag(rows,[['Abonnés',fmtN(s.subs)+' ('+TIERS[tierOf(s)]+')'],['Vues / mois',fmtN(viewsPerDay(s))],['RPM',rpm(s)+' € / 1000 vues'],['Fidélité',Math.round(loyalty(s)*100)+' %']],'La chaîne a des vidéos d’avance.',{list,listTitle:'Vidéos en ligne (les plus récentes)'});}
 export const PANELS=SH.panels(facts),act=(s,o)=>SH.act(s,o,facts(s));
 export const GAME={id:'tube',key:KEY,name:'TubeFront',tagline:'Chaîne YouTube',icon:'🎬',bg:'#f6d3d0',missions:MISSIONS,stations:STATIONS,bounds:BOUNDS,dock:DOCK,create:createTube,load:loadTube,step:stepTube,manage,assign:assignMission,crew,upgrades,buy,hud,hint,workload,pressure,backlog,diagnostics,panels:PANELS,act,
  dayLabel:'Jour',upgradesTitle:'🎬 Ma chaîne',upgradesHelp:'Investissez : matériel sans limite, nouveaux formats et partenaires. Les sujets se choisissent dans 📅 Programme. Tout se paie avec la caisse de l’entreprise (le QG peut vous envoyer de l’argent).'};

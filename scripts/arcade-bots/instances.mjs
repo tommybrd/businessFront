@@ -19,13 +19,13 @@ console.log('— Fonder un deuxième camping');
 store.set('marketfront-holding', JSON.stringify({ v: 2, money: 1e6, pend: {}, rules: {}, seen: {}, log: [], hist: [] }));
 const s = H.createHq();
 const c1 = H.foundCompany(s, 'camping', HO.spend), p2 = H.foundCost(s, 'camping'), m0 = HO.holdingMoney(), c2 = H.foundCompany(s, 'camping', HO.spend);
-assert(c1 === 'camping' && c2 === 'camping2' && m0 - HO.holdingMoney() === p2 && p2 > 500, `deux campings : le second coûte ${p2} $`);
+assert(c1 === 'camping' && c2 === 'camping2' && m0 - HO.holdingMoney() === p2 && p2 > 500, `deux campings : le second coûte ${p2} €`);
 assert(H.roomsOf(s).filter(r => r.kind === 'camping').map(r => r.name).join() === 'CampingFront,CampingFront 2', 'chacun a son bureau et son nom');
 hqSave(s); assert(I.knownIds().includes('camping2'), 'le groupe connaît le second camping');
 
 console.log('— Le QG s’agrandit');
 H.foundCompany(s, 'saas', () => true); assert(H.freeSlot(s) === -1, 'les 4 bureaux sont pris');
-const cost = H.expandCost(s); assert(H.expandHq(s, HO.spend) && H.slotsOf(s) === 5 && H.freeSlot(s) === 4 && H.expandCost(s) > cost, `5ᵉ bureau construit (${cost} $), le suivant coûte plus`);
+const cost = H.expandCost(s); assert(H.expandHq(s, HO.spend) && H.slotsOf(s) === 5 && H.freeSlot(s) === 4 && H.expandCost(s) > cost, `5ᵉ bureau construit (${cost} €), le suivant coûte plus`);
 const site = H.doorOf(5); assert(H.walkable(site.x, site.z, s) && H.walkable(H.roomX(4), -10, s) && !H.walkable(H.roomX(5) + 4.5, 0, s) && H.walkable(H.roomX(5), 0, s), 'le hall s’allonge jusqu’au nouveau chantier, pas plus loin');
 s.x = site.x; s.z = site.z; assert(H.spotAt(s)?.kind === 'expand', 'au bout du hall : le chantier pour un bureau de plus');
 const back = H.loadHq(JSON.stringify(s), () => false); assert(back.slots === 5 && back.rooms[2] === 'camping2' && back.rooms.length === 5, 'le QG agrandi se relit tel quel');

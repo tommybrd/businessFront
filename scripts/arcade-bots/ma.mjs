@@ -35,7 +35,7 @@ const hq = H.createHq(); H.foundCompany(hq, 'camping', () => true, 1); hqSave(hq
 store.set('flux-arcade-v1', JSON.stringify({ money: 2000, day: 5, rep: 3, lastDay: { day: 4, revenue: 800 } }));
 store.set('flux-camping-v1', JSON.stringify({ money: 500, day: 3, rep: 2.5, lastDay: { day: 2, revenue: 300 } }));
 { const w = HO.netWorth(), va = HO.valueOf('arcade').value, vc = HO.valueOf('camping').value;
-  assert(w === va + vc && va > 2000, `la Fortune compte la valeur des entreprises, pas seulement leur caisse (${w} $)`);
+  assert(w === va + vc && va > 2000, `la Fortune compte la valeur des entreprises, pas seulement leur caisse (${w} €)`);
   assert(HO.maSale('camping', true) && !HO.maSale('camping', true), 'mise en vente (une seule fois)');
   let V = HO.maView(); assert(V.rows.camping.sale && V.rows.camping.bids.length === 0, 'pendant l’audit, pas encore d’offre');
   const h = JSON.parse(store.get('marketfront-holding')); h.ma.sale.camping.ready = Date.now() - 1; store.set('marketfront-holding', JSON.stringify(h));
@@ -43,17 +43,17 @@ store.set('flux-camping-v1', JSON.stringify({ money: 500, day: 3, rep: 2.5, last
   const h2 = JSON.parse(store.get('marketfront-holding')); h2.seen.camping = { open: true, at: Date.now() }; store.set('marketfront-holding', JSON.stringify(h2));
   assert(HO.maAccept('camping', bids[0].id) === null && store.has('flux-camping-v1'), 'une entreprise ouverte dans un autre onglet ne peut pas être cédée');
   h2.seen.camping.open = false; store.set('marketfront-holding', JSON.stringify(h2));
-  const got = HO.maAccept('camping', bids[0].id); assert(got === bids[0].price && HO.holdingMoney() === got, `cédée : ${got} $ arrivent au QG`);
+  const got = HO.maAccept('camping', bids[0].id); assert(got === bids[0].price && HO.holdingMoney() === got, `cédée : ${got} € arrivent au QG`);
   assert(!store.has('flux-camping-v1') && JSON.parse(store.get('marketfront-archive'))[0].id === 'camping', 'sa partie est archivée puis retirée');
   H.closeCompany(hq, 'camping'); hqSave(hq); assert(HO.netWorth() === got + HO.valueOf('arcade').value, 'elle ne compte plus dans la Fortune'); }
 
 console.log('— Ouverture du capital et bourse');
 { money(0); const v = HO.valueOf('arcade').value;
-  const got = HO.boardDo('arcade', 'sell', 'fund'); assert(got > 0 && got < v * .05 && HO.holdingMoney() === got, `5 % vendus à un fonds : ${got} $ (avec une décote)`);
+  const got = HO.boardDo('arcade', 'sell', 'fund'); assert(got > 0 && got < v * .05 && HO.holdingMoney() === got, `5 % vendus à un fonds : ${got} € (avec une décote)`);
   money(1e9); assert(HO.boardDo('arcade', 'back', 'fund') && HO.maView().rows.arcade.owned === 1, 'les parts se rachètent (plus cher qu’elles ont été vendues)');
-  money(0); assert(!HO.maIpo('arcade', .25), `pas d’introduction en bourse sous ${MA.IPO_MIN} $ de valeur`);
+  money(0); assert(!HO.maIpo('arcade', .25), `pas d’introduction en bourse sous ${MA.IPO_MIN} € de valeur`);
   store.set('flux-arcade-v1', JSON.stringify({ money: 30000, day: 9, rep: 4, lastDay: { day: 8, revenue: 3000 } }));
-  const v2 = HO.valueOf('arcade').value, ipo = HO.maIpo('arcade', .25); assert(ipo > 0 && HO.maView().rows.arcade.list.float === 250 && HO.maView().rows.arcade.owned === .75, `introduction de 25 % : ${ipo} $ levés (valeur ${v2} $)`);
+  const v2 = HO.valueOf('arcade').value, ipo = HO.maIpo('arcade', .25); assert(ipo > 0 && HO.maView().rows.arcade.list.float === 250 && HO.maView().rows.arcade.owned === .75, `introduction de 25 % : ${ipo} € levés (valeur ${v2} €)`);
   const m = MA.newMa(); m.list.x = { float: 100, price: 50, hist: [50], fair: 10 }; m.tickAt = Date.now() - 600e3; MA.tickMarket(m, Date.now(), { x: 10 }, () => .5);
   assert(m.list.x.price < 20, `le cours revient vers la valeur de l’entreprise (${m.list.x.price})`);
   assert(!HO.maSellShares('arcade', 300) && HO.maSellShares('arcade', 200) > 0, 'vendre d’autres actions, sans dépasser 49 %');

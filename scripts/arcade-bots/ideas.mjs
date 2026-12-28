@@ -14,7 +14,7 @@ assert(ID.goodKey(KEY) && !ID.goodKey('ghp_' + 'a'.repeat(36)) && !ID.goodKey(''
 
 console.log('— Récap de chaque jeu');
 for (const [k, E] of Object.entries(BG.ENGINES)) { const m = await E.mod(); let s; try { s = (m.GAME?.create ?? m.createArcade ?? m.createCamping ?? m.createState)?.(); } catch { s = null; } if (!s) { console.log('   (pas d’état pour', k + ')'); continue; }
-  s.guests = [{ name: 'Prénom-Secret' }]; s.player.name = 'Prénom-Secret'; s.levels = { ...s.levels, four: 3 }; const R = ID.recapOf({ place: k, state: s, hud: ['Caisse 10 $'], errors: [], acts: ['Bilan'], loads: [.2, null, .9], device: 'x', version: 'y' }), t = ID.stateText(s);
+  s.guests = [{ name: 'Prénom-Secret' }]; s.player.name = 'Prénom-Secret'; s.levels = { ...s.levels, four: 3 }; const R = ID.recapOf({ place: k, state: s, hud: ['Caisse 10 €'], errors: [], acts: ['Bilan'], loads: [.2, null, .9], device: 'x', version: 'y' }), t = ID.stateText(s);
   if (!R.length || R.some(r => /undefined|NaN|\[object/.test(r[1])) || t.length > 18000 || /Prénom-Secret/.test(t + JSON.stringify(R)) || !t.startsWith('{')) assert(false, k + ' : ' + JSON.stringify(R) + t.slice(0, 200)); console.log('ok', k, ':', R.length, 'lignes,', t.length, 'caractères d’état, aucun nom de joueur'); }
 assert(ID.recapOf().length >= 1 && ID.recapOf({ state: null, diag: { rows: [null] }, loads: [NaN] }), 'un récap se fait même sans données');
 

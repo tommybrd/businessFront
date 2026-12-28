@@ -48,9 +48,9 @@ const n0 = H.purchasing().neg; assert(H.negotiateMore() && H.purchasing().neg ==
 assert(P.multOf(H.purchasing(), 'goods', has) >= P.FLOOR && H.purchasing().neg > 20, 'la négociation n’a pas de limite, mais on ne paie jamais moins de la moitié du prix');
 assert(load(CK).proc?.goods === +P.multOf(H.purchasing(), 'goods', () => true).toFixed(4), 'les nouveaux prix sont écrits dans les sauvegardes des entreprises fermées');
 const s = A.createArcade(); s.supply = 100; s.proc = { goods: .5, energy: .8 }; s.clock = 1e9; A.stepArcade(s, .1, { x: 0, z: 0 });
-const f = s.bills.find(x => x.label === 'Fournisseurs'); assert(f && f.amount === 50 && f.cat === 'goods', `BurgerFront facture ses fournisseurs au prix négocié (${f?.amount} $ au lieu de 100 $)`);
+const f = s.bills.find(x => x.label === 'Fournisseurs'); assert(f && f.amount === 50 && f.cat === 'goods', `BurgerFront facture ses fournisseurs au prix négocié (${f?.amount} € au lieu de 100 €)`);
 const sa = S.createSaas(); sa.money = 1000; sa.partners.cloud = true; sa.proc = { services: .5 }; const m0 = sa.money; for (let i = 0; i < 900; i++) S.stepSaas(sa, .1, { x: 0, z: 0 });
-assert(Math.abs(sa.today.fees + (sa.lastDay?.fees ?? 0) - 9) < 1.5, `SaaSFront paie ses prestataires au prix négocié (${(sa.today.fees + (sa.lastDay?.fees ?? 0)).toFixed(1)} $ au lieu de 18 $ par jour)`);
+assert(Math.abs(sa.today.fees + (sa.lastDay?.fees ?? 0) - 9) < 1.5, `SaaSFront paie ses prestataires au prix négocié (${(sa.today.fees + (sa.lastDay?.fees ?? 0)).toFixed(1)} € au lieu de 18 € par jour)`);
 const live2 = A.createArcade(); H.syncMoney(live2, 'arcade'); assert(live2.proc && live2.proc.goods < 1 && !('services' in live2.proc), 'un jeu ouvert reçoit ses prix à chaque synchronisation (seulement ses catégories)');
 assert(H.purchasing().saved >= 0 && H.purchasing().paid >= 5, 'le QG compte les factures payées et les économies');
 console.log('\nDirection des achats : tout est vert.');

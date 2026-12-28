@@ -15,8 +15,7 @@ import {pageId,keyOf,labelOf} from './instances.js';
 import {mountBizIdeas} from './ideas-ui.js';
 import {mountCompanies} from './companies.js';
 import * as TEAM from './team-ui.js';
-import {syncMoney,leave,myMoney} from './holding.js';
-import {mountOwn} from './wealth-ui.js';
+import {syncMoney,leave} from './holding.js';
 import {money as fmtM,num as fmtN} from './money.js';
 
 // Input (keyboard + touch joystick), HUD and local save of the campsite.
@@ -47,8 +46,8 @@ function input(){let x=stick.x,z=stick.z;for(const k of keys){x+=DIRS[k][0];z+=D
 function hint(){const s=state,p=me(),u=visibleUnlocks(s),queue=s.campers.some(c=>c.phase==='queue');
  if(s.arrivals===0&&!queue&&!p.carry.length)return 'Les premiers campeurs arrivent vers midi : attendez-les sur le carré bleu 🛎️ derrière l’accueil';
  if(queue&&!s.posts.reception&&s.arrivals<4)return 'Restez sur le carré bleu 🛎️ derrière l’accueil pour enregistrer les campeurs';
- if(!s.posts.reception&&s.arrivals>=2&&s.money>=70)return 'Ouvrez 🤖 Équipe pour embaucher un robot de réception (70 $)';
- if(s.piles[0]>0&&s.arrivals<4)return 'Ramassez l’argent 💵 sur le carré vert, à côté de l’accueil';
+ if(!s.posts.reception&&s.arrivals>=2&&s.money>=70)return 'Ouvrez 🤖 Équipe pour embaucher un robot de réception (70 €)';
+ if(s.piles[0]>0&&s.arrivals<4)return 'Ramassez l’argent 💶 sur le carré vert, à côté de l’accueil';
  if(s.campers.some(c=>c.blocked&&c.phase==='queue'))return 'Un emplacement est sale : ramassez les sacs 🗑️ devant, puis jetez-les dans la benne verte';
  if(p.carry.includes('trash'))return 'Portez les sacs jusqu’à la benne 🚛 à l’entrée, côté épicerie';
  if(s.sanit.paper<2)return 'Plus de papier aux sanitaires : prenez des rouleaux 🧻 à la réserve, puis posez-les devant les WC';
@@ -73,7 +72,7 @@ let teamKey='';function renderTeam(){const S=state,kinds=['reception','shop','st
  for(const k of ['reception','shop','stage'])if(S.posts[k]){const r=TEAM.row('🤖',ENG.HIRE.posts[k].label,'Tient son poste toute la journée');r.append(TEAM.fireBtn('Renvoyer '+ENG.HIRE.posts[k].label,()=>{hireDirect('fire',k);after();}));list.append(r);}
  for(const h of S.helpers){const r=TEAM.row('🤖',h.name);r.append(TEAM.badges(['⚡ Vitesse '+h.vit,TEAM.costTag('camping',h.paid)]));r.append(TEAM.loadBar(h.id));
   r.append(TEAM.missionSelect(h.id,h.name,missionsFor(S,h),h.autoMode?'auto':h.loop,v=>{if(guest())room.send({t:'mission',id:h.id,loop:v});assignMission(state,h.id,v);after();}));
-  r.append(TEAM.upgradeBar([up('vit',h.id,'⚡','Vitesse',h.vit)]),TEAM.fireBtn('Renvoyer '+h.name+(h.paid?' (remboursé '+Math.round(h.paid*ENG.HIRE.refund)+' $)':''),()=>{hireDirect('fire','worker',h.id);after();}));list.append(r);}
+  r.append(TEAM.upgradeBar([up('vit',h.id,'⚡','Vitesse',h.vit)]),TEAM.fireBtn('Renvoyer '+h.name+(h.paid?' (remboursé '+Math.round(h.paid*ENG.HIRE.refund)+' €)':''),()=>{hireDirect('fire','worker',h.id);after();}));list.append(r);}
  if(!list.children.length){const p=document.createElement('p');p.textContent='Personne pour l’instant : embauchez un robot de réception ci-dessous.';list.append(p);}
  const bar=$('hirebar');bar.textContent='';
  for(const k of kinds){const why=ENG.hireBlock(S,k);if(why==='déjà en poste')continue;bar.append(TEAM.hireButton('🤖',k==='worker'?'Robot':ENG.HIRE.posts[k].label,ENG.hirePrice(S,k),why,S.money>=ENG.hirePrice(S,k),()=>{if(hireDirect('hire',k))after();}));}}
@@ -105,9 +104,9 @@ function renderGestion(){const s=state,P=s.pricing,key=JSON.stringify([gTab,P,s.
  const body=$('gbody');body.textContent='';const sea=seasonOf(s);
  if(gTab==='prices'){const info=gel('p','',`${SEASONS[sea].name} · demande ×${SEASONS[sea].demand} · classement ${STAR_NAMES[s.stars-1]} (tarifs ×${[1,1.08,1.2,1.38,1.6][s.stars-1]})`);body.append(info);
   const step=(k,d)=>direct('price',k,(P[k]??1)+d);
-  for(const k of Object.keys(KINDS)){if(!pitchCount(s,k))continue;body.append(grow(`${KINDS[k].icon} ${KINDS[k].name}`,`${nightPrice(s,k)} $ la nuit · demande ×${demandMul(s,k).toFixed(2)}`,[gbtn('−5 %',()=>step(k,-.05),P[k]>.6),gbtn(`×${P[k].toFixed(2)}`,()=>{}),gbtn('+5 %',()=>step(k,.05),P[k]<1.8)]));}
+  for(const k of Object.keys(KINDS)){if(!pitchCount(s,k))continue;body.append(grow(`${KINDS[k].icon} ${KINDS[k].name}`,`${nightPrice(s,k)} € la nuit · demande ×${demandMul(s,k).toFixed(2)}`,[gbtn('−5 %',()=>step(k,-.05),P[k]>.6),gbtn(`×${P[k].toFixed(2)}`,()=>{}),gbtn('+5 %',()=>step(k,.05),P[k]<1.8)]));}
   for(const [k,name] of [['low','Basse saison'],['high','Haute saison']])body.append(grow(name,sea===k?'saison en cours':'',[gbtn('−5 %',()=>step(k,-.05),P[k]>.6),gbtn(`×${P[k].toFixed(2)}`,()=>{}),gbtn('+5 %',()=>step(k,.05),P[k]<1.8)],sea===k?'now':''));
-  body.append(grow('📣 Promotion de dernière minute',s.promo>0?`en cours : −20 % encore ${s.promo} jour${s.promo>1?'s':''}`:'−20 % pendant 2 jours · 30 $',[gbtn('Lancer',()=>direct('promo'),s.promo<=0&&s.money>=30)]));}
+  body.append(grow('📣 Promotion de dernière minute',s.promo>0?`en cours : −20 % encore ${s.promo} jour${s.promo>1?'s':''}`:'−20 % pendant 2 jours · 30 €',[gbtn('Lancer',()=>direct('promo'),s.promo<=0&&s.money>=30)]));}
  else if(gTab==='book'){body.append(gel('p','',`Surréservation autorisée : ${P.overbook} % de plus que les emplacements libres. Plus d'argent… et des campeurs furieux quand tout est plein.`));
   body.append(grow('Surréservation',`${P.overbook} %`,[gbtn('−5',()=>direct('overbook',null,P.overbook-5),P.overbook>0),gbtn('+5',()=>direct('overbook',null,P.overbook+5),P.overbook<40)]));
   for(let d=0;d<5;d++){const f=forecast(s,d),r=gel('div','gday'),when=gel('b','',d===0?'Aujourd’hui':d===1?'Demain':`Dans ${d} jours`),mid=gel('div'),bar=gel('div','gbar'),fill=gel('i');fill.style.width=Math.min(100,100*f.occupied/Math.max(1,f.capacity))+'%';if(f.occupied>f.capacity)fill.style.background='#e8483a';bar.append(fill);
@@ -116,7 +115,7 @@ function renderGestion(){const s=state,P=s.pricing,key=JSON.stringify([gTab,P,s.
   const A=s.aqua,g=guardedBasins(s),issue=waterIssue(s);body.append(gel('p','',`Maîtres-nageurs en poste : ${guardCount(s)} (chacun surveille 2 bassins ; le directeur sur la chaise en surveille un de plus). Un bassin sans surveillant est fermé.`));
   body.append(gel('p','',issue?`⚠️ ${WATER_TEXT[issue]}`:`💧 Eau en ordre · chlore ${Math.round(s.pool.chlor*100)} %${s.unlocked.tech?` · pH ${A.ph.toFixed(2)} · filtre ${Math.round(A.filter*100)} % · ${Math.round(14+A.temp*16)}°`:''}`));
   for(const id of BASIN_ORDER){if(!s.unlocked[id])continue;const occ=A.occ[id]??0,B=BASINS[id];body.append(grow(`${B.icon} ${B.name}`,g.has(id)?`ouvert · ${occ}/${B.cap} baigneurs`:'fermé : pas de maître-nageur',[],g.has(id)?'':'now'));}
-  body.append(grow('🎟️ Entrées à la journée',`${A.day.quota?`${A.day.count}/${A.day.quota} visiteurs aujourd’hui`:'désactivées'} · ${A.day.price} $ l’entrée`,[gbtn('−1 $',()=>direct('daypass','price',A.day.price-1),A.day.price>2),gbtn('+1 $',()=>direct('daypass','price',A.day.price+1),A.day.price<25)]));
+  body.append(grow('🎟️ Entrées à la journée',`${A.day.quota?`${A.day.count}/${A.day.quota} visiteurs aujourd’hui`:'désactivées'} · ${A.day.price} € l’entrée`,[gbtn('−1 €',()=>direct('daypass','price',A.day.price-1),A.day.price>2),gbtn('+1 €',()=>direct('daypass','price',A.day.price+1),A.day.price<25)]));
   body.append(grow('Quota de visiteurs',`${A.day.quota} par jour (13 h à 18 h) : plus d’argent, mais des bassins bondés`,[gbtn('−5',()=>direct('daypass','quota',A.day.quota-5),A.day.quota>0),gbtn('+5',()=>direct('daypass','quota',A.day.quota+5),A.day.quota<40)]));
   body.append(gel('p','',`Transats : ${loungeCount(s)} · bar de plage : ${s.unlocked.beachbar?`${A.bar.drink} boissons, ${A.bar.ice} glaces (max ${barCap(s)})`:'à construire'} · spa : ${s.unlocked.spa?`${A.spa.towels} serviettes propres`:'à construire'}`));}
  else if(gTab==='res'){const W=s.water,P=s.power,load=powerLoad(s),cap=powerCap(s);
@@ -127,21 +126,21 @@ function renderGestion(){const s=state,P=s.pricing,key=JSON.stringify([gTab,P,s.
   body.append(grow('☀️ Sécheresse',W.drought>0?`arrêté préfectoral : encore ${W.drought} jour${W.drought>1?'s':''} (eau ×2, pompe lente)`:'aucune pour l’instant',[]));
   body.append(grow('🚰 Restrictions d’eau',W.ban?'actives : consommation −40 %, des campeurs râlent':'désactivées',[gbtn(W.ban?'Lever':'Activer',()=>direct('restrict'))]));
   body.append(grow('💧 Fuite',W.leak?(W.leak.found?'repérée : allez la boucher':'quelque part dans le camping : suivez les flaques !'):'aucune',[]));
-  body.append(gel('p','',`Consommation depuis la dernière facture : ${Math.round(P.kwh*.01*(1-.15*(s.levels.solar??0)))} $ d’électricité, ${Math.round(W.units*(s.unlocked.borehole?8:40)*(W.drought>0?2:1))} $ d’eau.`));}
+  body.append(gel('p','',`Consommation depuis la dernière facture : ${Math.round(P.kwh*.01*(1-.15*(s.levels.solar??0)))} € d’électricité, ${Math.round(W.units*(s.unlocked.borehole?8:40)*(W.drought>0?2:1))} € d’eau.`));}
  else if(gTab==='rent'){if(!s.unlocked.mobil){body.append(gel('p','','Achetez le « Quartier des locatifs » pour accueillir mobil-homes, lodges et cabanes.'));return;}
   body.append(gel('p','',`${s.rent.filter(r=>r.tier).length}/${s.rent.length} locatifs. Neufs : cases au sol dans le quartier. D’occasion : −40 %, mais état 55 %. Chaque séjour use le locatif ; en dessous de 40 %, les pannes se multiplient.`));
-  s.rent.forEach((R,n)=>{if(!R.tier)return;const busy=s.pitches[RENTAL_PITCH[n]].by!=null,T=TIERS[R.tier];body.append(grow(`${T.icon} ${T.name}`,`état ${Math.round(R.cond)} %${R.broken?` · 🔧 ${R.broken}`:''} · ${nightPrice(s,'mobil',RENTAL_PITCH[n])} $ la nuit${busy?' · occupé':''}`,[gbtn(`Rénover ${renovateCost(R)} $`,()=>direct('renovate',null,n),R.cond<100&&s.money>=renovateCost(R)),gbtn(`Revendre ${resaleValue(R)} $`,()=>direct('sell',null,n),!busy)]));});
-  if(true)body.append(grow('Acheter d’occasion',`${s.rent.length-s.rent.filter(r=>r.tier).length} place(s) libre(s)`,TIER_ORDER.map(k=>gbtn(`${TIERS[k].icon} ${Math.round(TIERS[k].price*.6)} $`,()=>direct('buyused',k),s.money>=Math.round(TIERS[k].price*.6)))));
-  if(ownerCount(s)){body.append(gel('b','','🏡 Propriétaires à l’année'));s.owners.forEach((o,i)=>{if(i>=ownerCount(s))return;body.append(grow(o.on?`Parcelle ${i+1} · humeur ${Math.round(o.mood)} %`:`Parcelle ${i+1} · libre`,o.on?`loyer ${Math.round(28*[1,1.08,1.2,1.38,1.6][s.stars-1])} $ par nuit${o.sublet?' · sous-location (+40 % de la recette, plus de bruit)':''}`:'un nouveau propriétaire arrive bientôt',o.on?[gbtn(o.sublet?'Fin sous-loc.':'Sous-louer',()=>direct('sublet',null,i))]:[]));});}}
- else{const ready=starsReady(s),I=s.inspect;body.append(gel('p','',`Votre camping : ${STAR_NAMES[s.stars-1]}. Une inspection (${INSPECT_FEE} $) ouvre l’étoile suivante si tous ses critères sont remplis le lendemain matin, pendant que l’inspecteur fait sa visite (${INSPECT_LEN} s).`));
+  s.rent.forEach((R,n)=>{if(!R.tier)return;const busy=s.pitches[RENTAL_PITCH[n]].by!=null,T=TIERS[R.tier];body.append(grow(`${T.icon} ${T.name}`,`état ${Math.round(R.cond)} %${R.broken?` · 🔧 ${R.broken}`:''} · ${nightPrice(s,'mobil',RENTAL_PITCH[n])} € la nuit${busy?' · occupé':''}`,[gbtn(`Rénover ${renovateCost(R)} €`,()=>direct('renovate',null,n),R.cond<100&&s.money>=renovateCost(R)),gbtn(`Revendre ${resaleValue(R)} €`,()=>direct('sell',null,n),!busy)]));});
+  if(true)body.append(grow('Acheter d’occasion',`${s.rent.length-s.rent.filter(r=>r.tier).length} place(s) libre(s)`,TIER_ORDER.map(k=>gbtn(`${TIERS[k].icon} ${Math.round(TIERS[k].price*.6)} €`,()=>direct('buyused',k),s.money>=Math.round(TIERS[k].price*.6)))));
+  if(ownerCount(s)){body.append(gel('b','','🏡 Propriétaires à l’année'));s.owners.forEach((o,i)=>{if(i>=ownerCount(s))return;body.append(grow(o.on?`Parcelle ${i+1} · humeur ${Math.round(o.mood)} %`:`Parcelle ${i+1} · libre`,o.on?`loyer ${Math.round(28*[1,1.08,1.2,1.38,1.6][s.stars-1])} € par nuit${o.sublet?' · sous-location (+40 % de la recette, plus de bruit)':''}`:'un nouveau propriétaire arrive bientôt',o.on?[gbtn(o.sublet?'Fin sous-loc.':'Sous-louer',()=>direct('sublet',null,i))]:[]));});}}
+ else{const ready=starsReady(s),I=s.inspect;body.append(gel('p','',`Votre camping : ${STAR_NAMES[s.stars-1]}. Une inspection (${INSPECT_FEE} €) ouvre l’étoile suivante si tous ses critères sont remplis le lendemain matin, pendant que l’inspecteur fait sa visite (${INSPECT_LEN} s).`));
   const status=I.state==='asked'?'Inspection prévue demain matin.':I.state==='on'?'L’inspecteur est en visite !':ready>s.stars?`Prêt pour ${STAR_NAMES[ready-1]}.`:'Critères de l’étoile suivante pas encore remplis.';
-  body.append(grow('📋 Demander l’inspection',status,[gbtn(`${INSPECT_FEE} $`,()=>direct('classify'),I.state==='idle'&&s.day>=I.next&&s.money>=INSPECT_FEE&&ready>s.stars)]));
+  body.append(grow('📋 Demander l’inspection',status,[gbtn(`${INSPECT_FEE} €`,()=>direct('classify'),I.state==='idle'&&s.day>=I.next&&s.money>=INSPECT_FEE&&ready>s.stars)]));
   for(let k=s.stars+1;k<=5;k++){body.append(gel('b','',`${STAR_NAMES[k-1]}`));for(const r of STAR_RULES.filter(r=>r.star===k)){const ok=r.ok(s);body.append(gel('div','rule '+(ok?'ok':'no'),`${ok?'✔':'○'} ${r.label}`));}}
   if(s.stars>=5)body.append(gel('p','','Cinq étoiles : le camping est classé au plus haut niveau. Bravo, directeur !'));}}
 $('gestion').addEventListener('click',()=>{$('gestionpanel').hidden=!$('gestionpanel').hidden;$('teampanel').hidden=$('handspanel').hidden=$('reviewspanel').hidden=$('multipanel').hidden=true;scene.setShowMissions(false);gKey='';renderGestion();});$('gestionclose').addEventListener('click',()=>$('gestionpanel').hidden=true);
 mountDiag({after:$('gestion'),read:()=>({...campingDiag(state,ENG),gov:state.gov?.cx,aid:state.aid}),onOpen:()=>scene.setShowMissions(false)});
 const COMEX=mountComex({panel:$('teampanel'),id:ID});
-const BILAN=mountBilan({after:$('gestion'),id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
+const BILAN=mountBilan({chip:$('growth'),after:$('gestion'),id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
 mountBizExpand({after:$('bilan'),id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
 mountRivals({id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
 mountBizIdeas({id:ID,read:()=>state,diag:()=>campingDiag(state,ENG),load:h=>ENG.workload(h),onOpen:()=>scene.setShowMissions(false)});
@@ -150,13 +149,13 @@ let reviewKey='';function renderReviews(){const s=state,key=JSON.stringify(s.rev
  $('reviewsum').textContent=s.reviews.length?`Note moyenne du camping : ★ ${s.rep.toFixed(1)} sur 5 · ${s.reviews.length} dernier${s.reviews.length>1?'s':''} avis`:'Pas encore d’avis : ils arrivent quand les premiers campeurs repartent.';
  for(const r of s.reviews){const d=document.createElement('div');d.className='rev'+(r.stars<=2?' bad':'');const st=document.createElement('b');st.textContent='★'.repeat(r.stars)+'☆'.repeat(5-r.stars);const tx=document.createElement('span');tx.textContent='« '+r.text+' »';const w=document.createElement('small');w.textContent=` ${r.icon} ${r.who} · jour ${r.day}`;d.append(st,tx,document.createElement('br'),w);list.append(d);}}
 $('reviews').addEventListener('click',()=>{$('reviewspanel').hidden=!$('reviewspanel').hidden;$('teampanel').hidden=$('handspanel').hidden=$('gestionpanel').hidden=true;scene.setShowMissions(false);reviewKey='';renderReviews();});$('reviewsclose').addEventListener('click',()=>$('reviewspanel').hidden=true);
-let last=performance.now(),saveAt=0,hudAt=0,holdAt=0,meAt=-1e9;
+let last=performance.now(),saveAt=0,hudAt=0,holdAt=0;
 const save=()=>{if(guest())return;try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}};
 function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;
  // A guest moves its own character and lets the copy of the host's game run on between two refreshes.
  room.frame(dt,now);if(now-holdAt>500){holdAt=now;syncMoney(state,ID);}
  scene.update(state.pace===0?0:dt);
- if(now-hudAt>150){hudAt=now;COMEX.draw();const s=state;$('money').textContent=fmtM(s.money);if(now-meAt>1000){meAt=now;$('me').textContent=fmtM(myMoney());}$('cashwait').textContent=fmtM(s.piles[0]+s.piles[1]);$('pitches').textContent=occupied(s)+'/'+openPitches(s);
+ if(now-hudAt>150){hudAt=now;COMEX.draw();const s=state;$('money').textContent=fmtM(s.money);$('cashwait').textContent=fmtM(s.piles[0]+s.piles[1]);$('pitches').textContent=occupied(s)+'/'+openPitches(s);
   $('traffic').textContent='×'+traffic(s).toFixed(1);$('rep').textContent='★ '+s.rep.toFixed(1);const m=avgMood(s);$('mood').textContent=m==null?'—':Math.round(m)+' %';const f=m==null?0:m/100;$('gauge').style.width=(f*100)+'%';$('gauge').style.background=f>.6?'#4fbf5a':f>.35?'#f0a830':'#e8483a';
   $('lost').textContent=s.lost+(s.lost>1?' partis':' parti');$('hint').textContent=hintOf(s,hint());$('hint').hidden=!$('hint').textContent;$('team').hidden=false;hud2();if(room.net)room.renderMulti();if(!$('equippanel').hidden)renderEquip();if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();TEAM.updateLoads($('teamlist'),state.helpers.map(h=>({id:h.id,load:ENG.workload(h),note:h.loop==='rest'?'💤 en pause':h.charging?'🔋 en charge':'mesure en cours…'})));}if(!$('reviewspanel').hidden)renderReviews();if(!$('gestionpanel').hidden)renderGestion();}
  if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
@@ -173,4 +172,4 @@ $('multi').addEventListener('click',()=>{$('multipanel').hidden=!$('multipanel')
 for(const id of ['gestion','reviews','hands','team'])$(id).addEventListener('click',()=>$('multipanel').hidden=true);
 addEventListener('pagehide',()=>{syncMoney(state,ID);save();leave(ID);});
 window.__camping={get state(){return state},get net(){return room.net},room,scene,step:(dt,i)=>stepCamping(state,dt,i)};
-if(FIRST)room.resume();else{$('multi').hidden=true;}startBackground(ID);mountOwn({chip:$('me').closest('.chip')});if(!FIRST){document.title=labelOf(ID)+' — MarketFront';const b=document.querySelector('.brand');if(b)b.firstChild.textContent=labelOf(ID).toUpperCase();}requestAnimationFrame(frame);
+if(FIRST)room.resume();else{$('multi').hidden=true;}startBackground(ID);if(!FIRST){document.title=labelOf(ID)+' — MarketFront';const b=document.querySelector('.brand');if(b)b.firstChild.textContent=labelOf(ID).toUpperCase();}requestAnimationFrame(frame);

@@ -5,7 +5,7 @@ const assert = (c, m) => { if (!c) { console.error('ÉCHEC :', m); process.exit(
 const { COMPANIES } = await import('../../dist/companies.js'), { SCALES } = await import('../../dist/expand.js');
 const D = new URL('../../dist/', import.meta.url), t = readFileSync(new URL('accueil.html', D), 'utf8').replace(/[\u00a0\u202f]/g, ' ');
 const panel = id => t.split(`id="p-${id}"`)[1]?.split('</article>')[0] ?? '';
-for (const c of COMPANIES) assert(panel(c.id).includes(`<h3>${c.name}</h3>`) && (!c.cost || panel(c.id).includes(`${c.cost.toLocaleString('fr-FR').replace(/[\u00a0\u202f]/g, ' ')} $ pour l’ouvrir`)), `${c.name} : présentée, au bon prix`);
+for (const c of COMPANIES) assert(panel(c.id).includes(`<h3>${c.name}</h3>`) && (!c.cost || panel(c.id).includes(`${c.cost.toLocaleString('fr-FR').replace(/[\u00a0\u202f]/g, ' ')} € pour l’ouvrir`)), `${c.name} : présentée, au bon prix`);
 assert((t.match(/role="tabpanel" /g) ?? []).length === COMPANIES.length, `${COMPANIES.length} entreprises, pas une de plus`);
 assert(SCALES.slice(1).every(s => t.includes(`${s.need[0]} % du marché ${s.need[1]}`)), 'les seuils de croissance sont ceux du jeu');
 const files = [...t.matchAll(/(?:src|href)="\.\/([^"?#]+)"/g)].map(m => m[1]);

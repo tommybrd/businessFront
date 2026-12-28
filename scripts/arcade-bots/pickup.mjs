@@ -10,7 +10,7 @@ const stock = s => { for (const k of E.PRODUCTS) s.shelves[k] = E.shelfCap(s, k)
 console.log('— Cases au sol');
 { const none = make(0, 0, 0), one = make(1, 0, 0), ids = s => E.visibleUnlocks(s).map(u => u.id);
   assert(!ids(none).includes('retrait') && ids(one).includes('retrait') && ids(one).includes('casiers'), 'elles apparaissent avec la première borne');
-  const U = id => E.visibleUnlocks(one).find(u => u.id === id); assert(U('retrait').price === 900 && U('casiers').price === 1200, 'premier niveau à 900 $ et 1 200 $');
+  const U = id => E.visibleUnlocks(one).find(u => u.id === id); assert(U('retrait').price === 900 && U('casiers').price === 1200, 'premier niveau à 900 € et 1 200 €');
   one.money = 1e6; for (const id of ['retrait', 'casiers']) { const u = U(id); one.player.x = u.pos[0]; one.player.z = u.pos[1]; for (let t = 0; t < 40 && !E.lvl(one, id); t += .05) E.stepArcade(one, .05, still); }
   assert(E.lvl(one, 'retrait') >= 1 && E.lockerCount(one) === 4 * E.lvl(one, 'casiers') && E.lockerCount(one) >= 4, 'on les achète en restant dessus');
   const far = make(4, 40, 40); assert(E.visibleUnlocks(far).some(u => u.id === 'retrait') && E.lockerCount(far) === 160 && E.lockerCols(far) === 5, 'sans plafond, mais le dessin reste borné'); }

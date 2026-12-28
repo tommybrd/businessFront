@@ -89,7 +89,7 @@ export function createHqScene(canvas,getState,getInfo){
  // ledger of the group), never for a mere change of value. Business cash earned from customers only shows as a +/- popup over its office.
  const billTex=(()=>{const c=document.createElement('canvas');c.width=128;c.height=64;const x=c.getContext('2d');x.fillStyle='#2f8a4f';x.beginPath();x.roundRect(3,6,122,52,7);x.fill();
   x.strokeStyle='#bfe8c8';x.lineWidth=3;x.beginPath();x.roundRect(10,12,108,40,5);x.stroke();x.fillStyle='#d9f2de';x.beginPath();x.ellipse(64,32,16,15,0,0,Math.PI*2);x.fill();
-  x.fillStyle='#1f6b3a';x.font='bold 24px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('$',64,33);x.font='bold 11px system-ui';x.fillStyle='#d9f2de';x.fillText('100',27,32);x.fillText('100',101,32);
+  x.fillStyle='#1f6b3a';x.font='bold 24px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('€',64,33);x.font='bold 11px system-ui';x.fillStyle='#d9f2de';x.fillText('100',27,32);x.fillText('100',101,32);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
  let ledgerAt=Date.now();const HQP={x:CONSOLE.x,z:CONSOLE.z},BUYP={x:BUY.x,z:BUY.z-2},MAP={x:MA.x,z:MA.z};
  function flyBills(from,to,amount){if(!from||!to)return;const n=Math.min(5,1+Math.floor(Math.log10(Math.abs(amount)+1)*.6));

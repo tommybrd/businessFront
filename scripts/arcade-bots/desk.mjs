@@ -28,7 +28,7 @@ for (const [name, E, step] of [['SaaSFront', S, S.stepSaas], ['TubeFront', T, T.
   assert(E.manage(w, 'hire', 'robot') && w.helpers.length === 1 && E.hirePrice(w) > p0 && w.helpers[0].vit === 0 && w.helpers[0].auto === 3 && w.helpers[0].robot, 'un robot coûte plus cher que le précédent et démarre au niveau 0, déjà autonome');
   for (let i = 0; i < 40; i++) E.manage(w, 'hire', 'robot'); assert(w.helpers.length === 41 && E.hireBlock(w) === '', 'pas de limite d’effectif');
   const h = w.helpers[0], m0 = w.money, up = E.upgradePrice(w, 'vit', h.id);
-  assert(E.manage(w, 'upgrade', 'vit', h.id) && h.vit === 1 && w.money === m0 - up && E.upgradePrice(w, 'vit', h.id) > up, `vitesse niveau 1 pour ${up} $, le niveau suivant coûte plus cher`);
+  assert(E.manage(w, 'upgrade', 'vit', h.id) && h.vit === 1 && w.money === m0 - up && E.upgradePrice(w, 'vit', h.id) > up, `vitesse niveau 1 pour ${up} €, le niveau suivant coûte plus cher`);
   assert(!E.manage(w, 'upgrade', 'auto', h.id) && E.upgradeBlock(w, 'auto', h.id) === 'niveau maximum', 'plus d’automatisation à acheter : le mode autonome est un simple choix');
   assert(!E.manage(w, 'upgrade', 'vit', 99999) && !E.manage(w, 'hire', 'humain') && !E.manage(w, 'fire', 'helper', 99999) && !E.manage(w, 'wat'), 'demandes invalides ignorées');
   const ids = E.GAME.crew.missionsFor(w, h).map(x => x.id), l2 = E.GAME.crew.missionsFor(w, w.helpers[1]).map(x => x.id);
@@ -38,7 +38,7 @@ for (const [name, E, step] of [['SaaSFront', S, S.stepSaas], ['TubeFront', T, T.
   const first = w.helpers[0].id; assert(E.GAME.crew.assign(w, first, 'rest') && E.workload(w.helpers[0]) === null && !E.GAME.crew.assign(w, first, 'inconnue'), 'pause : pas de charge ; mission inconnue refusée');
   // Upgrades.
   const u = E.GAME.create(); u.money = 1e6; const first0 = E.GAME.upgrades(u)[0];
-  assert(E.GAME.buy(u, first0.id) && u.money === 1e6 - first0.price, `première amélioration (${first0.name}) payée ${first0.price} $`);
+  assert(E.GAME.buy(u, first0.id) && u.money === 1e6 - first0.price, `première amélioration (${first0.name}) payée ${first0.price} €`);
   u.money = 1e12; for (const x of E.GAME.upgrades(u)) for (let i = 0; i < 15; i++) if (!E.GAME.buy(u, x.id)) break;
   assert(E.GAME.upgrades(u).filter(x => x.max == null).every(x => x.price > 0 && x.level >= 15), 'les niveaux d’infrastructure et de matériel n’ont pas de maximum');
   assert(E.GAME.upgrades(u).filter(x => x.max != null).every(x => x.price === null), 'modules, partenaires et offres : achetés une fois');
@@ -99,7 +99,7 @@ console.log('\n— TubeFront : règles');
   const c = T.createTube(); c.subs = 3000; c.money = 1e6; run(T, T.stepTube, c, 400); assert(T.loyalty(c) < 1 && c.comments > 20, 'sans réponse aux commentaires, l’audience se refroidit');
   for (let i = 0; i < 4; i++) T.manage(c, 'hire', 'robot:community'); run(T, T.stepTube, c, 400); assert(c.comments < 20 && T.loyalty(c) > .95, 'des robots à la communauté la ramènent à la normale');
   // Sponsors: an agent pays a fee on each video once the channel is big enough.
-  const sp = T.createTube(); sp.subs = 2000; sp.money = 1e6; sp.levels.deal = 2; sp.cut = 2; sp.thumbP = 19.9; const m0 = sp.money; standOn(T, sp, 'thumb'); run(T, T.stepTube, sp, 3); assert(sp.today.sponsors > 0 && sp.money > m0, `un sponsor paie à la publication (+${sp.today.sponsors} $)`);
+  const sp = T.createTube(); sp.subs = 2000; sp.money = 1e6; sp.levels.deal = 2; sp.cut = 2; sp.thumbP = 19.9; const m0 = sp.money; standOn(T, sp, 'thumb'); run(T, T.stepTube, sp, 3); assert(sp.today.sponsors > 0 && sp.money > m0, `un sponsor paie à la publication (+${sp.today.sponsors} €)`);
   const ns = T.createTube(); ns.subs = 100; ns.levels.deal = 2; ns.cut = 2; ns.thumbP = 19.9; standOn(T, ns, 'thumb'); run(T, T.stepTube, ns, 3); assert(ns.today.sponsors === 0, 'avant 500 abonnés, pas de sponsor');
   // Trends: a video published during one earns more.
   const tr = T.createTube(); tr.trend = { name: 'x', mult: 2, t: 100 }; tr.cut = 1; tr.thumbP = 19.9; Math.random = () => .5; standOn(T, tr, 'thumb'); run(T, T.stepTube, tr, 3); assert(tr.videos.length === 1 && tr.videos[0].boost === 2, 'une vidéo publiée en pleine tendance gagne le bonus');

@@ -47,9 +47,9 @@ export function makeWorkers({missions,dock,sources={},mult=()=>1,done,ok=()=>tru
  function spread(s,take){for(const j of [...s.jobs]){const b=take(j);if(!b||!(b.u>0)||!ok(s,j))continue;const u=Math.min(b.u,j.w);j.w-=u;b.u-=u;if(j.w<=1e-9)finish(s,j,null);}}
  function fix(s){s.jobs=Array.isArray(s.jobs)?s.jobs.filter(j=>j&&ids.includes(j.m)&&Number.isFinite(j.x)&&Number.isFinite(j.z)&&j.w>0):[];for(const j of s.jobs)j.by=null;crew.fix(s);for(const h of s.helpers){h.job=null;h.carry=null;}if(s.player.carry&&!sources[s.player.carry.item])s.player.carry=null;return s;}
  return {crew,add,drop,has,step,player,machine,spread,fix,waiting,pressure,flow,missions};}
-// Milestones that lead the first hours: one at a time, each with a reward. list: [{t: text, n: target, v(s): progress, r: reward $}].
-export const makeGoals=list=>({step(s){const g=list[s.goal|0];if(g&&g.v(s)>=g.n){s.money+=g.r;s.goal=(s.goal|0)+1;popup(s,`🎯 Objectif atteint : +${g.r} $`,s.player.x,s.player.z,'money');}},
- text(s){const g=list[s.goal|0];return g?`🎯 ${g.t}${g.n>1?` (${Math.min(g.n,Math.floor(g.v(s)))}/${g.n})`:''} · +${g.r} $`:'';},list});
+// Milestones that lead the first hours: one at a time, each with a reward. list: [{t: text, n: target, v(s): progress, r: reward €}].
+export const makeGoals=list=>({step(s){const g=list[s.goal|0];if(g&&g.v(s)>=g.n){s.money+=g.r;s.goal=(s.goal|0)+1;popup(s,`🎯 Objectif atteint : +${g.r} €`,s.player.x,s.player.z,'money');}},
+ text(s){const g=list[s.goal|0];return g?`🎯 ${g.t}${g.n>1?` (${Math.min(g.n,Math.floor(g.v(s)))}/${g.n})`:''} · +${g.r} €`:'';},list});
 // Saves of the first version of these businesses (a plain line of stations): the cash, the day, the robots, the reputation and the accounts are
 // kept, and everything that was spent on levels, services and contracts is paid back.
 const OLD={logi:{mkt:[150,1.5],racks:[120,1.5],wms:[160,1.5],fleet:[200,1.55],scan:[140,1.5],eco:[130,1.5]},bakery:{mkt:[120,1.5],oven:[150,1.5],flour:[120,1.5],coffee:[140,1.5],pastry:[160,1.55],terrace:[180,1.55]},

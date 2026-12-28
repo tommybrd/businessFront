@@ -19,12 +19,12 @@ assert(!staffTiles.length && !E.LEVELS.some(l => l.id === 'equipe' || l.id === '
   assert(s.helpers.length === 0 && !s.cashiers.some(Boolean), 'une nouvelle partie démarre sans personnel');
   assert(E.hireBlock(s, 'cashier') === '' && E.hireBlock(s, 'robot') !== '' && E.hireBlock(s, 'human') === 'inconnu', 'dès le début : robot caisse possible ; robot porteur demande le champ ; plus d’employé humain');
   s.money = 10; assert(!E.manage(s, 'hire', 'cashier') && !s.cashiers[0], 'sans argent, on n’embauche pas');
-  s.money = 100; assert(E.manage(s, 'hire', 'cashier') && s.cashiers[0] && s.money === 60 && s.unlocked.cashier && s.cashiers[0].vit === 0, 'robot caisse embauché pour 40 $ (la suite des cases se débloque)');
+  s.money = 100; assert(E.manage(s, 'hire', 'cashier') && s.cashiers[0] && s.money === 60 && s.unlocked.cashier && s.cashiers[0].vit === 0, 'robot caisse embauché pour 40 € (la suite des cases se débloque)');
   assert(E.visibleUnlocks(s).some(u => u.id === 'grill'), 'le grill apparaît une fois le premier robot caisse en place');
   assert(!E.manage(s, 'hire', 'cashier'), 'une seule caisse : pas de second robot caisse');
   // The till robot has a speed level too.
   s.money = 1000; const p0 = E.upgradePrice(s, 'cashier', 0);
-  assert(E.manage(s, 'upgrade', 'cashier', 0) && s.cashiers[0].vit === 1 && s.money === 1000 - p0, `vitesse du robot caisse niveau 1 pour ${p0} $`);
+  assert(E.manage(s, 'upgrade', 'cashier', 0) && s.cashiers[0].vit === 1 && s.money === 1000 - p0, `vitesse du robot caisse niveau 1 pour ${p0} €`);
   assert(E.upgradePrice(s, 'cashier', 0) > p0, 'le niveau suivant coûte plus cher');
   assert(E.manage(s, 'fire', 'cashier', 0) && !s.cashiers[0] && s.money > 1000 - p0, 'robot caisse renvoyé : 40 % remboursés (amélioration comprise)');
   assert(!E.manage(s, 'upgrade', 'cashier', 0), 'on n’améliore pas une caisse vide');
@@ -38,7 +38,7 @@ assert(s.helpers.length === 0, 'une grosse partie sans personnel');
 // Robots: each costs more, a chain cannot be asked at hire (legs only), they start at the dock with speed 0 and automation 1.
 const p1 = E.hirePrice(s, 'robot');
 assert(E.manage(s, 'hire', 'robot:cupRun') && s.helpers.length === 1 && s.helpers[0].robot && s.helpers[0].loop === 'cupRun' && s.helpers[0].vit === 0 && s.helpers[0].auto === E.UPG.auto.length + 1 && s.unlocked.helper, 'un robot embauché sur un trajet, vitesse 0, déjà autonome');
-assert(E.hirePrice(s, 'robot') > p1, `le robot suivant coûte plus cher (${p1} $ puis ${E.hirePrice(s, 'robot')} $)`);
+assert(E.hirePrice(s, 'robot') > p1, `le robot suivant coûte plus cher (${p1} € puis ${E.hirePrice(s, 'robot')} €)`);
 assert(E.manage(s, 'hire', 'robot:soda') && s.helpers[1].loop !== 'soda' && E.missionsFor(s, s.helpers[1]).some(m => m.id === s.helpers[1].loop), 'on ne peut pas embaucher un robot directement sur une chaîne entière');
 for (const leg of ['sodaRun', 'milkRun', 'iceRun']) assert(E.manage(s, 'hire', 'robot:' + leg), `robot embauché sur ${leg}`);
 const robots = () => s.helpers;
@@ -46,7 +46,7 @@ assert(s.helpers.every(h => h.robot) && s.unlocked.robotPotato && s.unlocked.hel
 assert(E.manage(s, 'hire', 'robot') && robots()[5].loop && E.missionsFor(s, robots()[5]).some(m => m.id === robots()[5].loop), 'robot sans choix : un trajet disponible lui est confié');
 // Upgrades of one robot: speed (faster, carries more, bigger battery), automation (chains, then autonomous).
 { const h = robots()[0], c0 = h.cap, v0 = h.speed, b0 = h.battMax, m0 = s.money, pr = E.upgradePrice(s, 'vit', h.id);
-  assert(E.manage(s, 'upgrade', 'vit', h.id) && h.vit === 1 && h.cap > c0 && h.speed > v0 && h.battMax > b0 && s.money === m0 - pr, `vitesse 1 : plus rapide, plus chargé, batterie + (${pr} $)`);
+  assert(E.manage(s, 'upgrade', 'vit', h.id) && h.vit === 1 && h.cap > c0 && h.speed > v0 && h.battMax > b0 && s.money === m0 - pr, `vitesse 1 : plus rapide, plus chargé, batterie + (${pr} €)`);
   assert(E.upgradePrice(s, 'vit', h.id) > pr, 'chaque niveau de vitesse coûte plus cher');
   assert(robots()[1].speed === v0 && robots()[1].vit === 0, 'les autres robots ne changent pas : chaque robot a ses propres niveaux');
   const keep = s.money; s.money = 1e12; while (h.vit < 20) assert(E.manage(s, 'upgrade', 'vit', h.id), 'un niveau de vitesse de plus'); s.money = keep;

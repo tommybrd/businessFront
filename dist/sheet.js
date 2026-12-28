@@ -5,7 +5,7 @@
 import {money as fmt} from './money.js';
 import {SECTORS} from './ma.js';
 const pos=v=>Number.isFinite(v)&&v>0?v:0,pc=v=>`${Math.round(v*100)} %`;
-// What a business keeps of 100 $ of sales: its own accounts when it has some, else 40 % of the usual gross margin of the trade.
+// What a business keeps of 100 € of sales: its own accounts when it has some, else 40 % of the usual gross margin of the trade.
 export const marginOf=(kind,y)=>y?.n&&y.revenue>0?Math.max(-.5,Math.min(.6,y.net/y.revenue)):.4*(SECTORS[kind]?.margin??.3);
 // A competitor kept as a business of its own opens in an empty office: its equipment is sold and that money waits in its till, to fit it out again.
 export const KIT=.4,kitOf=d=>Math.round(KIT*Math.max(0,d.price-pos(d.cash)));
