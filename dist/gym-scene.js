@@ -3,9 +3,9 @@ import {num as fmtN} from './money.js';
 import {slotPos,openSlots,rowOf,rowsOf,rowZ,slotsIn,backOf,BOUNDS,PITCH,GEAR,GROUPS,PROFILES,DESK,DOOR,TOWEL,noisy} from './gym-engine.js';
 import {plant} from './models.js';
 import {BATHS,ZONE,seats} from './gym-spa.js';
-import {createCrowd,createKeyed,createMarks} from './biz-people.js';
+import {createCrowd,createKeyed,createMarks,createStock} from './biz-people.js';
 const D='#2a3138',S='#c9d0d6';
-export function gymDecor(api){const {THREE,scene,camera,group:F,mat,box,cyl,ball,sign}=api,crowd=createCrowd(api),keyed=createKeyed(api),marks=createMarks({THREE,scene,crowd}),L=(txt,x,y,z,bg='#26343f',w=2.8)=>{const s=sign(w,.66);s.userData.set(txt,'',{bg});s.position.set(x,y,z);scene.add(s);return s;};
+export function gymDecor(api){const {THREE,scene,camera,group:F,mat,box,cyl,ball,sign}=api,crowd=createCrowd(api,{many:true}),keyed=createKeyed(api),stock=createStock(api),marks=createMarks({THREE,scene,crowd}),L=(txt,x,y,z,bg='#26343f',w=2.8)=>{const s=sign(w,.66);s.userData.set(txt,'',{bg});s.position.set(x,y,z);scene.add(s);return s;};
  box(F,25.6,.05,5,.4,.02,5.5,'wood:#a87f56',false);box(F,3,.05,1.6,DOOR.x,.05,8.1,'carpet:#3b6b50',false);
  box(F,3.2,1.05,.8,DESK.x,.52,DESK.z,'#2f9e4f');box(F,3.4,.08,1,DESK.x,1.08,DESK.z,'#f4f7f5');box(F,.55,.4,.08,DESK.x-.7,1.36,DESK.z,'#1b2a33');
  for(let i=0;i<7;i++){box(F,.62,1.8,.5,-12+i*.66,.9,3,['#4a90e8','#5aa0f0'][i%2]);box(F,.08,.18,.04,-11.85+i*.66,1,3.27,S,false);}box(F,1.2,.8,.7,TOWEL.x,.4,TOWEL.z-1,'#dfe6ea');for(const k of [0,1,2])cyl(F,.09,.34,TOWEL.x-.3+k*.3,.97,TOWEL.z-1,['#3fbf9a','#f2a33a','#4a90e8'][k]);
@@ -20,7 +20,9 @@ export function gymDecor(api){const {THREE,scene,camera,group:F,mat,box,cyl,ball
   cable:(g,c,m)=>{for(const x of [-1,1]){box(g,.34,2.1,.4,x,1.05,-.6,D);box(g,.2,1.1,.06,x,.7,-.38,m);}box(g,2.3,.14,.2,0,2.1,-.6,c);for(const x of [-1,1]){const a=box(g,.03,1.1,.03,x*.66,1.35,-.2,m,false);a.rotation.z=x*.55;box(g,.24,.06,.06,x*.4,.92,-.1,D);}},
   pilates:(g,c,m)=>{for(const x of [-.4,.4])for(const z of [-.85,.85])box(g,.1,.4,.1,x,.2,z,'#a8753e');for(const x of [-.42,.42])box(g,.08,.1,2,x,.42,0,'#d9a86a');box(g,.72,.12,1.1,0,.5,.2,c);box(g,.3,.12,.2,0,.6,.65,'#ffffff');for(const x of [-.4,.4])box(g,.05,.55,.05,x,.72,-.85,m);box(g,.85,.06,.06,0,1,-.85,m);},
   dummy:(g,c,m)=>{cyl(g,.5,.24,0,.14,-.3,D);cyl(g,.09,.7,0,.55,-.3,m);cyl(g,.3,.75,0,1.2,-.3,c);ball(g,.2,0,1.78,-.3,'#e2b48c');for(const x of [-.32,.32])ball(g,.13,x,1.48,-.3,c);}};
- const slot=(g,i,m)=>{const p=slotPos(i);g.position.set(p.x,0,p.z);if(!m){for(const [a,b,x,z] of [[2.4,.06,0,-1.1],[2.4,.06,0,1.1],[.06,2.2,-1.2,0],[.06,2.2,1.2,0]])box(g,a,.05,b,x,.04,z,'#8a98a1',false);return;}const G=GEAR[m.t],c=GROUPS[G.g].c;box(g,2.6,.04,2.4,0,.03,0,D,false);box(g,2.6,.05,.1,0,.035,1.18,c,false);GEARS[m.t](g,c,tone(m.t,m.level));for(let k=0;k<m.level;k++)ball(g,.07,-1.05+k*.2,.12,1.05,'#f4c542');};
+ // A place on the floor: its outline when it is free, otherwise the mat, the stripe of its zone, the machine and one stud per level. Each of them is drawn once for the whole room.
+ const FREE=g=>{for(const [a,b,x,z] of [[2.4,.06,0,-1.1],[2.4,.06,0,1.1],[.06,2.2,-1.2,0],[.06,2.2,1.2,0]])box(g,a,.05,b,x,.04,z,'#8a98a1',false);},MAT=g=>box(g,2.6,.04,2.4,0,.03,0,D,false),STUD=g=>ball(g,.07,0,.12,0,'#f4c542');
+ const slot=(p,m)=>{if(!m){stock.put('free',FREE,p.x,p.z);return;}const g=GEAR[m.t].g,c=GROUPS[g].c,k=tone(m.t,m.level);stock.put('mat',MAT,p.x,p.z);stock.put('z'+g,q=>box(q,2.6,.05,.1,0,.035,1.18,c,false),p.x,p.z);stock.put(m.t+k,q=>GEARS[m.t](q,c,k),p.x,p.z);for(let i=0;i<m.level;i++)stock.put('stud',STUD,p.x-1.05+i*.2,p.z+1.05);};
  const EXTRA={gate:g=>{for(const x of [5.6,6.5,7.4,8.3])box(g,.18,.95,.8,x,.48,6.6,S);},mist:g=>{for(let i=0;i<3;i++)cyl(g,.28,.2,-9.8+i*.8,.12,6.6,'#ffffff');},bar:g=>{box(g,2.4,1,.7,10.6,.5,5.6,'#f2a33a');box(g,2.6,.08,.9,10.6,1.04,5.6,'#ffffff');for(let i=0;i<4;i++)cyl(g,.09,.3,9.8+i*.45,1.24,5.6,['#e8483a','#3fbf6a','#f4c542','#8e5fd0'][i]);},air:g=>{for(const x of [-9,-3]){const m=cyl(g,.3,3.5,x,3.3,-8.9,S);m.rotation.z=Math.PI/2;}},iot:g=>{box(g,1.4,.9,.08,-1,2.4,-9.3,'#1b2a33');box(g,1.2,.7,.04,-1,2.4,-9.24,'#38e0f0',false);}};
  // The free corner: benches and plants until the first bath, then the spa. A bath grows a little with its first levels.
  const corner=g=>{for(const z of [-6.4,-3.4])box(g,2.6,.4,.6,9.4,.25,z,'#8a5a3a');for(const [x,z] of [[6.6,-7],[12.2,-7],[12.2,-2.4]])plant(g,x,z,mat,1.15);},cx=(ZONE.x0+ZONE.x1)/2,cz0=(ZONE.z0+ZONE.z1)/2;
@@ -35,14 +37,14 @@ export function gymDecor(api){const {THREE,scene,camera,group:F,mat,box,cyl,ball
  // The guests now inside, one figure each as long as there are places drawn for them.
  const bathers=S=>{const all=seats(S);if(!all)return [];const out=[];for(const [k,B] of Object.entries(BATHS)){const c=(S.levels[k]|0)*B.seats;if(!c)continue;const q=Math.min(B.pads.length,Math.round(S.spa.in*c/all));for(let i=0;i<q;i++)out.push({id:9e8+Object.keys(BATHS).indexOf(k)*10+i,x:B.pads[i][0],z:B.pads[i][1],c:['#3fbf9a','#e8a0b8','#f2c14e','#7fb0ee'][i%4],h:(i*2.1)%6.28,sit:k!=='massage'});}return out;};
  const ring=new THREE.Mesh(new THREE.BoxGeometry(2.75,.05,2.55),new THREE.MeshBasicMaterial({color:'#ffd23f',transparent:true,opacity:.55}));ring.visible=false;scene.add(ring);
- return {select(v){ring.visible=!!v&&v[0]==='g';if(ring.visible){const p=slotPos(+v.slice(1));ring.position.set(p.x,.06,p.z);}},dynamic(S,t){marks.begin();
+ return {select(v){ring.visible=!!v&&v[0]==='g';if(ring.visible){const p=slotPos(+v.slice(1));ring.position.set(p.x,.06,p.z);}},dynamic(S,t){marks.begin();stock.begin();
   // Only the rows the camera can see are built, whatever the depth of the room.
   const R=rowsOf(S),cz=camera.userData.fz??0,reach=camera.top*1.3+camera.right*.36+3,seen=z=>Math.abs(z-cz)<reach,r0=Math.max(0,Math.ceil((1.85-cz-reach)/PITCH)),r1=Math.min(R-1,Math.floor((1.85-cz+reach)/PITCH));
   if(seen(rowZ(R)))marks.put('🔒','',slotPos(slotsIn(R)+2).x,.9,rowZ(R)-1.3,.8);
   for(let i=slotsIn(r0);i<slotsIn(r1+1);i++){const p=slotPos(i),m=S.gear[i];
-   keyed.set('g'+i,m?m.t+m.level:'0',g=>slot(g,i,m));if(!m)marks.put('➕','',p.x,.7,p.z,.7);else if(m.st==='broken')marks.put('🔧','bad',p.x,2+Math.sin(t*5)*.1,p.z-.5,.95);else if(m.dirt>.6&&!m.by)marks.put('🧴','warn',p.x,1.7,p.z-.5,.7);else if(noisy(S,i))marks.put('🔊','warn',p.x+.9,1,p.z+.7,.5);}
+   slot(p,m);if(!m)marks.put('➕','',p.x,.7,p.z,.7);else if(m.st==='broken')marks.put('🔧','bad',p.x,2+Math.sin(t*5)*.1,p.z-.5,.95);else if(m.dirt>.6&&!m.by)marks.put('🧴','warn',p.x,1.7,p.z-.5,.7);else if(noisy(S,i))marks.put('🔊','warn',p.x+.9,1,p.z+.7,.5);}
   for(const [k,b] of Object.entries(EXTRA))if((S.levels[k]|0)>0)keyed.set('x'+k,'1',b).position.z=k==='air'||k==='iot'?backOf(S)-BOUNDS.z0:0;{const open=seats(S)>0;keyed.set('corner',open?'spa':'free',open?deck:corner);if(open)for(const [k,b] of Object.entries(SPAS)){const l=S.levels[k]|0;if(l>0)keyed.set('b'+k,'v'+Math.min(4,l),g=>b(g,Math.min(4,l)));}
    spaSign.visible=open;if(open){spaSign.userData.set(`🧖 Spa · ${fmtN(Math.round(S.spa.in))} / ${fmtN(seats(S))}`,'',{bg:S.spa.water<.45?'#b5532f':'#2f8f86'});if(S.spa.water<.6)marks.put('💧',S.spa.water<.45?'bad':'warn',cx,1.7,cz0,.95);}}
-  keyed.sweep();
+  keyed.sweep();stock.end();
   crowd.update(S.people.filter(p=>seen(p.z)).map(p=>{const P=PROFILES[p.prof],use=p.st==='use',j=use?Math.sin(t*8+p.id)*.05:0;return {id:p.id,x:p.x,z:p.z+j,c:P.c,h:Math.PI,fit:use,icon:p.st==='sign'?'✍️':p.st==='door'?(p.trial?'🆕':P.icon):p.st==='next'&&p.w>1?GROUPS[p.steps[0]]?.icon:p.st==='out'?p.icon:null,tone:p.st==='sign'?(p.t>14?'bad':'ok'):p.st==='door'?(p.t>16?'bad':p.t>9?'warn':'ok'):p.st==='next'?(p.w>5?'bad':'warn'):p.mood};}).concat(bathers(S)),t);marks.end();
   const nl=S.impl?.n??1;net.visible=nl>1;if(nl>1)net.userData.set(`🌍 ${fmtN(nl)} salles`,'',{bg:'#24823f'});}};}
