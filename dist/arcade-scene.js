@@ -1,6 +1,7 @@
 import {comexRoom} from './comex-room.js';
 import {money as fmtM,num as fmtN} from './money.js';
 import * as THREE from 'three';
+import {smoothCanvas} from './render.js';import {fitCanvas} from './memory.js';
 import {bakeGroup} from './static-bake.js';
 import {zoom,onZoom,initZoom} from './zoom.js';
 import {ground as made} from './surfaces.js';
@@ -11,7 +12,7 @@ import {STATIONS,SHELVES,SOURCES,REGISTERS,KIOSKS,PICKUP,COWS,PASTURE,kioskAt,ta
 // Low-poly view of the arcade game: stacks, trays, shelves, cash and unlock tiles show the simulated counts.
 export function createArcadeScene(canvas,getState){
  initZoom(canvas);
- const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor('#9fd46a');
+ const renderer=new THREE.WebGLRenderer({canvas,antialias:smoothCanvas()});renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor('#9fd46a');
  const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-12,12,9,-9,.1,200),sun=new THREE.DirectionalLight('#fff4e0',2.6);const small=matchMedia('(max-width:700px),(pointer:coarse)').matches;sun.castShadow=true;sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,far:120});sun.shadow.normalBias=.03;const hemi=new THREE.HemisphereLight('#ffffff','#7a9a5a',2.1);scene.add(sun,sun.target,hemi);
  const mats=new Map(),mat=c=>{if(!mats.has(c))mats.set(c,look(c));return mats.get(c);};
  const {box,cyl,ball}=kit(mat);studio(renderer,scene,hemi);
@@ -372,6 +373,6 @@ export function createArcadeScene(canvas,getState){
   const px=me.x,pz=me.z,cx=camera.userData.x??px,cz=camera.userData.z??pz,nx=cx+(px-cx)*Math.min(1,dt*4),nz=cz+(pz-cz)*Math.min(1,dt*4);camera.userData.x=nx;camera.userData.z=nz;camera.position.set(nx+6,20,nz+15);camera.lookAt(nx,0,nz-1);sun.position.set(nx-17,25,nz+11);sun.target.position.set(nx,0,nz);}
  // The view is recomputed when the canvas changes size AND when the zoom level changes (nothing else would do it here: the frame loop never touches the frustum).
  function frame(){const r=canvas.getBoundingClientRect(),aspect=r.width/Math.max(1,r.height),half=(aspect<1?(r.width<500?8.6:10):(r.height<500?6.6:8.5))/zoom();camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();return r;}
- function resize(){const r=frame();renderer.setSize(r.width,r.height,false);}
+ function resize(){const r=frame();fitCanvas(renderer,r.width,r.height);}
  const ro=new ResizeObserver(resize);ro.observe(canvas);resize();onZoom(frame);
  return {three:scene,camera,comexAt:(x,y)=>committee.touched(canvas,camera,x,y),setShowMissions(v){showMissions=!!v;},pickHelper(cx,cy){const r=canvas.getBoundingClientRect(),v=new THREE.Vector3();let best=null,bd=48;for(const [id,g] of helpers){g.getWorldPosition(v);v.y+=.7;v.project(camera);const d=Math.hypot(r.left+(v.x+1)/2*r.width-cx,r.top+(1-v.y)/2*r.height-cy);if(d<bd){bd=d;best=id;}}return best;},setFocus(id){focus=id??null;},update(dt){sync(dt);renderer.render(scene,camera);},reset(){for(const m of [customers,helpers,popups,tiles,guests])for(const [id,g] of m){drop(g);m.delete(id);}shownTiles=null;}};}

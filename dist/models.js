@@ -2,14 +2,14 @@
 // answer to the light (steel, wood, paint). Drawing only: nothing here decides anything. A character is one skinned mesh (one draw call) whose
 // joints are moved by `pose`; characters of the same look share their geometry.
 import * as THREE from 'three';
-import {cinema} from './render.js';
+import {cinema} from './render.js';import {guardMemory} from './memory.js';
 import {ground} from './surfaces.js';
 const PI=Math.PI,V=new THREE.Vector3(),C=new THREE.Color(),HSL={h:0,s:0,l:0};
 const T=new THREE.Object3D();
 // ---- Light: a small room drawn once is what steel and paint reflect ----
 export function studio(renderer,scene,hemi,k=.3){const s=new THREE.Scene(),add=(x,y,z,w,h,d,c,m=1)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(m),side:THREE.BackSide}));o.position.set(x,y,z);s.add(o);return o;};
  add(0,0,0,20,12,20,'#b4b2a8');for(const [x,y,z,w,h,d,c] of [[0,5.8,0,9,.1,5,'#ffffff'],[-9.8,1,0,.1,5,6,'#fff1d8'],[9.8,2,3,.1,5,4,'#dcecff']])add(x,y,z,w,h,d,c,5).material.side=THREE.DoubleSide;
- const g=new THREE.PMREMGenerator(renderer);scene.environment=g.fromScene(s,.04).texture;scene.environmentIntensity=k;g.dispose();s.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});if(hemi){hemi.color.multiplyScalar(.36);hemi.groundColor.multiplyScalar(.36);}cinema(renderer,scene);}
+ const g=new THREE.PMREMGenerator(renderer);scene.environment=g.fromScene(s,.04).texture;scene.environmentIntensity=k;g.dispose();s.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});if(hemi){hemi.color.multiplyScalar(.36);hemi.groundColor.multiplyScalar(.36);}guardMemory(renderer,scene,cinema(renderer,scene));}
 // ---- Materials: what a flat colour of the decor is made of ----
 const grain=m=>{m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGrain;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGrain=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));');
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGrain;\nfloat gN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 q=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1.,0.),vec2(127.1,311.7)),dot(i+vec2(0.,1.),vec2(127.1,311.7)),dot(i+vec2(1.,1.),vec2(127.1,311.7))))*43758.55);return mix(mix(q.x,q.y,f.x),mix(q.z,q.w,f.x),f.y);}')
