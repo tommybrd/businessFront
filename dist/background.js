@@ -23,9 +23,9 @@ const lockOk=now=>{try{const l=JSON.parse(read(KEYLOCK)||'null');if(l&&l.by!==ME
 // One round: plays `sec` seconds (default: the time since the last round, at most MAXCATCH, at the chosen speed) of every other business that exists and is not open elsewhere.
 export async function tickBackground(now=Date.now(),sec=null){if(busy)return [];busy=true;const ran=[];
  try{if(!lockOk(now))return ran;
-  for(const id of knownIds()){const E=ENGINES[kindOf(id)],K=keyOf(id);if(!E||id===current||openElsewhere(id))continue;const raw=read(K);if(!raw)continue;
+  for(const id of knownIds()){const E=ENGINES[kindOf(id)],K=keyOf(id);if(!E||id===current||openElsewhere(id))continue;if(!read(K))continue;
    const dt=sec??Math.min(MAXCATCH,Math.max(0,(now-(last[id]??now))/1000))*rate();last[id]=now;if(dt<.2)continue;
-   try{const m=mods[kindOf(id)]??=await E.mod();let c=cache[id];if(!c||c.raw!==raw)c=cache[id]={raw,s:E.load(m,raw)};const s=c.s;
+   try{const m=mods[kindOf(id)]??=await E.mod(),raw=read(K);if(!raw||openElsewhere(id))continue;let c=cache[id];if(!c||c.raw!==raw)c=cache[id]={raw,s:E.load(m,raw)};const s=c.s;
     E.guard?.(s);for(let t=0,i=0;t<dt;t+=STEP,i++){E.step(m,s,Math.min(STEP,dt-t));if(i%10===9)E.guard?.(s);}E.guard?.(s);settleClosed(id,s);
     const out=JSON.stringify(s);if(read(K)==null){delete cache[id];continue;}localStorage.setItem(K,out);c.raw=out;ran.push(id);}catch{delete cache[id];}}
   // Businesses with a managing director: their pending decisions, by this page only (it holds the lock).

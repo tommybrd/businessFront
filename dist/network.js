@@ -73,9 +73,11 @@ export const answerCost=(c,kind,s,o)=>o[2]?Math.sign(o[2])*nice(Math.abs(o[2])*b
 const say=(N,t)=>{N.log.unshift([N.n,t]);N.log.length=Math.min(12,N.log.length);};
 function toOwn(c,s){const m=c.mk[s.m];if(!(m.fr>0))return false;m.fr--;m.own++;s.k='own';s.d=1;s.w=null;c.net.pb=c.net.pb.filter(p=>p.i!==s.i);return true;}
 function apply(c,s,o){if(o[3]==='take')toOwn(c,s);else o[3](s);c.net.pb=c.net.pb.filter(p=>p.i!==s.i);}
-// ---- What the player does. `spend(n)`: takes the money from the HQ treasury (false when it cannot), a negative n brings some in. Returns what to tell, or ''. ----
+// ---- What the player does. `spend(n)`: takes the money from the treasury of the trade (false when it cannot), a negative n brings some in. Returns what to tell, or ''. ----
 const toolsOf=(c,kind,note,rand,spend,sec=90)=>({nice,base:id=>base(c,kind,id),spend,rand,note,sec,fmt,say:t=>say(c.net,t)});
 export const leverView=(c,kind,sc,note,sec)=>LEVERS[kind]?.view(c,kind,sc,toolsOf(c,kind,note,null,null,sec));
+// The same decision for the whole network, on one page: the choices of every open scale one after the other, or the only one there is.
+export function leverAll(c,kind,note,sec){const L=SCALES.slice(1,c.scope+1).map(s=>leverView(c,kind,s.id,note,sec));return !L[0]||LEVERS[kind].one?L[0]:{...L[0],head:(L.length>1&&L.find(v=>v.head!==L[0].head)?.head)||L[0].head,rows:L.flatMap(v=>v.rows)};}
 export function act(c,kind,note,cmd,a,b,spend){ensure(c,kind);const N=c.net,wd=words(kind),many=n=>`${n} ${n>1?wd.many:wd.one}`;let out='';
  if(cmd==='site'){const s=findOf(c,a);if(!s||(s.w&&b!=='cut'))return '';const own=s.k==='own',nm=nameOf(s);
   if(b==='cut'){if(own)return '';c.mk[s.m].fr=Math.max(0,c.mk[s.m].fr-1);drop(N,s.i);out=`Contrat rompu : ${nm} quitte le réseau.`;}

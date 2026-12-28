@@ -55,9 +55,9 @@ export function infoOf(kind,id){const M=MARKETS[id],i=['r1','r2','r3'].indexOf(i
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a)),pos=v=>Number.isFinite(v)&&v>0?v:0,int=v=>Math.max(0,Math.floor(pos(v)));
 export const siteYear=y=>clamp(y,FMIN,FMAX);
 export const fresh=(F=F0)=>({F:siteYear(F),scope:0,dir:1,t:0,y:{n:0,net:0},paid:0,mk:Object.fromEntries(IDS.map(id=>[id,{own:0,fr:0,ad:0,q:[],riv:SHARES0[id].slice()}]))});
-// The book of a network: one line a month (what `month` closes), the last twelve. inv: what the HQ spent on it (sites, works, equipment…).
+// The book of a network: one line a month (what `month` closes), the last twelve. inv: what the business spent on it (sites, works, equipment…).
 export const BOOK=['own','roy','cost','pay','cx','work','tax','net','inv'];
-// Notes what the treasury of the HQ has just spent on this network; the next closed month carries it.
+// Notes what the treasury of the trade has just spent on this network; the next closed month carries it.
 export const spent=(c,n)=>{if(n>0)c.sp=pos(c.sp)+n;};
 export const newExp=()=>({at:null,c:{}});
 export function fixExp(e){if(!e||typeof e!=='object')e=newExp();if(!Number.isFinite(e.at))e.at=null;if(!e.c||typeof e.c!=='object')e.c={};
@@ -96,7 +96,7 @@ export const price=(c,kind,id,what)=>nice(K[what]*TRADE[kind].cost*UNIT[MARKETS[
 export const dirPrice=c=>nice(.09*siteOf(c)*dirCap(c));
 export const enterPrice=(c,i=c.scope+1)=>nice(SCALES[i].cost*c.F);
 export const delayOf=(kind,id,what)=>Math.max(1,Math.round(DELAY[MARKETS[id].sc][what==='own'?0:1]*TRADE[kind].time));
-// ---- What the player does. `spend(n)` takes the money from the HQ treasury (false when it cannot) ----
+// ---- What the player does. `spend(n)` takes the money from the treasury of the trade (false when it cannot) ----
 // home: the share of the home market, in %.
 export const heldShare=(c,kind,i,note,home)=>i===0?pos(home):scaleShare(c,kind,SCALES[i].id,note);
 export const ready=(c,kind,note,home)=>c.scope<3&&note>=NOTE&&heldShare(c,kind,c.scope,note,home)>=SCALES[c.scope+1].need[0];
@@ -114,7 +114,7 @@ export function growDir(c,spend){if(!spend(dirPrice(c)))return false;c.dir++;ret
 // The end of a month: the sites under way open, the profit of the month is returned (after tax).
 // `each`: the decisions of the network (network.js), played once the new sites are open; what it returns was spent on top.
 export function month(c,kind,note,each){for(const m of Object.values(c.mk)){for(const j of m.q)j[1]--;for(const j of m.q)if(j[1]<=0)m[j[0]]+=j[2];m.q=m.q.filter(j=>j[1]>0);}
- const work=each?.(kind,c)??0,P=parts(c,kind,note),net=P.net/MONTHS-work,r=v=>Math.round(v);c.y.n++;c.y.net+=net;c.paid+=net;
+ const work=each?.(kind,c)??0,P=parts(c,kind,note),net=P.net/MONTHS-work,r=v=>Math.round(v);c.y.n++;c.y.net+=net;c.paid+=net;if(c.hqN>0&&c.bk?.length>=MONTHS)c.hqN--;
  c.bk=[...(c.bk??[]),{own:r(P.own/MONTHS),roy:r(P.roy/MONTHS),cost:r(P.cost/MONTHS),pay:r(P.pay/MONTHS),cx:r(P.cx/MONTHS),work:r(work),tax:r(P.tax/MONTHS),net:r(net),inv:r(c.sp??0)}].slice(-MONTHS);c.sp=0;return net;}
 // info: {kind:{note, sec}} of the trades the group runs (sec: seconds of a month). paid(kind,net,year): year is the total of the year when one ends.
 export function tick(e,now,info,paid,each){if(e.at==null||now<e.at)e.at=now;const dt=Math.min(60,(now-e.at)/1000);e.at=now;

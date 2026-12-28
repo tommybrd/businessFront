@@ -2,6 +2,7 @@ import {hintOf} from './path.js';
 import {mountComex} from './comex-ui.js';
 import {mountDiag} from './diag-ui.js';
 import {mountBilan} from './bilan-ui.js';
+import {mountBizExpand} from './expand-ui.js';
 import {mountRivals} from './rivals-ui.js';
 import {campingDiag} from './diag.js';
 import './mobile.js';
@@ -141,6 +142,7 @@ $('gestion').addEventListener('click',()=>{$('gestionpanel').hidden=!$('gestionp
 mountDiag({after:$('gestion'),read:()=>({...campingDiag(state,ENG),gov:state.gov?.cx,aid:state.aid}),onOpen:()=>scene.setShowMissions(false)});
 const COMEX=mountComex({panel:$('teampanel'),id:ID});
 const BILAN=mountBilan({after:$('gestion'),id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
+mountBizExpand({after:$('bilan'),id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
 mountRivals({id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
 mountBizIdeas({id:ID,read:()=>state,diag:()=>campingDiag(state,ENG),load:h=>ENG.workload(h),onOpen:()=>scene.setShowMissions(false)});
 // Guest book: the latest reviews left by campers when they leave.
