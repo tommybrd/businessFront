@@ -18,7 +18,7 @@ export const COLD={x:14.5,z:1.6,w:3.5,d:2.6},DEPOT={x:18.7,z:1.6,w:3.8,d:2.4},ST
 // The table of the committee, in front of the plants (solid), and the pad beside it that opens « 👔 Direction ».
 export const TABLE={x:11,z:7.1,w:7.2,d:3},BOARD={x:11.8,z:4.7};
 const solid=(x,z)=>[COLD,DEPOT,TABLE].some(b=>Math.abs(x-b.x)<b.w/2+.3&&Math.abs(z-b.z)<b.d/2+.3);
-// The director's own estate, left of the hall: a drive one can walk along (through a gap in the hall's side wall) and the spot of the panel « Mon patrimoine ».
+// The director's own estate, left of the hall: a drive one can walk along (through a gap in the hall's side wall) and the spot of the panel « 💳 Moi ».
 export const ESTATE={x0:-36,x1:-14,z0:-5.4,z1:-.8},OWN={x:-25,z:-3.1};
 const onDrive=(x,z)=>x>=ESTATE.x0&&x<=ESTATE.x1+.7&&z>=ESTATE.z0+(x>-15.2?.9:0)&&z<=ESTATE.z1-(x>-15.2?.9:0);
 // Inside a room: the offices and the building site after them.

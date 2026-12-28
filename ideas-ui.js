@@ -37,7 +37,7 @@ export function mountIdeas({place,tag,read=()=>null,diag=()=>null,more=()=>({}),
  const keep=()=>{try{if(text.trim())store.setItem(ID.KEYS.draft,JSON.stringify({type,text}));else store.removeItem(ID.KEYS.draft);}catch{}};
  const key=()=>{const k=store.getItem(ID.KEYS.key);return ID.goodKey(k)?k:null;},waiting=()=>ID.readQueue(store).length,badge=()=>{const n=waiting();dot.hidden=!n;dot.textContent=n;};
  // Read once, when the form opens: the recap tells the moment the player pressed 💡.
- function look(){const safe=(f,d)=>{try{return f()??d;}catch(e){fault('récap : '+e.message);return d;}},s=safe(read,null),m=safe(more,{}),open=[...document.querySelectorAll('.panel')].filter(x=>x!==p&&!x.hidden).map(x=>(x.getAttribute('aria-label')||wordsOf(x.querySelector('header')??x)).slice(0,50));
+ function look(){const safe=(f,d)=>{try{return f()??d;}catch(e){fault('récap : '+e.message);return d;}},s=safe(read,null),m=safe(more,{}),open=[...document.querySelectorAll('.panel,#ownpanel')].filter(x=>x!==p&&!x.hidden).map(x=>(x.getAttribute('aria-label')||wordsOf(x.querySelector('header')??x)).slice(0,50));
   recap=ID.recapOf({place:place(),state:s,scale:m.scale,group:m.group,loads:m.loads,hud:[...document.querySelectorAll('.hud > *')].filter(x=>!x.hidden).map(wordsOf),hint:wordsOf(document.getElementById('hint')??el('i')),panels:[...new Set(open)],zoom:zoom(),speed:rate()?`vitesse ${rateName(rate())}`:'en pause',diag:safe(diag,null),
    errors:errors.map(e=>`${e.t}${e.n>1?` ×${e.n}`:''}, ${ago(e.at)}`),acts:acts.map(a=>`${a.t} (${ago(a.at)})`),device:device(),version:version()});state=safe(()=>ID.stateText(s),'');}
  // How smooth the game is, measured over the second that follows.
@@ -70,7 +70,7 @@ export function mountIdeas({place,tag,read=()=>null,diag=()=>null,more=()=>({}),
  // One page at a time empties the waiting list, so that nothing leaves twice.
  const turn=k=>navigator.locks?.request?navigator.locks.request('marketfront-ideas',()=>ID.flush(store,k)):ID.flush(store,k);
  async function retry(){const k=key();if(!busy&&k&&waiting()&&navigator.onLine!==false){busy=true;try{await turn(k);}catch{}busy=false;badge();}}
- function open(){look();if(!busy)view='form';for(const o of document.querySelectorAll('.panel,#teampanel,#copanel'))if(o!==p)o.hidden=true;onOpen?.();p.hidden=false;p.scrollTop=0;draw();pace();if(!matchMedia('(pointer:coarse)').matches)p.querySelector('textarea')?.focus();}
+ function open(){look();if(!busy)view='form';for(const o of document.querySelectorAll('.panel,#teampanel,#copanel,#ownpanel'))if(o!==p)o.hidden=true;onOpen?.();p.hidden=false;p.scrollTop=0;draw();pace();if(!matchMedia('(pointer:coarse)').matches)p.querySelector('textarea')?.focus();}
  function close(){p.hidden=true;b.focus({preventScroll:true});b.blur();}
- p.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')close();});document.getElementById('dock')?.addEventListener('click',()=>{p.hidden=true;});
+ p.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')close();});document.addEventListener('click',e=>{if(e.target.closest?.('#dock,.chip.own'))p.hidden=true;});
  badge();setTimeout(retry,4000);addEventListener('online',retry);setInterval(retry,120000);return {open,close};}
