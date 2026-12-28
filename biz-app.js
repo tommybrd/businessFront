@@ -1,4 +1,5 @@
 import {hintOf} from './path.js';
+import {mountComex} from './comex-ui.js';
 import {DIAG_CSS,DIAG_ICON,drawDiag} from './diag-ui.js';
 import './mobile.js';
 import {pageId,keyOf,labelOf} from './instances.js';
@@ -82,14 +83,15 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
   const key=S.helpers.map(h=>h.id+h.loop+h.vit+h.autoMode).join()+'|'+can(price)+'/'+price+C.hireBlock(S)+'|'+S.helpers.map(h=>can(C.upgradePrice(S,'vit',h.id)??1e9)).join('')+'|'+TEAM.maxSig(speedRobots(S),S.money)+'|'+TEAM.idleSig(S),list=$('teamlist');if(key===teamKey)return;teamKey=key;list.textContent='';
   const after=()=>{teamKey='';renderTeam();},up=(what,id,icon,label,level,note)=>({icon,label,level,price:C.upgradePrice(S,what,id),why:C.upgradeBlock(S,what,id),afford:S.money>=(C.upgradePrice(S,what,id)??1e9),note,money:S.money,priceAt:vitAt(what,level),onmax:n=>{for(let i=0;i<n;i++)if(!C.upgrade(S,what,id))break;after();},onclick:()=>{if(C.upgrade(S,what,id))after();}});
   if(S.helpers.length)list.append(TEAM.loadSummary());
-  {const idle=TEAM.idleBox(S,game.id,id=>C.fire(S,id),after);if(idle)list.append(idle);}
+  {const idle=TEAM.idleBox(S,game.kind,id=>C.fire(S,id),after);if(idle)list.append(idle);}
   {const bulk=TEAM.teamUpgradeButton(speedRobots(S),S.money,buys=>{for(const b of buys)if(!C.upgrade(S,b.what,b.id))break;after();});if(bulk)list.append(bulk);}
-  for(const h of S.helpers){const r=TEAM.row('🤖',h.name);r.append(TEAM.badges(['⚡ Vitesse '+h.vit,TEAM.costTag(game.id,h.paid)]),TEAM.loadBar(h.id),
+  for(const h of S.helpers){const r=TEAM.row('🤖',h.name);r.append(TEAM.badges(['⚡ Vitesse '+h.vit,TEAM.costTag(game.kind,h.paid)]),TEAM.loadBar(h.id),
    TEAM.missionSelect(h.id,h.name,C.missionsFor(S,h),h.autoMode?'auto':h.loop,v=>{C.assign(S,h.id,v);after();}),
    TEAM.upgradeBar([up('vit',h.id,'⚡','Vitesse',h.vit)]),
    TEAM.fireBtn('Renvoyer '+h.name+(h.paid?' (remboursé '+fmt(h.paid*.4)+' $)':''),()=>{C.fire(S,h.id);after();}));list.append(r);}
   if(!list.children.length){const p=el('p',null,'Personne pour l’instant : embauchez un robot ci-dessous.');list.append(p);}
   const bar=$('hirebar');bar.textContent='';bar.append(TEAM.hireButton('🤖','Robot',price,C.hireBlock(S),S.money>=price,()=>{if(C.hire(S,null))after();}));}
+ const COMEX=mountComex({panel:$('teampanel'),id:game.id});
  const loads=()=>TEAM.updateLoads($('teamlist'),state.helpers.map(h=>({id:h.id,load:game.workload(h),note:h.loop==='rest'?'💤 en pause':'mesure en cours…'})));
  // ---- Company panel: the business's levels ----
  let upKey='';function renderUp(){const S=state,list=game.upgrades(S),key=JSON.stringify(list.map(u=>[u.id,u.level,u.name,u.afford,u.owned,u.priceAt?TEAM.levelPlan(u.priceAt,S.money).n:0]));if(key===upKey)return;upKey=key;const box=$('uplist');box.textContent='';let group=null;
@@ -127,7 +129,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  let last=performance.now(),saveAt=0,hudAt=0,holdAt=0;
  const buyer=makeTileBuyer(game);
  function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;const v=rate();play(state,dt,v,(s,d)=>game.step(s,d,input()));if(v&&buyer.step(state,dt)){upKey='';if(!card.hidden)showCard();}scene.tiles?.(buyer);if(now-holdAt>500){holdAt=now;syncMoney(state,game.id);}scene.update(v?dt:0);
-  if(now-hudAt>150){hudAt=now;hud();{const sh=innerWidth>900&&((game.span&&!card.hidden)||(game.panels??[]).some(p=>p.shift&&!$('p-'+p.id).hidden))?'translateX(-190px)':'';if(canvas.style.transform!==sh)canvas.style.transform=sh;}if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();loads();}if(!$('uppanel').hidden)renderUp();if(!$('diagpanel').hidden)renderDiag();if(game.act)drawCards();}
+  if(now-hudAt>150){hudAt=now;hud();{const sh=innerWidth>900&&((game.span&&!card.hidden)||(game.panels??[]).some(p=>p.shift&&!$('p-'+p.id).hidden))?'translateX(-190px)':'';if(canvas.style.transform!==sh)canvas.style.transform=sh;}if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();loads();}COMEX.draw();if(!$('uppanel').hidden)renderUp();if(!$('diagpanel').hidden)renderDiag();if(game.act)drawCards();}
   if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
  // Two taps to restart (no browser dialog, which embedded pages cannot show).
  const resetLabel=()=>phone.matches?'↺':'↺ Recommencer';$('reset').textContent=resetLabel();let armed=0;

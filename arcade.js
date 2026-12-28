@@ -1,4 +1,5 @@
 import {hintOf} from './path.js';
+import {mountComex} from './comex-ui.js';
 import {mountDiag} from './diag-ui.js';
 import {mountBilan} from './bilan-ui.js';
 import {mountRivals} from './rivals-ui.js';
@@ -97,6 +98,7 @@ $('hands').addEventListener('click',()=>{$('handspanel').hidden=!$('handspanel')
 $('empty').addEventListener('click',doEmpty);$('pickall').addEventListener('click',()=>{doPick('all');renderPicks();});$('picknone').addEventListener('click',()=>{doPick('none');renderPicks();});
 labels();
 mountDiag({after:$('gestion'),read:()=>({...arcadeDiag(state,ENG),gov:state.gov?.cx,aid:state.aid}),onOpen:()=>scene.setShowMissions(false)});
+const COMEX=mountComex({panel:$('teampanel'),id:ID});
 const BILAN=mountBilan({after:$('gestion'),id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
 mountRivals({id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
 let last=performance.now(),saveAt=0,hudAt=0,holdAt=0,meAt=-1e9;
@@ -105,7 +107,7 @@ function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;
  // A guest moves its own character and lets the copy of the host's game run on between two refreshes.
  room.frame(dt,now);if(now-holdAt>500){holdAt=now;syncMoney(state,ID);}
  scene.update(state.pace===0?0:dt);
- if(now-hudAt>150){hudAt=now;$('money').textContent=fmtM(state.money);if(now-meAt>1000){meAt=now;$('me').textContent=fmtM(myMoney());}$('cashwait').textContent=fmtM(state.piles.reduce((a,b)=>a+b,0));$('served').textContent=state.served;$('traffic').textContent='×'+traffic(state).toFixed(1)+(state.rush>0?' 🔥':'');$('rep').textContent=state.rep.toFixed(1).replace('.',',')+' ★';{const c=ENG.cleanliness(state);$('clean').textContent=c+' %';$('clean').style.color=c<50?'#c4301f':'';}GESTION.render();const w=avgWait(state),f=Math.min(1,w/PATIENCE);$('wait').textContent=Math.round(w)+' s'+(phone.matches?'':' / '+PATIENCE+' s');$('gauge').style.width=(f*100)+'%';$('gauge').style.background=f<.4?'#4fbf5a':f<.7?'#f0a830':'#e8483a';$('lost').textContent=state.lost+(state.lost>1?' partis':' parti');$('hint').textContent=hintOf(state,hint());$('hint').hidden=!$('hint').textContent;$('team').hidden=false;hud2();$('safewait').textContent=state.unlocked.safe?` · 🔐 ${fmtM(state.safe)}`:'';if(room.net)room.renderMulti();if(!$('beltpanel').hidden){renderMachines();renderBelts();}if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();TEAM.updateLoads($('teamlist'),state.helpers.map(h=>({id:h.id,load:ENG.workload(h),note:h.loop==='rest'?'💤 en pause':h.charging?'🔋 en charge':'mesure en cours…'})));}}
+ if(now-hudAt>150){hudAt=now;COMEX.draw();$('money').textContent=fmtM(state.money);if(now-meAt>1000){meAt=now;$('me').textContent=fmtM(myMoney());}$('cashwait').textContent=fmtM(state.piles.reduce((a,b)=>a+b,0));$('served').textContent=state.served;$('traffic').textContent='×'+traffic(state).toFixed(1)+(state.rush>0?' 🔥':'');$('rep').textContent=state.rep.toFixed(1).replace('.',',')+' ★';{const c=ENG.cleanliness(state);$('clean').textContent=c+' %';$('clean').style.color=c<50?'#c4301f':'';}GESTION.render();const w=avgWait(state),f=Math.min(1,w/PATIENCE);$('wait').textContent=Math.round(w)+' s'+(phone.matches?'':' / '+PATIENCE+' s');$('gauge').style.width=(f*100)+'%';$('gauge').style.background=f<.4?'#4fbf5a':f<.7?'#f0a830':'#e8483a';$('lost').textContent=state.lost+(state.lost>1?' partis':' parti');$('hint').textContent=hintOf(state,hint());$('hint').hidden=!$('hint').textContent;$('team').hidden=false;hud2();$('safewait').textContent=state.unlocked.safe?` · 🔐 ${fmtM(state.safe)}`:'';if(room.net)room.renderMulti();if(!$('beltpanel').hidden){renderMachines();renderBelts();}if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();TEAM.updateLoads($('teamlist'),state.helpers.map(h=>({id:h.id,load:ENG.workload(h),note:h.loop==='rest'?'💤 en pause':h.charging?'🔋 en charge':'mesure en cours…'})));}}
  if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
 // Clock, bills, current event and the report of the quarter or the year that just ended.
 function hud2(){const s=state,h=hourOf(s)%24,hh=Math.floor(h),mm=Math.floor((h-hh)*6)*10;$('clock').textContent=`${isOpen(s)?(phone.matches?'':'🕐 '):'🌙 '}${hh}:${String(mm).padStart(2,'0')}`;$('day').textContent=`Jour ${s.day}${isOpen(s)?'':' · fermé'}`;
