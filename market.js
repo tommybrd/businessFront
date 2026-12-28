@@ -1,7 +1,7 @@
 // The market of raw materials (pure rules on a record `m`, no DOM, no storage): what each trade buys, shortages and rises announced in
 // advance, promotions, reserves kept at the HQ (cold room, warehouse), blocked prices. holding.js keeps the record and moves the money.
 // The clock is a day of the HQ (DAY seconds, like a night at the bank): it only runs while a page of the group is open.
-// Quantities are counted in dollars at the usual price: 100 of meat is what 100 $ buys on an ordinary day.
+// Quantities are counted in euros at the usual price: 100 of meat is what 100 € buys on an ordinary day.
 import {gameNow} from './speed.js';
 export const DAY=300,NOTICE=2,LOCK_DAYS=10,LOCK=1.08,KEEP=12;
 // st: where it is kept (fresh: cold room, dry: warehouse, none: cannot be stored).

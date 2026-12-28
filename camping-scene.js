@@ -90,9 +90,9 @@ export function createCampingScene(canvas,getState){
  const recep=new THREE.Group();scene.add(recep);{const g=recep,[x,z]=RECEPTION.pos;box(g,2.6,1,.7,x,.5,z,'#c98a4a');box(g,2.7,.08,.8,x,1.04,z,'#d2c096');
   for(const dx of [-1.2,1.2])box(g,.1,2.4,.1,x+dx,1.2,z-1.1,'#8a5a35');for(const dx of [-1.2,1.2])box(g,.1,2.4,.1,x+dx,1.2,z+.35,'#8a5a35');
   for(let i=0;i<8;i++){const m=box(g,.34,.08,1.6,x-1.2+i*.34+.17,2.45,z-.38,i%2?'#ffffff':'#1ec8c8',false);m.rotation.x=-.12;m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.4;m.material.depthWrite=false;} // see-through: the reception robot stays visible under it
-  const sign=textPlane('BIENVENUE AU PARADIS · tente 24 $',2.5,.4,{bg:'#1aa6a6',font:'900 38px system-ui'});sign.position.set(x,1.9,z+.36);g.add(sign);
+  const sign=textPlane('BIENVENUE AU PARADIS · tente 24 €',2.5,.4,{bg:'#1aa6a6',font:'900 38px system-ui'});sign.position.set(x,1.9,z+.36);g.add(sign);
   box(g,1.2,.04,1.2,RECEPTION.serve[0],.06,RECEPTION.serve[1],'#7fb7d9',false);padIcon(g,'🛎️',RECEPTION.serve[0],RECEPTION.serve[1],.09);
-  box(g,1.3,.04,1.3,RECEPTION.cash[0],.06,RECEPTION.cash[1],'#5cc46a',false);padIcon(g,'💵',RECEPTION.cash[0],RECEPTION.cash[1],.09,.8);}
+  box(g,1.3,.04,1.3,RECEPTION.cash[0],.06,RECEPTION.cash[1],'#5cc46a',false);padIcon(g,'💶',RECEPTION.cash[0],RECEPTION.cash[1],.09,.8);}
  const recTerm=new THREE.Group();recTerm.position.set(RECEPTION.pos[0]+.8,1.08,RECEPTION.pos[1]);scene.add(recTerm);box(recTerm,.18,.06,.3,0,.03,0,'#20262a');box(recTerm,.16,.22,.05,0,.15,-.08,'#2b3a44').rotation.x=-.4;
  const recPile=new THREE.Group();recPile.position.set(RECEPTION.cash[0],.1,RECEPTION.cash[1]);scene.add(recPile);const recTag=sprite(2.2,.5);recTag.position.set(RECEPTION.pos[0],2.9,RECEPTION.pos[1]);scene.add(recTag);
  // Office: where the bills are paid (stand on the yellow pad); one sheet per bill, red when one is late.
@@ -106,7 +106,7 @@ export function createCampingScene(canvas,getState){
   awning(g,-5.75,'#ffffff','#ff8fa3');
   box(g,.6,.4,.4,SHOP.till[0],1.28,SHOP.till[1],'#3d454b');
   box(g,1.2,.04,1.2,SHOP.serve[0],.06,SHOP.serve[1],'#7fb7d9',false);padIcon(g,'🛒',SHOP.serve[0],SHOP.serve[1],.09);
-  box(g,1.3,.04,1.3,SHOP.cash[0],.06,SHOP.cash[1],'#5cc46a',false);padIcon(g,'💵',SHOP.cash[0],SHOP.cash[1],.09,.8);}
+  box(g,1.3,.04,1.3,SHOP.cash[0],.06,SHOP.cash[1],'#5cc46a',false);padIcon(g,'💶',SHOP.cash[0],SHOP.cash[1],.09,.8);}
  // Bakery: a brick oven (dough goes in on the right pad, bread comes out on the left) and a stand with a striped awning for the bread.
  const bakery=new THREE.Group();scene.add(bakery);{const g=bakery,[ox,oz]=OVEN.pos;box(g,1.8,1.5,1.2,ox,.75,oz,'#b5523b');box(g,1.9,.12,1.3,ox,1.56,oz,'#8a3a2a');const arch=box(g,.9,.7,.04,ox,.5,oz+.61,'#1f1a18',false);cyl(g,.16,1,ox+.55,2.1,oz-.3,'#7a3a2a');
   const ol=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#ff7a1a',emissive:'#ff5a00',emissiveIntensity:0}));ol.scale.set(.7,.3,.04);ol.position.set(ox,.45,oz+.63);g.add(ol);bakery.userData.glow=ol;
@@ -286,7 +286,7 @@ export function createCampingScene(canvas,getState){
     const back=new THREE.Group();back.position.y=-.3;d.add(back);d.userData.back=back;const tag=sprite(1.6,.42);tag.position.y=.75;d.add(tag);d.userData.tag=tag;d.position.set(a.x,2.2,a.z);scene.add(d);drones.set(k,d);}
    d.visible=L>0;if(!L)continue;const f=Math.min(1,dt*5);d.position.x+=(a.x-d.position.x)*f;d.position.z+=(a.z-d.position.z)*f;d.position.y=(a.rest>0?2.6:1.7)+Math.sin(time*3+k.length)*.08;
    d.userData.rotors.forEach((r,i)=>{r.rotation.y=time*30+i;});d.userData.lamp.material.emissive.set(a.rest>0?(Math.sin(time*6)>0?'#f2a33a':'#4a3000'):'#38e07a');
-   const load=k==='cash'?cashList(a.cash):a.carry;stackOf(d.userData.back,load,carryLayout(load.length));pill(d.userData.tag,`🏭 ${k==='cash'?'💵':MISSIONS.find(m=>m.id===k)?.icon??''} niv. ${L}`,{bg:'#26343fdd',fg:'#fff',size:.42});}
+   const load=k==='cash'?cashList(a.cash):a.carry;stackOf(d.userData.back,load,carryLayout(load.length));pill(d.userData.tag,`🏭 ${k==='cash'?'💶':MISSIONS.find(m=>m.id===k)?.icon??''} niv. ${L}`,{bg:'#26343fdd',fg:'#fff',size:.42});}
   if(s.stars!==gateStars){gateStars=s.stars;gateSign(s.stars);}
   {const I=s.inspect,on=I.state==='on';inspector.visible=on;if(on){const f=Math.min(.999,1-I.t/INSPECT_LEN)*(INSPECT_PATH.length-1),i=Math.floor(f),a=INSPECT_PATH[i],b=INSPECT_PATH[i+1],u=f-i,x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u;
    animate(inspector,{x,z,heading:Math.atan2(b[0]-a[0],b[1]-a[1]),moving:true},time);pill(inspTag,I.why?`🧑‍⚕️ ${I.why}`:`🧑‍⚕️ ${Math.ceil(I.t)} s`,I.why?{bg:'#e8483aee',fg:'#fff'}:{bg:'#26343fee',fg:'#fff'});}}
@@ -331,7 +331,7 @@ export function createCampingScene(canvas,getState){
   recTerm.visible=!!s.unlocked.terminal;shopTerm.visible=!!s.unlocked.terminal&&!!s.unlocked.shop;stackOf(recPile,cashList(s.piles[0]),{cols:2,rows:3,step:.5,dstep:.3});stackOf(shopPile,cashList(s.piles[1]),{cols:2,rows:3,step:.5,dstep:.3});shopPile.visible=!!s.unlocked.shop;
   const waiting=s.campers.filter(c=>c.phase==='queue').length;recTag.visible=waiting>0;if(waiting)pill(recTag,`🛎️ ${waiting} à l’accueil`,s.posts.reception?{}:{bg:'#f6b94aee'});
   const nb=s.bills.length,late=s.bills.some(b=>b.late);while(papers.children.length>nb)papers.remove(papers.children[papers.children.length-1]);while(papers.children.length<Math.min(nb,12)){const m=box(papers,.42,.012,.3,0,papers.children.length*.014,0,'#ffffff',false);m.rotation.y=(papers.children.length%3-1)*.15;}
-  papers.children.forEach(m=>m.material=mat(late?'#ffd6d1':'#ffffff'));deskTag.visible=nb>0;pill(deskTag,nb?`🧾 ${nb} facture${nb>1?'s':''} · ${billsDue(s)} $`:'🧾 Bureau · à jour',late?{bg:'#e8483aee',fg:'#fff'}:nb?{bg:'#f6b94aee'}:{});
+  papers.children.forEach(m=>m.material=mat(late?'#ffd6d1':'#ffffff'));deskTag.visible=nb>0;pill(deskTag,nb?`🧾 ${nb} facture${nb>1?'s':''} · ${billsDue(s)} €`:'🧾 Bureau · à jour',late?{bg:'#e8483aee',fg:'#fff'}:nb?{bg:'#f6b94aee'}:{});
   shop.visible=!!s.unlocked.shop;
   garden.visible=!!s.unlocked.garden;if(garden.visible)drawGarden(s);
   for(const [k,v] of Object.entries(shelves)){const open=shelfOpen(s,k);v.g.visible=open;v.pad.visible=v.ic.visible=open;if(!open)continue;stackOf(v.st,repeat(k,s.shop[k]),{cols:4,rows:2,step:.3,dstep:.3,max:16});v.tag.visible=s.shop[k]===0;if(!s.shop[k])pill(v.tag,`${ICON[k]} vide`,{bg:'#f6b94aee'});}
@@ -358,7 +358,7 @@ export function createCampingScene(canvas,getState){
   // Campers.
   const seen=new Set();for(const c of s.campers){seen.add(c.id);let g=campers.get(c.id);if(!g){g=person(CAMP[c.look%CAMP.length]);const b=sprite(1.9,.5);b.position.set(0,2.05,0);g.add(b);g.userData.bubble=b;campers.set(c.id,g);}
    animate(g,c,time);if(c.swim)g.position.y=-.5;g.rotation.x=c.lying?-1.5:0;if(c.lying)g.position.y=.42;const A=c.act,q=c.phase==='queue';let text='',style={};
-   if(q){const f=c.wait/PATIENCE;text=c.blocked?'🗑️ emplacement sale…':`${c.card&&s.unlocked.terminal?'💳':'💵'} ${c.nights} nuit${c.nights>1?'s':''}`;style=f<.4?{}:f<.7?{bg:'#f6b94aee'}:{bg:'#e8483aee',fg:'#fff'};}
+   if(q){const f=c.wait/PATIENCE;text=c.blocked?'🗑️ emplacement sale…':`${c.card&&s.unlocked.terminal?'💳':'💶'} ${c.nights} nuit${c.nights>1?'s':''}`;style=f<.4?{}:f<.7?{bg:'#f6b94aee'}:{bg:'#e8483aee',fg:'#fff'};}
    else if(A?.kind==='wc')text=A.step===1?'🚿':'🚽';else if(A?.kind==='shop')text=`${A.k==='bread'?'🥖':'🍦'} ${Math.max(0,A.n-A.got)}`;else if(A?.kind==='pool')text='🏊';else if(A?.kind==='show')text='🎉';else if(c.in&&!A)text=MOODFACE(c.mood);
    g.userData.bubble.visible=!!text;if(text)pill(g.userData.bubble,text,style);g.visible=!c.sleep&&!c.away;}
   for(const [id,g] of campers)if(!seen.has(id)){drop(g);campers.delete(id);}

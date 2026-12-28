@@ -68,23 +68,23 @@ export const renovGain=(o,k)=>{const f=o.flats[k];return f.n*(yieldOf(k,f.renov+
 export function yearly(o){const y={save:o.save*SAVE.rate,funds:total(FUNDS,k=>fundValue(o,k)*FUNDS[k].pay)*(1-FLAT),rent:total(REALTY,k=>rentOf(o,k))*(1-FLAT),eq:pos(o.dv),life:upkeep(o)};y.tax=Math.min(fortuneTax(invested(o)),Math.max(0,y.funds+y.rent));y.passive=y.save+y.funds+y.rent+y.eq-y.tax;y.net=y.passive-y.life;return y;}
 // ---- Goals: any order; each gives one point of standing ----
 export const GOALS=[
- {id:'save',t:'Mettre 5 000 $ de côté sur votre livret',v:o=>o.save,n:5000},
+ {id:'save',t:'Mettre 5 000 € de côté sur votre livret',v:o=>o.save,n:5000},
  {id:'good',t:'Vous offrir un premier bien',v:o=>total(GOODS,k=>o.goods[k].l),n:1},
- {id:'fund',t:'Placer 25 000 $ dans des fonds',v:o=>total(FUNDS,k=>o.funds[k].cost),n:25000,m:1},
+ {id:'fund',t:'Placer 25 000 € dans des fonds',v:o=>total(FUNDS,k=>o.funds[k].cost),n:25000,m:1},
  {id:'let',t:'Louer un premier logement',v:o=>total(REALTY,k=>o.flats[k].n),n:1},
- {id:'eq',t:'Détenir 50 000 $ de parts de vos entreprises',v:o=>pos(o.eq),n:5e4,m:1},
+ {id:'eq',t:'Détenir 50 000 € de parts de vos entreprises',v:o=>pos(o.eq),n:5e4,m:1},
  {id:'home',t:'Devenir propriétaire de votre résidence',v:o=>o.goods.home.l,n:1},
- {id:'p1',t:'Toucher 20 000 $ par an sans travailler',v:o=>yearly(o).passive,n:20000,m:1},
- {id:'f1',t:'Atteindre 1 M $ de fortune personnelle',v:fortune,n:1e6,m:1},
+ {id:'p1',t:'Toucher 20 000 € par an sans travailler',v:o=>yearly(o).passive,n:20000,m:1},
+ {id:'f1',t:'Atteindre 1 M € de fortune personnelle',v:fortune,n:1e6,m:1},
  {id:'four',t:'Posséder une résidence, une voiture, un bateau et une œuvre',v:o=>Object.values(o.goods).filter(g=>g.l>0).length,n:4},
  {id:'let10',t:'Louer 10 biens',v:o=>total(REALTY,k=>o.flats[k].n),n:10},
- {id:'p2',t:'Toucher 250 000 $ par an sans travailler',v:o=>yearly(o).passive,n:25e4,m:1},
- {id:'f2',t:'Atteindre 10 M $ de fortune personnelle',v:fortune,n:1e7,m:1},
+ {id:'p2',t:'Toucher 250 000 € par an sans travailler',v:o=>yearly(o).passive,n:25e4,m:1},
+ {id:'f2',t:'Atteindre 10 M € de fortune personnelle',v:fortune,n:1e7,m:1},
  {id:'villa',t:'Vivre dans une villa avec piscine',v:o=>o.goods.home.l,n:4},
- {id:'p3',t:'Toucher 2 M $ par an sans travailler',v:o=>yearly(o).passive,n:2e6,m:1},
- {id:'f3',t:'Atteindre 100 M $ de fortune personnelle',v:fortune,n:1e8,m:1},
+ {id:'p3',t:'Toucher 2 M € par an sans travailler',v:o=>yearly(o).passive,n:2e6,m:1},
+ {id:'f3',t:'Atteindre 100 M € de fortune personnelle',v:fortune,n:1e8,m:1},
  {id:'yacht',t:'Naviguer sur un superyacht',v:o=>o.goods.boat.l,n:6},
- {id:'f4',t:'Atteindre 1 Md $ de fortune personnelle',v:fortune,n:1e9,m:1}];
+ {id:'f4',t:'Atteindre 1 Md € de fortune personnelle',v:fortune,n:1e9,m:1}];
 function goals(o,w,now){for(const g of GOALS)if(!o.done[g.id]&&g.v(o,w)>=g.n){o.done[g.id]=o.month||1;say(o,'goal',0,`🎯 ${g.t}`,now);}}
 export const TITLES=[[0,'Locataire'],[2,'Épargnant'],[5,'Propriétaire'],[9,'Notable'],[14,'Fortuné'],[20,'Magnat'],[28,'Grande fortune']];
 export const titleOf=o=>TITLES.filter(([n])=>prestige(o)>=n).pop()[1];

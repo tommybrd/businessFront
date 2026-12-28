@@ -4,7 +4,7 @@
 //  - Their capacity is real: a part of what they sell in a year. When the businesses served need more than that, each gets its share only.
 //  - Deliveries lower the charges, advertising brings customers, software makes robots faster, breakfasts lift each sale, works are paid back in part.
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a)),pos=v=>Number.isFinite(v)&&v>0?v:0,r3=v=>Math.round(v*1000)/1000;
-// need: what one business uses, for 1 $ it sells in a year. save (off its charges, share of its sales), dem (customers), spd (robots), sale (each sale), works (share paid back).
+// need: what one business uses, for 1 € it sells in a year. save (off its charges, share of its sales), dem (customers), spd (robots), sale (each sale), works (share paid back).
 export const AID={logi:{i:'🚚',n:'Livraisons',d:'Livre vos commandes et vos matières',to:['arcade','camping','bakery','hotel','btp'],need:.05,save:.03},
  tube:{i:'📺',n:'Publicité',d:'Parle de vous dans ses vidéos',to:['arcade','camping','saas','logi','bakery','hotel','gym','btp'],need:.04,dem:.08},
  btp:{i:'🏗️',n:'Travaux',d:'Construit vos sites et rénove votre offre',to:['arcade','camping','saas','tube','logi','bakery','hotel','gym'],works:.25},

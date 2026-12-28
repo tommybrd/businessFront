@@ -22,7 +22,7 @@ const CSS=`#gestionpanel{width:min(470px,calc(100vw - 24px));display:flex;flex-d
 @media(max-width:600px){#gestionpanel{padding:12px}#gsum b{font-size:14px}#gsum span,#gsum small{font-size:10.5px}#gtabs button{font-size:11.5px}.gr{gap:2px 8px}#gbody .pm b{min-width:54px}#gbody select{max-width:140px}}`;
 const TABS=[['prix','🏷️','Prix'],['heures','🕐','Horaires'],['pub','📣','Pub'],['avis','⭐','Avis'],['sol','🧽','Propreté']];
 const GOOD={fries:['Frites','🍟'],burger:['Burger','🍔'],soda:['Soda','🥤'],icecream:['Glace','🍦'],nuggets:['Nuggets','🍗'],salad:['Salade','🥗'],coffee:['Café','☕']};
-const nf=(v,d=0)=>v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}),usd=v=>nf(v,2)+' $',m=v=>(v<0?'−':'')+fmtM(Math.abs(v)),esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const nf=(v,d=0)=>v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}),usd=v=>nf(v,2)+' €',m=v=>(v<0?'−':'')+fmtM(Math.abs(v)),esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const stars=v=>'★'.repeat(v)+'☆'.repeat(5-v);
 // Forecast of a day, with the profit the last closed accounts would give on those takings (before the director's pay and corporate tax).
 export function outlook(s){const f=E.forecast(s,{priceOf:k=>E.price(s,k)}),b=s.fin?.last,known=b&&!b.grace&&b.revenue>0;

@@ -135,7 +135,7 @@ const nextPitch=kind=>s=>{const p=PITCHES.find(p=>p.kind===kind&&p.n===pitchCoun
 export const LEVELS=[
  {id:'tents',name:'Emplacement tente',after:null,base:35,growth:1.3,pos:nextPitch('tent'),tip:'Une tente de plus'},
  {id:'caravans',name:'Emplacement caravane',after:'caravan',base:120,growth:1.35,pos:nextPitch('caravan'),tip:'Une caravane de plus'},
- ...TIER_ORDER.map((id,i)=>({id:'t_'+id,name:TIERS[id].name,after:'mobil',base:TIERS[id].price,growth:1,pos:[-13.2+i*2.6,-14.4],tip:`${TIERS[id].night} $ la nuit`})),
+ ...TIER_ORDER.map((id,i)=>({id:'t_'+id,name:TIERS[id].name,after:'mobil',base:TIERS[id].price,growth:1,pos:[-13.2+i*2.6,-14.4],tip:`${TIERS[id].night} € la nuit`})),
  {id:'owners',name:'Parcelle à l’année',after:'owners',base:350,growth:1.4,pos:[-8.4,-26.6],tip:'Un propriétaire de plus'},
  {id:'sac',name:'Chariot',after:'cleaner',base:120,growth:1.6,pos:[12.8,3.4],tip:'+6 objets portés'},
  {id:'sanit',name:'Sanitaires',after:'cleaner',base:180,growth:1.6,max:5,pos:[12,-2.9],tip:'+1 cabine, se salissent moins'},
@@ -288,8 +288,8 @@ function interact(s,a,dt){a.cool-=dt;if(a.cool>0)return;let did=false;const room
 // What only players do: pay the bills at the office, collect the cash of the reception and the shop, pay for unlock tiles.
 const CASH=[RECEPTION.cash,SHOP.cash];
 function playerExtras(s,a,dt){const calm=dt/(s.pace||1);
- s.deskCool-=dt;if(s.deskCool<=0&&near(a,DESK,1.3)){const b=s.bills[0];if(b&&s.money>=b.amount){s.money-=b.amount;s.today.bills+=b.amount;s.bills.shift();s.deskCool=.35;popup(s,`🧾 ${b.label} −${b.amount} $`,DESK[0],DESK[1],'info');}}
- CASH.forEach((pos,i)=>{if(s.piles[i]>0&&near(a,pos,1.2)){const take=Math.round(s.piles[i]);s.money+=s.piles[i];s.piles[i]=0;popup(s,`💵 +${take} $`,pos[0],pos[1]);}});
+ s.deskCool-=dt;if(s.deskCool<=0&&near(a,DESK,1.3)){const b=s.bills[0];if(b&&s.money>=b.amount){s.money-=b.amount;s.today.bills+=b.amount;s.bills.shift();s.deskCool=.35;popup(s,`🧾 ${b.label} −${b.amount} €`,DESK[0],DESK[1],'info');}}
+ CASH.forEach((pos,i)=>{if(s.piles[i]>0&&near(a,pos,1.2)){const take=Math.round(s.piles[i]);s.money+=s.piles[i];s.piles[i]=0;popup(s,`💶 +${take} €`,pos[0],pos[1]);}});
  let on=null;for(const u of visibleUnlocks(s)){if(!near(a,u.pos,.95)||s.money<1)continue;on=u.key;if(a.buyKey!==u.key){a.buyKey=u.key;a.buyT=0;}a.buyT+=calm;if(!(s.paid[u.key]>0)&&a.buyT<BUY_DELAY)break;const left=u.price-(s.paid[u.key]??0),pay=Math.min(left,Math.floor(s.money),Math.max(1,Math.ceil(u.price*calm*1.4)));
   s.money-=pay;s.paid[u.key]=(s.paid[u.key]??0)+pay;if(s.paid[u.key]>=u.price){delete s.paid[u.key];s.work=45;if(u.level){s.levels[u.id]=lvl(s,u.id)+1;popup(s,`${u.name} !`,u.pos[0],u.pos[1],'info');applyLevel(s,u.id);}else{s.unlocked[u.id]=true;popup(s,`${u.name} !`,u.pos[0],u.pos[1],'info');applyUnlock(s,u.id);}}break;}
  if(!on){a.buyKey=null;a.buyT=0;}}
@@ -353,7 +353,7 @@ function mostNeeded(s,self){const jobs=['sanit','clean',...(s.unlocked.shop?['sh
 // robot, in short bursts: it works for a moment, then rests before the next round. Each level carries one more item and rests less; no limit.
 export const EQUIP={clean:{name:'Collecte automatique des déchets',icon:'🚛',base:260},sanit:{name:'Sanitaires automatiques',icon:'🧻',base:260},shop:{name:'Réassort automatique de l’épicerie',icon:'🛒',base:320},
  pool:{name:'Station de traitement de la piscine',icon:'🧪',base:320},resto:{name:'Cuisine automatisée',icon:'🍳',base:420},garden:{name:'Arrosage et tonte automatiques',icon:'💧',base:300},
- cash:{name:'Collecte automatique du cash',icon:'💵',base:180}};
+ cash:{name:'Collecte automatique du cash',icon:'💶',base:180}};
 export const EQUIP_GROWTH=1.55;
 export const equipLevel=(s,k)=>s.equip?.[k]|0;
 export const equipAvailable=(s,k)=>{if(k==='cash')return true;const m=MISSIONS.find(x=>x.id===k);return !!EQUIP[k]&&!!m&&(!m.needs||!!s.unlocked[m.needs]);};
@@ -368,7 +368,7 @@ function stepCash(s,dt){const L=equipLevel(s,'cash');if(!L)return;const a=s.auto
  if(!(a.cash>=0))a.cash=0;if(a.rest>0){a.rest-=dt;a.moving=false;return;}a.speed=5+.5*Math.min(L,20);
  a.seen??=[];const L2=[0,1].filter(i=>!a.seen.includes(i)&&s.piles[i]>=1).sort((i,j)=>s.piles[j]-s.piles[i]),i=L2[0],to=i!=null?CASH[i]:a.cash>0?DESK:null;if(!to){a.moving=false;a.seen=[];return;}
  if(!move(a,to,dt,.2))return;if(i!=null){a.cash+=s.piles[i];s.piles[i]=0;a.seen.push(i);return;}
- s.money+=a.cash;popup(s,`💵 +${Math.round(a.cash)} $`,DESK[0],DESK[1]);a.cash=0;a.seen=[];a.rest=cashRest(L);}
+ s.money+=a.cash;popup(s,`💶 +${Math.round(a.cash)} €`,DESK[0],DESK[1]);a.cash=0;a.seen=[];a.rest=cashRest(L);}
 function stepAutoBots(s,dt){if(!s.equip)return;s.autoBots??={};stepCash(s,dt);
  for(const k of Object.keys(EQUIP)){const L=equipLevel(s,k);if(k==='cash'||!L||!equipAvailable(s,k))continue;
   const a=s.autoBots[k]??={x:1.2,z:7.6,heading:0,carry:[],cool:0,moving:false,idle:0,wants:null,phase:null,ax:0,loop:k,t:0,rest:0,drone:true};a.cap=equipCap(L);a.speed=60;a.loop=k;
@@ -437,7 +437,7 @@ function stepHelperCore(s,h,dt){h.wants=null;h.max=h.cap;const L=h.loop;if(L==='
 
 // Work done by standing somewhere: mopping the toilets, repairing, telling noisy campers to be quiet.
 // The beach shuttle: it waits at its stop twice a day; campers who planned the trip walk there, it leaves with those who made it
-// and brings them back later, happy, three dollars poorer.
+// and brings them back later, happy, three euros poorer.
 function stepShuttle(s,dt){const Z=s.svc.shuttle,h=hourOf(s);if(!s.unlocked.shuttle||s.replica)return;
  if(Z.state==='idle'){const i=SHUTTLE_SLOTS.findIndex((x,k)=>h>=x&&h<x+.4&&Z.last!==`${s.day}-${k}`);
   if(i>=0){Z.state='wait';Z.t=SHUTTLE_WAIT;Z.last=`${s.day}-${i}`;popup(s,'🚌 La navette pour la plage est arrivée',LOISIRS.shuttle.stop[0],LOISIRS.shuttle.stop[1],'info');
@@ -445,7 +445,7 @@ function stepShuttle(s,dt){const Z=s.svc.shuttle,h=hourOf(s);if(!s.unlocked.shut
  else if(Z.state==='wait'){Z.t-=dt;if(Z.t<=0){Z.load=[];for(const c of s.campers)if(c.act?.kind==='beach'){if(c.act.step===1){c.away=true;c.act=null;Z.load.push(c.id);}else{c.act={kind:'back'};sad(c,2,'late');}}
    Z.state=Z.load.length?'away':'idle';Z.t=SHUTTLE_TRIP;}}
  else if(Z.state==='away'){Z.t-=dt;if(Z.t<=0){for(const c of s.campers)if(Z.load.includes(c.id)){c.away=false;c.x=LOISIRS.shuttle.stop[0];c.z=LOISIRS.shuttle.stop[1]-.8;c.act={kind:'back'};glad(c,10,'beach');s.money+=3;s.today.revenue+=3;}
-   popup(s,`🏖️ ${Z.load.length} campeur${Z.load.length>1?'s':''} de retour de la plage : +${3*Z.load.length} $`,LOISIRS.shuttle.stop[0],LOISIRS.shuttle.stop[1],'money');Z.load=[];Z.state='idle';}}}
+   popup(s,`🏖️ ${Z.load.length} campeur${Z.load.length>1?'s':''} de retour de la plage : +${3*Z.load.length} €`,LOISIRS.shuttle.stop[0],LOISIRS.shuttle.stop[1],'money');Z.load=[];Z.state='idle';}}}
 export const REPAIR=2.5,TECH_DELAY=75,TECH_FEE=50,MOP=.2;
 // The oven bakes OVEN.batch doughs together in OVEN.time seconds, as long as there is room for the loaves.
 function stepOven(s,dt){const O=s.oven;if(!s.unlocked.bakery){return;}
@@ -461,7 +461,7 @@ function stepWork(s,dt){
  for(const sp of ev.spots){if(sp.fix>=REPAIR)continue;if(anyBody(s,[sp.x,sp.z],1.4)||crewAt(s,ev.kind==='ducks'?['fix','pool']:['fix'],[sp.x,sp.z],1.4)){sp.fix+=dt;if(sp.fix>=REPAIR){if(sp.pitch!=null)s.pitches[sp.pitch].down=false;popup(s,EVENTS[ev.kind].done,sp.x,sp.z,'info');}}if(sp.fix<REPAIR)left++;}
  if(!left){s.event=null;s.today.fixed++;s.rep=Math.min(5,s.rep+.05);return;}
  // Nobody came: a tradesman ends up doing it, and sends his bill.
- if(ev.t>=TECH_DELAY){for(const sp of ev.spots)if(sp.pitch!=null)s.pitches[sp.pitch].down=false;s.event=null;s.bills.push({id:s.nextId++,label:EVENTS[ev.kind].bill,amount:TECH_FEE,due:s.t+BILL_DELAY,late:false});popup(s,`${EVENTS[ev.kind].bill} : facture ${TECH_FEE} $`,ev.spots[0].x,ev.spots[0].z,'bad');}}
+ if(ev.t>=TECH_DELAY){for(const sp of ev.spots)if(sp.pitch!=null)s.pitches[sp.pitch].down=false;s.event=null;s.bills.push({id:s.nextId++,label:EVENTS[ev.kind].bill,amount:TECH_FEE,due:s.t+BILL_DELAY,late:false});popup(s,`${EVENTS[ev.kind].bill} : facture ${TECH_FEE} €`,ev.spots[0].x,ev.spots[0].z,'bad');}}
 
 // Unforeseen events, one at a time. Each has one or more spots where someone must stand for a moment.
 export const EVENTS={
@@ -524,7 +524,7 @@ function stepShow(s,dt){const S=s.show,h=hourOf(s);if(!s.unlocked.stage)return;
  if(S.state==='idle'&&S.day!==s.day&&h>=20.5&&h<22.5&&!s.replica){s.show={day:s.day,state:'call',t:0,kind:Math.floor(Math.random()*SHOWS.length),bar:0};popup(s,`🎤 ${SHOWS[s.show.kind]} : montez sur scène !`,s.player.x,s.player.z,'info');return;}
  if(S.state==='call'){if(s.posts.stage||anyBody(s,STAGE.pad,1.2))S.t+=dt;if(S.t>=1.5){S.state='on';S.t=SHOW_LEN;s.today.show=SHOWS[S.kind];popup(s,`🎉 ${SHOWS[S.kind]} !`,STAGE.pos[0],STAGE.pos[1],'info');}
   else if(h>=22.5){S.state='idle';for(const c of stayers(s))sad(c,4,'noshow');popup(s,'😴 Pas de soirée ce soir…',STAGE.pos[0],STAGE.pos[1],'bad');}return;}
- if(S.state==='on'){S.t-=dt;if(S.t<=0){S.state='idle';if(S.bar>0){s.money+=S.bar;s.today.revenue+=S.bar;popup(s,`🍹 Buvette +${Math.round(S.bar)} $`,STAGE.pos[0],STAGE.pos[1]);}}}}
+ if(S.state==='on'){S.t-=dt;if(S.t<=0){S.state='idle';if(S.bar>0){s.money+=S.bar;s.today.revenue+=S.bar;popup(s,`🍹 Buvette +${Math.round(S.bar)} €`,STAGE.pos[0],STAGE.pos[1]);}}}}
 
 // Campers. Each group is one walking character with a mood from 0 to 100; what goes wrong is remembered for the review.
 export const TYPES={hiker:{name:'Randonneur',icon:'🎒',nights:[1,1],party:.05},family:{name:'Famille',icon:'👨‍👩‍👧',nights:[1,3],party:.03},youth:{name:'Bande de copains',icon:'🎸',nights:[1,2],party:.7},
@@ -595,7 +595,7 @@ function stepCampers(s,dt){const h=hourOf(s),night=!isDay(s),rushH=(h>=7&&h<9.5)
   if(c.phase==='arrive'||c.phase==='queue'){const i=rq++,spot=RECEPTION.queue(i);c.wait+=dt;const there=route(c,spot,dt,.05);c.phase='queue';
    if(i===0&&there){c.heading=Math.PI;const ready=s.pitches[c.pitch].trash===0;c.blocked=!ready;
     if(ready&&receptionOn){c.pick+=dt*(anyBody(s,RECEPTION.serve)?1.6:1);if(c.pick>=CHECKIN){const amount=c.nights*nightPrice(s,c.kind,c.pitch);c.paid=amount;s.today.revenue+=amount;s.today.arrivals++;s.arrivals++;
-      if(c.card&&s.unlocked.terminal){s.money+=amount;popup(s,`💳 +${amount} $`,RECEPTION.pos[0],RECEPTION.pos[1],'card');}else{s.piles[0]+=amount;popup(s,`💵 +${amount} $`,RECEPTION.pos[0],RECEPTION.pos[1]);}
+      if(c.card&&s.unlocked.terminal){s.money+=amount;popup(s,`💳 +${amount} €`,RECEPTION.pos[0],RECEPTION.pos[1],'card');}else{s.piles[0]+=amount;popup(s,`💶 +${amount} €`,RECEPTION.pos[0],RECEPTION.pos[1]);}
       glad(c,c.wait<12?6:0);c.phase='toPitch';rq--;}}}
    if(c.phase==='queue'&&c.wait>PATIENCE){s.pitches[c.pitch].by=null;c.phase='leave';c.angry=true;s.lost++;s.today.lost++;s.rep=Math.max(0,s.rep-.25);say(s,c,c.blocked?'😠 Emplacement pas prêt !':'😠 Personne à l’accueil !');}
    continue;}
@@ -645,13 +645,13 @@ function stepCampers(s,dt){const h=hourOf(s),night=!isDay(s),rushH=(h>=7&&h<9.5)
    continue;}
   if(A.kind==='laundry'){const L=LOISIRS.laundry;
    if(A.step===0){if(!route(c,[L.pad[0]+(c.ax??0)*.6,L.pad[1]],dt,.1))continue;const m=s.svc.machines.findIndex(x=>!x);
-    if(m>=0){useWater(s,.01);s.svc.machines[m]=1;A.m=m;A.step=1;A.t=8;s.money+=4;s.today.revenue+=4;popup(s,'🪙 +4 $',L.pos[0],L.pos[1]);}else{A.t+=dt;if(A.t>10){sad(c,3,'laundry');c.act={kind:'back'};}}}
+    if(m>=0){useWater(s,.01);s.svc.machines[m]=1;A.m=m;A.step=1;A.t=8;s.money+=4;s.today.revenue+=4;popup(s,'🪙 +4 €',L.pos[0],L.pos[1]);}else{A.t+=dt;if(A.t>10){sad(c,3,'laundry');c.act={kind:'back'};}}}
    else{A.t-=dt;if(A.t<=0){s.svc.machines[A.m]=0;glad(c,5,'laundry');c.act={kind:'back'};}}continue;}
   if(A.kind==='bike'){const L=LOISIRS.bikes;
    if(A.step===0){if(!route(c,[L.pad[0]+(c.ax??0)*.6,L.pad[1]],dt,.1))continue;A.what=s.svc.bikes>0?'bikes':s.svc.paddles>0?'paddles':null;
     if(!A.what){sad(c,4,'bike');say(s,c,'🚲 Plus rien à louer !');c.act={kind:'back'};}else{s.svc[A.what]--;A.step=1;A.t=14;c.ride=c.speed;c.speed=4.4;}}
    else if(A.step===1){A.t-=dt;move(c,[31+Math.sin(A.t)*1.6,-5.85+Math.cos(A.t*.7)*1.6],dt,.2);if(A.t<=0)A.step=2;}
-   else if(route(c,[L.pad[0]+(c.ax??0)*.6,L.pad[1]],dt,.1)){c.speed=c.ride??2.6;c.ride=null;s.svc[A.what]++;const fee=A.what==='bikes'?6:8;s.money+=fee;s.today.revenue+=fee;popup(s,`${A.what==='bikes'?'🚲':'🏄'} +${fee} $`,L.pos[0],L.pos[1]);glad(c,7,'bike');c.act={kind:'back'};}
+   else if(route(c,[L.pad[0]+(c.ax??0)*.6,L.pad[1]],dt,.1)){c.speed=c.ride??2.6;c.ride=null;s.svc[A.what]++;const fee=A.what==='bikes'?6:8;s.money+=fee;s.today.revenue+=fee;popup(s,`${A.what==='bikes'?'🚲':'🏄'} +${fee} €`,L.pos[0],L.pos[1]);glad(c,7,'bike');c.act={kind:'back'};}
    continue;}
   if(A.kind==='play'||A.kind==='sport'){const L=LOISIRS[A.kind==='play'?'playground':'sports'];
    if(A.step===0){if(route(c,[L.pos[0]+(c.ax??0)*1.4,L.pos[1]-.6],dt,.2)){A.step=1;A.t=9;}}
@@ -678,14 +678,14 @@ function stepCampers(s,dt){const h=hourOf(s),night=!isDay(s),rushH=(h>=7&&h<9.5)
    continue;}
   if(A.kind==='bar'){const AQ=s.aqua;if(!route(c,[BAR.counter[0]+(c.ax??0)*.8,BAR.counter[1]],dt,.1))continue;
    const k=AQ.bar.drink>0&&(Math.random()<.6||AQ.bar.ice<=0)?'drink':AQ.bar.ice>0?'ice':null;
-   if(!k){sad(c,4,'bar');say(s,c,'🍹 Le bar est vide !');}else{AQ.bar[k]--;const fee=k==='drink'?2:3;s.money+=fee;s.today.revenue+=fee;popup(s,`${k==='drink'?'🥤':'🍦'} +${fee} $`,BAR.pos[0],BAR.pos[1]);glad(c,5,'bar');}
+   if(!k){sad(c,4,'bar');say(s,c,'🍹 Le bar est vide !');}else{AQ.bar[k]--;const fee=k==='drink'?2:3;s.money+=fee;s.today.revenue+=fee;popup(s,`${k==='drink'?'🥤':'🍦'} +${fee} €`,BAR.pos[0],BAR.pos[1]);glad(c,5,'bar');}
    c.act={kind:'back'};continue;}
   if(A.kind==='club'){if(A.step===0&&route(c,[CLUB.door[0]+(c.ax??0)*1.2,CLUB.door[1]+.5],dt,.2))A.step=1;else if(A.step===1)c.moving=false;continue;}
   if(A.kind==='dine'){const R=s.resto;
    if(A.step===0){if(A.tab==null){const used=new Set(s.campers.filter(x=>x.act?.kind==='dine'&&x.act.tab!=null).map(x=>x.act.tab)),free=RESTO.tables.map((_,i)=>i).filter(i=>!used.has(i));
      if(!free.length){A.t+=dt;if(A.t>10){sad(c,4,'tablefull');c.act={kind:'back'};}continue;}A.tab=free[0];}
     if(route(c,[RESTO.counter[0]+(c.ax??0),RESTO.counter[1]],dt,.1)){A.step=1;A.t=0;}}
-   else if(A.step===1){c.moving=false;A.t+=dt;if(R.fries>0&&R.steak>0){R.fries--;R.steak--;useWater(s,.005);const fee=Math.round(12*STAR_PRICE[s.stars-1]*(s.syn?.menu??1));s.money+=fee;s.today.revenue+=fee;popup(s,`🍽️ +${fee} $`,RESTO.counter[0],RESTO.counter[1]);A.step=2;A.t=10;}
+   else if(A.step===1){c.moving=false;A.t+=dt;if(R.fries>0&&R.steak>0){R.fries--;R.steak--;useWater(s,.005);const fee=Math.round(12*STAR_PRICE[s.stars-1]*(s.syn?.menu??1));s.money+=fee;s.today.revenue+=fee;popup(s,`🍽️ +${fee} €`,RESTO.counter[0],RESTO.counter[1]);A.step=2;A.t=10;}
     else if(A.t>14){sad(c,6,'dine');say(s,c,'🍽️ Rien à manger !');c.act={kind:'back'};}}
    else{const T=RESTO.tables[A.tab];if(route(c,[T[0],T[1]+.8],dt,.1)){c.moving=false;A.t-=dt;if(A.t<=0){glad(c,7,'resto');c.act={kind:'back'};}}}
    continue;}
@@ -693,11 +693,11 @@ function stepCampers(s,dt){const h=hourOf(s),night=!isDay(s),rushH=(h>=7&&h<9.5)
    if(A.step===0){if(!route(c,[SPA.door[0]+(c.ax??0)*.5,SPA.door[1]],dt,.1))continue;A.t+=dt;
     if(AQ.spa.towels<1){sad(c,6,'towel');say(s,c,'🧖 Plus de serviettes propres !');c.act={kind:'back'};}
     else if(AQ.spa.sessions.length>=SPA.cap){if(A.t>8){sad(c,3,'spafull');c.act={kind:'back'};}}
-    else{useWater(s,.006);AQ.spa.towels--;AQ.spa.sessions.push({id:c.id,t:SPA.len});c.away=true;c.act=null;const fee=Math.round(SPA.price*STAR_PRICE[s.stars-1]);s.money+=fee;s.today.revenue+=fee;popup(s,`🧖 +${fee} $`,SPA.pos[0],SPA.pos[1],'money');}}
+    else{useWater(s,.006);AQ.spa.towels--;AQ.spa.sessions.push({id:c.id,t:SPA.len});c.away=true;c.act=null;const fee=Math.round(SPA.price*STAR_PRICE[s.stars-1]);s.money+=fee;s.today.revenue+=fee;popup(s,`🧖 +${fee} €`,SPA.pos[0],SPA.pos[1],'money');}}
    continue;}
   if(A.kind==='show'){const there=route(c,STAGE.crowd(crowd++),dt,.1);if(there)c.heading=Math.PI;if(s.show.state!=='on'){if(there||A.t>0){glad(c,10,'show');}c.act={kind:'back'};}else if(there&&!A.t){A.t=1;s.show.bar+=5*(1+.1*lvl(s,'confort'));}}}
  if(gone)s.campers=s.campers.filter(c=>!(c.phase==='leave'&&Math.abs(c.x)>=ROAD_END-.4));}
-function sale(s,c,A){const amount=A.pay;if(!(amount>0))return;s.today.revenue+=amount;if(c.card&&s.unlocked.terminal){s.money+=amount;popup(s,`💳 +${Math.round(amount)} $`,SHOP.till[0],SHOP.till[1],'card');}else{s.piles[1]+=amount;popup(s,`💵 +${Math.round(amount)} $`,SHOP.till[0],SHOP.till[1]);}}
+function sale(s,c,A){const amount=A.pay;if(!(amount>0))return;s.today.revenue+=amount;if(c.card&&s.unlocked.terminal){s.money+=amount;popup(s,`💳 +${Math.round(amount)} €`,SHOP.till[0],SHOP.till[1],'card');}else{s.piles[1]+=amount;popup(s,`💶 +${Math.round(amount)} €`,SHOP.till[0],SHOP.till[1]);}}
 // Leaving: the pitch is left with rubbish to clear, and the camper writes a review that moves the reputation.
 const WORDS={paper:['Plus de papier depuis mardi.','J’ai dû emprunter le rouleau du voisin.','Papier toilette : denrée rare, comme l’eau au Sahara.','On a fini par utiliser le dépliant du camping.'],
  dirty:['Sanitaires à visiter en apnée.','La douche se méritait.','J’ai croisé une araignée qui payait aussi son emplacement.','On y entre en tongs, on en ressort en prière.'],
@@ -746,7 +746,7 @@ function stepResources(s,dt){if(s.replica)return;const W=s.water,P=s.power;P.cap
  if(W.leak){const L=W.leak;L.t+=dt;useWater(s,.0015*dt);if(anyBody(s,[L.x,L.z],3.5)||L.t>20)L.found=true;
   if(L.found&&(anyBody(s,[L.x,L.z],1.6)||crewAt(s,['fix'],[L.x,L.z],1.6)))L.fix+=dt;
   if(L.fix>=REPAIR+.5){W.leak=null;W.leakTimer=90+Math.random()*60;popup(s,'🔧 Fuite réparée',L.x,L.z,'info');}
-  else if(L.t>=85){W.leak=null;W.leakTimer=90+Math.random()*60;s.bills.push({id:s.nextId++,label:'Plombier : fuite d’eau',amount:90,due:s.t+BILL_DELAY,late:false});popup(s,'🔧 Plombier : facture 90 $',L.x,L.z,'bad');}}
+  else if(L.t>=85){W.leak=null;W.leakTimer=90+Math.random()*60;s.bills.push({id:s.nextId++,label:'Plombier : fuite d’eau',amount:90,due:s.t+BILL_DELAY,late:false});popup(s,'🔧 Plombier : facture 90 €',L.x,L.z,'bad');}}
  else if(isDay(s)&&s.day>=3&&(s.unlocked.shop||s.unlocked.pool)){W.leakTimer-=dt;if(W.leakTimer<=0){const far=LEAK_SPOTS.filter(p=>Math.hypot(p[0]-s.player.x,p[1]-s.player.z)>9),p=pick(far.length?far:LEAK_SPOTS);
   W.leak={x:p[0],z:p[1],a:Math.random()*Math.PI*2,t:0,fix:0,found:false};popup(s,'💧 Une fuite d’eau ! Suivez les flaques…',p[0],p[1],'bad');}}}
 function stepKitchen(s,dt){if(!s.unlocked.resto)return;for(const [id,M] of Object.entries(MACH)){const m=s.mach[id];
@@ -770,7 +770,7 @@ function stepClub(s,dt){if(!s.unlocked.kidsclub||s.replica)return;const C=s.club
   if(C.t<=0){const good=C.ok>=CLUB.len*.7,hunt=C.last.endsWith('-1')&&good;
    for(const c of s.campers)if(C.kids.includes(c.id)){c.away=false;c.x=CLUB.door[0];c.z=CLUB.door[1]+.2;c.act={kind:'back'};
     if(good){glad(c,hunt?15:10,'club');s.money+=4;s.today.revenue+=4;}else{sad(c,9,'club');say(s,c,'🧒 Pas d’animateur au club !');}}
-   if(good)popup(s,hunt?`🗺️ Chasse au trésor réussie ! ${C.kids.length} enfants ravis`:`🧒 Club : ${C.kids.length} enfant${C.kids.length>1?'s':''} ravi${C.kids.length>1?'s':''} (+${4*C.kids.length} $)`,CLUB.door[0],CLUB.door[1],'money');
+   if(good)popup(s,hunt?`🗺️ Chasse au trésor réussie ! ${C.kids.length} enfants ravis`:`🧒 Club : ${C.kids.length} enfant${C.kids.length>1?'s':''} ravi${C.kids.length>1?'s':''} (+${4*C.kids.length} €)`,CLUB.door[0],CLUB.door[1],'money');
    C.kids=[];C.state='idle';}}}
 // ---- Rentals and owners.
 function syncOwners(s){syncPitches(s);s.owners.forEach((o,i)=>{if(i<ownerCount(s)&&!o.on&&!o.left){o.on=true;o.mood=70;}});}
@@ -789,7 +789,7 @@ function stepRentals(s,dt){if(s.replica)return;s.work=Math.max(0,s.work-dt);
  RENTAL_PITCH.forEach((pi,n)=>{const R=s.rent[n];if(!R.tier||!R.broken)return;R.t+=dt;
   if(anyBody(s,doorOf(pi),1.7)||crewAt(s,['fix'],doorOf(pi),1.7))R.fixp+=dt;
   if(R.fixp>=REPAIR+.5){R.broken=null;R.cond=Math.min(100,R.cond+12);popup(s,'🔧 Locatif réparé',PITCHES[pi].x,PITCHES[pi].z,'info');}
-  else if(R.t>=70){R.broken=null;R.cond=Math.min(100,R.cond+8);s.bills.push({id:s.nextId++,label:'Réparation d’un locatif',amount:70,due:s.t+BILL_DELAY,late:false});popup(s,'🔧 Réparateur : facture 70 $',PITCHES[pi].x,PITCHES[pi].z,'bad');}});}
+  else if(R.t>=70){R.broken=null;R.cond=Math.min(100,R.cond+8);s.bills.push({id:s.nextId++,label:'Réparation d’un locatif',amount:70,due:s.t+BILL_DELAY,late:false});popup(s,'🔧 Réparateur : facture 70 €',PITCHES[pi].x,PITCHES[pi].z,'bad');}});}
 // ---- Aquatic centre: lifeguards, water quality, incidents, towels, the day pass and the spa.
 export const guardCount=s=>s.helpers.filter(h=>h.loop==='pool').length+(bodies(s).some(b=>near(b,LIFE_CHAIR,1.3))?1:0);
 export const openBasins=s=>BASIN_ORDER.filter(b=>!!s.unlocked[b]);
@@ -822,7 +822,7 @@ function stepAqua(s,dt){if(s.replica||!s.unlocked.pool)return;const A=s.aqua,h=h
  A.incidents=A.incidents.filter(i=>!i.dead&&i.fix<REPAIR);
  // Sanitary control: now and then an inspector takes a sample of the water.
  const C=A.ctrl;if(C.t>0){C.t-=dt;if(!C.why)C.why=waterIssue(s);if(C.t<=0){if(C.why){s.rep=Math.max(0,s.rep-.35);s.bills.push({id:s.nextId++,label:'Amende : contrôle de l’eau',amount:150,due:s.t+BILL_DELAY,late:false});popup(s,`🧪 Contrôle sanitaire raté : ${WATER_TEXT[C.why]}`,TECH.pos[0],TECH.pos[1],'bad');}
-   else{s.money+=80;s.rep=Math.min(5,s.rep+.15);popup(s,'🧪 Contrôle sanitaire réussi : +80 $',TECH.pos[0],TECH.pos[1],'money');}C.why='';}}
+   else{s.money+=80;s.rep=Math.min(5,s.rep+.15);popup(s,'🧪 Contrôle sanitaire réussi : +80 €',TECH.pos[0],TECH.pos[1],'money');}C.why='';}}
  else if(day&&h>=11&&h<18&&C.day!==s.day&&s.arrivals>=8&&Math.random()<dt/80){C.t=20;C.day=s.day;C.why='';popup(s,'🧪 Contrôle sanitaire de l’eau !',TECH.pos[0],TECH.pos[1],'bad');}
  // Day-pass visitors from outside: they pay at the gate and swim like the campers do.
  const D=A.day;if(D.day!==s.day){D.day=s.day;D.count=0;}
@@ -830,7 +830,7 @@ function stepAqua(s,dt){if(s.replica||!s.unlocked.pool)return;const A=s.aqua,h=h
   if(b){D.count++;A.visitors.push({id:s.nextId++,x:36,z:ROAD_Z,phase:'in',wp:0,b,t:0,look:Math.floor(Math.random()*6),heading:0,moving:true,speed:3.2});}}
  for(const v of A.visitors){const B=BASINS[v.b];
   if(v.phase==='in'){const path=[[34.8,-9.85],[B.gate[0],-9.85],B.gate];if(v.wp<path.length){if(move(v,path[v.wp],dt,.15))v.wp++;}
-   else if((A.occ[v.b]??0)<B.cap&&guardedBasins(s).has(v.b)){const fee=D.price;s.money+=fee;s.today.revenue+=fee;popup(s,`🎟️ +${fee} $`,B.gate[0],B.gate[1]);v.phase='swim';v.t=8+Math.random()*3;[v.tx,v.tz]=randomIn(B.rect);A.occ[v.b]=(A.occ[v.b]??0)+1;s.pool.chlor=Math.max(0,s.pool.chlor-.005);}
+   else if((A.occ[v.b]??0)<B.cap&&guardedBasins(s).has(v.b)){const fee=D.price;s.money+=fee;s.today.revenue+=fee;popup(s,`🎟️ +${fee} €`,B.gate[0],B.gate[1]);v.phase='swim';v.t=8+Math.random()*3;[v.tx,v.tz]=randomIn(B.rect);A.occ[v.b]=(A.occ[v.b]??0)+1;s.pool.chlor=Math.max(0,s.pool.chlor-.005);}
    else{v.phase='out';}}
   else if(v.phase==='swim'){v.swim=move(v,[v.tx,v.tz],dt,.1)||true;v.t-=dt;if(v.t<=0){v.swim=false;v.phase='out';}}
   else{v.swim=false;const path=[B.gate,[B.gate[0],-9.85],[34.8,-9.85],[36,ROAD_Z]];v.out=v.out??0;if(v.out<path.length){if(move(v,path[v.out],dt,.2))v.out++;}else v.gone=true;}}

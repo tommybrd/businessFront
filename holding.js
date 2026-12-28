@@ -167,7 +167,7 @@ const soleOf=kind=>{const L=ownedIds().filter(id=>kindOf(id)===kind);return L.le
 const netValue=(h,kind)=>{const c=h.exp.c[kind],S=MA.SECTORS[kind];return c?.scope?Math.round(S.margin*S.mult*EX.totals(c,kind,noteNow(h,kind)).rev/FIN.MONTHS):0;};
 // Sales of a year at the pace of the last quarter, with the sites when they belong to this business alone.
 const yearNow=(h,id)=>{const L=(Array.isArray(h.fin.year[id])?h.fin.year[id]:[]).filter(b=>b&&!b.grace).slice(-3),k=kindOf(id),c=h.exp.c[k];return (L.length?L.reduce((t,b)=>t+(+b.revenue||0),0)/L.length:peek(keyOf(id))?.lastDay?.revenue||0)*FIN.MONTHS+(c?.scope&&soleOf(k)===id?EX.totals(c,k,noteNow(h,k)).rev:0);};
-// A large business is worth more for each dollar it sells, an old offer or a broken promise takes some of it away (path.js).
+// A large business is worth more for each euro it sells, an old offer or a broken promise takes some of it away (path.js).
 const worthOf=(h,id)=>{const k=kindOf(id),S=MA.SECTORS[k];return PT.worth(h.path[id],k,yearNow(h,id),S.margin*S.mult/FIN.MONTHS);};
 const valOf=(h,id)=>{const k=kindOf(id),v=MA.valuation(h.ma,id,peek(keyOf(id)),FLOOR[k]??0);if(v.empty)return v;const f=worthOf(h,id),n=soleOf(k)===id?Math.round(netValue(h,k)*f):0,g=Math.round(v.goodwill*f);
  return {...v,goodwill:g,mult:Math.round(v.mult*f*10)/10,...(n?{network:n}:{}),value:Math.max(v.floor,v.value+g-v.goodwill+n)};};
@@ -230,7 +230,7 @@ function closeBooks(h,id,s){if(!s||s.replica||!Number.isFinite(s.money)||!s.day)
  f.day=s.day;f.carry=b.carry;f.owed=b.owed;f.last=b;F.books[id]=b;F.year[id]=FIN.pushYear(F.year[id],b);f.div=boardMonth(h,id,s,b);cashBook(id,s,f,b);if(!b.grace)F.slips[id]=b.salary;F.me+=b.net;
  const T=F.tot;T.is+=b.is;T.ir+=b.ir;T.social+=b.social;T.salary+=b.salary;T.charges+=b.buy+b.fixed+b.staff+b.upkeep+b.comex+(b.grow??0);
  if(!b.grace)pathMonth(h,id,f);
- if(b.salary>0)note(h,id,0,`💼 Salaire du directeur : ${Math.round(b.net)} $ net (brut ${Math.round(b.salary)} $)`);return true;}
+ if(b.salary>0)note(h,id,0,`💼 Salaire du directeur : ${Math.round(b.net)} € net (brut ${Math.round(b.salary)} €)`);return true;}
 // A month of its trajectory: the offer gets older, the customers bought arrive, a promise falls due, a debt becomes a crisis (path.js).
 function pathMonth(h,id,f){const p=pathOf(h,id),k=kindOf(id),v=valOf(h,id).value;for(const e of PT.month(p,k,{R:yearNow(h,id),month:FIN.avgMonth(h.fin.year[id]),owed:f.owed,value:v})){p.say=PT.SAY[e](PT.TR[k],v);note(h,id,0,p.say);}if(p.wipe){p.wipe=0;f.owed=0;}}
 // The background runner (background.js) closes the days of the businesses it plays while they are closed.
@@ -267,7 +267,7 @@ export function ownAct(action,k,n){const h=hq();const ok=OWN.act(h.own,h.fin,act
 export function setPay(id,fixed,pct){if(!keyOf(id))return false;const h=hq();h.fin.pay[id]=FIN.fixPay({fixed,pct});write(h);return true;}
 export function finOpt(k){if(!FIN.OPT[k])return false;const h=hq(),c=FIN.optCost(h.fin.opt,k);if(h.money<c)return false;h.money-=c;h.fin.opt[k]++;note(h,'*',-c,`📒 ${FIN.OPT[k].name} : niveau ${h.fin.opt[k]}`);write(h);return true;}
 // Dividends: the HQ pays the player out of its treasury, minus the flat tax. A contribution: the player puts own money back into the HQ (no tax).
-export function payDividend(n){const h=hq();n=Math.floor(Math.min(n,h.money));if(!(n>0))return 0;const tax=n*FIN.FLAT;mv(h,-n,'div');h.fin.me+=n-tax;h.fin.tot.div+=n;h.fin.tot.flat+=tax;note(h,'*',-n,`💶 Dividendes versés : ${Math.round(n-tax)} $ net (flat tax ${Math.round(tax)} $)`);write(h);return n;}
+export function payDividend(n){const h=hq();n=Math.floor(Math.min(n,h.money));if(!(n>0))return 0;const tax=n*FIN.FLAT;mv(h,-n,'div');h.fin.me+=n-tax;h.fin.tot.div+=n;h.fin.tot.flat+=tax;note(h,'*',-n,`💶 Dividendes versés : ${Math.round(n-tax)} € net (flat tax ${Math.round(tax)} €)`);write(h);return n;}
 export function contribute(n){const h=hq();n=Math.floor(Math.min(n,h.fin.me));if(!(n>0))return 0;h.fin.me-=n;mv(h,n,'div');note(h,'*',n,'💼 Apport personnel au QG');write(h);return n;}
 // ---- Raw materials: prices, reserves, blocked prices (rules in market.js), and what the « Piloter » panel (pilot.js) reads and does ----
 const r2=v=>Math.round(v*100)/100;
@@ -285,7 +285,7 @@ const usesOf=h=>useNow(h).all;
 // The trades the group is in, and what the competitors do to each (rules in rivals.js): the demand of a business, the texts, and what its page shows.
 const tradesOf=h=>useNow(h).tr;
 const demandFor=(h,id)=>Math.round(MA.demandOf(h.ma,id)*RV.factor(h.riv,kindOf(id))*(h.gov.c[id]?BD.effects(h.gov.c[id],kindOf(id)).share:1)*PT.demand(h.path[id])*aidFor(h,id).dem*1000)/1000;
-const eur=v=>v.toLocaleString('fr-FR',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2})+' $';
+const eur=v=>v.toLocaleString('fr-FR',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2})+' €';
 export const rivalText=(tr,a)=>t=>{const T=tr[a.kind??a]??{},p=T.price??9;return t.replaceAll('{k}',T.good??'burger').replaceAll('{P}',T.good==='fries'?'Frites':'Burger').replaceAll('{a}',eur(p)).replaceAll('{b}',eur(Math.round(p*80)/100));};
 const rivalView=(h,id)=>{const k=kindOf(id);return RV.viewFor(h.riv,k,rivalText(tradesOf(h),k),MK.left);};
 const viewOf=(h,id,s)=>MK.viewFor(h.mkt,kindOf(id),s,usesOf(h));
@@ -361,7 +361,7 @@ const cxOf=(h,id,day)=>{const c=h.gov.c[id],S=c&&scopeOf(h,id),a=aidFor(h,id).sa
 // The end of a month: what each seat could improve is measured again; after twelve, the assembly shares the profit of the year out.
 // Returns what the shareholders took from the till.
 function boardMonth(h,id,s,b){const c=BD.of(h.gov,id),L=BD.holders(h.gov,h.ma,id),S=scopeOf(h,id);needsNow(h,id,s);const a=BD.month(c,L,b,s.money,S.rev,S.base);if(!a||!(a.paid>0))return 0;
- s.money-=a.paid;hqIn(s,-a.hq);mv(h,a.hq);note(h,id,-a.hq,`🗳️ Dividende de l’année${a.out>0?` (et ${Math.round(a.out)} $ aux actionnaires)`:''}`);payMe(h,a.me,`${INFO[kindOf(id)].icon} ${labelOf(id)} : dividende de l’année`);return a.out+a.me;}
+ s.money-=a.paid;hqIn(s,-a.hq);mv(h,a.hq);note(h,id,-a.hq,`🗳️ Dividende de l’année${a.out>0?` (et ${Math.round(a.out)} € aux actionnaires)`:''}`);payMe(h,a.me,`${INFO[kindOf(id)].icon} ${labelOf(id)} : dividende de l’année`);return a.out+a.me;}
 const netLine=(h,k)=>{const c=h.exp.c[k];return {scope:c.scope,n:EX.sitesOf(c),net:EX.totals(c,k,noteNow(h,k)).net,zones:NET.chiefsOf(c)};};
 // What the 👔 Direction panel shows: one row per business already opened.
 export function boardView(){const h=hq();maTick(h);const rows={};for(const id of ownedIds()){const o=stateOf(id);if(!o)continue;const kind=kindOf(id),c=BD.of(h.gov,id),L=BD.holders(h.gov,h.ma,id),y=FIN.yearOf(h.fin.year[id]),v=valOf(h,id),S=scopeOf(h,id),lead=leads(h,id);if(lead)cxSync(h,kind);if(!c.need)needsNow(h,id,o);

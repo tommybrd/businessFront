@@ -23,7 +23,7 @@ export const EVENTS={salon:{name:'Salon professionnel',icon:'🎤',days:2,mix:{p
 const floorPrice=L=>Math.round((L<2?1500*6**L:22000*1.05**(L-2))/5)*5;
 const LEVELS={floors:{name:'Étage supplémentaire',icon:'🏢',group:'Bâtiment',desc:'Ouvre un étage de 6 emplacements à aménager, sans limite de hauteur',base:1500,growth:6,price:floorPrice},
  stand:{name:'Standing',icon:'✨',group:'Bâtiment',desc:'Décoration et literie de tout l’hôtel : tarifs +7 % sans gêner les clients, avis un peu meilleurs',base:260,growth:1.5},
- resto:{name:'Restaurant',icon:'🍳',group:'Services aux clients',desc:'+8 $ par séjour et par niveau ; les 🎒 y tiennent',base:240,growth:1.5},pool:{name:'Piscine',icon:'🏊',group:'Services aux clients',desc:'Attire et ravit les 👨‍👩‍👧 (+10 % par niveau)',base:300,growth:1.5},
+ resto:{name:'Restaurant',icon:'🍳',group:'Services aux clients',desc:'+8 € par séjour et par niveau ; les 🎒 y tiennent',base:240,growth:1.5},pool:{name:'Piscine',icon:'🏊',group:'Services aux clients',desc:'Attire et ravit les 👨‍👩‍👧 (+10 % par niveau)',base:300,growth:1.5},
  wifi:{name:'Fibre et salles de réunion',icon:'📶',group:'Services aux clients',desc:'Attire et ravit les 💼 (+10 % par niveau)',base:260,growth:1.5},spa:{name:'Spa',icon:'💆',group:'Services aux clients',desc:'Attire et ravit les 💑 et les 🕶️ (+10 % par niveau)',base:420,growth:1.5},
  mkt:{name:'Visibilité en ligne',icon:'📣',group:'Services aux clients',desc:'+12 % de clients par niveau',base:150,growth:1.5},
  kiosk:{name:'Bornes d’arrivée',icon:'🛎️',group:'Automatisation',desc:'Enregistrent les clients sans personne à l’accueil',base:260,growth:1.5},cleaners:{name:'Ménage autonome',icon:'🧹',group:'Automatisation',desc:'Des aspirateurs et chariots nettoient les chambres seuls',base:320,growth:1.5},

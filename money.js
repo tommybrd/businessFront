@@ -6,5 +6,5 @@ const digits=x=>x<10?2:x<100?1:0,round=(x,d)=>Math.round(x*10**d)/10**d;
 export function short(v){if(!Number.isFinite(v))return '—';const a=Math.abs(v),sg=v<0?'−':'';if(a<1e4)return sg+nf(Math.round(a),0);
  let i=UNITS.length-1;while(i>0&&a<UNITS[i][0])i--;let x=a/UNITS[i][0];if(round(x,digits(x))>=1000&&i<UNITS.length-1){i++;x=a/UNITS[i][0];}
  return `${sg}${nf(round(x,digits(x)),digits(x))} ${UNITS[i][1]}`;}
-export const money=v=>Number.isFinite(v)?short(v)+' $':'—';
+export const money=v=>Number.isFinite(v)?short(v)+' €':'—';
 export const num=short;

@@ -51,7 +51,7 @@ export function mountMa({panel,tabs,body,ctx,onChange}){let tab='value',key='';
   else if(tab==='market'){body.append(sum([['Trésorerie du QG',fmt(V.money)],['Seuil d’introduction',fmt(IPO_MIN)+' de valeur'],['Frais d’introduction',pct(IPO_FEE)]]));
    body.append(el('p',null,`Introduisez une entreprise en bourse : ${SHARES.toLocaleString('fr-FR')} actions, vous en vendez une partie au public (10 à 49 %) et touchez l’argent tout de suite. Le cours suit ensuite la valeur de l’entreprise, avec l’humeur du marché. Vous pouvez vendre d’autres actions ou les racheter.`));
    for(const id of ids){const r=R[id],L=r.list,d=el('div','xfer');
-    if(L){const first=L.hist[0],ch=L.price/first-1;const t=el('div');t.append(el('b',null,`${nameOf(id)} · ${L.price.toFixed(2).replace('.',',')} $ `),el('span',ch>=0?'up':'down',`${ch>=0?'+':''}${(ch*100).toFixed(1).replace('.',',')} %`));d.append(t,spark(L.hist));
+    if(L){const first=L.hist[0],ch=L.price/first-1;const t=el('div');t.append(el('b',null,`${nameOf(id)} · ${L.price.toFixed(2).replace('.',',')} € `),el('span',ch>=0?'up':'down',`${ch>=0?'+':''}${(ch*100).toFixed(1).replace('.',',')} %`));d.append(t,spark(L.hist));
      d.append(el('small',null,`Capitalisation ${fmt(L.price*SHARES)} · valeur ${fmt(r.value)} · ${L.float.toLocaleString('fr-FR')} actions au public (${pct(L.float/SHARES)}), vous détenez ${pct(r.owned)}`));
      const row=el('div','btns'),n=50;if(r.room*SHARES>=n)row.append(btn(`Vendre ${n} actions · +${fmt(n*L.price*.98)}`,()=>maSellShares(id,n),!r.refused));
      row.append(btn(`Racheter ${Math.min(n,L.float)} · ${fmt(buySharesPrice(M,id,n))}`,()=>maBuyShares(id,n),V.money>=buySharesPrice(M,id,n)));
@@ -59,7 +59,7 @@ export function mountMa({panel,tabs,body,ctx,onChange}){let tab='value',key='';
     else{d.append(el('b',null,`${nameOf(id)} · valeur ${fmt(r.value)}`));
      if(r.value<IPO_MIN||r.empty){d.append(el('small',null,`Pas encore cotable : il faut une valeur de ${fmt(IPO_MIN)} (${pct(Math.min(1,r.value/IPO_MIN))} du chemin).`));}
      else if(r.sale)d.append(el('small',null,'En vente : retirez-la de la vente pour l’introduire en bourse.'));
-     else{const p=ipoPrice(M,r);d.append(el('small',null,`Prix d’introduction : ${p.toFixed(2).replace('.',',')} $ par action (valeur ${(r.value/SHARES).toFixed(2).replace('.',',')} $)`));
+     else{const p=ipoPrice(M,r);d.append(el('small',null,`Prix d’introduction : ${p.toFixed(2).replace('.',',')} € par action (valeur ${(r.value/SHARES).toFixed(2).replace('.',',')} €)`));
       const row=el('div','btns');for(const f of [.1,.25,.49])if(f<=r.room+1e-9)row.append(btn(`🔔 ${pct(f)} · +${fmt(Math.round(SHARES*f)*p*(1-IPO_FEE))}`,()=>maIpo(id,f),!r.refused));d.append(row);}}
     body.append(d);}}
   else if(tab==='buy'){const left=Math.max(0,Math.ceil((M.deals[0]?.until??now)-now)/60000);
