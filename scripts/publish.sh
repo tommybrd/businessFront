@@ -11,6 +11,8 @@ git worktree prune
 [ -e "$WT/.git" ] || { git fetch -q github gh-pages && git worktree add -q -B gh-pages "$WT" github/gh-pages; }
 AE=$(git log -1 --format='%ae'); VER=$(git rev-parse --short HEAD)
 git -C "$WT" fetch -q github gh-pages
+# This copy only serves to publish: start from what is online, so that files swept away by the system (temporary folders) are never removed from the site.
+git -C "$WT" reset -q --hard github/gh-pages
 for f in "$@"; do cp "dist/$f" "$WT/$f"; done
 cp dist/accueil.html "$WT/index.html"; mkdir -p "$WT/images"; cp dist/images/*.jpg "$WT/images/" # the home page; the game itself opens on hq.html
 python3 - "$WT" "$VER" <<'PY'
@@ -38,6 +40,7 @@ assets+=['./'+m+'?v='+ver for m in mods if m not in ('mf-sw.js','sw.js')]+sorted
 open(os.path.join(wt,'mf-sw.js'),'w',encoding='utf-8').write(tpl.replace("'__VERSION__'",json.dumps(ver)).replace('__ASSETS__',json.dumps(assets)))
 PY
 git -C "$WT" add -A
+GONE=$(git -C "$WT" diff --cached --name-only --diff-filter=D); [ -z "$GONE" ] || { echo "arrêt : ces fichiers disparaîtraient du site :"; echo "$GONE"; exit 1; }
 git -C "$WT" -c user.name="Tommy Bourdin" -c user.email="$AE" commit -q -m "$MSG (site statique)" -m "Co-Authored-By: Claude <noreply@anthropic.com>" || echo "rien à publier sur gh-pages"
 GIT_TERMINAL_PROMPT=0 git push github main:flux-arcade 2>&1 | tail -1
 GIT_TERMINAL_PROMPT=0 git -C "$WT" push github gh-pages:gh-pages 2>&1 | tail -1
