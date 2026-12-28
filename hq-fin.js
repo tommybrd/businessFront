@@ -3,30 +3,35 @@
 // (charges, pay, corporate tax), and the levels that lower charges and taxes.
 // Everything is read from and written to holding.js / finance.js.
 import {holdDraw} from './hold.js';
-import {finView,setPay,finOpt,payDividend,contribute} from './holding.js';
+import {finView,setPay,setGroupPay,finOpt,payDividend,contribute} from './holding.js';
 import {kindOf,labelOf,iconOf} from './instances.js';
 import {OPT,optCost,optMult,SOCIAL,FLAT,IS,FIXED,perYear,perDay} from './finance.js';
 import {money as fmt} from './money.js';
 const el=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
 const TABS=[['books','📊 Comptes'],['opt','📒 Optimiser']];
 const nameOf=id=>`${iconOf(id)} ${labelOf(id)}`,pct=v=>Math.round(v*100)+' %',pc=v=>Number.isFinite(v)?(v*100).toLocaleString('fr-FR',{maximumFractionDigits:Math.abs(v)<.1?1:0})+' %':'—';
+// What the group pays now: nothing as soon as the pay is stopped, whatever the last slip said.
+const paid=(g,k)=>g.book&&(g.pay.fixed||g.pay.pct)?g.book[k]:0,GSHARES=[0,.01,.02,.05,.1];
 const FIXES=[0,12e3,24e3,36e3,50e3,75e3,100e3,150e3,250e3,500e3,1e6,2.5e6,5e6,10e6],SHARES=[0,.05,.1,.15,.2,.3,.4,.5];
 export function mountFin({panel,tabs,body,onChange,pay=false}){let tab=pay?'pay':'books',key='',cash={};
  // The cash moves all the time: its lines are refreshed in place, without rebuilding the panel (which would lose the scroll position).
  const groupCash=V=>Object.values(V.rows).reduce((t,r)=>t+r.cash,0),putCash=V=>{for(const [id,e] of Object.entries(cash)){const t=id==='*'?`${fmt(groupCash(V)+V.money)} · dont QG ${fmt(V.money)}`:fmt(V.rows[id]?.cash??0);if(e.textContent!==t)e.textContent=t;}};
- const held=holdDraw(panel),draw=force=>{if(!force&&held())return;const V=finView(),k=JSON.stringify([tab,Math.floor(V.money),Math.floor(V.me),V.opt,Object.values(V.rows).map(r=>[r.pay,r.book?.day,r.owed,r.year?.n])]);if(!force&&k===key){putCash(V);return;}key=k;cash={};
+ const held=holdDraw(panel),draw=force=>{if(!force&&held())return;const V=finView(),k=JSON.stringify([tab,Math.floor(V.money),Math.floor(V.me),V.opt,V.grp.pay,V.grp.book,Object.values(V.rows).map(r=>[r.pay,r.book?.day,r.owed,r.year?.n])]);if(!force&&k===key){putCash(V);return;}key=k;cash={};
   if(!pay){tabs.textContent='';for(const [id,label] of TABS){const x=el('button',null,label);x.type='button';x.setAttribute('aria-pressed',id===tab);x.onclick=()=>{tab=id;draw(true);};tabs.append(x);}}
   body.textContent='';const again=()=>{onChange?.();draw(true);};
   const btn=(label,fn,ok=true,cls='btn')=>{const x=el('button',cls,label);x.type='button';x.disabled=!ok;x.onclick=()=>{fn();again();};return x;};
   const sum=rows=>{const d=el('div','sum');for(const [a,c] of rows)d.append(el('span',null,a),el('b',null,c));return d;};
   const ids=Object.keys(V.rows).filter(id=>V.rows[id].exists);
   if(tab==='pay'){
-   const yr=ids.reduce((t,id)=>{const b=V.rows[id].book;return t+(b&&!b.grace?perYear(b.salary):0);},0),yrNet=ids.reduce((t,id)=>{const b=V.rows[id].book;return t+(b&&!b.grace?perYear(b.net):0);},0);
+   const yr=ids.reduce((t,id)=>{const b=V.rows[id].book;return t+(b&&!b.grace?perYear(b.salary):0);},perYear(paid(V.grp,'salary'))),yrNet=ids.reduce((t,id)=>{const b=V.rows[id].book;return t+(b&&!b.grace?perYear(b.net):0);},perYear(paid(V.grp,'net')));
    body.append(sum([['Mon salaire au rythme actuel',`${fmt(yr)} brut / an · ${fmt(yrNet)} net / an`],['Trésorerie du QG',fmt(V.money)],['Mon taux d’impôt sur le revenu',`${pct(V.rate)} en moyenne · ${pct(V.cmp.marginal)} sur le dernier euro`]]));
-   body.append(el('p',null,`Vous êtes le directeur de chaque entreprise : fixez votre salaire, un fixe annuel et une part du bénéfice d’exploitation (la performance). Une journée de jeu compte comme un mois : chaque fin de journée, la caisse de l’entreprise vous verse un douzième du fixe et votre part du bénéfice du jour, s’il y a de quoi, avec ${pct(SOCIAL)} de charges sociales en plus ; il arrive sur votre compte après l’impôt sur le revenu (barème progressif).`));
+   body.append(el('p',null,`Vous dirigez le groupe et chaque entreprise : chacun peut vous payer. Fixez votre salaire, un fixe annuel et une part du bénéfice d’exploitation (la performance). Une journée de jeu compte comme un mois : chaque fin de journée, la caisse de l’entreprise vous verse un douzième du fixe et votre part du bénéfice du jour, s’il y a de quoi, avec ${pct(SOCIAL)} de charges sociales en plus ; il arrive sur votre compte après l’impôt sur le revenu (barème progressif).`));
    if(!ids.length)body.append(el('small',null,'Aucune entreprise ouverte pour l’instant.'));
+   const mk=(label,list,cur,show,set)=>{const lab=el('label','rule',label+' ');const sel=el('select');const L=list.includes(cur)?list:[...list,cur].sort((a,b)=>a-b);for(const v of L){const o=el('option',null,show(v));o.value=v;o.selected=v===cur;sel.append(o);}sel.onchange=()=>{set(+sel.value);again();};lab.append(sel);return lab;};
+   if(ids.length){const g=V.grp,b=g.book,on=g.pay.fixed||g.pay.pct,d=el('div','xfer'),row=el('div','btns');d.append(el('b',null,'🏛️ Gestion du groupe'));
+    row.append(mk('Fixe',FIXES,Math.round(perYear(g.pay.fixed)),v=>v?fmt(v)+' / an':'aucun',v=>setGroupPay(perDay(v),g.pay.pct)),mk('Variable',GSHARES,g.pay.pct,v=>v?pct(v)+' du bénéfice du groupe':'aucune',v=>setGroupPay(g.pay.fixed,v)));d.append(row);
+    d.append(el('small',null,!on?`Payée par la trésorerie du QG, en plus de vos salaires. Bénéfice du groupe au dernier mois : ${fmt(g.profit)}, réseaux compris.`:!b?'Première fiche de paie à la fin du mois en cours.':b.salary>0?`Dernière paie (un mois) : ${fmt(b.salary)} brut · ${fmt(b.social)} de charges pour le QG · ${fmt(b.ir)} d’impôt · ${fmt(b.net)} net pour vous, soit ${fmt(perYear(b.net))} net / an${b.salary<b.want-1?'. Réduite : la trésorerie du QG ne suffisait pas':''}`:'Dernier mois : rien, faute de trésorerie au QG ou de bénéfice.'));body.append(d);}
    for(const id of ids){const r=V.rows[id],d=el('div','xfer');d.append(el('b',null,nameOf(id)));const row=el('div','btns');
-    const mk=(label,list,cur,show,set)=>{const lab=el('label','rule',label+' ');const sel=el('select');const L=list.includes(cur)?list:[...list,cur].sort((a,b)=>a-b);for(const v of L){const o=el('option',null,show(v));o.value=v;o.selected=v===cur;sel.append(o);}sel.onchange=()=>{set(+sel.value);again();};lab.append(sel);return lab;};
     row.append(mk('Fixe',FIXES,Math.round(perYear(r.pay.fixed)),v=>v?fmt(v)+' / an':'aucun',v=>setPay(id,perDay(v),r.pay.pct)),mk('Variable',SHARES,r.pay.pct,v=>v?pct(v)+' du bénéfice':'aucune',v=>setPay(id,r.pay.fixed,v)));d.append(row);
     const b=r.book;d.append(el('small',null,!b?'Première fiche de paie à la fin du mois en cours.':b.grace?'Les 2 premiers jours d’une entreprise sont sans charges ni salaire.':b.salary>0?`Dernière paie (un mois) : ${fmt(b.salary)} brut · ${fmt(b.social)} de charges pour l’entreprise · ${fmt(b.ir)} d’impôt · ${fmt(b.net)} net pour vous, soit ${fmt(perYear(b.net))} net / an`:r.pay.fixed||r.pay.pct?'Dernière journée : pas assez de trésorerie ou de bénéfice pour vous payer.':'Vous ne vous versez rien ici pour l’instant.'));body.append(d);}
    body.append(el('h3',null,'💶 Dividendes et apports'));
