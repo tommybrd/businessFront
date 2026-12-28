@@ -1,5 +1,5 @@
 // Two uses of the same drawing. `pay`: the player's own pay in each business (a fixed part and a share of the profit), dividends and
-// contributions, shown inside 💳 Moi (wealth-ui.js). Otherwise, the panel of the group opened from 📊 Bilan: the accounts of each business
+// contributions, shown inside 💳 Moi (wealth-ui.js). Otherwise, the panel of the group opened from 💰 Bilan: the accounts of each business
 // (charges, pay, corporate tax), and the levels that lower charges and taxes.
 // Everything is read from and written to holding.js / finance.js.
 import {holdDraw} from './hold.js';
