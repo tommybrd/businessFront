@@ -78,6 +78,8 @@ export function settle({L,kind,s,opt,pay,carry=0,owed=0,cash=0,day=0,avg,taxRate
  b.result=r2(b.ebe-b.salary-b.social);if(b.result<0){b.carry=r2(b.carry-b.result);}else{const use=Math.min(b.carry,b.result);b.carry=r2(b.carry-use);b.taxable=r2((b.result-use)*optMult(opt,'tax'));}
  b.is=r2(corpTax(b.taxable));const isPaid=take(b.is);b.owed=r2(b.owed+b.is-isPaid);
  b.ir=r2(b.salary*taxRate(b.salary));b.net=r2(b.salary-b.ir);b.paid=r2(b.paid);return b;}
+// The pay for running the group: P: {fixed,pct} a month, profit: what the group made in the month, cash: the treasury of the HQ.
+export function groupPay(P,profit,cash,taxRate){const want=P.fixed+P.pct*pos(profit),top=Math.floor(100*pos(cash)/(1+SOCIAL)-1)/100,salary=Math.max(0,Math.min(r2(want),top)),ir=r2(salary*taxRate(salary));return {want:r2(want),salary,social:r2(salary*SOCIAL),ir,net:r2(salary-ir)};}
 // The household rate of the player: the brackets applied to the latest pay of every business together (`slips`, id → gross of its last day).
 export function householdRate(slips,id,gross){let t=gross;for(const [k,v] of Object.entries(slips??{}))if(k!==id)t+=pos(v);return t>0?incomeTax(t)/t:0;}
 // What 1 000 € of profit becomes in the player's pocket: as pay (social charges, then income tax at the marginal rate) or as dividends (corporate tax, then flat tax).

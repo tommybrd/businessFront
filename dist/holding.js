@@ -32,14 +32,21 @@ let lookS=null,lookO=null;const look=()=>{let s=null;try{s=localStorage.getItem(
 // ---- The cash book of the HQ: twelve months (90 s of play) of what came into its treasury and left it, by kind. `book` notes a movement; whatever
 // was not noted when the record is written is ordinary spending of the HQ (`qg`), so that start + movements is always the treasury.
 // int: exchanges with the businesses; net: the networks; act: ideas of the committees and answers to the competitors, paid by the HQ; open: sites and decisions of the networks; bank: loan, savings, shares; intr: interest of
-// the loan; ma: businesses and shares bought or sold; gcx: the committee of the group; div: between the HQ and the player.
-export const BOOK=['int','net','act','open','bank','intr','ma','gcx','div','qg'],BOOK_MONTH=90;
+// the loan; ma: businesses and shares bought or sold; gcx: the committee of the group; boss: the pay of the player for running the group; div: between the HQ and the player.
+export const BOOK=['int','net','act','open','bank','intr','ma','gcx','boss','div','qg'],BOOK_MONTH=90;
 const BASE_AT=new WeakMap(),newMonth=m=>({start:m,...Object.fromEntries(BOOK.map(k=>[k,0]))});
 const book=(h,k,v)=>{if(!v||!h.book)return;h.book.cur[k]+=v;const b=BASE_AT.get(h);if(b)b.known+=v;};
 const mv=(h,v,k='int')=>{h.money+=v;book(h,k,v);};
 function settleBook(h){const b=BASE_AT.get(h);if(!b||!h.book)return;const rest=h.money-b.money-b.known;if(Math.abs(rest)>1e-6)h.book.cur.qg+=rest;b.money=h.money;b.known=0;}
 function openBook(h){const B=h.book,ok=o=>o&&typeof o==='object'&&Number.isFinite(o.start),fix=o=>Object.fromEntries(['start',...BOOK].map(k=>[k,Number.isFinite(o[k])?o[k]:0]));h.book={at:Number.isFinite(B?.at)?B.at:null,cur:ok(B?.cur)?fix(B.cur):newMonth(h.money),L:(Array.isArray(B?.L)?B.L:[]).filter(ok).slice(-FIN.MONTHS).map(fix)};BASE_AT.set(h,{money:h.money,known:0});}
-function turnBook(h,clock){const B=h.book;if(B.at==null||clock<B.at)B.at=clock;if(clock-B.at<BOOK_MONTH*1000)return;settleBook(h);B.L=[...B.L,B.cur].slice(-FIN.MONTHS);B.cur=newMonth(h.money);B.at=clock;}
+function turnBook(h,clock){const B=h.book;if(B.at==null||clock<B.at)B.at=clock;if(clock-B.at<BOOK_MONTH*1000)return false;settleBook(h);B.L=[...B.L,B.cur].slice(-FIN.MONTHS);B.cur=newMonth(h.money);B.at=clock;return true;}
+// The pay of the player for running the group, besides the one of each business: a fixed amount and a share of what all of them (networks included) made in
+// their last month. The treasury of the HQ pays it every month, with its social charges, never more than it has.
+const GRP='*';
+const groupProfit=h=>ownedIds().reduce((t,id)=>{const b=h.fin.books[id];return t+(b&&!b.grace?(b.result||0)-(b.is||0):0);},0)+Object.values(h.exp.c).reduce((t,c)=>t+(c.scope?c.bk.at(-1)?.net??0:0),0);
+function myMonth(h){const F=h.fin,P=FIN.fixPay(F.pay[GRP]);if(!P.fixed&&!P.pct){delete F.slips[GRP];return;}
+ const b=FIN.groupPay(P,groupProfit(h),h.money,g=>FIN.householdRate(F.slips,GRP,g));F.slips[GRP]=b.salary;F.grp=b;if(!(b.salary>0))return;
+ mv(h,-(b.salary+b.social),'boss');F.me+=b.net;const T=F.tot;T.salary+=b.salary;T.social+=b.social;T.ir+=b.ir;note(h,GRP,-(b.salary+b.social),`💼 Votre rémunération de gestion du groupe : ${eur(b.net)} net`);}
 const write=o=>{settleBook(o);try{localStorage.setItem(KEY,JSON.stringify(o));}catch{}};
 // Reads the record, creating it (or converting the old shared account) when needed.
 // Old saves had ONE account shared by every business: it is split in equal parts between the HQ and each business that exists (their saves are rewritten at once).
@@ -53,7 +60,7 @@ function load(h=raw()){
 const hq=()=>{const r=raw(),old=r&&r.v!==VER,h=load(r);if(old)write(h);return h;};
 const note=(h,id,amount,why)=>{h.log.push([Date.now(),id,Math.round(amount),why]);if(h.log.length>40)h.log.shift();};
 // The bank's clock. The interest of the loan is paid by the treasury of the HQ.
-function night(h,clock=gameNow()){turnBook(h,clock);grpMonth(h,clock);const cheap=1-grpNow(h).loan;let less=0;AD.tick(h.aid,clock);const out=bankTick(h.bank,clock,Math.random,n=>{const cut=n-Math.round(n*cheap);less+=cut;const v=Math.max(0,Math.min(n-cut,Math.floor(h.money)));mv(h,-v,'intr');return v+cut;},()=>loanLimit(h.bank,groupRevenue()));out.cost-=less;if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,out.cost?'Intérêts du crédit':'Intérêts de l’épargne');return out;}
+function night(h,clock=gameNow()){if(turnBook(h,clock))myMonth(h);grpMonth(h,clock);const cheap=1-grpNow(h).loan;let less=0;AD.tick(h.aid,clock);const out=bankTick(h.bank,clock,Math.random,n=>{const cut=n-Math.round(n*cheap);less+=cut;const v=Math.max(0,Math.min(n-cut,Math.floor(h.money)));mv(h,-v,'intr');return v+cut;},()=>loanLimit(h.bank,groupRevenue()));out.cost-=less;if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,out.cost?'Intérêts du crédit':'Intérêts de l’épargne');return out;}
 export const holdingMoney=()=>look()?hq().money:null;
 // What the HQ may do with its treasury: pay a founding fee or an upgrade (false when it cannot afford it).
 export function spend(n){const h=hq();if(!(n>=0)||h.money<n)return false;h.money-=n;write(h);return true;}
@@ -238,7 +245,7 @@ function pathMonth(h,id,f){const p=pathOf(h,id),k=kindOf(id),v=valOf(h,id).value
 // The background runner (background.js) closes the days of the businesses it plays while they are closed.
 export function settleClosed(id,s){const h=hq(),conv=netToSites(h,id,s),done=closeBooks(h,id,s);if(done||conv)write(h);s.impl=implOf(h,id);s.mkt=viewOf(h,id,s);s.share=demandFor(h,id);s.riv=rivalView(h,id);s.gov=govView(h,id);s.aid=aidLines(h,id);if(pathSync(h,id,s))write(h);return done;}
 export function finView(){const h=hq(),F=h.fin,rows={};for(const id of ownedIds()){const o=peek(keyOf(id));{const bk=F.books[id]??o?.fin?.last??null;rows[id]={pay:FIN.fixPay(F.pay[id]),book:bk,year:FIN.yearOf(F.year[id]?.length?F.year[id]:FIN.pushYear([],bk)),cash:Math.max(0,Math.floor(stateOf(id)?.money??0)),owed:o?.fin?.owed??0,carry:o?.fin?.carry??0,charges:o?FIN.chargesOf(o,kindOf(id),F.opt,FIN.avgMonth(F.year[id],o.lastDay?.revenue)):null,exists:!!o};}}
- return {money:h.money,me:F.me,opt:F.opt,tot:F.tot,slips:F.slips,rows,cmp:FIN.compare(F.slips),rate:FIN.householdRate(F.slips,null,0)};}
+ return {money:h.money,me:F.me,opt:F.opt,tot:F.tot,slips:F.slips,rows,grp:{pay:FIN.fixPay(F.pay[GRP]),book:F.grp??null,profit:groupProfit(h)},cmp:FIN.compare(F.slips),rate:FIN.householdRate(F.slips,null,0)};}
 // The accounts of one business for its own page (bilan-ui.js), read from its live state. `own` is null while its engine is loading.
 export function bilanOf(id,s){const h=hq(),F=h.fin,f=s?.fin??{},L=(Array.isArray(F.year[id])?F.year[id]:[]).filter(b=>b&&!b.grace),k=kindOf(id),v=valOf(h,id);
  return {kind:k,months:L,year:FIN.yearOf(L),quarter:L.length?FIN.yearOf(L.slice(-3)):null,grace:!L.length&&(s?.day??1)<=FIN.GRACE,cash:Math.max(0,Math.floor(s?.money??0)),tills:Math.max(0,Math.round(cashAll(s)-Math.max(0,s?.money??0))),
@@ -267,6 +274,7 @@ function cashShares(h,id,all){const q=myPart(h,id);if(q>0)OWN.sellShares(h.own,h
 function payMe(h,gross,text){if(!(gross>0))return;OWN.dividend(h.own,h.fin,gross,text);h.fin.tot.div+=gross;h.fin.tot.flat+=gross*FIN.FLAT;}
 export function ownAct(action,k,n){const h=hq();const ok=OWN.act(h.own,h.fin,action,k,n);if(ok)write(h);return ok;}
 export function setPay(id,fixed,pct){if(!keyOf(id))return false;const h=hq();h.fin.pay[id]=FIN.fixPay({fixed,pct});write(h);return true;}
+export function setGroupPay(fixed,pct){const h=hq();h.fin.pay[GRP]=FIN.fixPay({fixed,pct});write(h);return true;}
 export function finOpt(k){if(!FIN.OPT[k])return false;const h=hq(),c=FIN.optCost(h.fin.opt,k);if(h.money<c)return false;h.money-=c;h.fin.opt[k]++;note(h,'*',-c,`📒 ${FIN.OPT[k].name} : niveau ${h.fin.opt[k]}`);write(h);return true;}
 // Dividends: the HQ pays the player out of its treasury, minus the flat tax. A contribution: the player puts own money back into the HQ (no tax).
 export function payDividend(n){const h=hq();n=Math.floor(Math.min(n,h.money));if(!(n>0))return 0;const tax=n*FIN.FLAT;mv(h,-n,'div');h.fin.me+=n-tax;h.fin.tot.div+=n;h.fin.tot.flat+=tax;note(h,'*',-n,`💶 Dividendes versés : ${Math.round(n-tax)} € net (flat tax ${Math.round(tax)} €)`);write(h);return n;}
