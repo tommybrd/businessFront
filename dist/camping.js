@@ -1,3 +1,4 @@
+import {pace} from './pace.js';
 import {hintOf} from './path.js';
 import {mountComex} from './comex-ui.js';
 import {mountDiag} from './diag-ui.js';
@@ -158,7 +159,7 @@ function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;
  if(now-hudAt>150){hudAt=now;COMEX.draw();const s=state;$('money').textContent=fmtM(s.money);$('cashwait').textContent=fmtM(s.piles[0]+s.piles[1]);$('pitches').textContent=occupied(s)+'/'+openPitches(s);
   $('traffic').textContent='×'+traffic(s).toFixed(1);$('rep').textContent='★ '+s.rep.toFixed(1);const m=avgMood(s);$('mood').textContent=m==null?'—':Math.round(m)+' %';const f=m==null?0:m/100;$('gauge').style.width=(f*100)+'%';$('gauge').style.background=f>.6?'#4fbf5a':f>.35?'#f0a830':'#e8483a';
   $('lost').textContent=s.lost+(s.lost>1?' partis':' parti');$('hint').textContent=hintOf(s,hint());$('hint').hidden=!$('hint').textContent;$('team').hidden=false;hud2();if(room.net)room.renderMulti();if(!$('equippanel').hidden)renderEquip();if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();TEAM.updateLoads($('teamlist'),state.helpers.map(h=>({id:h.id,load:ENG.workload(h),note:h.loop==='rest'?'💤 en pause':h.charging?'🔋 en charge':'mesure en cours…'})));}if(!$('reviewspanel').hidden)renderReviews();if(!$('gestionpanel').hidden)renderGestion();}
- if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
+ if(now-saveAt>3000){saveAt=now;save();}}
 // Clock, bills, current event and the report of the quarter or the year that just ended.
 function hud2(){const s=state,h=hourOf(s)%24,hh=Math.floor(h),mm=Math.floor((h-hh)*6)*10;$('clock').textContent=`${isDay(s)?(phone.matches?'':'🕐 '):'🌙 '}${hh}:${String(mm).padStart(2,'0')}`;$('day').textContent=`Épisode ${s.day} · ${SEASONS[seasonOf(s)].name.toLowerCase()}${isDay(s)?'':' · nuit'}`;document.querySelector('.brand small').textContent=`Camping du Paradis ${STAR_NAMES[s.stars-1]} · alpha`;
  const nb=s.bills.length,late=s.bills.some(b=>b.late);$('billchip').hidden=!nb;$('billchip').classList.toggle('late',late);$('bills').textContent=`🧾 ${fmtM(billsDue(s))}${late?' ⚠️':''}`;
@@ -172,4 +173,4 @@ $('multi').addEventListener('click',()=>{$('multipanel').hidden=!$('multipanel')
 for(const id of ['gestion','reviews','hands','team'])$(id).addEventListener('click',()=>$('multipanel').hidden=true);
 addEventListener('pagehide',()=>{syncMoney(state,ID);save();leave(ID);});
 window.__camping={get state(){return state},get net(){return room.net},room,scene,step:(dt,i)=>stepCamping(state,dt,i)};
-if(FIRST)room.resume();else{$('multi').hidden=true;}startBackground(ID);if(!FIRST){document.title=labelOf(ID)+' — MarketFront';const b=document.querySelector('.brand');if(b)b.firstChild.textContent=labelOf(ID).toUpperCase();}requestAnimationFrame(frame);
+if(FIRST)room.resume();else{$('multi').hidden=true;}startBackground(ID);if(!FIRST){document.title=labelOf(ID)+' — MarketFront';const b=document.querySelector('.brand');if(b)b.firstChild.textContent=labelOf(ID).toUpperCase();}pace(frame);

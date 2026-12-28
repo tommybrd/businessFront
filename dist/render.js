@@ -3,6 +3,7 @@
 // a last pass puts it all together. Labels (sprites drawn over everything) are left out of it and added at the end, untouched.
 // Drawing only: nothing here decides anything. On a machine that cannot follow, the picture gets simpler by itself (`level`).
 import * as THREE from 'three';
+import {rate,LIVE} from './pace.js';
 const KEY='marketfront-image-v1',VS='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const AO=`varying vec2 v;uniform sampler2D tDepth;uniform vec4 uView;uniform vec2 uZ,uPx;uniform float uN;
 vec3 at(vec2 p){return vec3((p-.5)*uView.xy,-(uZ.x+texture2D(tDepth,p).x*(uZ.y-uZ.x)));}
@@ -31,7 +32,7 @@ const LEVELS=[{ms:0,n:0,glow:0},{ms:2,n:8,glow:0},{ms:4,n:14,glow:1}];
 export function cinema(renderer,main){if(!renderer.capabilities?.isWebGL2||!renderer.extensions.has('EXT_color_buffer_float'))return;
  const small=matchMedia('(max-width:700px),(pointer:coarse)').matches,plain=renderer.render.bind(renderer),quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2)),flat=new THREE.Scene(),eye=new THREE.OrthographicCamera(-1,1,1,-1,0,1);quad.frustumCulled=false;flat.add(quad);
  let level=small?1:2;try{const v=localStorage.getItem(KEY);if(v!=null)level=Math.max(0,Math.min(level,+v||0));}catch{}
- const size=new THREE.Vector2(),px=new THREE.Vector2(),px2=new THREE.Vector2(),view=new THREE.Vector4(),zz=new THREE.Vector2();let shot=null,ao=null,frame=0,last=0,slow=0,seen=0;
+ const size=new THREE.Vector2(),px=new THREE.Vector2(),px2=new THREE.Vector2(),view=new THREE.Vector4(),zz=new THREE.Vector2();let turn=0,shot=null,ao=null,frame=0,last=0,slow=0,seen=0;
  const mAo=new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:AO,depthTest:false,depthWrite:false,uniforms:{tDepth:{value:null},uView:{value:view},uZ:{value:zz},uPx:{value:px2},uN:{value:12}}});
  const mOut=new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:OUT,depthTest:false,depthWrite:false,uniforms:{tColor:{value:null},tAo:{value:null},tDepth:{value:null},uPx:{value:px},uZ:{value:zz},uAo:{value:1},uGlow:{value:1}}});mOut.toneMapped=false;
  const free=()=>{shot?.depthTexture?.dispose();shot?.dispose();ao?.dispose();shot=ao=null;};
@@ -39,14 +40,14 @@ export function cinema(renderer,main){if(!renderer.capabilities?.isWebGL2||!rend
   shot=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,samples:L.ms,generateMipmaps:!!L.glow,minFilter:L.glow?THREE.LinearMipmapLinearFilter:THREE.LinearFilter,depthTexture:new THREE.DepthTexture(w,h,THREE.UnsignedIntType)});
   const k=Math.min(1,1.25/renderer.getPixelRatio());ao=new THREE.WebGLRenderTarget(Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k)),{type:THREE.UnsignedByteType,depthBuffer:false});return L;}
  // A machine that needs more than about 1/28 s per picture for a while gets a simpler one, and keeps it next time.
- function pace(){const now=performance.now(),d=now-last;last=now;if(document.hidden||d>120||d<=0)return;seen++;slow+=((d>36?1:0)-slow)*.02;if(seen>150&&slow>.7&&level>0){level--;seen=0;slow=0;free();try{localStorage.setItem(KEY,String(level));}catch{}}}
+ function pace(){const now=performance.now(),d=now-last;last=now;if(document.hidden||d>120||d<=0||rate()<LIVE)return;seen++;slow+=((d>36?1:0)-slow)*.02;if(seen>150&&slow>.7&&level>0){level--;seen=0;slow=0;free();try{localStorage.setItem(KEY,String(level));}catch{}}}
  const labels=o=>{if(o.isSprite&&o.material.depthTest===false&&o.layers.mask===1)o.layers.set(1);};
- renderer.render=(scene,camera)=>{if(scene!==main||!camera.isOrthographicCamera)return plain(scene,camera);pace();if(level===0)return plain(scene,camera);
+ renderer.render=(scene,camera)=>{if(scene!==main||!camera.isOrthographicCamera)return plain(scene,camera);pace();const map=renderer.shadowMap,every=map.autoUpdate;if(rate()>=LIVE&&turn++%2)map.autoUpdate=false;try{if(level===0)return plain(scene,camera);
   const L=targets();if(frame++%4===0)scene.traverse(labels);const mask=camera.layers.mask;camera.layers.set(0);renderer.setRenderTarget(shot);plain(scene,camera);
   px.set(1/shot.width,1/shot.height);px2.set(1/ao.width,1/ao.height);view.set((camera.right-camera.left)/camera.zoom,(camera.top-camera.bottom)/camera.zoom,0,0);zz.set(camera.near,camera.far);
   mAo.uniforms.tDepth.value=mOut.uniforms.tDepth.value=shot.depthTexture;mAo.uniforms.uN.value=L.n;quad.material=mAo;renderer.setRenderTarget(ao);plain(flat,eye);
   mOut.uniforms.tColor.value=shot.texture;mOut.uniforms.tAo.value=ao.texture;mOut.uniforms.uGlow.value=L.glow;quad.material=mOut;renderer.setRenderTarget(null);plain(flat,eye);
-  const clear=renderer.autoClear,auto=renderer.shadowMap.autoUpdate;renderer.autoClear=false;renderer.shadowMap.autoUpdate=false;camera.layers.set(1);plain(scene,camera);renderer.autoClear=clear;renderer.shadowMap.autoUpdate=auto;camera.layers.mask=mask;};
+  const clear=renderer.autoClear,auto=renderer.shadowMap.autoUpdate;renderer.autoClear=false;renderer.shadowMap.autoUpdate=false;camera.layers.set(1);plain(scene,camera);renderer.autoClear=clear;renderer.shadowMap.autoUpdate=auto;camera.layers.mask=mask;}finally{map.autoUpdate=every;}};
  renderer.userData={...(renderer.userData??{}),image:()=>level};return free;}
 // The scene is smoothed in its own image: a second smoothing of the canvas would only cost memory, except for the plainest picture.
 export const smoothCanvas=()=>{try{return localStorage.getItem(KEY)==='0';}catch{return false;}};

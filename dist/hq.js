@@ -1,4 +1,5 @@
 import './mobile.js';
+import {pace} from './pace.js';
 import {startBackground} from './background.js';
 import {createHq,loadHq,KEY,moveHq,spotAt,roomsOf,arriveFrom,foundCompany,closeCompany,choices,freeSlot,nextId,expandHq,expandCost,slotsOf,buyControl,controlCost,CONTROL,companyRows,alerts,forecast,isFounded,SLOTS} from './hq-engine.js';
 import {createHqScene} from './hq-scene.js';
@@ -177,8 +178,8 @@ let hudAt=0;function hud(now){if(now-hudAt<250)return;hudAt=now;refreshRows(now)
  if(!$('globalpanel').hidden&&now-gAt>2500){gAt=now;renderGlobal(false);}if(bankUi.isOpen)bankUi.draw();if(buyUi.isOpen)buyUi.draw();if(maUi.isOpen)maUi.draw();if(finUi.isOpen)finUi.draw();if(boardUi.isOpen)boardUi.draw();if(pathUi.isOpen)pathUi.draw();if(now-beatAt>4000){beatAt=now;heartbeat();}}
 let beatAt=0;
 let gAt=0,last=performance.now(),saveAt=0;
-function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;moving=moveHq(S,dt,input());updateSpot(dt);scene.update(dt);hud(now);if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
+function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;moving=moveHq(S,dt,input());updateSpot(dt);scene.update(dt);hud(now);if(now-saveAt>3000){saveAt=now;save();}}
 addEventListener('pagehide',save);
 window.__hq={get state(){return S},scene,rows:()=>rows,found:(kind,slot)=>foundCompany(S,kind,spend,slot),expand:()=>expandHq(S,spend),open:openGlobal,openBank,openBuy,openMa,openFin,openOwn,openBoard,openPath,pilot};
 mountIdeas({place:()=>'QG',tag:'QG',more:()=>({group:rows.map(r=>r.started?`${r.name} jour ${r.day??1}`:`${r.name} pas ouverte`)})});
-startBackground(null);requestAnimationFrame(frame);
+startBackground(null);pace(frame);

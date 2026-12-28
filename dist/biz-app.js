@@ -1,3 +1,4 @@
+import {pace} from './pace.js';
 import {hintOf} from './path.js';
 import {mountComex} from './comex-ui.js';
 import {DIAG_CSS,DIAG_ICON,drawDiag} from './diag-ui.js';
@@ -54,7 +55,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  const canvas=document.getElementById('arcade'),phone=matchMedia('(max-width:600px)'),$=id=>document.getElementById(id);
  const root=el('div');document.body.append(root);
  const fmt=v=>fmtN(v);
- root.innerHTML=`<div class="brand">${game.name.toUpperCase()}<small>${game.tagline} · alpha · ZQSD / doigt</small></div>
+ root.innerHTML=`<div class="brand">${game.name.toUpperCase()}<small>${game.tagline} · alpha · ZQSD / flèches / doigt</small></div>
  <div class="hud" id="hud"><div class="chip money" title="Caisse de cette entreprise (l’argent du groupe est au QG)"><small>Caisse</small><b id="money">0 €</b></div><div class="chip growth" id="growth"><small>Croissance</small><b>à venir</b></div><div class="chip" title="Une journée dure 90 secondes"><small id="daylabel">Jour 1</small><div class="gauge"><i id="daygauge"></i></div></div></div>
  <div id="hint" hidden></div><button id="reset">↺ Recommencer</button><div id="report" hidden aria-live="polite"></div>
  <div id="dock">${(game.panels??[]).map(p=>`<button id="b-${p.id}" title="${p.title}">${p.icon}<span> ${p.label}</span></button>`).join('')}<button id="up">${game.upgradesTitle.split(' ')[0]}<span> ${game.upgradesTitle.split(' ').slice(1).join(' ')}</span></button>${game.diagnostics?`<button id="diag" title="Diagnostic" aria-label="Diagnostic">${DIAG_ICON}<span> Diagnostic</span></button>`:''}<button id="team" title="${game.team?.title??'Équipe'}">🤖<span> Équipe</span></button></div>
@@ -134,11 +135,11 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  const buyer=makeTileBuyer(game);
  function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;const v=rate();play(state,dt,v,(s,d)=>game.step(s,d,input()));if(v&&buyer.step(state,dt)){upKey='';if(!card.hidden)showCard();}scene.tiles?.(buyer);if(now-holdAt>500){holdAt=now;syncMoney(state,game.id);}scene.update(v?dt:0);
   if(now-hudAt>150){hudAt=now;hud();{const sh=innerWidth>900&&((game.span&&!card.hidden)||(game.panels??[]).some(p=>p.shift&&!$('p-'+p.id).hidden))?'translateX(-190px)':'';if(canvas.style.transform!==sh)canvas.style.transform=sh;}if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();loads();}drawOwn();COMEX.draw();if(!$('uppanel').hidden)renderUp();if(!$('diagpanel').hidden)renderDiag();if(game.act)drawCards();}
-  if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
+  if(now-saveAt>3000){saveAt=now;save();}}
  // Two taps to restart (no browser dialog, which embedded pages cannot show).
  const resetLabel=()=>phone.matches?'↺':'↺ Recommencer';$('reset').textContent=resetLabel();let armed=0;
  $('reset').addEventListener('click',()=>{const b=$('reset');if(performance.now()-armed>3000){armed=performance.now();b.textContent=phone.matches?'Encore ?':'Touchez encore pour recommencer';setTimeout(()=>{if(performance.now()-armed>=2900){armed=0;b.textContent=resetLabel();}},3000);return;}
   armed=0;b.textContent=resetLabel();state=game.create();scene.reset();if(game.act)closeCard();teamKey=upKey='';save();});
  addEventListener('pagehide',()=>{syncMoney(state,game.id);save();leave(game.id);});
  window.__biz={get state(){return state},scene,game,step:(dt,i)=>game.step(state,dt,i)};
- startBackground(game.id);requestAnimationFrame(frame);}
+ startBackground(game.id);pace(frame);}
