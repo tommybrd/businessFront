@@ -95,7 +95,7 @@ const labels=()=>{$('team').textContent=phone.matches?'🤖':'🤖 Équipe';$('u
 $('hands').addEventListener('click',()=>{$('handspanel').hidden=!$('handspanel').hidden;$('teampanel').hidden=true;scene.setShowMissions(false);renderPicks();});$('handsclose').addEventListener('click',()=>$('handspanel').hidden=true);
 $('empty').addEventListener('click',doEmpty);$('pickall').addEventListener('click',()=>{doPick('all');renderPicks();});$('picknone').addEventListener('click',()=>{doPick('none');renderPicks();});
 labels();
-mountDiag({after:$('gestion'),read:()=>({...arcadeDiag(state,ENG),gov:state.gov?.cx}),onOpen:()=>scene.setShowMissions(false)});
+mountDiag({after:$('gestion'),read:()=>({...arcadeDiag(state,ENG),gov:state.gov?.cx,aid:state.aid}),onOpen:()=>scene.setShowMissions(false)});
 const BILAN=mountBilan({after:$('gestion'),id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
 mountRivals({id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
 let last=performance.now(),saveAt=0,hudAt=0,holdAt=0,meAt=-1e9;

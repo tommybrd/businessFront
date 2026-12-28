@@ -5,6 +5,7 @@ import * as HO from './holding.js';
 import * as MK from './market.js';
 import * as RV from './rivals.js';
 import {TR,OLD,ageState,PROM} from './path.js';
+import * as AD from './aid.js';
 import {engineOf,actOn,playSave} from './background.js';
 import {kindOf,keyOf,labelOf,iconOf} from './instances.js';
 import {sites as branches} from './biz-kit.js';
@@ -49,6 +50,11 @@ function pathRows(V,out){for(const [id,r] of Object.entries(V.rows)){const X=r.p
   if(p.mode&&X.known&&X.left<3)out.push({id:'run:'+id,b:id,i:'🏦',lvl:'red',t:`${nm} : la réserve se vide`,sub:X.left<1?'Moins d’un mois devant elle':`${Math.floor(X.left)} mois devant elle`,v:usd(X.cash),vs:X.hqPays?'au QG':'en caisse',pick:[[0,0]],d:'Elle accélère, et dépense plus qu’elle ne gagne.',no:'Sans réponse : la caisse sera vide, et les charges ne seront plus payées.',
     o:[{t:'Consolider',s:'La croissance s’arrête, la caisse se remplit',v:'',run:go('mode0',`${nm} consolide.`)},...(X.canRaise?[{t:'Lever 10 %',s:`Promesse : doubler les recettes en ${PROM.months/12} ans`,v:'+'+usd(X.raise),run:go('raise',`${nm} a levé des fonds.`)}]:[])]});
   if(ageState(p.age)===2){const mine=!X.hqPays&&X.till>=X.renew,off=!mine&&V.money<X.renew;out.push({id:'offer:'+id+':'+p.gen,b:id,i:'✨',lvl:'am',t:`${T.what} : c’est dépassé`,sub:nm,v:usd(X.renew),vs:'à renouveler',pick:[[0,mine?0:X.renew]],d:'Des clients partent chaque mois, et les avis en parlent.',no:'',o:[{t:'Renouveler',s:mine?'Payé par sa caisse':'Payé par le QG',v:usd(X.renew),off,run:go('renew',`${T.what} : génération ${p.gen+1}.`)}]});}}}
+// A business that could work for the others and has never been asked to: one suggestion at a time, once each.
+function aidRows(V,out){if(Object.keys(V.rows).length<2)return;const A=HO.aidView(),{a,rev,give}=A;if(V.m.no.filter(x=>String(x).startsWith('aid:')).length>=AD.KINDS.length)return;
+ for(const k of ['tube','logi','saas','btp','bakery']){const L=rev[k]>0&&!a.g[k]&&!V.m.no.includes('aid:'+k)?AD.could(k,rev):[];if(!L.length)continue;const id=Object.keys(V.rows).find(x=>kindOf(x)===k),need=AD.AID[k].works?0:L.reduce((t,x)=>t+AD.AID[k].need*rev[x],0),r=AD.AID[k].works?.2:AD.KEEP.find(r=>r&&r*rev[k]>=need)??AD.KEEP.at(-1);if(!id||(V.rows[id].o?.day??0)<6)continue;
+  out.push({id:'aid:'+k,b:id,i:AD.AID[k].i,lvl:'ok',t:`${labelOf(id)} peut aider le groupe`,sub:AD.AID[k].d,v:`${L.length}`,vs:L.length>1?'entreprises':'entreprise',pick:[[0,0]],d:`Chez les autres : ${AD.PROMISE[k]}${AD.AID[k].works?'':', si sa capacité suffit'}. En échange, elle vend un peu moins à ses propres clients. Réglable dans l’onglet 🧩 Entraide.`,no:'',
+   o:[{t:`Réserver ${Math.round(r*100)} % de son travail`,s:AD.AID[k].works?'Perte de ventes seulement quand elle travaille pour vous':`${usd(AD.LOSS*Math.min(need,r*rev[k]))} de ventes en moins par an chez elle`,v:'',run:()=>HO.aidSet(k,r)&&`${labelOf(id)} travaille aussi pour le groupe.`},{t:'Non merci',s:'Possible plus tard dans l’onglet Entraide',v:'',run:()=>{HO.pilotNote({no:'aid:'+k});return `${labelOf(id)} garde tout pour ses clients.`;}}]});return;}}
 const BY={
  arcade(V,id,s,out){if(!Array.isArray(s.dirt)||!s.notes||s.day<2)return;const c=cleanliness(s),g=topGripe(s),L=washLevel(s);if(c>=55||rest[id]>Date.now())return;const p=washPrice(s);
   out.push({id:'dirt:'+id+':'+L,b:id,i:'🧽',lvl:'am',t:g?.k==='clean'?'Les clients se plaignent du sol':'Le sol est sale',sub:g?.k==='clean'?`${Math.round(g.share*100)} % des clients récents`:`Propre à ${c} %`,v:c+' %',vs:'propreté',pick:[[0,p]],d:`Le sol est propre à ${c} %. Le contrôle d’hygiène demande ${CLEAN_OK} %, et la propreté compte pour un quart des avis.`,no:'',
@@ -84,7 +90,7 @@ export const rivalLoss=(V,kind)=>RV.lossDay(V.r,kind,V.tr[kind]?.D??0);
 export const lossOf=(V,id)=>{const k=kindOf(id),D=V.tr[k]?.D??0;return D>0?rivalLoss(V,k)*dayRev(V,id)/D:0;};
 const sites=id=>{const s=HO.liveState(id)??(()=>{try{return JSON.parse(localStorage.getItem(keyOf(id)));}catch{return null;}})();return (s?.sites??[]).filter(Boolean).length;};
 const RANK={red:0,am:1,ok:2};
-export function decisions(V){const out=[];rivalRows(V,out);marketRows(V,out);billRows(V,out);cashRows(V,out);pathRows(V,out);for(const [id,r] of Object.entries(V.rows))if(r.o)try{BY[kindOf(id)]?.(V,id,r.o,out);}catch{}
+export function decisions(V){const out=[];rivalRows(V,out);marketRows(V,out);billRows(V,out);cashRows(V,out);pathRows(V,out);aidRows(V,out);for(const [id,r] of Object.entries(V.rows))if(r.o)try{BY[kindOf(id)]?.(V,id,r.o,out);}catch{}
  for(const d of out)d.late=(late[d.id]??0)>Date.now()-120000;
  return out.sort((a,b)=>a.late-b.late||RANK[a.lvl]-RANK[b.lvl]||(a.left??1e9)-(b.left??1e9));}
 // Runs a choice and remembers it under « Réglé ». Returns the text shown to the player.

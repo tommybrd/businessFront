@@ -100,7 +100,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
    if(u.cancel){const c=el('button','stop','Résilier');c.type='button';c.onclick=()=>{if(game.buy(S,u.cancel)){upKey='';renderUp();}};col.append(c);}
    d.append(tx,col);box.append(d);}}
  // ---- Diagnostic panel: what the business can sell right now ----
- function renderDiag(){if(game.diagnostics)drawDiag($('diagbody'),{...game.diagnostics(state),gov:state.gov?.cx});}
+ function renderDiag(){if(game.diagnostics)drawDiag($('diagbody'),{...game.diagnostics(state),gov:state.gov?.cx,aid:state.aid});}
  const panels=['teampanel','uppanel','diagpanel',...(game.panels??[]).map(p=>'p-'+p.id)],closeAll=except=>{for(const id of panels)if(id!==except)$(id).hidden=true;scene.setShowMissions(!$('teampanel').hidden);};
  $('team').addEventListener('click',()=>{const p=$('teampanel');closeAll('teampanel');p.hidden=!p.hidden;scene.setShowMissions(!p.hidden);teamKey='';renderTeam();loads();});$('teamclose').addEventListener('click',()=>{$('teampanel').hidden=true;scene.setShowMissions(false);});
  if(game.diagnostics){$('diag').addEventListener('click',()=>{const p=$('diagpanel');closeAll('diagpanel');p.hidden=!p.hidden;if(!p.hidden)renderDiag();});$('diagclose').addEventListener('click',()=>$('diagpanel').hidden=true);}

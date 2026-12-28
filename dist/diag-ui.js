@@ -11,6 +11,7 @@ export function drawDiag(box,D){const y=box.parentElement?.scrollTop??0;box.text
  for(const r of D.rows){const d=el('div','dr '+r.status),top=el('div','top');top.append(el('span',null,`${r.icon} ${r.label}`),el('span',null,r.value));d.append(top);if((r.fill??r.ratio)!=null){const bar=el('div','dbar'),i=el('i');i.style.width=Math.min(100,Math.round((r.fill??r.ratio)*100))+'%';bar.append(i);d.append(bar);}
   if(r.staff!=null)d.append(el('div','who',r.staff?`🤖 ${r.staff} au poste`:'⚠️ personne au poste'));d.append(el('small',null,r.note));box.append(d);}
  if(D.gov?.length){box.append(el('div','dgrp','👔 Votre comex'));for(const [i,who,what] of D.gov){const d=el('div','dr'),top=el('div','top');top.append(el('span',null,`${i} ${who}`));d.append(top,el('small',null,what));box.append(d);}}
+ if(D.aid?.length){box.append(el('div','dgrp','🧩 Entraide du groupe'));for(const [i,who,what] of D.aid){const d=el('div','dr'),top=el('div','top');top.append(el('span',null,`${i} ${who}`));d.append(top,el('small',null,what));box.append(d);}}
  if(D.list?.length){box.append(el('div','grp',D.listTitle??'Liste'));for(const r of D.list){const d=el('div','dr'),top=el('div','top');top.append(el('span',null,r.label),el('span',null,r.value));d.append(top,el('small',null,r.note));box.append(d);}}
  if(box.parentElement)box.parentElement.scrollTop=y;}
 // read(): the diagnosis of the moment. The button sits right after `after` in the dock; opening it closes the other panels, and the other way round.

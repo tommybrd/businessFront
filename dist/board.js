@@ -71,7 +71,7 @@ export const gains=(c,rev)=>ALL.reduce((t,k)=>t+seatShare(c,k),0)*pos(rev);
 // What it does in the business. `save` (finances, operations and the managing director) is taken off the charges, as a share of the turnover. The
 // engines read the rest in `s.gov`: more demand (sales), faster robots (operations), better reviews and more spent on each sale (quality). A sale
 // more leaves what remains of it after purchases, rent and upkeep, so the sales grow by more than the gain that is announced.
-const left=kind=>{const F=FIXED[kind]??FIXED.arcade;return Math.max(.3,1-F.buy-F.fix-F.mach);};
+export const left=kind=>{const F=FIXED[kind]??FIXED.arcade;return Math.max(.3,1-F.buy-F.fix-F.mach);};
 // What it does to the sites of a network (`cx` of expand.js). pay: the part of its salaries the network bears.
 export function netEffects(c,kind,rev,pay){if(!Object.keys(c.comex).length)return null;const e=effects(c,kind),k=reach(rev);return {s:r3(1+(e.share-1+e.sale-1)*k),sv:Math.round(e.save*k*1e4)/1e4,ex:left(kind),pay:Math.round(pay),dg:c.comex.dg?1:0};}
 export function effects(c,kind){const b=boost(c),x=k=>share0(c,k,c.comex[k])*b/left(kind),dg=c.comex.dg;
