@@ -22,7 +22,7 @@ import {mountPilot} from './pilot-ui.js';
 import {mountIdeas} from './ideas-ui.js';
 import {GOODS,STORES,daysOf} from './market.js';
 import {holdDraw} from './hold.js';
-import {groupHtml,signsOf,seatOf,CSS as groupCss} from './group-bilan.js';
+import {groupHtml,signsOf,seatOf,balanceAll,CSS as groupCss} from './group-bilan.js';
 import {groupBooks} from './holding.js';
 let ownCache=null,ownAtT=-1e9;const ownNow=()=>{const n=performance.now();if(n-ownAtT>400){ownAtT=n;const v=ownView();ownCache={goods:Object.fromEntries(Object.entries(v.o.goods).map(([k,g])=>[k,g.l])),log:v.o.log,fortune:v.fortune,line:'Fortune personnelle '+fmtM(v.fortune)};}return ownCache;};
 let logCache=[],logAt=0;const logNow=()=>{const n=performance.now();if(n-logAt>500){logAt=n;logCache=ledger();}return logCache;};
@@ -44,7 +44,10 @@ function buyLine(){const now=performance.now();if(now-buyAt>2000){buyAt=now;try{
 let stAt=-1e9,stVal=null,pilot=null;const dayTxt=d=>d<.95?'moins d’un jour':`${Math.round(d)} jour${Math.round(d)>1?'s':''}`;
 function storesNow(){const now=performance.now(),V=pilot?.view();if(V&&now-stAt>500){stAt=now;const res=Object.keys(V.m.res).map(k=>[k,Math.min(99,daysOf(V.m,k,V.uses[k]??0))]).filter(x=>x[1]>0),line=t=>res.filter(([k])=>GOODS[k].st===t).map(([k,d])=>`${GOODS[k].i} ${dayTxt(d)}`).join(' · ')||'vide';stVal={res:Object.fromEntries(res),lv:V.m.lv,lines:Object.fromEntries(Object.keys(STORES).map(t=>[t,line(t)]))};}return stVal;}
 // The year of a business on its sign: the same figures as in 💰 Bilan.
-let sgAt=-1e9,sgVal={};const yearOfRoom=r=>{const n=performance.now();if(n-sgAt>1500){sgAt=n;try{sgVal=signsOf(groupBooks());}catch{}}return sgVal[r.id];};
+let sgAt=-1e9,sgVal={},cashVal=null;const readBooks=()=>{const n=performance.now();if(n-sgAt>1500){sgAt=n;try{const G=groupBooks();sgVal=signsOf(G);cashVal=balanceAll(G).cash-Math.max(0,G.money);}catch{}}};
+const yearOfRoom=r=>{readBooks();return sgVal[r.id];};
+// The cash of the whole group, as in 💰 Bilan › Cash: the tills and what is on its way (read with the books), plus the treasury of the moment.
+const groupCash=m=>{readBooks();return cashVal==null?null:cashVal+Math.max(0,m);};
 const scene=createHqScene($('hq'),()=>S,()=>({moving,own:ownNow(),log:logNow(),console:'Valorisation '+fmt(netWorth0),bank:'Épargne · crédit · bourse',buy:buyLine(),stores:storesNow(),ma:maLine(),board:boardNow(),rooms:Object.fromEntries(rows.map(r=>[r.id,{line:line(r),started:r.started,money:r.money,workers:r.workers,down:r.down,late:r.late,tag:tagNow()[r.id],year:yearOfRoom(r),scale:SCALES[expNow()[kindOf(r.id)]?.scope??0].n.toLowerCase()}]))}));
 let netWorth0=0;
 // What the M&A counter shows: the value of the group's businesses and the deals waiting.
@@ -106,6 +109,8 @@ function renderControl(body){refreshRows(performance.now());const W=netWorth(),C
   if(done)d.append(el('span','Installé'));else if(next){const b=el('button',fmt(controlCost(i)),'btn');b.disabled=(holdingMoney()??0)<controlCost(i);b.onclick=()=>{if(buyControl(S,spend)){save();renderGlobal();}};d.append(b);}else d.append(el('span','—'));body.append(d);});}
 function openGlobal(){boardUi?.close();expUi?.close();$('foundpanel').hidden=true;$('globalpanel').hidden=false;renderGlobal();}
 $('global').addEventListener('click',()=>{if($('globalpanel').hidden)openGlobal();else $('globalpanel').hidden=true;});$('globalclose').addEventListener('click',()=>$('globalpanel').hidden=true);
+// The cash chip opens the accounts on their « Cash » tab (through the button of the dock, which closes the other panels).
+const cashTap=()=>{const p=$('globalpanel'),on=!p.hidden&&gTab==='cash';gTab='cash';if(on||p.hidden)$('global').click();else renderGlobal();};$('cashchip').addEventListener('click',cashTap);$('cashchip').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cashTap();}});
 // ---- Bank: transfers, savings and loan, market (bank panel) ----
 const bankUi=mountBank({panel:$('bankpanel'),tabs:$('banktabs'),body:$('bankbody'),onChange:()=>{hudAt=0;}});
 const openBank=tab=>{expUi?.close();$('globalpanel').hidden=true;$('foundpanel').hidden=true;buyUi.close();maUi.close();finUi.close();boardUi?.close();bankUi.open(tab);};
@@ -171,7 +176,7 @@ function hint(){if(msg&&performance.now()-msgAt<5000)return msg;const sp=spot,r=
  if(r)return `Restez sur la porte pour entrer chez ${r.name}.`;
  if(S.rooms.includes(null))return 'Marchez jusqu’à une porte pour entrer dans une entreprise, ou jusqu’au chantier pour en fonder une nouvelle.';
  return 'Chaque porte mène à une entreprise ; le bouton 🏛️ QG de chacune vous ramène ici. La banque est à gauche du hall, les achats à droite, votre propriété tout à gauche.';}
-let hudAt=0;function hud(now){if(now-hudAt<250)return;hudAt=now;refreshRows(now);netWorth0=netWorth();const m=holdingMoney()??0;$('money').textContent=fmt(m);$('worth').textContent=fmt(netWorth0);$('me').textContent=fmt(myMoney());$('count').textContent=`${rows.length}/${slotsOf(S)}`;$('hint').textContent=hint();
+let hudAt=0;function hud(now){if(now-hudAt<250)return;hudAt=now;refreshRows(now);netWorth0=netWorth();const m=holdingMoney()??0;$('money').textContent=fmt(m);{const c=groupCash(m);$('cash').textContent=c==null?'…':fmt(c);}$('worth').textContent=fmt(netWorth0);$('me').textContent=fmt(myMoney());$('count').textContent=`${rows.length}/${slotsOf(S)}`;$('hint').textContent=hint();
  // On a phone the hint and the action button share the bottom of the screen: the hint sits above the button.
  {const h=$('hint').style;if(innerWidth<=600&&!$('enter').hidden)h.setProperty('bottom',`${Math.round(innerHeight-$('enter').getBoundingClientRect().top+8)}px`,'important');else h.removeProperty('bottom');}
  if(!$('globalpanel').hidden&&now-gAt>2500){gAt=now;renderGlobal(false);}if(bankUi.isOpen)bankUi.draw();if(buyUi.isOpen)buyUi.draw();if(maUi.isOpen)maUi.draw();if(finUi.isOpen)finUi.draw();if(boardUi.isOpen)boardUi.draw();if(expUi.isOpen)expUi.draw();if(pathUi.isOpen)pathUi.draw();if(now-beatAt>4000){beatAt=now;heartbeat();}}
