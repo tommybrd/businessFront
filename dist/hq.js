@@ -90,9 +90,9 @@ function chart(){const H=groupHistory();if(H.length<2)return el('p','Les points 
 let gTab='res',gPer='an',gCo=null,gHtml='';const gHeld=holdDraw($('globalpanel'));document.head.append(Object.assign(document.createElement('style'),{textContent:groupCss}));
 const unitName=u=>u.net_?`Réseau ${INFO[u.kind].name}`:labelOf(u.id,S.names);
 const seatNow=G=>seatOf({slots:slotsOf(S),slot0:SLOTS,control:S.control,costs:{slot:i=>expandCost({slots:SLOTS+i}),control:controlCost}},G.bank,G.mkt,G.opt,G.riv);
-function renderGlobal(force=true){if(!force&&gHeld())return;const body=$('globalbody');const G=groupBooks(),html=groupHtml({G,seat:seatNow(G),worth:netWorth(),tab:gTab,per:gPer,co:gCo,name:unitName,icon:u=>u.net_?'🌍':iconOf(u.id),href:u=>u.net_?netHref(u.kind):hrefOf(COMPANIES.find(c=>c.id===u.kind).href,u.id)});
+function renderGlobal(force=true){if(!force&&gHeld())return;const body=$('globalbody');const G=groupBooks(),html=groupHtml({G,seat:seatNow(G),worth:netWorth(),tab:gTab,per:gPer,co:gCo,name:unitName,icon:u=>u.net_?'🌍':iconOf(u.id),href:u=>u.net_?netHref(u.kind):hrefOf(COMPANIES.find(c=>c.id===u.kind).href,u.id)})+(gTab==='ctl'?'':'<h3>Aller plus loin</h3><div class="btns"><button type="button" data-gfin="books">📊 Charges de chaque entreprise</button><button type="button" data-gfin="opt">📒 Réduire charges et impôts</button></div>');
  if(gTab!=='ctl'&&html===gHtml&&!force)return;gHtml=html;const top=$('globalpanel').scrollTop;body.innerHTML=html;if(gTab==='ctl')renderControl(body);$('globalpanel').scrollTop=top;}
-$('globalbody').addEventListener('click',e=>{const b=e.target.closest('[data-gtab],[data-gper],[data-gco]');if(!b)return;const d=b.dataset;if(d.gtab){gTab=d.gtab;$('globalpanel').scrollTop=0;}else if(d.gper)gPer=d.gper;else gCo=gCo===d.gco?null:d.gco;renderGlobal();
+$('globalbody').addEventListener('click',e=>{const b=e.target.closest('[data-gtab],[data-gper],[data-gco],[data-gfin]');if(!b)return;const d=b.dataset;if(d.gfin){openFin(d.gfin);return;}if(d.gtab){gTab=d.gtab;$('globalpanel').scrollTop=0;}else if(d.gper)gPer=d.gper;else gCo=gCo===d.gco?null:d.gco;renderGlobal();
  const k=d.gtab?`[data-gtab="${d.gtab}"]`:d.gper?`[data-gper="${d.gper}"]`:`[data-gco="${d.gco}"]`;$('globalbody').querySelector(k)?.focus({preventScroll:true});});
 // The tools of the control room: history, alerts, forecast, and the levels that open them.
 function renderControl(body){refreshRows(performance.now());const W=netWorth(),C=S.control;
@@ -118,7 +118,7 @@ const maUi=mountMa({panel:$('mapanel'),tabs:$('matabs'),body:$('mabody'),onChang
  adopt:(kind,name)=>{const id=foundCompany(S,kind,()=>true,freeSlot(S),name);if(id){save();flash(`🎉 ${labelOf(id,S.names)} rejoint le groupe : entrez par sa porte.`);}return id;},
  sold:(id,got)=>{const n=labelOf(id,S.names);closeCompany(S,id);save();rowsAt=-9;flash(`🤝 ${n} cédée : +${fmt(got)} au QG. Son bureau est libre.`);}}});
 const openMa=tab=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();expUi?.close();buyUi.close();finUi.close();boardUi?.close();maUi.open(tab);};
-// ---- Pay, charges and taxes: the player's own pay in each business, dividends, the accounts of each day, optimisation (pay panel) ----
+// ---- Charges and taxes: the accounts of each business, optimisation (opened from 📊 Bilan; the player's pay is in 💳 Moi) ----
 const finUi=mountFin({panel:$('finpanel'),tabs:$('fintabs'),body:$('finbody'),onChange:()=>{hudAt=0;}});
 const openFin=tab=>{boardUi?.close();$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();expUi?.close();buyUi.close();maUi.close();finUi.open(tab);};
 // ---- Shareholders and committee of each business (👔 Direction, or the table right of the hall) ----
@@ -133,12 +133,12 @@ $('pathbtn').addEventListener('click',()=>{if(pathUi.isOpen)pathUi.close();else 
 $('expbtn').addEventListener('click',()=>{if(expUi.isOpen)expUi.close();else openExp();});$('expclose').addEventListener('click',()=>expUi.close());
 const openBoard=id=>{pilot.close();ownUi.close();$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();expUi?.close();buyUi.close();maUi.close();finUi.close();boardUi.open(typeof id==='string'?id:undefined);};
 $('boardbtn').addEventListener('click',()=>{if(boardUi.isOpen)boardUi.close();else openBoard();});$('boardclose').addEventListener('click',()=>boardUi.close());
-// ---- The player's own wealth: investments, flats to let, way of life (chip 💳 Moi, or the estate left of the hall) ----
-const ownUi=mountOwn({chip:$('me').closest('.chip'),openPay:()=>openFin('pay'),onChange:()=>{hudAt=0;ownAtT=-1e9;},onOpen:()=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();expUi?.close();buyUi.close();maUi.close();finUi.close();boardUi?.close();}});
-const openOwn=t=>{pilot.close();ownUi.open(t);};$('dock').addEventListener('click',()=>{ownUi.close();pilot.close();});$('me').closest('.chip').addEventListener('click',()=>pilot.close());
+// ---- The player's own wealth: investments, flats to let, way of life, pay (button and chip 💳 Moi, or the estate left of the hall) ----
+const ownUi=mountOwn({chip:$('me').closest('.chip'),pay:(panel,body)=>mountFin({panel,body,pay:true,onChange:()=>{hudAt=0;}}),onChange:()=>{hudAt=0;ownAtT=-1e9;},onOpen:()=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();expUi?.close();buyUi.close();maUi.close();finUi.close();boardUi?.close();}});
+const openOwn=t=>{pilot.close();ownUi.open(t);};$('dock').addEventListener('click',e=>{if(!e.target.closest('#mebtn'))ownUi.close();pilot.close();});$('mebtn').addEventListener('click',()=>{if(ownUi.isOpen)ownUi.close();else openOwn();});$('me').closest('.chip').addEventListener('click',()=>pilot.close());
 // ---- « Piloter »: decisions of the group, raw materials and reserves, businesses (pilot-ui.js) ----
 pilot=mountPilot({button:$('pilbtn'),session:()=>{try{return JSON.parse(sessionStorage.getItem('mf-room'))?.code??null;}catch{return null;}},onOpen:()=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();expUi?.close();buyUi.close();maUi.close();finUi.close();boardUi?.close();ownUi.close();}});
-$('finbtn').addEventListener('click',()=>{if(finUi.isOpen)finUi.close();else openFin();});$('finclose').addEventListener('click',()=>finUi.close());
+$('finclose').addEventListener('click',()=>finUi.close());
 $('mabtn').addEventListener('click',()=>{if(maUi.isOpen)maUi.close();else openMa();});$('maclose').addEventListener('click',()=>maUi.close());
 $('buybtn').addEventListener('click',()=>{if(buyUi.isOpen)buyUi.close();else openBuy();});$('buyclose').addEventListener('click',()=>buyUi.close());
 $('bankbtn').addEventListener('click',()=>{if(bankUi.isOpen)bankUi.close();else openBank();});$('bankclose').addEventListener('click',()=>bankUi.close());

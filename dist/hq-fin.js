@@ -1,5 +1,6 @@
-// The pay & taxes panel of the HQ: the player's own pay in each business (a fixed part and a share of the profit), dividends and the
-// player's own account, the accounts of each business's last day (charges, pay, corporate tax), and the levels that lower charges and taxes.
+// Two uses of the same drawing. `pay`: the player's own pay in each business (a fixed part and a share of the profit), dividends and
+// contributions, shown inside 💳 Moi (wealth-ui.js). Otherwise, the panel of the group opened from 📊 Bilan: the accounts of each business
+// (charges, pay, corporate tax), and the levels that lower charges and taxes.
 // Everything is read from and written to holding.js / finance.js.
 import {holdDraw} from './hold.js';
 import {finView,setPay,finOpt,payDividend,contribute} from './holding.js';
@@ -7,21 +8,21 @@ import {kindOf,labelOf,iconOf} from './instances.js';
 import {OPT,optCost,optMult,SOCIAL,FLAT,IS,FIXED,perYear,perDay} from './finance.js';
 import {money as fmt} from './money.js';
 const el=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
-const TABS=[['pay','💼 Ma paie'],['books','📊 Comptes'],['opt','📒 Optimiser']];
+const TABS=[['books','📊 Comptes'],['opt','📒 Optimiser']];
 const nameOf=id=>`${iconOf(id)} ${labelOf(id)}`,pct=v=>Math.round(v*100)+' %',pc=v=>Number.isFinite(v)?(v*100).toLocaleString('fr-FR',{maximumFractionDigits:Math.abs(v)<.1?1:0})+' %':'—';
 const FIXES=[0,12e3,24e3,36e3,50e3,75e3,100e3,150e3,250e3,500e3,1e6,2.5e6,5e6,10e6],SHARES=[0,.05,.1,.15,.2,.3,.4,.5];
-export function mountFin({panel,tabs,body,onChange}){let tab='pay',key='',cash={};
+export function mountFin({panel,tabs,body,onChange,pay=false}){let tab=pay?'pay':'books',key='',cash={};
  // The cash moves all the time: its lines are refreshed in place, without rebuilding the panel (which would lose the scroll position).
  const groupCash=V=>Object.values(V.rows).reduce((t,r)=>t+r.cash,0),putCash=V=>{for(const [id,e] of Object.entries(cash)){const t=id==='*'?`${fmt(groupCash(V)+V.money)} · dont QG ${fmt(V.money)}`:fmt(V.rows[id]?.cash??0);if(e.textContent!==t)e.textContent=t;}};
  const held=holdDraw(panel),draw=force=>{if(!force&&held())return;const V=finView(),k=JSON.stringify([tab,Math.floor(V.money),Math.floor(V.me),V.opt,Object.values(V.rows).map(r=>[r.pay,r.book?.day,r.owed,r.year?.n])]);if(!force&&k===key){putCash(V);return;}key=k;cash={};
-  tabs.textContent='';for(const [id,label] of TABS){const x=el('button',null,label);x.type='button';x.setAttribute('aria-pressed',id===tab);x.onclick=()=>{tab=id;draw(true);};tabs.append(x);}
+  if(!pay){tabs.textContent='';for(const [id,label] of TABS){const x=el('button',null,label);x.type='button';x.setAttribute('aria-pressed',id===tab);x.onclick=()=>{tab=id;draw(true);};tabs.append(x);}}
   body.textContent='';const again=()=>{onChange?.();draw(true);};
   const btn=(label,fn,ok=true,cls='btn')=>{const x=el('button',cls,label);x.type='button';x.disabled=!ok;x.onclick=()=>{fn();again();};return x;};
   const sum=rows=>{const d=el('div','sum');for(const [a,c] of rows)d.append(el('span',null,a),el('b',null,c));return d;};
   const ids=Object.keys(V.rows).filter(id=>V.rows[id].exists);
   if(tab==='pay'){
    const yr=ids.reduce((t,id)=>{const b=V.rows[id].book;return t+(b&&!b.grace?perYear(b.salary):0);},0),yrNet=ids.reduce((t,id)=>{const b=V.rows[id].book;return t+(b&&!b.grace?perYear(b.net):0);},0);
-   body.append(sum([['Mon compte personnel',fmt(V.me)],['Mon salaire au rythme actuel',`${fmt(yr)} brut / an · ${fmt(yrNet)} net / an`],['Trésorerie du QG',fmt(V.money)],['Mon taux d’impôt sur le revenu',`${pct(V.rate)} en moyenne · ${pct(V.cmp.marginal)} sur le dernier dollar`]]));
+   body.append(sum([['Mon salaire au rythme actuel',`${fmt(yr)} brut / an · ${fmt(yrNet)} net / an`],['Trésorerie du QG',fmt(V.money)],['Mon taux d’impôt sur le revenu',`${pct(V.rate)} en moyenne · ${pct(V.cmp.marginal)} sur le dernier dollar`]]));
    body.append(el('p',null,`Vous êtes le directeur de chaque entreprise : fixez votre salaire, un fixe annuel et une part du bénéfice d’exploitation (la performance). Une journée de jeu compte comme un mois : chaque fin de journée, la caisse de l’entreprise vous verse un douzième du fixe et votre part du bénéfice du jour, s’il y a de quoi, avec ${pct(SOCIAL)} de charges sociales en plus ; il arrive sur votre compte après l’impôt sur le revenu (barème progressif).`));
    if(!ids.length)body.append(el('small',null,'Aucune entreprise ouverte pour l’instant.'));
    for(const id of ids){const r=V.rows[id],d=el('div','xfer');d.append(el('b',null,nameOf(id)));const row=el('div','btns');

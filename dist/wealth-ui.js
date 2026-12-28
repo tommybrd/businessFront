@@ -1,30 +1,32 @@
-// The panel « Mon patrimoine »: what the player does with the money of the account « Moi ». Opened from the chip 💳 Moi, in every game and at the
-// HQ, so it brings its own box and style. Rules in wealth.js, storage in holding.js; the rows are drawn by biz-cards.js (patched in place).
+// The panel « 💳 Moi »: everything the player does as a person, with the money of the account « Moi ». Opened from the chip 💳 Moi, in every game
+// and at the HQ, where a button of the bar opens it too and where it also holds the player's pay (`pay`, drawn by hq-fin.js). So it brings its own box and style. Rules in wealth.js, storage in holding.js; the rows are drawn by biz-cards.js (patched in place).
 import {ownView,ownAct,shareDo} from './holding.js';
 import * as W from './wealth.js';
 import {makeCards} from './biz-cards.js';
 import {money as fmt} from './money.js';
 const CSS=`#ownpanel{position:fixed;right:12px;bottom:max(64px,calc(env(safe-area-inset-bottom) + 64px));z-index:30;width:min(440px,calc(100vw - 24px));max-height:min(calc(100dvh - 150px),720px);overflow:auto;background:#fffffff7;color:#26343f;border-radius:16px;box-shadow:0 8px 30px #0004;padding:0 14px 14px;box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}#ownpanel[hidden]{display:none}
 #ownpanel header{position:sticky;top:0;z-index:1;background:#fff;display:flex;justify-content:space-between;align-items:center;font-size:16px;padding:12px 0 8px}#ownpanel header button{border:0;background:#eef2f4;border-radius:8px;width:36px;height:36px;font-size:14px;cursor:pointer}
-#ownpanel .ot{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 8px}#ownpanel .ot button{border:0;border-radius:9px;background:#eef2f4;padding:8px 4px;min-height:40px;font:inherit;font-size:12.5px;font-weight:800;color:#26343f;cursor:pointer}#ownpanel .ot button[aria-pressed="true"]{background:#26343f;color:#fff}
+#ownpanel .ot{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 8px}#ownpanel .ot.five{grid-template-columns:repeat(5,1fr)}@media(max-width:430px){#ownpanel .ot.five{grid-template-columns:repeat(3,1fr)}}
+#ownpanel [hidden]{display:none}#ownpanel .opay p{font-size:13px;line-height:1.45;margin:8px 0}#ownpanel .opay .sum{grid-template-columns:minmax(44%,1fr) auto;gap:6px 12px;margin-top:4px}#ownpanel .opay h3{font-size:14px;margin:14px 0 6px}#ownpanel .opay .btns button{min-height:36px}#ownpanel .ot button{border:0;border-radius:9px;background:#eef2f4;padding:8px 4px;min-height:40px;font:inherit;font-size:12.5px;font-weight:800;color:#26343f;cursor:pointer}#ownpanel .ot button[aria-pressed="true"]{background:#26343f;color:#fff}
 #ownpanel .osum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0}#ownpanel .osum div{background:#f4f7f9;border-radius:12px;padding:8px 11px}#ownpanel .osum small{display:block;font-size:11px;font-weight:700;color:#6b7a84}#ownpanel .osum b{font-size:19px;font-variant-numeric:tabular-nums}
 #ownpanel svg.och{display:block;width:100%;height:70px;background:#f4f7f9;border-radius:10px;margin:8px 0 2px}#ownpanel .grp{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.4px;color:#6b7a84;margin:14px 0 4px}#ownpanel .card2 .ico{font-size:22px}
 .chip.own{cursor:pointer;outline-offset:2px}.chip.own small::after{content:' ▾'}`;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
 const pct=(v,d=1)=>(v*100).toLocaleString('fr-FR',{maximumFractionDigits:d})+' %',sg=v=>(v>=0?'+':'')+fmt(v);
-const TABS=[['me','📊 Fortune'],['inv','📈 Placer'],['let','🏘️ Louer'],['life','🛥️ Vivre']];
+const TABS=[['me','📊 Fortune'],['pay','💼 Paie'],['inv','📈 Placer'],['let','🏘️ Louer'],['life','🛥️ Vivre']];
 // Buttons that sell something ask twice: the first touch turns them into « Confirmer ».
 const SELLS=/^(sell|ungood|unfund|unshare):/;
-export function mountOwn({chip,openPay,onChange,onOpen}={}){
+// `pay(panel, body)`: draws the player's pay in a box of this panel and returns {draw}. Only the HQ gives it: the tab does not exist elsewhere.
+export function mountOwn({chip,pay,onChange,onOpen}={}){
  {const st=el('style');st.textContent=CSS;document.head.append(st);}
- const p=el('section');p.id='ownpanel';p.hidden=true;p.setAttribute('aria-label','Mon patrimoine');const hd=el('header'),title=el('b',null,'💎 Mon patrimoine'),x=el('button',null,'✕');x.type='button';x.setAttribute('aria-label','Fermer');hd.append(title,x);
+ const p=el('section');p.id='ownpanel';p.hidden=true;p.setAttribute('aria-label','Moi');const hd=el('header'),title=el('b',null,'💳 Moi'),x=el('button',null,'✕');x.type='button';x.setAttribute('aria-label','Fermer');hd.append(title,x);
  const big=el('div','osum'),cell=l=>{const d=el('div'),b=el('b');d.append(el('small',null,l),b);big.append(d);return b;},cash=cell('Compte « Moi »'),fort=cell('Fortune personnelle'),pass=cell('Revenus sans travailler'),life=cell('Train de vie');
- const tabs=el('div','ot'),chart=el('div'),rows=el('div');p.append(hd,big,tabs,chart,rows);document.body.append(p);
+ const tabs=el('div','ot'),chart=el('div'),rows=el('div'),payBox=el('div','opay');payBox.hidden=true;p.append(hd,big,tabs,chart,rows,payBox);document.body.append(p);const payUi=pay?.(p,payBox);if(payUi)tabs.classList.add('five');
  let tab='me',ask='',askAt=0,chartKey='';
- const act=o=>{if(o==='pay'){close();openPay?.();return;}if(SELLS.test(o)&&!(ask===o&&performance.now()-askAt<4000)){ask=o;askAt=performance.now();draw();return;}ask='';
+ const act=o=>{if(o==='pay'){open('pay');return;}if(SELLS.test(o)&&!(ask===o&&performance.now()-askAt<4000)){ask=o;askAt=performance.now();draw();return;}ask='';
   const [a,k,n]=o.split(':'),v=ownView(),me=v.me;if(a==='share'||a==='unshare'){shareDo(k,a==='share'?1:-1);onChange?.();draw();return;}let q=n==null?1:+n;if(a==='save'||a==='fund')q=Math.floor(me*q);else if(a==='unsave')q=v.o.save*q;ownAct(a,k||null,q);onChange?.();draw();};
  const cards=makeCards(act),bt=(label,act,off,title)=>({label:ask===act&&performance.now()-askAt<4000?'Confirmer ?':label,act,off,on:ask===act&&performance.now()-askAt<4000,title});
- for(const [id,l] of TABS){const b=el('button',null,l);b.type='button';b.dataset.t=id;b.onclick=()=>{tab=id;ask='';p.scrollTop=0;draw();};tabs.append(b);}
+ for(const [id,l] of TABS){if(id==='pay'&&!payUi)continue;const b=el('button',null,l);b.type='button';b.dataset.t=id;b.onclick=()=>{tab=id;ask='';p.scrollTop=0;draw(true);};tabs.append(b);}
  function drawChart(o){const H=o.hist;if(tab!=='me'||H.length<2){chart.textContent='';chartKey='';return;}const key=H.length+':'+H[H.length-1];if(key===chartKey)return;chartKey=key;chart.textContent='';
   const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),l=document.createElementNS(ns,'polyline'),v=H.map(h=>h[1]),mn=Math.min(...v),mx=Math.max(...v);s.setAttribute('class','och');s.setAttribute('viewBox','0 0 360 70');s.setAttribute('preserveAspectRatio','none');
   l.setAttribute('points',v.map((y,i)=>`${(4+i/(v.length-1)*352).toFixed(1)},${(64-(y-mn)/Math.max(1,mx-mn)*58).toFixed(1)}`).join(' '));l.setAttribute('fill','none');l.setAttribute('stroke','#2b6fd6');l.setAttribute('stroke-width','2.5');l.setAttribute('vector-effect','non-scaling-stroke');s.append(l);chart.append(s);}
@@ -32,7 +34,7 @@ export function mountOwn({chip,openPay,onChange,onOpen}={}){
  const VIEW={
   me({o,w},y){const open=W.GOALS.filter(g=>!o.done[g.id]),done=W.GOALS.length-open.length,L=o.last,R=[];
    if(o.due)R.push({icon:'⚠️',name:`${fmt(o.due)} de factures impayées`,tone:'bad',sub:`Remettez de l’argent sur votre compte : au bout de 6 mois, un bien est vendu à perte (${Math.round(o.late)} mois déjà passés).`});
-   R.push({group:'De quoi est faite votre fortune'},{icon:'💳',name:`Compte · ${fmt(w.me)}`,sub:'Se remplit avec vos salaires et vos dividendes',buttons:openPay?[bt('💼 Régler ma paie','pay')]:undefined},
+   R.push({group:'De quoi est faite votre fortune'},{icon:'💳',name:`Compte · ${fmt(w.me)}`,sub:'Se remplit avec vos salaires et vos dividendes',buttons:payUi?[bt('💼 Régler ma paie','pay')]:undefined},
     {icon:'📈',name:`Placements · ${fmt(o.save+Object.keys(W.FUNDS).reduce((t,k)=>t+W.fundValue(o,k),0))}`,sub:`Rapportent environ ${fmt(y.save+y.funds)} par an, impôt déduit`},
     {icon:'🏢',name:`Parts de vos entreprises · ${fmt(o.eq)}`,sub:o.eq?`Rapportent environ ${fmt(y.eq)} par an, impôt déduit`:'Achetez-en dans « Placer »'},
     {icon:'🏘️',name:`Biens loués · ${fmt(Object.keys(W.REALTY).reduce((t,k)=>t+W.flatValue(o,k),0))}`,sub:`Rapportent environ ${fmt(y.rent)} par an, impôt déduit`},
@@ -57,8 +59,8 @@ export function mountOwn({chip,openPay,onChange,onOpen}={}){
     R.push({icon:G.icon,name:g.l?W.stepName(k,g.l):`${G.name} : rien pour l’instant`,sub:g.l?`Vaut ${fmt(g.v)} · entretien ${fmt(W.stepPrice(k,g.l)*G.up)} par an${G.fall?' · perd de la valeur avec le temps':''}`:`Premier choix : ${next}, ${fmt(W.stepPrice(k,1)*G.up)} d’entretien par an`,badges:[`niveau ${g.l}`,`ensuite : ${next}`],
      buttons:[bt(`${g.l?'Passer à':'Acheter'} : ${next} · ${fmt(c)}`,`good:${k}:1`,w.me<c,g.l?'L’ancien est repris à sa valeur':''),bt('Revendre',`ungood:${k}:1`,!g.l,`Commission ${pct(W.COMMISSION,0)}`)]});}
    return R;}};
- function draw(){const v=ownView(),y=W.yearly(v.o);cash.textContent=fmt(v.me);fort.textContent=fmt(v.fortune);pass.textContent=fmt(y.passive)+' / an';life.textContent=(y.life?'−':'')+fmt(y.life)+' / an';for(const b of tabs.children)b.setAttribute('aria-pressed',b.dataset.t===tab);drawChart(v.o);cards.draw(rows,VIEW[tab](v,y));}
- const open=t=>{if(t)tab=t;onOpen?.();p.hidden=false;draw();},close=()=>{p.hidden=true;ask='';};x.onclick=close;
- if(chip){chip.classList.add('own');chip.setAttribute('role','button');chip.tabIndex=0;chip.title='Votre compte personnel : touchez pour ouvrir « Mon patrimoine » (placer, louer, dépenser)';const t=()=>p.hidden?open():close();chip.addEventListener('click',t);chip.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();t();}});}
+ function draw(fresh){const v=ownView(),y=W.yearly(v.o);cash.textContent=fmt(v.me);fort.textContent=fmt(v.fortune);pass.textContent=fmt(y.passive)+' / an';life.textContent=(y.life?'−':'')+fmt(y.life)+' / an';for(const b of tabs.children)b.setAttribute('aria-pressed',b.dataset.t===tab);drawChart(v.o);const P=tab==='pay';payBox.hidden=!P;rows.hidden=P;if(P)payUi.draw(fresh===true);else cards.draw(rows,VIEW[tab](v,y));}
+ const open=t=>{if(t)tab=t;onOpen?.();p.hidden=false;p.scrollTop=0;draw(true);},close=()=>{p.hidden=true;ask='';};x.onclick=close;
+ if(chip){chip.classList.add('own');chip.setAttribute('role','button');chip.tabIndex=0;chip.title='Votre compte personnel : touchez pour placer, louer et dépenser votre argent';const t=()=>p.hidden?open():close();chip.addEventListener('click',t);chip.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();t();}});}
  setInterval(()=>{if(!p.hidden)draw();},700);
  return {open,close,draw,get isOpen(){return !p.hidden;}};}
