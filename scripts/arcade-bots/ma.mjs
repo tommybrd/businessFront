@@ -68,5 +68,6 @@ console.log('— Rachats de concurrents');
   const g = A.createArcade(), t0 = A.traffic(g); g.share = 1.2; assert(Math.abs(A.traffic(g) / t0 - 1.2) < 1e-9, 'BurgerFront reçoit 20 % de clients en plus');
   const g2 = { money: 0, day: 1 }; HO.syncMoney(g2, 'arcade'); assert(g2.share === 1.2, 'une entreprise ouverte reçoit aussi sa clientèle rachetée');
   const d2 = HO.maBuyDeal(902); assert(d2 && H.foundCompany(hq, 'tube', () => true) && JSON.parse(store.get('marketfront-holding')).pend.tube === 50, 'un métier pas encore dans le groupe : le concurrent devient TubeFront, sa trésorerie l’attend');
+  {const SH=await import('../../dist/sheet.js'),d={price:5000,cash:1000,rev:400,clients:.1,kind:'gym'};assert(SH.kitOf(d)===1600&&SH.keepRows(d).length===7&&d.price-d.cash-SH.kitOf(d)>0,'garder un concurrent : son matériel revendu attend en caisse, jamais plus que le prix');}
   assert(!HO.maBuyDeal(902), 'une affaire ne se rachète qu’une fois'); }
 console.log('\nFusions & acquisitions : tout est vert.');

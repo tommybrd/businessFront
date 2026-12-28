@@ -30,7 +30,7 @@ export const starsOf=r=>'★ '+r.toFixed(1).replace('.',',');
 export const reviewRows=s=>s.reviews.length?s.reviews.map(v=>({icon:v.who,name:starsOf(v.r),sub:`${v.txt} · jour ${v.day}`,tone:v.r>=4?'ok':v.r>=2.8?'warn':'bad'})):[{icon:'💬',name:'Aucun avis pour l’instant',sub:'Chaque client laisse une note avec sa raison.'}];
 // What people complain about most in the last reviews: the first thing to fix.
 export function complaint(s){const c={};for(const v of s.reviews)if(v.r<3.6)c[v.txt]=(c[v.txt]??0)+1;const b=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];return b&&b[1]>=2?b[0]:'';}
-export function closeDay(s,extra={}){const T=s.today,r=v=>Math.round(v??0),L={day:s.day,revenue:r(T.revenue),served:r(T.served),lost:r(T.lost),bills:r(T.bills),fees:r(T.fees),sat:r(T.sat),rep:+s.rep.toFixed(2),stars:T.notes?+(T.stars/T.notes).toFixed(1):null,...extra};
+export function closeDay(s,extra={}){const T=s.today,r=v=>Math.round(v??0),L={day:s.day,revenue:r(T.revenue),served:r(T.served),lost:r(T.lost),bills:r(T.bills),fees:r(T.fees),sat:r(T.sat),own:r(T.own),rep:+s.rep.toFixed(2),stars:T.notes?+(T.stars/T.notes).toFixed(1):null,...extra};
  s.today={revenue:0,served:0,lost:0,bills:0,fees:0};return L;}
 export function loadBase(raw,kind,create,shop){const d=create();if(!raw||typeof raw!=='object')return d;raw=migrate(raw,kind);const s={...d};for(const [k,v] of Object.entries(raw))if(v!==undefined)s[k]=v;
  s.schema=2;s.player={...d.player,...(raw.player??{})};s.today={...d.today,...(raw.today??{})};for(const k of ['money','day','clock','t','rep','served','goal','report'])if(!Number.isFinite(s[k]))s[k]=d[k];

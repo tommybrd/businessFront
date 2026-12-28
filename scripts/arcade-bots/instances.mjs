@@ -47,6 +47,6 @@ const h = JSON.parse(store.get('marketfront-holding')); h.ma.deals = [{ id: 801,
 const before = peek(I.keyOf('camping2')).money; assert(HO.maBuyDeal(801, 'camping2') && peek(I.keyOf('camping2')).money === before + 100 && peek(I.keyOf('camping2')).share === 1.15 && (peek(I.keyOf('camping')).share ?? 1) === 1, 'fusion avec le second camping seulement');
 assert(!HO.maBuyDeal(802, 'arcade'), 'pas de fusion d’un camping dans un restaurant');
 const t = H.nextId(s, 'camping'); assert(t === 'camping3' && HO.maBuyDeal(802, t) && H.foundCompany(s, 'camping', () => true, H.freeSlot(s), 'Les Flots Bleus') === 'camping3', 'gardé à part : il devient le 3ᵉ camping, dans le bureau libre');
-assert(H.roomsOf(s)[4].name === 'Les Flots Bleus' && JSON.parse(store.get('marketfront-holding')).pend.camping3 === 70 && JSON.parse(store.get('marketfront-holding')).ma.share.camping3 === .1, 'sous son nom, avec sa trésorerie et sa clientèle');
+assert(H.roomsOf(s)[4].name === 'Les Flots Bleus' && JSON.parse(store.get('marketfront-holding')).pend.camping3 === 70 + 332 && JSON.parse(store.get('marketfront-holding')).ma.share.camping3 === .1, 'sous son nom, avec sa trésorerie, le prix de son matériel et sa clientèle');
 hqSave(s); H.closeCompany(s, 'camping3'); assert(!s.names.camping3 && H.nextId(s, 'camping') === 'camping3', 'cédé, son numéro et son nom se libèrent');
 console.log('\nPlusieurs entreprises du même métier : tout est vert.');
