@@ -1,6 +1,7 @@
 // Furniture of the YouTuber's studio (fixed decor, drawn once by biz-scene.js): idea wall, film set, editing desk, publishing desk, community corner.
 export const COLORS={idea:'#f2c542',film:'#e8483a',edit:'#4a90e8',thumb:'#3fbf6a',community:'#e86fa8'};
 import {TIERS,tierOf,MACHINES,qcap} from './tube-engine.js';
+import {THEMES} from './tube-show.js';
 import {plant} from './models.js';
 import {createStacks} from './stacks.js';
 export function tubeDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,sign,B}=a;
@@ -11,7 +12,7 @@ export function tubeDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,s
  box(g,3.4,1.8,.08,S.idea.x,1.8,S.idea.z-.8,'#f6f8fa');const cols=['#f2c542','#e86fa8','#6fd0ff','#8ad06a'];for(let i=0;i<8;i++)box(g,.4,.4,.04,S.idea.x-1.3+(i%4)*.85,2.3-Math.floor(i/4)*.7,S.idea.z-.74,cols[i%4],false);
  desk(S.idea.x,S.idea.z-.2,2.4);chair(S.idea.x,S.idea.z+.6);
  // Film set: coloured backdrop, a camera on a tripod and two softboxes
- box(g,4,2.6,.1,S.film.x,1.3,S.film.z-1.1,'#6fc7a3');box(g,4,.05,1.8,S.film.x,.04,S.film.z-.2,'wood:#a87f56',false);
+ const set=box(g,4,2.6,.1,S.film.x,1.3,S.film.z-1.1,'#6fc7a3');set.userData.keep=true;box(g,4,.05,1.8,S.film.x,.04,S.film.z-.2,'wood:#a87f56',false);
  for(const dx of [-.5,0,.5]){box(g,.06,1.1,.06,S.film.x+dx*1.2,.55,S.film.z+.9,'#26343f');}box(g,.5,.35,.4,S.film.x,1.35,S.film.z+.9,'#26343f');glow(g,.16,.16,.05,S.film.x,1.36,S.film.z+.72,'#e8483a');
  for(const sx of [-1.8,1.8]){box(g,.05,1.6,.05,S.film.x+sx,.8,S.film.z+.3,'#9aa8b1');glow(g,.7,.7,.1,S.film.x+sx,1.7,S.film.z+.3,'#fff4d6');}
  // Editing: a wide screen with a timeline
@@ -40,6 +41,10 @@ export function tubeDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,s
   ads:gr=>{const e=emoji('💶',.9);e.position.set(S.edit.x-2.2,2.2,S.edit.z-1.6);gr.add(e);},
   deal:gr=>{const e=emoji('🤝',.9);e.position.set(S.idea.x+2.2,2.4,S.idea.z-1.2);gr.add(e);}};
  const MODS={shorts:['📲',-8.2],live:['🔴',-7.1],merch:['👕',-6]},PARS={agency:['📈',1],editor:['🧑‍💻',2.1],studio:['🏬',3.2],brand:['🏷️',4.3]};
+ // The set shows the subject of the next video to shoot, and the wall of notes those of the ideas in reserve.
+ const props={},notes=[];for(const [k,T] of Object.entries(THEMES)){const e=emoji(T.icon,1.5);e.position.set(S.film.x,1.75,S.film.z-.95);e.visible=false;live.add(e);props[k]=e;}let shot;
+ for(let i=0;i<4;i++){notes.push(Object.fromEntries(Object.entries(THEMES).map(([k,T])=>{const e=emoji(T.icon,.42);e.position.set(S.idea.x-1.3+i*.85,2.3,S.idea.z-.6);e.visible=false;live.add(e);return [k,e];})));}
+ const show=St=>{const Q=St.show?.qi??[],t=Q[0]?.t??null;if(t!==shot){shot=t;for(const k in props)props[k].visible=k===t;set.material=set.material.clone();set.material.color.set(t?THEMES[t].color:'#6fc7a3');}notes.forEach((N,i)=>{for(const k in N)N[k].visible=Q[i]?.t===k;});};
  // Subscribers' wall: a tile per power of two, so the room visibly fills up
  const tiles=[];const addTile=n=>{const x=-9.2+(n%12)*.55,y=.35+Math.floor(n/12)*.5;tiles.push(box(live,.4,.4,.05,x,y+.4,B.z0-1.32,['#e8483a','#f2c542','#4a90e8','#3fbf6a','#e86fa8'][n%5],false));};
  // ---- Piles of work: ideas on sticky notes, tapes to edit, finished cuts, comments to answer; each published video flies to the play-button wall ----
@@ -57,7 +62,7 @@ export function tubeDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,s
   const mg=new THREE.Group();mg.visible=false;mg.position.set(B.x1-.8,0,m.z);mg.rotation.y=-Math.PI/2;live.add(mg);box(mg,1.3,1.3,.8,0,.65,0,'#34465a');glow(mg,1,.5,.02,0,.95,.42,m.c);box(mg,1.5,.08,.55,0,1.34,0,'#5b6a73',false);
   const fo=[0,1,2].map(()=>box(mg,.28,.05,.2,0,1.42,0,m.c,false)),pips=[];for(let n=0;n<8;n++)pips.push(glow(mg,.11,.11,.03,-.56+n*.16,.3,.42,m.c));
   const sg=sign(2.4,.75);sg.position.set(0,2.35,0);mg.add(sg);return {...m,mg,fo,pips,sg};});
- return {look:{shirt:'#d8453a',seed:3},colors:COLORS,dynamic(St,t){stk.update(St,t);
+ return {look:{shirt:'#d8453a',seed:3},colors:COLORS,dynamic(St,t){stk.update(St,t);show(St);
   for(const m of MACH){const L=St.levels[m.k]|0;m.mg.visible=L>0;if(!L)continue;m.sg.userData.set(`${m.icon} ${m.name} · niveau ${L}`,`${(L*MACHINES[m.k].rate).toFixed(1)} unités/s`,{bg:m.c+'ee',fg:m.c==='#f2c542'?'#26343f':'#fff',subfg:'#f4f8fb'});
    m.pips.forEach((p,i)=>{p.visible=i<Math.min(8,L);p.material.emissive.set(Math.sin(t*3+i)>-.5?m.c:'#1b2a38');});
    m.fo.forEach((f,i)=>{f.position.x=-.62+(((t*(.4+.08*Math.min(L,8))+i/3)%1)*1.24);});}const lvl=St.subs>=100000?3:St.subs>=10000?2:St.subs>=1000?1:0;if(lvl!==last){last=lvl;plaques.forEach((p,i)=>{p.material=p.material.clone();p.material.color.set(i<lvl?(i===2?GOLD:SILVER):'#7d8e99');});}
