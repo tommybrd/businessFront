@@ -55,7 +55,7 @@ export function saasDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,s
  // ---- The machine room, east of the office: a line per chain, a machine per link. A machine gains a floor as its level grows (up to four), what moves
  // on the belt is the share of the chain in use, and boxes pile up in front of the weakest link when there are more customers than the chain can hold ----
  const {x0:HX0,x1:HX1,z:LZ}=HALL,HW=HX1-HX0,HC=(HX0+HX1)/2,FLOORS=4;
- box(g,HW+.6,.05,16.4,HC,.03,0,'#cfd8e2',false);for(let z=-7.6;z<8;z+=1.1)box(g,.16,.06,.6,HX0-.45,.06,z,'#e0a93a',false);
+ box(g,HW+.6,.05,16.4,HC,.03,0,'concrete:#9aa2aa',false);for(let z=-7.6;z<8;z+=1.1)box(g,.16,.06,.6,HX0-.45,.06,z,'#e0a93a',false);
  const lines=KEYS.map((k,r)=>{const C=CHAINS[k],z=LZ[r],lg=new THREE.Group();live.add(lg);
   box(g,HW-.4,.42,.95,HC,.3,z+.35,'#4a5a66');box(g,HW-.4,.06,.78,HC,.54,z+.35,'#26343f',false);for(let x=HX0+.4;x<HX1-.2;x+=.5)box(g,.05,.07,.78,x,.55,z+.35,'#5b6a73',false);
   const ms=C.links.map(([id,icon],i)=>{const mg=new THREE.Group(),units=[];lg.add(mg);mg.position.set(machineX(k,i),0,z);

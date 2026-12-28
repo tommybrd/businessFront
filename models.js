@@ -2,12 +2,14 @@
 // answer to the light (steel, wood, paint). Drawing only: nothing here decides anything. A character is one skinned mesh (one draw call) whose
 // joints are moved by `pose`; characters of the same look share their geometry.
 import * as THREE from 'three';
+import {cinema} from './render.js';
+import {ground} from './surfaces.js';
 const PI=Math.PI,V=new THREE.Vector3(),C=new THREE.Color(),HSL={h:0,s:0,l:0};
 const T=new THREE.Object3D();
 // ---- Light: a small room drawn once is what steel and paint reflect ----
 export function studio(renderer,scene,hemi,k=.3){const s=new THREE.Scene(),add=(x,y,z,w,h,d,c,m=1)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(m),side:THREE.BackSide}));o.position.set(x,y,z);s.add(o);return o;};
  add(0,0,0,20,12,20,'#b4b2a8');for(const [x,y,z,w,h,d,c] of [[0,5.8,0,9,.1,5,'#ffffff'],[-9.8,1,0,.1,5,6,'#fff1d8'],[9.8,2,3,.1,5,4,'#dcecff']])add(x,y,z,w,h,d,c,5).material.side=THREE.DoubleSide;
- const g=new THREE.PMREMGenerator(renderer);scene.environment=g.fromScene(s,.04).texture;scene.environmentIntensity=k;g.dispose();s.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});if(hemi){hemi.color.multiplyScalar(.36);hemi.groundColor.multiplyScalar(.36);}}
+ const g=new THREE.PMREMGenerator(renderer);scene.environment=g.fromScene(s,.04).texture;scene.environmentIntensity=k;g.dispose();s.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});if(hemi){hemi.color.multiplyScalar(.36);hemi.groundColor.multiplyScalar(.36);}cinema(renderer,scene);}
 // ---- Materials: what a flat colour of the decor is made of ----
 const grain=m=>{m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGrain;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGrain=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));');
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGrain;\nfloat gN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 q=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1.,0.),vec2(127.1,311.7)),dot(i+vec2(0.,1.),vec2(127.1,311.7)),dot(i+vec2(1.,1.),vec2(127.1,311.7))))*43758.55);return mix(mix(q.x,q.y,f.x),mix(q.z,q.w,f.x),f.y);}')
@@ -20,7 +22,8 @@ export function grassMap(size,tile=16){const n=512,c=document.createElement('can
  for(let i=0;i<46;i++){const r=40+R()*80,light=i%2;wrap(R()*n,R()*n,r,(u,v)=>{const g=x.createRadialGradient(u,v,0,u,v,r);g.addColorStop(0,light?'#ffffff40':'#9fa88a38');g.addColorStop(1,light?'#ffffff00':'#9fa88a00');x.fillStyle=g;x.fillRect(u-r,v-r,2*r,2*r);});}
  for(let i=0;i<2600;i++){const h=4+R()*6,s=(R()-.5)*4,col=R()<.5?'#ffffff66':'#7c8a6266';x.strokeStyle=col;x.lineWidth=1.6;wrap(R()*n,R()*n,12,(u,v)=>{x.beginPath();x.moveTo(u,v);x.lineTo(u+s,v-h);x.stroke();});}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(size/tile,size/tile);t.anisotropy=8;return t;}
-export function look(c,o={}){const k=o.roughness===undefined?kindOfColor(c):'plain',m=new THREE.MeshStandardMaterial({color:c,...KIND[k],...o});return k==='wood'&&!o.map?grain(m):m;}
+// A colour may name what it is painted on: 'wood:#b98a5e', 'tile:#cfe6e2' (dist/surfaces.js).
+export function look(c,o={}){if(typeof c==='string'&&c.includes(':')){const [k,q]=c.split(':');return ground(q,k,o);}const k=o.roughness===undefined?kindOfColor(c):'plain',m=new THREE.MeshStandardMaterial({color:c,...KIND[k],...o});return k==='wood'&&!o.map?grain(m):m;}
 // ---- Shapes: boxes with softened edges (unit size, to be scaled by w,h,d), foliage, firs ----
 const boxes=new Map();
 export function softBox(w,h,d){const a=Math.min(w,h,d);if(a<.07||Math.max(w,h,d)>40)return null;const r=Math.min(.07,a*.2),k=[w,h,d].map(v=>v.toFixed(2)).join();if(boxes.has(k))return boxes.get(k);
@@ -52,7 +55,7 @@ function figure(geo,mat,joints){const B=joints.map(()=>new THREE.Bone());joints.
  const m=new THREE.SkinnedMesh(geo,mat);m.add(B[0]);m.updateMatrixWorld(true);m.bind(new THREE.Skeleton(B),new THREE.Matrix4());m.boundingSphere=geo.boundingSphere;m.castShadow=true;m.receiveShadow=true;return {m,B};}
 const PJ=[[null,0,0,0],[0,0,1.22,0],[0,-.235,1.05,0],[2,-.235,.79,0],[0,.235,1.05,0],[4,.235,.79,0],[0,-.1,.64,0],[0,.1,.64,0]],RJ=[[null,0,.1,0],[0,0,.86,0],[0,-.29,.66,0],[2,-.29,.45,0],[0,.29,.66,0],[4,.29,.45,0],[0,0,.2,0],[0,0,.2,0]];
 const SKIN=['#f0c3a0','#c98f63','#7d4f34','#f5d3b8','#e0ac82'],HAIR=['#3b2a20','#26201c','#a8692e','#6b4a2e','#17120f','#c9a24a','#8a8580'],PANTS=['#39434d','#2f3f5a','#8a7355','#4a5560','#5b4636'];
-const people=new Map();
+const people=new Map(),HEAD=.76;
 function personGeo(o){const k=JSON.stringify(o);if(people.has(k))return people.get(k);const S=o.skin,H=o.hair,q=[];const p=(j,g,c,a)=>q.push([j,g,c,a]);
  for(const [j,x] of [[6,-.1],[7,.1]]){p(j,cap(.092,.34),o.pants,{x,y:.39});p(j,rbox(.16,.1,.27),o.shoes,{x,y:.055,z:.04});}
  p(0,lathe([[0,.56],[.17,.57],[.195,.66],[.185,.8],[.215,.98],[.2,1.07],[.13,1.13],[.06,1.15]],16),o.shirt,{sz:.7});p(0,cyl(.193,.193,.05,16),'#2a2320',{y:.645,sz:.72});p(0,cyl(.062,.07,.12,10),S,{y:1.17});
@@ -65,7 +68,8 @@ function personGeo(o){const k=JSON.stringify(o);if(people.has(k))return people.g
  if(o.hat==='#ffffff'){p(1,cyl(.165,.17,.1),'#ffffff',{y:1.52,z:-.01});p(1,sph(.2,14,9),'#ffffff',{y:1.62,z:-.01,sy:.62});}
  else if(o.hat==='helmet'){p(1,new THREE.SphereGeometry(.215,16,8,0,PI*2,0,PI*.5),'#f4c542',{y:1.41});p(1,cyl(.25,.25,.025,18),'#f4c542',{y:1.415,z:.02});}
  else if(o.hat){p(1,new THREE.SphereGeometry(.208,16,8,0,PI*2,0,PI*.5),o.hat,{y:1.405,z:-.012,sy:.92});p(1,cyl(.15,.15,.022,14),o.hat,{y:1.42,z:.16,sx:.95,sz:1.05});}
- const g=skinned(q);people.set(k,g);return g;}
+ // Proportions of a real person: a smaller head on the same neck.
+ const g=skinned(q.map(([j,g,c,a])=>j===1?[j,at(at(g,a),{y:1.2*(1-HEAD),sx:HEAD,sy:HEAD,sz:HEAD}),c]:[j,g,c,a]));people.set(k,g);return g;}
 let turn=0;
 // A person: {shirt, hat ('#ffffff' is a chef's hat, 'helmet' a site helmet, any colour a cap), apron, suit: tie colour, seed: who they are}. `scale` is their size.
 export function person({shirt='#4a78b8',hat=null,apron=null,suit=null,sleeves=false,pants,seed=turn++,scale=1}={}){const i=Math.abs(seed|0)%10,style=[0,1,0,2,3,1,0,2,3,0][i],geo=personGeo({shirt,hat,apron,suit,sleeves:sleeves||!!suit,pants:pants??PANTS[i%5],skin:SKIN[(i*3+(i>4?1:0))%5],hair:HAIR[(i*2+(i>5?1:0))%7],style:hat&&style===2?0:style,beard:i===4||i===8,glasses:i===6||i===3,shoes:i%2?'#2a2320':'#5b4636'}),{m,B}=figure(geo,skinMat,PJ),g=new THREE.Group();

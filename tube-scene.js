@@ -11,7 +11,7 @@ export function tubeDecor(a){const {box,cyl,ball,glow,group:g,stations:S,emoji,s
  box(g,3.4,1.8,.08,S.idea.x,1.8,S.idea.z-.8,'#f6f8fa');const cols=['#f2c542','#e86fa8','#6fd0ff','#8ad06a'];for(let i=0;i<8;i++)box(g,.4,.4,.04,S.idea.x-1.3+(i%4)*.85,2.3-Math.floor(i/4)*.7,S.idea.z-.74,cols[i%4],false);
  desk(S.idea.x,S.idea.z-.2,2.4);chair(S.idea.x,S.idea.z+.6);
  // Film set: coloured backdrop, a camera on a tripod and two softboxes
- box(g,4,2.6,.1,S.film.x,1.3,S.film.z-1.1,'#6fc7a3');box(g,4,.05,1.8,S.film.x,.04,S.film.z-.2,'#f6efe4',false);
+ box(g,4,2.6,.1,S.film.x,1.3,S.film.z-1.1,'#6fc7a3');box(g,4,.05,1.8,S.film.x,.04,S.film.z-.2,'wood:#a87f56',false);
  for(const dx of [-.5,0,.5]){box(g,.06,1.1,.06,S.film.x+dx*1.2,.55,S.film.z+.9,'#26343f');}box(g,.5,.35,.4,S.film.x,1.35,S.film.z+.9,'#26343f');glow(g,.16,.16,.05,S.film.x,1.36,S.film.z+.72,'#e8483a');
  for(const sx of [-1.8,1.8]){box(g,.05,1.6,.05,S.film.x+sx,.8,S.film.z+.3,'#9aa8b1');glow(g,.7,.7,.1,S.film.x+sx,1.7,S.film.z+.3,'#fff4d6');}
  // Editing: a wide screen with a timeline

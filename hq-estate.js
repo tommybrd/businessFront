@@ -2,6 +2,7 @@
 // Drawing only: each plot is rebuilt when its level changes; an empty plot shows what could stand there.
 import {ESTATE,OWN} from './hq-engine.js';
 import {GOODS,stepName} from './wealth.js';
+import {ring} from './surfaces.js';
 export const PLOTS={home:{x:-30.5,z:-10.6},car:{x:-19.6,z:-9.4},boat:{x:-31,z:5.2},art:{x:-20,z:4.6}};
 const SIGN={home:[4.6,.3],car:[3,2.4],boat:[4.2,3.4],art:[3.2,2.2]};
 export function createEstate({THREE,scene,box,cyl,ball,sign,mat,geo,bake}){
@@ -9,11 +10,11 @@ export function createEstate({THREE,scene,box,cyl,ball,sign,mat,geo,bake}){
  const roof=(g,w,h,d,x,y,z,c)=>{const s=new THREE.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(0,h);s.closePath();const m=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false}),mat(c));m.position.set(x,y,z-d/2);m.castShadow=true;g.add(m);return m;};
  const wins=(g,n,x0,dx,y,z,c='#9fd3ee')=>{for(let i=0;i<n;i++)box(g,.5,.6,.05,x0+i*dx,y,z,c,false);};
  const tree=(g,x,z,k=1)=>{cyl(g,.13*k,1*k,x,.5*k,z,'#7a5236');ball(g,.7*k,x,1.45*k,z,'#3f8f4a',1.15);},palm=(g,x,z)=>{cyl(g,.1,2.2,x,1.1,z,'#a07a4a');for(let i=0;i<6;i++){const a=i*Math.PI/3,m=box(g,1.1,.06,.28,x+Math.cos(a)*.5,2.2,z+Math.sin(a)*.5,'#4aa455');m.rotation.y=-a;}};
- const pool=(g,x,z,w,d)=>{box(g,w+.7,.1,d+.7,x,.05,z,'#efe6d6',false);box(g,w,.06,d,x,.11,z,'#3fb6e6',false);};
+ const pool=(g,x,z,w,d)=>{box(g,w+.7,.1,d+.7,x,.05,z,'#efe6d6',false);box(g,w,.06,d,x,.11,z,'water:#4aa9cf',false);};
  const flag=(g,x,y,z)=>{cyl(g,.04,1,x,y+.5,z,'#59646b');box(g,.5,.3,.04,x+.27,y+.8,z,'#2b6fd6');};
  // ---- The ground: grass, the drive from the hall, the lake ----
- {const g=new THREE.Group(),E=ESTATE,w=E.x1-E.x0+3,x=(E.x0+E.x1)/2-1.5;box(g,w,.1,28,x,-.09,-2.5,'#86b062',false);box(g,E.x1-E.x0+.6,.04,E.z1-E.z0-1.2,(E.x0+E.x1)/2+.3,.0,(E.z0+E.z1)/2,'#e3d3b2',false);
-  const L=PLOTS.boat;box(g,12.6,.06,7.6,L.x,-.03,L.z+.4,'#e8d9ae',false);box(g,11.6,.06,6.6,L.x,.02,L.z+.4,'#5db7e2',false);for(const [tx,tz] of [[-38,-13],[-37.5,-6],[-24.4,-14.6],[-15.8,-13],[-16,.8],[-24.2,9.4],[-15.6,9]])tree(g,tx,tz,1.1);
+ {const g=new THREE.Group(),E=ESTATE,w=E.x1-E.x0+3,x=(E.x0+E.x1)/2-1.5;box(g,w,.1,28,x,-.09,-2.5,'yard:#7f9b58',false);box(g,E.x1-E.x0+.6,.04,E.z1-E.z0-1.2,(E.x0+E.x1)/2+.3,.0,(E.z0+E.z1)/2,'concrete:#bdb19a',false);
+  const L=PLOTS.boat;box(g,12.6,.06,7.6,L.x,-.03,L.z+.4,'yard:#d3c294',false);box(g,11.6,.06,6.6,L.x,.02,L.z+.4,'water:#4397bb',false);for(const [tx,tz] of [[-38,-13],[-37.5,-6],[-24.4,-14.6],[-15.8,-13],[-16,.8],[-24.2,9.4],[-15.6,9]])tree(g,tx,tz,1.1);
   for(let i=0;i<5;i++)for(const z of [E.z0-.3,E.z1+.3])ball(g,.32,E.x0+3+i*4.2,.25,z,'#4a9a52',.8);cyl(g,.7,.12,-25,.06,OWN.z-0,'#d8c79c');scene.add(g);bake(g);}
  // ---- The four plots ----
  const HOME=[g=>{box(g,3,3.6,2.6,0,1.8,0,'#e9d6bd');box(g,3.2,.2,2.8,0,3.7,0,'#8a6a52');for(let f=0;f<3;f++)wins(g,3,-.9,.9,.8+f*1.1,1.33,f===1?'#ffe08a':'#9fd3ee');},
@@ -42,13 +43,13 @@ export function createEstate({THREE,scene,box,cyl,ball,sign,mat,geo,bake}){
  function gallery(g,c){box(g,5.4,.2,3.4,0,.1,-.4,'#d9dde0');box(g,5.4,2.6,.2,0,1.4,-2,c);for(const x of [-2.5,-.85,.85,2.5])cyl(g,.16,2.5,x,1.35,1,'#ffffff');roof(g,5.8,1,3.4,0,2.6,-.5,'#e6e0d2');frame(g,-1.5,-1.7,1.4,1.2,'#e8483a','#26343f');frame(g,1.5,-1.7,1.4,1.2,'#3f8fa8','#f4c542');plinth(g,0,-.6);ball(g,.35,0,1.15,-.6,'#c98a4a',1.4);}
  const BUILD={home:HOME,car:CAR,boat:BOAT,art:ART},made={},labels={};let boat=null;
  function build(k,l){if(made[k]){scene.remove(made[k]);}const g=new THREE.Group(),P=PLOTS[k];g.position.set(P.x,0,P.z);
-  if(k==='car')box(g,6,.06,4.6,0,.02,0,'#c3cace',false);if(k==='art'&&l<6)box(g,6,.06,3.4,0,.02,0,'#ece6da',false);
-  if(!l){if(k==='home')box(g,6,.05,4,0,.02,0,'#cdbb95',false);if(k!=='boat')for(const [x,z] of [[-2.6,-1.6],[2.6,-1.6],[-2.6,1.6],[2.6,1.6]])cyl(g,.07,.8,x,.4,z,'#e8a020');else box(g,3,.14,1,3.6,.2,2.6,'#a07a4a');}
+  if(k==='car')box(g,6,.06,4.6,0,.02,0,'concrete:#a4a8a8',false);if(k==='art'&&l<6)box(g,6,.06,3.4,0,.02,0,'tile:#cfc8ba',false);
+  if(!l){if(k==='home')box(g,6,.05,4,0,.02,0,'yard:#b3a27e',false);if(k!=='boat')for(const [x,z] of [[-2.6,-1.6],[2.6,-1.6],[-2.6,1.6],[2.6,1.6]])cyl(g,.07,.8,x,.4,z,'#e8a020');else box(g,3,.14,1,3.6,.2,2.6,'#a07a4a');}
   else{BUILD[k][Math.min(l,BUILD[k].length)-1](g);for(let i=0;i<Math.min(8,l-BUILD[k].length);i++){cyl(g,.09,.9,-2+i*.55,.45,2.4,'#c9a227');ball(g,.16,-2+i*.55,1,2.4,'#f4c542');}}
   scene.add(g);made[k]=g;if(k==='boat')boat=l?g:null;else bake(g);
   const [y,dz]=SIGN[k],s=labels[k]??=(()=>{const q=sign(3.8,.86);scene.add(q);return q;})();s.position.set(P.x,l?({home:l>=5?6.8:l>=4?5.2:4.8,car:2.4,boat:[1.8,5.2,2.4,5,3.6,4.2,4.8][Math.min(l,7)-1],art:l>=6?4.6:3})[k]:1.7,P.z);
   s.userData.set(`${GOODS[k].icon} ${l?stepName(k,l):GOODS[k].name}`,l?'':'Terrain libre',{bg:l?'#26343f':'#6b7a84'});}
- const pad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),new THREE.MeshStandardMaterial({color:'#d9a92f',emissive:'#f4c542',emissiveIntensity:.5,roughness:.5}));pad.scale.set(1.5,1,1.5);pad.position.set(OWN.x,.07,OWN.z);scene.add(pad);
+ const pad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),ring('#d9a92f',.5));pad.scale.set(1.5,1,1.5);pad.position.set(OWN.x,.07,OWN.z);scene.add(pad);
  const board=sign(4.2,1);board.position.set(OWN.x,2.9,OWN.z-.6);scene.add(board);const gate=sign(3.6,.82);gate.position.set(-14.4,2.3,OWN.z-.2);scene.add(gate);gate.userData.set('💎 Ma propriété','par ici ⬅️',{bg:'#a1792d'});
  const was={};
  return {update(own,t){if(!own)return;for(const k of Object.keys(PLOTS))if(was[k]!==own.goods[k]){was[k]=own.goods[k];build(k,own.goods[k]);}board.userData.set('💎 Mon patrimoine',own.line,{bg:'#a1792d'});pad.material.emissiveIntensity=.4+.25*Math.sin(t*3);if(boat){boat.position.y=.04+Math.sin(t*1.3)*.05;boat.rotation.z=Math.sin(t*.9)*.015;}}};}
