@@ -43,7 +43,7 @@ function buyLine(){const now=performance.now();if(now-buyAt>2000){buyAt=now;try{
 // The cold room and the warehouse: how many days of each product they hold.
 let stAt=-1e9,stVal=null,pilot=null;const dayTxt=d=>d<.95?'moins d’un jour':`${Math.round(d)} jour${Math.round(d)>1?'s':''}`;
 function storesNow(){const now=performance.now(),V=pilot?.view();if(V&&now-stAt>500){stAt=now;const res=Object.keys(V.m.res).map(k=>[k,Math.min(99,daysOf(V.m,k,V.uses[k]??0))]).filter(x=>x[1]>0),line=t=>res.filter(([k])=>GOODS[k].st===t).map(([k,d])=>`${GOODS[k].i} ${dayTxt(d)}`).join(' · ')||'vide';stVal={res:Object.fromEntries(res),lv:V.m.lv,lines:Object.fromEntries(Object.keys(STORES).map(t=>[t,line(t)]))};}return stVal;}
-// The year of a business on its sign: the same figures as in 📊 Bilan.
+// The year of a business on its sign: the same figures as in 💰 Bilan.
 let sgAt=-1e9,sgVal={};const yearOfRoom=r=>{const n=performance.now();if(n-sgAt>1500){sgAt=n;try{sgVal=signsOf(groupBooks());}catch{}}return sgVal[r.id];};
 const scene=createHqScene($('hq'),()=>S,()=>({moving,own:ownNow(),log:logNow(),console:'Valorisation '+fmt(netWorth0),bank:'Épargne · crédit · bourse',buy:buyLine(),stores:storesNow(),ma:maLine(),board:boardNow(),rooms:Object.fromEntries(rows.map(r=>[r.id,{line:line(r),started:r.started,money:r.money,workers:r.workers,down:r.down,late:r.late,tag:tagNow()[r.id],year:yearOfRoom(r),scale:SCALES[expNow()[kindOf(r.id)]?.scope??0].n.toLowerCase()}]))}));
 let netWorth0=0;
@@ -78,7 +78,7 @@ $('enter').addEventListener('click',act);
 function updateSpot(dt){const sp=spotAt(S),r=roomOfSpot(sp),b=$('enter'),was=spot;spot=sp;
  if(!sp){b.hidden=true;hold=0;if(was){if(!$('foundpanel').hidden)$('foundpanel').hidden=true;}return;}
  b.hidden=false;b.className=sp.kind==='expand'?'build':sp.kind!=='door'?'console':r.state==='plot'?'build':'';
- $('enterlabel').textContent=sp.kind==='console'?'📊 Voir le bilan du groupe':sp.kind==='bank'?'🏦 Entrer à la banque':sp.kind==='buy'?'🧾 Ouvrir la direction des achats':sp.kind==='ma'?'🤝 Fusions & acquisitions':sp.kind==='store'?'📦 Voir le marché et les réserves':sp.kind==='own'?'💎 Ouvrir mon patrimoine':sp.kind==='board'?'👔 Voir la direction':sp.kind==='expand'?`🏗️ Construire un bureau · ${fmt(expandCost(S))}`:r.state==='plot'?'🏗️ Ouvrir un bureau : choisir l’entreprise':`${r.company.icon} Entrer dans ${r.name}`;
+ $('enterlabel').textContent=sp.kind==='console'?'💰 Voir le bilan du groupe':sp.kind==='bank'?'🏦 Entrer à la banque':sp.kind==='buy'?'🧾 Ouvrir la direction des achats':sp.kind==='ma'?'🤝 Fusions & acquisitions':sp.kind==='store'?'📦 Voir le marché et les réserves':sp.kind==='own'?'💎 Ouvrir mon patrimoine':sp.kind==='board'?'👔 Voir la direction':sp.kind==='expand'?`🏗️ Construire un bureau · ${fmt(expandCost(S))}`:r.state==='plot'?'🏗️ Ouvrir un bureau : choisir l’entreprise':`${r.company.icon} Entrer dans ${r.name}`;
  if(r?.state==='open'){hold+=dt;b.lastElementChild.style.width=Math.min(100,hold/HOLD*100)+'%';if(hold>=HOLD)enterRoom(r);}else{hold=0;b.lastElementChild.style.width='0';}}
 // ---- Global view: the console of the control room ----
 const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e;};
@@ -118,7 +118,7 @@ const maUi=mountMa({panel:$('mapanel'),tabs:$('matabs'),body:$('mabody'),onChang
  adopt:(kind,name)=>{const id=foundCompany(S,kind,()=>true,freeSlot(S),name);if(id){save();flash(`🎉 ${labelOf(id,S.names)} rejoint le groupe : entrez par sa porte.`);}return id;},
  sold:(id,got)=>{const n=labelOf(id,S.names);closeCompany(S,id);save();rowsAt=-9;flash(`🤝 ${n} cédée : +${fmt(got)} au QG. Son bureau est libre.`);}}});
 const openMa=tab=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();expUi?.close();buyUi.close();finUi.close();boardUi?.close();maUi.open(tab);};
-// ---- Charges and taxes: the accounts of each business, optimisation (opened from 📊 Bilan; the player's pay is in 💳 Moi) ----
+// ---- Charges and taxes: the accounts of each business, optimisation (opened from 💰 Bilan; the player's pay is in 💳 Moi) ----
 const finUi=mountFin({panel:$('finpanel'),tabs:$('fintabs'),body:$('finbody'),onChange:()=>{hudAt=0;}});
 const openFin=tab=>{boardUi?.close();$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();expUi?.close();buyUi.close();maUi.close();finUi.open(tab);};
 // ---- Shareholders and committee of each business (👔 Direction, or the table right of the hall) ----
