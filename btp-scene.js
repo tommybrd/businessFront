@@ -2,6 +2,7 @@
 // you bought at work, and the sky that decides who can work.
 import {lotPos,LOTS,MATS,STAGES,TYPES,SKY,ORDER,current,slowed,needOf,progress,skyNow,capOf} from './btp-engine.js';
 import {firTree} from './models.js';
+import {inRoom} from './comex-room.js';
 import {createCrowd,createKeyed,createMarks} from './biz-people.js';
 const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);};
 // w,d: footprint, f: floors, h: floor height, c: final colour, r: roof colour, roof: shape.
@@ -10,7 +11,7 @@ export function btpDecor(api){const {THREE,scene,group:F,mat,box,cyl,ball,sign,s
  const prism=new THREE.CylinderGeometry(1,1,1,3,1),put=(g,geo,c,x,y,z,a,b,d)=>{const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(a,b,d);m.castShadow=true;g.add(m);return m;};
  // Street, depot, trees
  box(F,60,.04,2.6,0,.02,12.4,'asphalt:#53585c',false);for(let i=0;i<16;i++)box(F,1.2,.02,.12,-24+i*3.2,.05,12.4,'#f4f0dc',false);box(F,17,.05,3.4,-6,.03,8.3,'path:#aa9d86',false,{roughness:.95});box(F,1.8,.05,18,0,.025,-1.6,'path:#b9a988',false,{roughness:.95});
- for(let i=0;i<90;i++){const x=-32+rnd(i)*64,z=-30+rnd(i+400)*48;if(Math.abs(x)<15&&z>-11.4&&z<15||Math.abs(z-12.4)<2.4)continue;const h=1+rnd(i+9);put(F,tree,rnd(i+3)>.5?'#4d9a52':'#6fae4e',x,h*.75+.2,z,.6,h*1.3,.6);}
+ for(let i=0;i<90;i++){const x=-32+rnd(i)*64,z=-30+rnd(i+400)*48;if(Math.abs(x)<15&&z>-11.4&&z<15||Math.abs(z-12.4)<2.4||inRoom('btp',x,z))continue;const h=1+rnd(i+9);put(F,tree,rnd(i+3)>.5?'#4d9a52':'#6fae4e',x,h*.75+.2,z,.6,h*1.3,.6);}
  box(F,3.6,1.5,1.8,11.6,.75,8.4,'#f2a33a');box(F,3.8,.12,2,11.6,1.54,8.4,'#5b6a73');box(F,.7,1,.06,10.9,.5,9.32,'#3b4a55',false);box(F,1.2,.5,.06,12.3,.9,9.32,'#bfe8ff',false);{const s=sign(3,.7);s.userData.set('🏗️ Bureau','',{bg:'#b5651d'});s.position.set(11.6,2.4,8.4);scene.add(s);}
  const tags=Object.keys(MATS).map(m=>{const s=sign(2.7,.72);s.position.set(MATS[m].x,2.3,MATS[m].z);scene.add(s);return s;}),lotTags=Array.from({length:LOTS},()=>{const s=sign(5.4,1.24);scene.add(s);return s;}),sky=sign(5.4,1);sky.position.set(4.9,1.2,10.8);scene.add(sky);
  const HEAP={brick:(g,n)=>{for(let i=0;i<n;i++)box(g,.6,.32,.42,(i%4)*.66-1,.18+Math.floor(i/8)*.34,Math.floor(i%8/4)*.5-.3,['#b5533c','#9aa3aa'][i%3?0:1]);},steel:(g,n)=>{for(let i=0;i<n;i++)box(g,2.6,.16,.16,0,.12+Math.floor(i/5)*.2,(i%5)*.26-.5,'#7f93a3');},wood:(g,n)=>{for(let i=0;i<n;i++)box(g,2.4,.14,.34,0,.1+Math.floor(i/4)*.18,(i%4)*.4-.6,['#d9a86a','#c08f52'][i%2]);}};

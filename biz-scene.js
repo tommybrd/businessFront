@@ -6,6 +6,7 @@ import {createTiles} from './biz-tiles.js';
 import {money} from './money.js';
 import {ROOMS,ground as made,apron,ring} from './surfaces.js';
 import {studio,look,kit,person,robot,pose,release} from './models.js';
+import {comexRoom,roomAt} from './comex-room.js';
 // Low-poly view of a desk business (SaaS, YouTuber): a room with one station per job, the director and the robots walking between them.
 // Nothing here decides anything. `decor(api)` (one per business) draws the fixed furniture and may return {colors:{stationId:'#hex'}, dynamic(S,t)}.
 export function createBizScene(canvas,game,getState,decor){
@@ -35,6 +36,7 @@ export function createBizScene(canvas,game,getState,decor){
   dress(box(fixed,W,3.6,.3,cxr,1.8,B.z0-1.5,'#ffffff'));dress(box(fixed,.3,3.6,D,B.x0-1.5,1.8,czr,'#ffffff'));box(fixed,W,.2,.3,cxr,.1,B.z0-1.3,'#9aa8b1',false);}
  const api={THREE,scene,sun,hemi,renderer,camera,group:fixed,mat,box,cyl,ball,glow,sign,emoji,B,stations:game.stations};
  const D0=decor?.(api)??{};const colors=D0.colors??{};bakeGroup(fixed);
+ const committee=comexRoom(scene,roomAt(game.id,B));
  // ---- Stations: a pad to stand on and a label ----
  const pads={},labels={};
  for(const [id,S] of Object.entries(game.stations)){const c=colors[id]??'#4a90e8',m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.07,32),ring(c,.4));m.scale.set(1.15,1,1.15);m.position.set(S.x,.06,S.z+PAD*.5);scene.add(m);pads[id]=m;
@@ -70,11 +72,11 @@ export function createBizScene(canvas,game,getState,decor){
   // floating texts
   for(const q of S.popups){let sp=popups.get(q.id);if(!sp){sp=sign(2.6,.5);sp.userData.set(q.text,'',{bg:POP[q.kind]??POP.info});sp.material.depthTest=false;scene.add(sp);popups.set(q.id,sp);}sp.position.set(q.x,2.2+q.t*.9,q.z);sp.material.opacity=Math.max(0,1-Math.max(0,q.t-1.2)/.6);}
   for(const [id,sp] of popups)if(!S.popups.some(q=>q.id===id)){scene.remove(sp);popups.delete(id);}
-  D0.dynamic?.(S,t);
+  D0.dynamic?.(S,t);committee.update(t,S.gov);
   {const f=Math.max(camera.right<camera.top?(game.span?1:game.fit?.85:0):0,Math.max(0,Math.min(1,(zoom()-1)/.7))),k=Math.min(1,dt*4),tx=cam.x+(S.player.x-cam.x)*f,tz=cam.z+(S.player.z-cam.z)*f,ux=camera.userData.fx??tx,uz=camera.userData.fz??tz,fx=ux+(tx-ux)*k,fz=uz+(tz-uz)*k;camera.userData.fx=fx;camera.userData.fz=fz;camera.position.set(fx+6,22,fz+16);camera.lookAt(fx,0,fz-.5);sun.target.position.set(fx,0,fz);}
   renderer.render(scene,camera);}
  function pickHelper(cx,cy){const r=canvas.getBoundingClientRect(),v=new THREE.Vector3();let best=null,bd=48;for(const [id,g] of helpers){g.getWorldPosition(v);v.y+=.7;v.project(camera);const d=Math.hypot(r.left+(v.x+1)/2*r.width-cx,r.top+(1-v.y)/2*r.height-cy);if(d<bd){bd=d;best=id;}}return best;}
  const ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
  function ground(cx,cy){const r=canvas.getBoundingClientRect(),q=new THREE.Vector3();ray.setFromCamera(new THREE.Vector2((cx-r.left)/r.width*2-1,1-(cy-r.top)/r.height*2),camera);return ray.ray.intersectPlane(plane,q)?{x:q.x,z:q.z}:null;}
  const floorTiles=game.tiles?createTiles(THREE,scene,money):null;
- return {update,tiles:st=>floorTiles?.update(st),camera,three:scene,renderer,ground,select:v=>D0.select?.(v),pickHelper,setShowMissions(v){showMissions=!!v;},reset(){for(const g of helpers.values())drop(g);helpers.clear();for(const sp of popups.values())scene.remove(sp);popups.clear();}};}
+ return {update,tiles:st=>floorTiles?.update(st),camera,three:scene,renderer,ground,select:v=>D0.select?.(v),pickHelper,comexAt:(x,y)=>committee.touched(canvas,camera,x,y),setShowMissions(v){showMissions=!!v;},reset(){for(const g of helpers.values())drop(g);helpers.clear();for(const sp of popups.values())scene.remove(sp);popups.clear();}};}

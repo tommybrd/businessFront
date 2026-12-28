@@ -13,7 +13,7 @@ import {mountFin} from './hq-fin.js';
 import {myMoney,ledger,ownView} from './holding.js';
 import {mountOwn} from './wealth-ui.js';
 import {mountBoard} from './hq-board.js';
-import {boardView,expBrief} from './holding.js';
+import {grpView,expBrief} from './holding.js';
 import {mountExpand} from './hq-expand.js';
 import {mountPath} from './hq-path.js';
 import {pathTags} from './holding.js';
@@ -55,7 +55,7 @@ let tagAt=-1e9,tagVal={};const tagNow=()=>{const n=performance.now();if(n-tagAt>
 let expUi=null,exAt=-1e9,exVal={};
 function expNow(){const now=performance.now();if(now-exAt>1500){exAt=now;try{exVal=expBrief();}catch{}}return exVal;}
 let boardUi=null,bdAt=-1e9,bdVal=null;
-function boardNow(){const now=performance.now();if(now-bdAt>1000){bdAt=now;try{const V=boardView(),id=V.rows[V.at]?V.at:Object.keys(V.rows)[0];bdVal=id?{name:labelOf(id,S.names),seats:Object.keys(V.rows[id].c.comex)}:null;}catch{}}return bdVal;}
+function boardNow(){const now=performance.now();if(now-bdAt>1000){bdAt=now;try{const G=grpView();bdVal={name:'du groupe',seats:G.g.off?[]:Object.keys(G.g.m)};}catch{}}return bdVal;}
 // Keyboard and touch joystick, as in the games.
 const keys=new Set(),stick={x:0,z:0,active:false,ox:0,oy:0,id:null};
 const DIRS={z:[0,-1],w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],q:[-1,0],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
@@ -162,7 +162,7 @@ function hint(){if(msg&&performance.now()-msgAt<5000)return msg;const sp=spot,r=
  if(sp?.kind==='bank')return 'La banque du groupe : virements vers les entreprises, épargne, crédit et bourse.';
  if(sp?.kind==='buy')return 'La direction des achats : toutes les factures du groupe, les fournisseurs et les économies.';
  if(sp?.kind==='ma')return 'Fusions & acquisitions : valeur des entreprises, cession, ouverture du capital, bourse et rachat de concurrents.';
- if(sp?.kind==='board')return 'La table du comex : qui possède et qui dirige chaque entreprise.';
+ if(sp?.kind==='board')return 'La table du comex du groupe : qui dirige avec vous, et qui possède chaque entreprise.';
  if(sp?.kind==='store')return 'Les réserves du groupe : achetez les matières quand elles sont bon marché, vos entreprises y puiseront.';
  if(sp?.kind==='own')return 'Votre propriété : placez, louez et dépensez votre argent personnel ici.';
  if(sp?.kind==='expand')return 'Le chantier du QG : construisez un bureau de plus, sans limite.';

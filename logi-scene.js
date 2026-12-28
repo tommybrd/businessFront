@@ -1,6 +1,7 @@
 // LogiFront's map: the depot, the roads and the towns of the open zones, the vehicles of the fleet, drones, roadworks and the weather.
 import {YARD,NODES,ROADS,VEH,KINDS,towns} from './logi-engine.js';
 import {firTree} from './models.js';
+import {inRoom} from './comex-room.js';
 import {createKeyed} from './biz-people.js';
 const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);};
 export function logiDecor(api){const {THREE,scene,group:F,mat,box,cyl,ball,sign,sun,hemi,renderer}=api,keyed=createKeyed(api),cone=new THREE.ConeGeometry(1,1,4),tree=firTree();
@@ -8,7 +9,7 @@ export function logiDecor(api){const {THREE,scene,group:F,mat,box,cyl,ball,sign,
  // Sea on the left, a lake at the back, forests away from the roads
  {const sea=new THREE.Mesh(new THREE.PlaneGeometry(40,90),mat('water:#4397bb'));sea.rotation.x=-Math.PI/2;sea.position.set(-41.5,.0,0);scene.add(sea);box(F,2,.06,90,-21.6,0,0,'path:#d8c698',false);cyl(F,3.6,.05,3.6,.02,-17.4,'water:#4397bb');cyl(F,4,.03,3.6,.01,-17.4,'#ecd9a4');}
  const segD=(x,z)=>Math.min(...ROADS.map(([a,b])=>{const A=NODES[a],B=NODES[b],dx=B.x-A.x,dz=B.z-A.z,t=Math.max(0,Math.min(1,((x-A.x)*dx+(z-A.z)*dz)/(dx*dx+dz*dz)));return Math.hypot(x-A.x-dx*t,z-A.z-dz*t);}));
- for(let i=0;i<330;i++){const x=-19+rnd(i)*55,z=-28+rnd(i+900)*50;if(segD(x,z)<1.5||NODES.some(q=>Math.hypot(q.x-x,q.z-z)<3.4)||Math.hypot(x-3.6,z+17.4)<4.6||(Math.abs(x)<5.2&&z>-2&&z<7.4)||(x>YARD.x0-.8&&x<YARD.x1+.8&&z>YARD.z0-.5&&z<YARD.z1+1.4))continue;const h=1+rnd(i+50)*.9;put(F,tree,rnd(i+7)>.5?'#4d9a52':'#6fae4e',x,h*.75+.2,z,.55,h*1.3,.55);cyl(F,.1,.4,x,.2,z,'#7a5a3a');}
+ for(let i=0;i<330;i++){const x=-19+rnd(i)*55,z=-28+rnd(i+900)*50;if(segD(x,z)<1.5||NODES.some(q=>Math.hypot(q.x-x,q.z-z)<3.4)||Math.hypot(x-3.6,z+17.4)<4.6||inRoom('logi',x,z)||(Math.abs(x)<5.2&&z>-2&&z<7.4)||(x>YARD.x0-.8&&x<YARD.x1+.8&&z>YARD.z0-.5&&z<YARD.z1+1.4))continue;const h=1+rnd(i+50)*.9;put(F,tree,rnd(i+7)>.5?'#4d9a52':'#6fae4e',x,h*.75+.2,z,.55,h*1.3,.55);cyl(F,.1,.4,x,.2,z,'#7a5a3a');}
  for(const [x,z,k] of [[-18,-16,3.4],[-14.5,-17,2.6],[-10.5,-16.5,3]]){put(F,cone,'#8f9aa3',x,k*.7,z,k,k*1.5,k,.6);put(F,cone,'#f6f8fa',x,k*1.2,z,k*.36,k*.55,k*.36,.6);}
  // One town each: houses of its own colour and what it is known for
  const house=(g,x,z,c,r,h=.9)=>{box(g,1,h,.9,x,h/2,z,c);put(g,cone,r,x,h+.3,z,.82,.6,.75,Math.PI/4);};

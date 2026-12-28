@@ -74,7 +74,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  const end=e=>{if(e.pointerId!==stick.id)return;stick.active=false;stick.x=stick.z=0;base.hidden=true;};canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
  // A short tap on a robot opens its mission menu.
  canvas.addEventListener('pointerup',e=>{if(!tap||tap.id!==e.pointerId)return;const q=tap;tap=null;if(Math.hypot(e.clientX-q.x,e.clientY-q.y)>10||performance.now()-q.t>500)return;
-  const id=scene.pickHelper(e.clientX,e.clientY),h=id==null?null:state.helpers.find(h=>h.id===id);if(!h){touch(e.clientX,e.clientY);return;}const l=game.workload(h);
+  const id=scene.pickHelper(e.clientX,e.clientY),h=id==null?null:state.helpers.find(h=>h.id===id);if(!h){if(scene.comexAt(e.clientX,e.clientY)){closeCard();if($('teampanel').hidden)$('team').click();COMEX.open();return;}touch(e.clientX,e.clientY);return;}const l=game.workload(h);
   TEAM.robotMenu({x:e.clientX,y:e.clientY,title:h.name,sub:(l!=null?TEAM.loadText(l):''),missions:game.crew.missionsFor(state,h),current:h.autoMode?'auto':h.loop,onpick:v=>{game.crew.assign(state,h.id,v);teamKey='';if(!$('teampanel').hidden)renderTeam();}});});
  // ---- Team panel ----
  const vitAt=(what,level)=>what==='vit'?k=>Math.round(UPG.vit.base*UPG.vit.growth**(level+k)):null;

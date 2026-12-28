@@ -1,6 +1,6 @@
 // The panel « Mon patrimoine »: what the player does with the money of the account « Moi ». Opened from the chip 💳 Moi, in every game and at the
 // HQ, so it brings its own box and style. Rules in wealth.js, storage in holding.js; the rows are drawn by biz-cards.js (patched in place).
-import {ownView,ownAct} from './holding.js';
+import {ownView,ownAct,shareDo} from './holding.js';
 import * as W from './wealth.js';
 import {makeCards} from './biz-cards.js';
 import {money as fmt} from './money.js';
@@ -14,7 +14,7 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 const pct=(v,d=1)=>(v*100).toLocaleString('fr-FR',{maximumFractionDigits:d})+' %',sg=v=>(v>=0?'+':'')+fmt(v);
 const TABS=[['me','📊 Fortune'],['inv','📈 Placer'],['let','🏘️ Louer'],['life','🛥️ Vivre']];
 // Buttons that sell something ask twice: the first touch turns them into « Confirmer ».
-const SELLS=/^(sell|ungood|unfund):/;
+const SELLS=/^(sell|ungood|unfund|unshare):/;
 export function mountOwn({chip,openPay,onChange,onOpen}={}){
  {const st=el('style');st.textContent=CSS;document.head.append(st);}
  const p=el('section');p.id='ownpanel';p.hidden=true;p.setAttribute('aria-label','Mon patrimoine');const hd=el('header'),title=el('b',null,'💎 Mon patrimoine'),x=el('button',null,'✕');x.type='button';x.setAttribute('aria-label','Fermer');hd.append(title,x);
@@ -22,7 +22,7 @@ export function mountOwn({chip,openPay,onChange,onOpen}={}){
  const tabs=el('div','ot'),chart=el('div'),rows=el('div');p.append(hd,big,tabs,chart,rows);document.body.append(p);
  let tab='me',ask='',askAt=0,chartKey='';
  const act=o=>{if(o==='pay'){close();openPay?.();return;}if(SELLS.test(o)&&!(ask===o&&performance.now()-askAt<4000)){ask=o;askAt=performance.now();draw();return;}ask='';
-  const [a,k,n]=o.split(':'),v=ownView(),me=v.me;let q=n==null?1:+n;if(a==='save'||a==='fund')q=Math.floor(me*q);else if(a==='unsave')q=v.o.save*q;ownAct(a,k||null,q);onChange?.();draw();};
+  const [a,k,n]=o.split(':'),v=ownView(),me=v.me;if(a==='share'||a==='unshare'){shareDo(k,a==='share'?1:-1);onChange?.();draw();return;}let q=n==null?1:+n;if(a==='save'||a==='fund')q=Math.floor(me*q);else if(a==='unsave')q=v.o.save*q;ownAct(a,k||null,q);onChange?.();draw();};
  const cards=makeCards(act),bt=(label,act,off,title)=>({label:ask===act&&performance.now()-askAt<4000?'Confirmer ?':label,act,off,on:ask===act&&performance.now()-askAt<4000,title});
  for(const [id,l] of TABS){const b=el('button',null,l);b.type='button';b.dataset.t=id;b.onclick=()=>{tab=id;ask='';p.scrollTop=0;draw();};tabs.append(b);}
  function drawChart(o){const H=o.hist;if(tab!=='me'||H.length<2){chart.textContent='';chartKey='';return;}const key=H.length+':'+H[H.length-1];if(key===chartKey)return;chartKey=key;chart.textContent='';
@@ -34,12 +34,14 @@ export function mountOwn({chip,openPay,onChange,onOpen}={}){
    if(o.due)R.push({icon:'⚠️',name:`${fmt(o.due)} de factures impayées`,tone:'bad',sub:`Remettez de l’argent sur votre compte : au bout de 6 mois, un bien est vendu à perte (${Math.round(o.late)} mois déjà passés).`});
    R.push({group:'De quoi est faite votre fortune'},{icon:'💳',name:`Compte · ${fmt(w.me)}`,sub:'Se remplit avec vos salaires et vos dividendes',buttons:openPay?[bt('💼 Régler ma paie','pay')]:undefined},
     {icon:'📈',name:`Placements · ${fmt(o.save+Object.keys(W.FUNDS).reduce((t,k)=>t+W.fundValue(o,k),0))}`,sub:`Rapportent environ ${fmt(y.save+y.funds)} par an, impôt déduit`},
+    {icon:'🏢',name:`Parts de vos entreprises · ${fmt(o.eq)}`,sub:o.eq?`Rapportent environ ${fmt(y.eq)} par an, impôt déduit`:'Achetez-en dans « Placer »'},
     {icon:'🏘️',name:`Biens loués · ${fmt(Object.keys(W.REALTY).reduce((t,k)=>t+W.flatValue(o,k),0))}`,sub:`Rapportent environ ${fmt(y.rent)} par an, impôt déduit`},
     {icon:'🛥️',name:`Train de vie · ${fmt(W.goodsValue(o))}`,sub:`Coûte ${fmt(y.life)} par an d’entretien`});
    R.push({group:`Standing : ${W.titleOf(o)} (${W.prestige(o)})`},...open.slice(0,3).map(g=>{const v=Math.max(0,g.v(o,w));return {icon:'🎯',name:g.t,sub:g.m||g.n>=5000?`${fmt(Math.floor(v))} sur ${fmt(g.n)}`:`${Math.min(g.n,Math.floor(v))} sur ${g.n}`,bar:v/g.n};}),
     {icon:'🏆',name:`${done} objectif${done>1?'s':''} atteint${done>1?'s':''} sur ${W.GOALS.length}`,sub:'Chaque objectif et chaque bien ajoutent un point de standing. Il ouvre l’accès aux plus gros biens à louer.'});
    if(L)R.push({group:'Le mois dernier'},{icon:'🧾',name:`${sg(L.net)} au total`,tone:L.net>=0?'ok':'warn',sub:`Placements ${fmt(L.save+L.funds)} · loyers ${fmt(L.rent)} · impôts ${fmt(L.tax+L.isf)} · train de vie ${fmt(L.life)}`});return R;},
-  inv({o,w},y){const S=W.SAVE,R=[{group:'Sans risque'},{icon:S.icon,name:`${S.name} · ${fmt(o.save)}`,sub:`${pct(S.rate)} par an, sans impôt, plafonné à ${fmt(S.cap)}`,bar:o.save/S.cap,buttons:[bt('Verser 25 %','save::.25',!(w.me>=4)||o.save>=S.cap),bt('Verser le maximum','save::1',!(w.me>=1)||o.save>=S.cap),bt('Tout retirer','unsave::1',!(o.save>0))]},{group:'Fonds : un revenu chaque mois, une valeur qui bouge'}];
+  inv({o,w,cos},y){const S=W.SAVE,R=[...(cos.length?[{group:'Vos entreprises, à titre personnel'}]:[]),...cos.map(s=>({icon:s.icon,name:`${s.name} · ${pct(s.me,0)}${s.me?` · ${fmt(s.worth)}`:''}`,sub:s.sale?'En vente : ses parts ne bougent plus.':s.pays?`Vous rapporte environ ${fmt(s.pays)} par an, impôt déduit.`:s.gain?`5 % rapportent environ ${fmt(s.gain)} par an, impôt déduit.`:'Aucun dividende versé : réglez-le au QG, dans 👔 Direction.',
+     badges:s.me?[`payé ${fmt(s.cost)}`,`${s.worth>=s.cost?'gain':'perte'} ${fmt(Math.abs(s.worth-s.cost))}`]:undefined,buttons:[bt(s.buy?`Acheter ${pct(s.buy,0)} · ${fmt(s.price)}`:'Maximum atteint',`share:${s.id}`,!s.buy||s.sale||w.me<s.price,s.buy?'L’argent va au QG':'Le groupe garde au moins 51 %'),bt(s.me&&!s.back?'QG à court d’argent':`Revendre${s.sell?` ${pct(s.sell,0)} · ${fmt(s.get)}`:''}`,`unshare:${s.id}`,!s.me||s.sale||!s.back)]})),{group:'Sans risque'},{icon:S.icon,name:`${S.name} · ${fmt(o.save)}`,sub:`${pct(S.rate)} par an, sans impôt, plafonné à ${fmt(S.cap)}`,bar:o.save/S.cap,buttons:[bt('Verser 25 %','save::.25',!(w.me>=4)||o.save>=S.cap),bt('Verser le maximum','save::1',!(w.me>=1)||o.save>=S.cap),bt('Tout retirer','unsave::1',!(o.save>0))]},{group:'Fonds : un revenu chaque mois, une valeur qui bouge'}];
    for(const [k,F] of Object.entries(W.FUNDS)){const f=o.funds[k],v=W.fundValue(o,k),d=v-f.cost,H=f.hist,ch=H.length>1?H[H.length-1]/H[H.length-2]-1:0,full=f.cost>=F.cap-10;
     R.push({icon:F.icon,name:`${F.name} · ${fmt(v)}`,sub:`${F.desc}. Verse ${pct(F.pay)} par an.`,badges:[`cours ${f.p.toFixed(0)} (${ch>=0?'+':''}${pct(ch)})`,f.p<92?'bon marché':f.p>108?'cher':'prix normal',v?`${d>=0?'gain':'perte'} ${fmt(Math.abs(d))}`:'rien placé',`maximum ${fmt(F.cap)}`],
      buttons:[bt('Placer 10 %',`fund:${k}:.1`,!(w.me>=100)||full),bt('Placer 50 %',`fund:${k}:.5`,!(w.me>=20)||full),bt('Vendre la moitié',`unfund:${k}:.5`,!v),bt('Tout vendre',`unfund:${k}:1`,!v)]});}
