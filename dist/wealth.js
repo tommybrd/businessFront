@@ -38,20 +38,20 @@ export const FORTUNE_TAX=[[2e6,0],[1e7,.005],[1e8,.01],[1e9,.02],[Infinity,.03]]
 export function fortuneTax(x){let t=0,lo=0;for(const [hi,r] of FORTUNE_TAX){if(x<=lo)break;t+=(Math.min(x,hi)-lo)*r;lo=hi;}return t;}
 // ---- The record ----
 export const newOwn=(now=gameNow())=>({at:now,month:0,save:0,funds:Object.fromEntries(Object.keys(FUNDS).map(k=>[k,{q:0,cost:0,p:100,hist:[100]}])),flats:Object.fromEntries(Object.keys(REALTY).map(k=>[k,{n:0,cost:0,renov:0,empty:0,works:0,net:0}])),
- goods:Object.fromEntries(Object.keys(GOODS).map(k=>[k,{l:0,v:0}])),loss:0,due:0,late:0,done:{},hist:[],log:[],last:null,tot:{in:0,tax:0,life:0}});
+ goods:Object.fromEntries(Object.keys(GOODS).map(k=>[k,{l:0,v:0}])),loss:0,due:0,late:0,done:{},hist:[],log:[],last:null,tot:{in:0,tax:0,life:0},shares:{},eq:0,dv:0});
 export function fixOwn(o,now=gameNow()){const d=newOwn(now);if(!o||typeof o!=='object')return d;o.at=Number.isFinite(o.at)?o.at:now;o.month=int(o.month);o.save=Math.min(SAVE.cap,pos(o.save));
  for(const [part,def] of [['funds',FUNDS],['flats',REALTY],['goods',GOODS]]){const src=o[part]&&typeof o[part]==='object'?o[part]:{};o[part]={};for(const k of Object.keys(def))o[part][k]={...d[part][k],...(src[k]&&typeof src[k]==='object'?src[k]:{})};}
  for(const f of Object.values(o.funds)){f.q=pos(f.q);f.cost=pos(f.cost);f.p=clamp(+f.p||100,20,400);if(!Array.isArray(f.hist)||!f.hist.length)f.hist=[f.p];f.hist=f.hist.filter(Number.isFinite).slice(-36);}
  for(const f of Object.values(o.flats)){for(const k of ['n','renov','empty'])f[k]=int(f[k]);f.cost=pos(f.cost);f.works=pos(f.works);f.net=Number.isFinite(f.net)?f.net:0;}
  for(const g of Object.values(o.goods)){g.l=int(g.l);g.v=g.l?pos(g.v):0;}
- for(const k of ['loss','due','late'])o[k]=pos(o[k]);o.done=o.done&&typeof o.done==='object'?o.done:{};o.tot={...d.tot,...(o.tot??{})};for(const k of ['hist','log'])o[k]=Array.isArray(o[k])?o[k]:[];o.last=o.last&&typeof o.last==='object'?o.last:null;return o;}
+ for(const k of ['loss','due','late','eq','dv'])o[k]=pos(o[k]);if(!o.shares||typeof o.shares!=='object')o.shares={};for(const k of Object.keys(o.shares))if(!(o.shares[k]>=0))delete o.shares[k];o.done=o.done&&typeof o.done==='object'?o.done:{};o.tot={...d.tot,...(o.tot??{})};for(const k of ['hist','log'])o[k]=Array.isArray(o[k])?o[k]:[];o.last=o.last&&typeof o.last==='object'?o.last:null;return o;}
 const say=(o,kind,amount,text,now=gameNow())=>{o.log.push([now,kind,Math.round(amount),text]);if(o.log.length>20)o.log.shift();};
 // ---- What it is all worth ----
 export const fundValue=(o,k)=>o.funds[k].q*o.funds[k].p,flatValue=(o,k)=>o.flats[k].n*REALTY[k].price;
 const total=(def,f)=>Object.keys(def).reduce((t,k)=>t+f(k),0);
 export const invested=o=>total(FUNDS,k=>fundValue(o,k))+total(REALTY,k=>flatValue(o,k));
 export const goodsValue=o=>total(GOODS,k=>o.goods[k].v);
-export const fortune=(o,w)=>Math.round(pos(w.me)+o.save+invested(o)+goodsValue(o)-o.due);
+export const fortune=(o,w)=>Math.round(pos(w.me)+o.save+invested(o)+goodsValue(o)+pos(o.eq)-o.due);
 // The standing: one point per step of the way of life and per goal reached. It opens the doors of the larger property deals.
 export const prestige=o=>total(GOODS,k=>o.goods[k].l)+Object.keys(o.done).length;
 export const upkeep=o=>total(GOODS,k=>stepPrice(k,o.goods[k].l)*GOODS[k].up);
@@ -65,13 +65,14 @@ export const rentOf=(o,k)=>o.flats[k].n*yieldOf(k,o.flats[k].renov);
 // What the next renovation adds in an average year, after the flat tax.
 export const renovGain=(o,k)=>{const f=o.flats[k];return f.n*(yieldOf(k,f.renov+1)-yieldOf(k,f.renov))*(1-FLAT);};
 // The average year: what comes in (after the flat tax), the tax on fortunes and the way of life.
-export function yearly(o){const y={save:o.save*SAVE.rate,funds:total(FUNDS,k=>fundValue(o,k)*FUNDS[k].pay)*(1-FLAT),rent:total(REALTY,k=>rentOf(o,k))*(1-FLAT),life:upkeep(o)};y.tax=Math.min(fortuneTax(invested(o)),Math.max(0,y.funds+y.rent));y.passive=y.save+y.funds+y.rent-y.tax;y.net=y.passive-y.life;return y;}
+export function yearly(o){const y={save:o.save*SAVE.rate,funds:total(FUNDS,k=>fundValue(o,k)*FUNDS[k].pay)*(1-FLAT),rent:total(REALTY,k=>rentOf(o,k))*(1-FLAT),eq:pos(o.dv),life:upkeep(o)};y.tax=Math.min(fortuneTax(invested(o)),Math.max(0,y.funds+y.rent));y.passive=y.save+y.funds+y.rent+y.eq-y.tax;y.net=y.passive-y.life;return y;}
 // ---- Goals: any order; each gives one point of standing ----
 export const GOALS=[
  {id:'save',t:'Mettre 5 000 $ de côté sur votre livret',v:o=>o.save,n:5000},
  {id:'good',t:'Vous offrir un premier bien',v:o=>total(GOODS,k=>o.goods[k].l),n:1},
  {id:'fund',t:'Placer 25 000 $ dans des fonds',v:o=>total(FUNDS,k=>o.funds[k].cost),n:25000,m:1},
  {id:'let',t:'Louer un premier logement',v:o=>total(REALTY,k=>o.flats[k].n),n:1},
+ {id:'eq',t:'Détenir 50 000 $ de parts de vos entreprises',v:o=>pos(o.eq),n:5e4,m:1},
  {id:'home',t:'Devenir propriétaire de votre résidence',v:o=>o.goods.home.l,n:1},
  {id:'p1',t:'Toucher 20 000 $ par an sans travailler',v:o=>yearly(o).passive,n:20000,m:1},
  {id:'f1',t:'Atteindre 1 M $ de fortune personnelle',v:fortune,n:1e6,m:1},
@@ -92,6 +93,14 @@ function taxGain(o,gain){if(gain<=0){o.loss+=-gain;return 0;}const use=Math.min(
 function sellFund(o,w,k,part){const f=o.funds[k];if(!(f.q>0))return 0;part=clamp(part,0,1);const gross=f.q*part*f.p,cost=f.cost*part,net=gross*(1-FEE),got=net-taxGain(o,net-cost);f.q-=f.q*part;f.cost-=cost;if(part===1||f.q*f.p<1){f.q=0;f.cost=0;}w.me+=got;return got;}
 function sellFlat(o,w,k,n,cut=AGENCY){const f=o.flats[k];n=Math.min(int(n),f.n);if(!n)return 0;const cost=f.cost*n/f.n,net=n*REALTY[k].price*(1-cut),got=net-taxGain(o,net-cost);f.cost-=cost;f.n-=n;if(!f.n)f.renov=0;f.empty=Math.min(f.empty,f.n);w.me+=got;return got;}
 function sellGood(o,w,k,cut=COMMISSION){const g=o.goods[k];if(!g.l)return 0;const got=g.v*(1-cut);g.l=0;g.v=0;w.me+=got;return got;}
+// ---- Shares of the businesses of the group, in the player's own name. Who owns what is kept in board.js (`hold.me`), what was paid for them here
+// (`o.shares[id]`), and holding.js gives their worth (`o.eq`) and the dividends they bring in a year after tax (`o.dv`). They are working assets:
+// the tax on fortunes leaves them out, but a gain is taxed when they are sold. ----
+export function buyShares(o,w,id,price,text,now=gameNow()){if(!(price>0)||w.me<price)return false;w.me-=price;o.shares[id]=(o.shares[id]??0)+price;say(o,'eq',-price,text,now);goals(o,w,now);return true;}
+// `part`: how much of what is held is sold (1: all of it), for `gross`. Returns what is left after tax.
+export function sellShares(o,w,id,part,gross,text,now=gameNow()){part=clamp(part,0,1);const cost=pos(o.shares[id])*part,got=gross-taxGain(o,gross-cost);o.shares[id]=pos(o.shares[id])-cost;if(part===1)delete o.shares[id];w.me+=got;say(o,'eq',got,text,now);return got;}
+// Their part of a profit, after the flat tax.
+export function dividend(o,w,gross,text,now=gameNow()){if(!(gross>0))return 0;const got=gross*(1-FLAT);w.me+=got;o.tot.in+=got;o.tot.tax+=gross*FLAT;if(text)say(o,'eq',got,text,now);return got;}
 // ---- The player's moves; true when something happened ----
 export const goodCost=(o,k)=>Math.round(Math.max(stepPrice(k,o.goods[k].l+1)*.1,stepPrice(k,o.goods[k].l+1)-o.goods[k].v));
 const renovUnit=(k,l)=>.03*REALTY[k].price*1.15**l;

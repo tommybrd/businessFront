@@ -26,10 +26,13 @@ export const DESK={analysts:{name:'Analystes',desc:'Meilleures offres des achete
  lawyers:{name:'Avocats d’affaires',desc:'Audits plus courts, rachats moins chers',base:900,growth:1.8}};
 export const deskCost=(m,k)=>Math.round(DESK[k].base*DESK[k].growth**(m.level[k]|0)/10)*10;
 const lv=(m,k)=>m.level?.[k]|0;
-export const bidBonus=m=>.15*(1-.85**lv(m,'analysts'));
+// `m.grp`: what the development director of the group adds (group-board.js).
+export const bidBonus=m=>.15*(1-.85**lv(m,'analysts'))+(m.grp?.bid??0);
 export const auditTime=m=>Math.round(90/(1+.5*lv(m,'lawyers')));
 export const dealCount=m=>2+lv(m,'network');
-export const dealDiscount=m=>.2*(1-.88**lv(m,'lawyers'));
+export const dealDiscount=m=>.2*(1-.88**lv(m,'lawyers'))+(m.grp?.deal??0);
+// Those discounts change: the prices of the deals on the table follow.
+export function setGrp(m,bid,deal){if((m.grp?.bid??0)===bid&&(m.grp?.deal??0)===deal)return false;const was=1-dealDiscount(m);m.grp={bid,deal};const k=(1-dealDiscount(m))/was;for(const d of m.deals)d.price=Math.round(d.price*k);return true;}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const gauss=r=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r());
 

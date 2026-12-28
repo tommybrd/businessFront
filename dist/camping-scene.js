@@ -1,3 +1,4 @@
+import {comexRoom} from './comex-room.js';
 import * as THREE from 'three';
 import {bakeGroup} from './static-bake.js';
 import {zoom,onZoom,initZoom} from './zoom.js';
@@ -269,6 +270,7 @@ export function createCampingScene(canvas,getState){
  const MOODFACE=m=>m<30?'😡':m<45?'😕':'';
  const cashList=v=>{const n=Math.min(18,Math.floor(v/20));return [...repeat('bundle',n),...(v-n*20>=1&&n<18?['bundle']:[])];};
 
+ const committee=comexRoom(scene,{x:-6,z:15.3});
  function sync(dt){const s=getState();time+=dt;daylight(s);
   animate(player,s.player,time);stackOf(player.userData.back,s.player.carry,carryLayout(s.player.carry.length));
   // Staff at their post.
@@ -365,6 +367,7 @@ export function createCampingScene(canvas,getState){
   for(const a of s.guests){let g=guests.get(a.id);if(!g){const [c,h]=GUEST_LOOK[a.look%GUEST_LOOK.length];g=person(c,{hat:h});g.userData.tag=nameTag(g);guests.set(a.id,g);}
    if(a.id===focus)me=a;animate(g,a,time);pill(g.userData.tag,a.id===focus?'Vous':a.name,a.id===focus?{bg:'#ffe08aee'}:{});stackOf(g.userData.back,a.carry,carryLayout(a.carry.length));}
   if(guests.size>s.guests.length)for(const [id,g] of guests)if(!s.guests.some(a=>a.id===id)){drop(g);guests.delete(id);}
+  committee.update(time,s.gov);
   // Camera follows this screen's player from the front-top, like a tabletop diorama.
   const px=me.x,pz=me.z,cx=camera.userData.x??px,cz=camera.userData.z??pz,nx=cx+(px-cx)*Math.min(1,dt*4),nz=cz+(pz-cz)*Math.min(1,dt*4);camera.userData.x=nx;camera.userData.z=nz;camera.position.set(nx+6,20,nz+15);camera.lookAt(nx,0,nz-1);sun.position.set(nx-17,25,nz+11);sun.target.position.set(nx,0,nz);}
  const TYPESICON=c=>({hiker:'🎒',family:'👨‍👩‍👧',youth:'🎸',retired:'🧓',couple:'💑',beaufrere:'🧔',mamie:'👵'})[c.type]??'⛺';
@@ -372,4 +375,4 @@ export function createCampingScene(canvas,getState){
  function frame(){const r=canvas.getBoundingClientRect(),aspect=r.width/Math.max(1,r.height),half=(aspect<1?(r.width<500?8.6:10):(r.height<500?6.6:8.5))/zoom();camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();return r;}
  function resize(){const r=frame();renderer.setSize(r.width,r.height,false);}
  const ro=new ResizeObserver(resize);ro.observe(canvas);resize();onZoom(frame);
- return {three:scene,camera,setShowMissions(v){showMissions=!!v;},pickHelper(cx,cy){const r=canvas.getBoundingClientRect(),v=new THREE.Vector3();let best=null,bd=48;for(const [id,g] of helpers){g.getWorldPosition(v);v.y+=.7;v.project(camera);const d=Math.hypot(r.left+(v.x+1)/2*r.width-cx,r.top+(1-v.y)/2*r.height-cy);if(d<bd){bd=d;best=id;}}return best;},setFocus(id){focus=id??null;},update(dt){sync(dt);renderer.render(scene,camera);},reset(){for(const m of [campers,helpers,popups,tiles,guests])for(const [id,g] of m){drop(g);m.delete(id);}shownTiles=null;for(const v of pitches){v.made=null;}}};}
+ return {three:scene,camera,comexAt:(x,y)=>committee.touched(canvas,camera,x,y),setShowMissions(v){showMissions=!!v;},pickHelper(cx,cy){const r=canvas.getBoundingClientRect(),v=new THREE.Vector3();let best=null,bd=48;for(const [id,g] of helpers){g.getWorldPosition(v);v.y+=.7;v.project(camera);const d=Math.hypot(r.left+(v.x+1)/2*r.width-cx,r.top+(1-v.y)/2*r.height-cy);if(d<bd){bd=d;best=id;}}return best;},setFocus(id){focus=id??null;},update(dt){sync(dt);renderer.render(scene,camera);},reset(){for(const m of [campers,helpers,popups,tiles,guests])for(const [id,g] of m){drop(g);m.delete(id);}shownTiles=null;for(const v of pitches){v.made=null;}}};}

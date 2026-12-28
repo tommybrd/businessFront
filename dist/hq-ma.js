@@ -35,7 +35,7 @@ export function mountMa({panel,tabs,body,ctx,onChange}){let tab='value',key='';
     if(r.value<=r.floor)why.push('valeur plancher (prix de fondation)');d.append(el('small',null,why.join(' · ')));
     if(r.days.length>1){const w=el('div','btns');w.append(el('span','lab','Recettes'),spark(r.days.map(x=>x[1])));d.append(w);}body.append(d);}
    body.append(el('h3',null,'💡 Faire monter la valeur'));for(const t of ['Des recettes en hausse plusieurs mois de suite (la croissance compte jusqu’à ×1,8).','Une bonne réputation, aucun client ni prospect laissé sans réponse.','Payer les factures (la Direction des achats peut le faire seule).','Racheter des concurrents : leur clientèle s’ajoute à la vôtre.'])body.append(el('div','alert ok',t));}
-  else if(tab==='sell'){body.append(sum([['Trésorerie du QG',fmt(V.money)],['Audit des acheteurs',`${auditTime(M)} s`],['Bonus des analystes',`+${pct(bidBonus(M))}`]]));
+  else if(tab==='sell'){body.append(sum([['Trésorerie du QG',fmt(V.money)],['Audit des acheteurs',`${auditTime(M)} s`],['Bonus sur les offres',`+${pct(bidBonus(M))}`]]));
    body.append(el('p',null,'Mettez une entreprise en vente : après l’audit, des acheteurs font leurs offres (valables 10 minutes, puis un nouveau tour). La vente libère son bureau et archive sa partie. Pour n’en vendre qu’une part et garder le contrôle, passez par 👔 Direction.'));
    for(const id of ids){const r=R[id],d=el('div','xfer');d.append(el('b',null,`${nameOf(id)} · valeur ${fmt(r.value)} · détenue à ${pct(r.owned)}`));
     if(r.sale){if(!r.bids?.length)d.append(el('small',null,`🔎 Audit en cours… offres dans ${Math.max(0,Math.ceil((r.sale.ready-now)/1000))} s`));
@@ -63,7 +63,7 @@ export function mountMa({panel,tabs,body,ctx,onChange}){let tab='value',key='';
       const row=el('div','btns');for(const f of [.1,.25,.49])if(f<=r.room+1e-9)row.append(btn(`🔔 ${pct(f)} · +${fmt(Math.round(SHARES*f)*p*(1-IPO_FEE))}`,()=>maIpo(id,f),!r.refused));d.append(row);}}
     body.append(d);}}
   else if(tab==='buy'){const left=Math.max(0,Math.ceil((M.deals[0]?.until??now)-now)/60000);
-   body.append(sum([['Trésorerie du QG',fmt(V.money)],['Entreprises à reprendre',`${M.deals.length} (réseau : ${dealCount(M)})`],['Remise des avocats',`−${pct(dealDiscount(M))}`]]));
+   body.append(sum([['Trésorerie du QG',fmt(V.money)],['Entreprises à reprendre',`${M.deals.length} (réseau : ${dealCount(M)})`],['Remise sur les rachats',`−${pct(dealDiscount(M))}`]]));
    body.append(el('p',null,'Deux façons de reprendre un concurrent. Fusionner : ses clients et sa trésorerie vont à une de vos entreprises du même métier. Garder : il devient une entreprise de plus, à aménager dans un bureau libre.'));
    for(const d0 of M.deals){const same=ids.filter(id=>kindOf(id)===d0.kind),slot=ctx.freeSlot()>=0,c=co(d0.kind),d=el('div','xfer');
     d.append(el('b',null,`${c?.icon??''} ${d0.name} · ${SECTORS[d0.kind].label} · ${d0.tag}`));if(!ok0(d0,V))d.append(el('small','down',`Il manque ${fmt(d0.price-V.money)} à la trésorerie du QG.`));

@@ -37,7 +37,7 @@ const end=e=>{if(e.pointerId!==stick.id)return;stick.active=false;stick.x=stick.
 // A short tap on a robot opens its mission menu (the Team panel's mission list, right where the robot stands).
 let tap=null;canvas.addEventListener('pointerdown',e=>{tap={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};});
 canvas.addEventListener('pointerup',e=>{if(!tap||tap.id!==e.pointerId)return;const q=tap;tap=null;if(Math.hypot(e.clientX-q.x,e.clientY-q.y)>10||performance.now()-q.t>500)return;
- const id=scene.pickHelper(e.clientX,e.clientY),h=id==null?null:state.helpers.find(h=>h.id===id);if(!h)return;
+ const id=scene.pickHelper(e.clientX,e.clientY),h=id==null?null:state.helpers.find(h=>h.id===id);if(!h){if(scene.comexAt(e.clientX,e.clientY)){if($('teampanel').hidden)$('team').click();COMEX.open();}return;}
  TEAM.robotMenu({x:e.clientX,y:e.clientY,title:h.name,sub:(ENG.workload(h)!=null?TEAM.loadText(ENG.workload(h)):''),missions:missionsFor(state,h),current:h.autoMode?'auto':h.loop,onpick:v=>{if(guest())room.send({t:'mission',id:h.id,loop:v});assignMission(state,h.id,v);teamKey='';if(!$('teampanel').hidden)renderTeam();}});});
 // Screen directions turned into ground directions: the camera looks down from the front, turned by atan(6/15) to the right.
 const YAW=Math.atan2(6,15),CY=Math.cos(YAW),SY=Math.sin(YAW);
