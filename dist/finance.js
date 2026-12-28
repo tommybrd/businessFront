@@ -45,6 +45,8 @@ export function sizeOf(s){const robots=(s.helpers??[]).filter(h=>h&&h.robot!==fa
  let machines=0;for(const k of ['levels','belts','equip','copies'])for(const v of Object.values(s[k]??{}))machines+=pos(v);return {robots,speed,machines};}
 export function sizeCost(s){return (s.helpers??[]).filter(h=>h&&h.robot!==false).reduce((t,h)=>t+pos(h.paid),0);}
 // avg: the average monthly turnover of the business (its last months), which sets its size.
+// What a robot costs in a year: its lease and its service.
+export const robotYear=(kind,paid)=>MONTHS*((FIXED[kind]??FIXED.arcade).robot+.03*pos(paid));
 export function chargesOf(s,kind,opt,avg=0){const z=sizeOf(s),F=FIXED[kind]??FIXED.arcade,A=pos(avg);
  const fixed=r2(Math.max(F.base*(1+.03*z.machines+.08*z.robots),F.fix*A)*optMult(opt,'site'));
  const staff=r2((F.robot*z.robots+.03*sizeCost(s))*optMult(opt,'maint'));

@@ -4,6 +4,7 @@
 // bread, chlorine, rubbish bags, breakdowns, noisy neighbours at night. Staff take over the same jobs. Campers leave a
 // review when they go; the average is the reputation of the campsite. The simulation runs in real seconds and only
 // holds plain JSON; the 3D view only draws this state.
+import {track} from './idle.js';
 export const SAVE_SCHEMA=1,GAME='camping',RADIUS=1.05,PLAYER_R=.32;
 export const WORLD={minX:-15.3,maxX:33.5,minZ:-34,maxZ:8.4};
 export const ITEMS={paper:{name:'Papier toilette'},dough:{name:'Pâton'},bread:{name:'Baguette',price:2},ice:{name:'Glace',price:3},potato:{name:'Pomme de terre'},raw:{name:'Viande crue'},fries:{name:'Frites'},steak:{name:'Steak grillé'},ph:{name:'pH moins'},towel:{name:'Serviette propre'},drink:{name:'Boisson fraîche',price:2},cream:{name:'Crème solaire',price:7},gas:{name:'Bouteille de gaz',price:16},souv:{name:'Souvenir',price:6},chlor:{name:'Chlore'},trash:{name:'Sac poubelle'}};
@@ -401,7 +402,7 @@ const dirtyPitch=(s,h)=>{let best=-1,bd=Infinity;s.pitches.forEach((p,i)=>{if(p.
 export const LOAD_WINDOW=60;
 export const workload=h=>h.loop==='rest'||h.load==null?null:h.load;
 function stepHelper(s,h,dt){if(h.loop==='rest'){h.wants=null;h.moving=false;return;}const x=h.x,z=h.z,n=h.carry.length;stepHelperCore(s,h,dt);
- const busy=h.moving||h.wk||Math.hypot(h.x-x,h.z-z)>1e-4||h.carry.length!==n,l=h.load??.5;h.wk=false;h.load=l+((busy?1:0)-l)*(1-Math.exp(-dt/LOAD_WINDOW));}
+ const busy=h.moving||h.wk||Math.hypot(h.x-x,h.z-z)>1e-4||h.carry.length!==n,l=h.load??.5;h.wk=false;h.load=l+((busy?1:0)-l)*(1-Math.exp(-dt/LOAD_WINDOW));track(h,busy?1:0,dt);}
 function stepHelperCore(s,h,dt){h.wants=null;h.max=h.cap;const L=h.loop;if(L==='rest'){h.moving=false;return;}
  if(L==='clean'){const n=count(h,'trash'),i=dirtyPitch(s,h);
   if(n&&(n>=h.cap||i<0)){if(go(h,DUMP.spot,dt))act(s,h,dt);return;}

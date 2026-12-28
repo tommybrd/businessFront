@@ -2,6 +2,7 @@
 // Pure JSON state, no DOM, no Three: a business engine gives `makeCrew` its stations and queues and gets hiring, upgrades, missions,
 // automation levels and the workload gauge back. (A game also gives pressure(s,loop): how urgently a station needs hands, about 0..1.) The robots follow the same rules as BurgerFront's and CampingFront's (speed level,
 // automation level 1 "Programmé" / 2 "Polyvalent" / 3 "Autonome", 40 % refund, no limit on the team).
+import {track} from './idle.js';
 export const DAY=90,WALK=3.4,PLAYER_SPEED=4.4,PLAYER_WORK=1.6,PAD=1.5,LOAD_WINDOW=60;
 export const HIRE={base:200,growth:1.22,refund:.4};
 export const UPG={vit:{base:150,growth:1.5,max:Infinity},auto:[500,1500]};
@@ -44,7 +45,7 @@ export function makeCrew(game){
    let tgt=h.loop;h.at=tgt;
    const S=game.stations[tgt],i=count[tgt]=(count[tgt]??-1)+1,sx=S.x+((i%6)-2.5)*.78,sz=S.z+1.5+Math.floor(i/6)*.8,dx=sx-h.x,dz=sz-h.z,d=Math.hypot(dx,dz);
    if(d>.12){const st=Math.min(d,WALK*(1+.04*h.vit)*teamSpeed(s)*dt);h.x+=dx/d*st;h.z+=dz/d*st;h.heading=Math.atan2(dx,dz);h.moving=true;}else h.moving=false;
-   const units=speedOf(h)*teamSpeed(s)*dt,used=d<=.4?game.work(s,tgt,units,h):0,busy=d<=.4?Math.min(1,used/units):.35,l=h.load??.5;h.load=l+(busy-l)*(1-Math.exp(-dt/LOAD_WINDOW));}}
+   const units=speedOf(h)*teamSpeed(s)*dt,used=d<=.4?game.work(s,tgt,units,h):0,busy=d<=.4?Math.min(1,used/units):.35,l=h.load??.5;h.load=l+(busy-l)*(1-Math.exp(-dt/LOAD_WINDOW));track(h,busy,dt);}}
  const workload=h=>h.loop==='rest'||h.load==null?null:h.load;
  // Saves from before a field existed get it.
  function fix(s){for(const h of s.helpers){h.vit=Math.max(0,Math.min(UPG.vit.max,h.vit|0));h.auto=UPG.auto.length+1;h.paid=h.paid>0?h.paid:0;h.x=Number.isFinite(h.x)?h.x:game.dock[0];h.z=Number.isFinite(h.z)?h.z:game.dock[1];

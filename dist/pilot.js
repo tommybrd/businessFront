@@ -6,6 +6,7 @@ import * as MK from './market.js';
 import * as RV from './rivals.js';
 import {TR,OLD,ageState,PROM} from './path.js';
 import * as AD from './aid.js';
+import {idleOf,idleCost} from './idle.js';
 import {engineOf,actOn,playSave} from './background.js';
 import {kindOf,keyOf,labelOf,iconOf} from './instances.js';
 import {sites as branches} from './biz-kit.js';
@@ -50,6 +51,10 @@ function pathRows(V,out){for(const [id,r] of Object.entries(V.rows)){const X=r.p
   if(p.mode&&X.known&&X.left<3)out.push({id:'run:'+id,b:id,i:'🏦',lvl:'red',t:`${nm} : la réserve se vide`,sub:X.left<1?'Moins d’un mois devant elle':`${Math.floor(X.left)} mois devant elle`,v:usd(X.cash),vs:X.hqPays?'au QG':'en caisse',pick:[[0,0]],d:'Elle accélère, et dépense plus qu’elle ne gagne.',no:'Sans réponse : la caisse sera vide, et les charges ne seront plus payées.',
     o:[{t:'Consolider',s:'La croissance s’arrête, la caisse se remplit',v:'',run:go('mode0',`${nm} consolide.`)},...(X.canRaise?[{t:'Lever 10 %',s:`Promesse : doubler les recettes en ${PROM.months/12} ans`,v:'+'+usd(X.raise),run:go('raise',`${nm} a levé des fonds.`)}]:[])]});
   if(ageState(p.age)===2){const mine=!X.hqPays&&X.till>=X.renew,off=!mine&&V.money<X.renew;out.push({id:'offer:'+id+':'+p.gen,b:id,i:'✨',lvl:'am',t:`${T.what} : c’est dépassé`,sub:nm,v:usd(X.renew),vs:'à renouveler',pick:[[0,mine?0:X.renew]],d:'Des clients partent chaque mois, et les avis en parlent.',no:'',o:[{t:'Renouveler',s:mine?'Payé par sa caisse':'Payé par le QG',v:usd(X.renew),off,run:go('renew',`${T.what} : génération ${p.gen+1}.`)}]});}}}
+// Robots paid for nothing: asked again every year if the player keeps them.
+function idleRows(V,out){for(const [id,r] of Object.entries(V.rows)){const s=r.o,kind=kindOf(id);if(!s||!(s.day>3)||r.path?.p.crisis)continue;const L=idleOf(s),n=L.length,key=`idle:${id}:${Math.floor(s.day/12)}`;if(n<2||V.m.no.includes(key))continue;const c=idleCost(s,kind,L);
+  out.push({id:key,b:id,i:'🤖',lvl:'am',t:`${n} robots presque sans travail`,sub:labelOf(id),v:'−'+usd(c),vs:'par an',pick:[[0,0]],d:`Ils ont travaillé moins de ${Math.max(5,Math.ceil(Math.max(...L.map(h=>(h.use??.5)*100))/5)*5)} % de leur temps ces dernières minutes, et sont payés tous les mois. Les autres peuvent reprendre leurs tâches.`,no:'',
+   o:[{t:`Renvoyer ces ${n} robots`,s:'40 % de leur prix revient en caisse',v:'',run:()=>order(id,['idle'])&&`${n} robots de moins : ${usd(c)} économisés par an.`},{t:'Les garder',s:'Utile si vous allez agrandir bientôt',v:'',run:()=>{HO.pilotNote({no:key});return `${labelOf(id)} garde toute son équipe.`;}}]});}}
 // A business that could work for the others and has never been asked to: one suggestion at a time, once each.
 function aidRows(V,out){if(Object.keys(V.rows).length<2)return;const A=HO.aidView(),{a,rev,give}=A;if(V.m.no.filter(x=>String(x).startsWith('aid:')).length>=AD.KINDS.length)return;
  for(const k of ['tube','logi','saas','btp','bakery']){const L=rev[k]>0&&!a.g[k]&&!V.m.no.includes('aid:'+k)?AD.could(k,rev):[];if(!L.length)continue;const id=Object.keys(V.rows).find(x=>kindOf(x)===k),need=AD.AID[k].works?0:L.reduce((t,x)=>t+AD.AID[k].need*rev[x],0),r=AD.AID[k].works?.2:AD.KEEP.find(r=>r&&r*rev[k]>=need)??AD.KEEP.at(-1);if(!id||(V.rows[id].o?.day??0)<6)continue;
@@ -58,7 +63,7 @@ function aidRows(V,out){if(Object.keys(V.rows).length<2)return;const A=HO.aidVie
 const BY={
  arcade(V,id,s,out){if(!Array.isArray(s.dirt)||!s.notes||s.day<2)return;const c=cleanliness(s),g=topGripe(s),L=washLevel(s);if(c>=55||rest[id]>Date.now())return;const p=washPrice(s);
   out.push({id:'dirt:'+id+':'+L,b:id,i:'🧽',lvl:'am',t:g?.k==='clean'?'Les clients se plaignent du sol':'Le sol est sale',sub:g?.k==='clean'?`${Math.round(g.share*100)} % des clients récents`:`Propre à ${c} %`,v:c+' %',vs:'propreté',pick:[[0,p]],d:`Le sol est propre à ${c} %. Le contrôle d’hygiène demande ${CLEAN_OK} %, et la propreté compte pour un quart des avis.`,no:'',
-   o:[{t:L?`Autolaveuse niveau ${L+1}`:'Acheter une autolaveuse',s:`Elle tourne seule, ${usd(WASH.day*(L+1))} par jour. Payée par le QG`,v:usd(p),off:V.money<p,run:()=>{if(!order(id,['wash'],p))return null;rest[id]=Date.now()+180000;return '🧽 L’autolaveuse est livrée et nettoie déjà la salle.';}}]});},
+   o:[{t:L?`Autolaveuse niveau ${L+1}`:'Acheter une autolaveuse',s:`Elle tourne seule, ${usd(WASH.day*(L+1))} par mois. Payée par le QG`,v:usd(p),off:V.money<p,run:()=>{if(!order(id,['wash'],p))return null;rest[id]=Date.now()+180000;return '🧽 L’autolaveuse est livrée et nettoie déjà la salle.';}}]});},
  btp(V,id,s,out){const m=engineOf('btp');if(!m||!s.offers?.length||m.freeLot(s)<0||s.modules?.sales)return;const x=s.offers.filter(o=>o.left>6).sort((a,b)=>b.value-a.value)[0];if(!x)return;const T=m.TYPES[x.t],k=branches(s),wood=V.m.res.bois?.q>0||(MK.eventOn(V.m,'bois')?.m??1)<1;
   out.push({id:'bid:'+id+':'+x.id,b:id,i:T.icon,lvl:'am',t:`Appel d’offres : ${T.name.toLowerCase()}`,sub:`Réponse avant ${Math.ceil(x.left)} s`,left:x.left,v:usd(x.value*k),vs:'en jeu',pick:[[0,0]],d:`${x.who}, ${x.days} jours de chantier${x.tight?', délai serré mais mieux payé':''}. Un terrain est libre${wood?' et le bois est bon marché':''}.`,no:'Sans réponse : le client choisit un autre constructeur.',
    o:['fair','low','high'].map(q=>({t:`Prix ${m.BIDS[q].name.toLowerCase()}`,s:`${Math.round(m.winOf(s,q)*100)} % de chances`,v:usd(x.value*m.BIDS[q].mult*k),run:()=>{const had=sites(id),r=order(id,[`bid:${x.id}:${q}`]);return !r?null:r==='queued'?'Offre envoyée.':sites(id)>had?`${T.icon} Marché gagné : le chantier démarre sur le terrain libre.`:'📄 Offre refusée cette fois.';}}))});},
@@ -90,7 +95,7 @@ export const rivalLoss=(V,kind)=>RV.lossDay(V.r,kind,V.tr[kind]?.D??0);
 export const lossOf=(V,id)=>{const k=kindOf(id),D=V.tr[k]?.D??0;return D>0?rivalLoss(V,k)*dayRev(V,id)/D:0;};
 const sites=id=>{const s=HO.liveState(id)??(()=>{try{return JSON.parse(localStorage.getItem(keyOf(id)));}catch{return null;}})();return (s?.sites??[]).filter(Boolean).length;};
 const RANK={red:0,am:1,ok:2};
-export function decisions(V){const out=[];rivalRows(V,out);marketRows(V,out);billRows(V,out);cashRows(V,out);pathRows(V,out);aidRows(V,out);for(const [id,r] of Object.entries(V.rows))if(r.o)try{BY[kindOf(id)]?.(V,id,r.o,out);}catch{}
+export function decisions(V){const out=[];rivalRows(V,out);marketRows(V,out);billRows(V,out);cashRows(V,out);pathRows(V,out);idleRows(V,out);aidRows(V,out);for(const [id,r] of Object.entries(V.rows))if(r.o)try{BY[kindOf(id)]?.(V,id,r.o,out);}catch{}
  for(const d of out)d.late=(late[d.id]??0)>Date.now()-120000;
  return out.sort((a,b)=>a.late-b.late||RANK[a.lvl]-RANK[b.lvl]||(a.left??1e9)-(b.left??1e9));}
 // Runs a choice and remembers it under « Réglé ». Returns the text shown to the player.

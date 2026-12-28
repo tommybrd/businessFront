@@ -3,6 +3,7 @@
 // autonomous), fetch what it needs, walk there and do it; the director does it by standing there. A source marked `one` gives what is really
 // waiting there (a dough, a tray): never more than there are jobs for it. Each business decides which jobs exist and
 // what finishing one does: nothing here knows about hotels or ovens. Pure JSON state (s.jobs, s.helpers, s.player), no DOM.
+import {track} from './idle.js';
 import {makeCrew,speedOf,teamSpeed,DAY,LOAD_WINDOW,PLAYER_WORK,popup} from './biz-core.js';
 export const REACH=1.55,CARRY=3;
 const walkOf=h=>Math.min(12,3.6*(1+.08*h.vit));
@@ -31,7 +32,7 @@ export function makeWorkers({missions,dock,sources={},mult=()=>1,done,ok=()=>tru
    if(j){busy=1;const src=j.item?sources[j.item]:null;if(src&&h.carry!==src.icon){if(go(h,src.x+((h.id%3)-1)*.5,src.z+.8,dt,s))h.carry=src.icon;}
     else if(go(h,j.x+((h.id%3)-1)*.25,j.z,dt,s)){j.w-=speedOf(h)*mult(s,j.m,j)*dt;if(j.w<=0){h.job=null;h.carry=null;finish(s,j,h);}}}
    else{const k=idle++;go(h,dock[0]+((k%6)-2.5)*.85,dock[1]+Math.floor(k/6)*.8,dt,s);}
-   const l=h.load??.5;h.load=l+(busy-l)*(1-Math.exp(-dt/LOAD_WINDOW));h.at=h.loop;}}
+   const l=h.load??.5;h.load=l+(busy-l)*(1-Math.exp(-dt/LOAD_WINDOW));track(h,busy,dt);h.at=h.loop;}}
  // The director: picks what a source gives by standing next to it (three at a time), and does the nearest job within reach. What they already
  // hold is kept while it is of use right here, and hands full of something that comes from no source (a hot tray) stay full until it is put down.
  function player(s,dt){const p=s.player;p.working=null;const near=j=>Math.hypot(p.x-j.x,p.z-j.z)<REACH;if(p.carry&&!sources[p.carry.item]&&!s.jobs.some(j=>j.item===p.carry.item))p.carry=null;
