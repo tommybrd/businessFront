@@ -47,4 +47,6 @@ export function cinema(renderer,main){if(!renderer.capabilities?.isWebGL2||!rend
   mAo.uniforms.tDepth.value=mOut.uniforms.tDepth.value=shot.depthTexture;mAo.uniforms.uN.value=L.n;quad.material=mAo;renderer.setRenderTarget(ao);plain(flat,eye);
   mOut.uniforms.tColor.value=shot.texture;mOut.uniforms.tAo.value=ao.texture;mOut.uniforms.uGlow.value=L.glow;quad.material=mOut;renderer.setRenderTarget(null);plain(flat,eye);
   const clear=renderer.autoClear,auto=renderer.shadowMap.autoUpdate;renderer.autoClear=false;renderer.shadowMap.autoUpdate=false;camera.layers.set(1);plain(scene,camera);renderer.autoClear=clear;renderer.shadowMap.autoUpdate=auto;camera.layers.mask=mask;};
- renderer.userData={...(renderer.userData??{}),image:()=>level};}
+ renderer.userData={...(renderer.userData??{}),image:()=>level};return free;}
+// The scene is smoothed in its own image: a second smoothing of the canvas would only cost memory, except for the plainest picture.
+export const smoothCanvas=()=>{try{return localStorage.getItem(KEY)==='0';}catch{return false;}};

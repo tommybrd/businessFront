@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {smoothCanvas} from './render.js';import {fitCanvas} from './memory.js';
 import {bakeGroup} from './static-bake.js';
 import {studio,look,kit,person,pose,release} from './models.js';
 import {zoom,initZoom,onZoom} from './zoom.js';
@@ -12,7 +13,7 @@ import {money as fmtM,num as fmtN} from './money.js';
 const CW=2.9,CD=3.3,COLS=4,MAX=12,W=COLS*CW+1,BACK=2.6,YAW=Math.atan2(6,15),CY=Math.cos(YAW),SY=Math.sin(YAW),STEP=(W+1.1)/CY; // the trays follow the line of the screen
 export function createNetScene(canvas,getView,{onPick}){
  initZoom(canvas);
- const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor('#b7c9d6');
+ const renderer=new THREE.WebGLRenderer({canvas,antialias:smoothCanvas()});renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor('#b7c9d6');
  const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-12,12,9,-9,.1,260),sun=new THREE.DirectionalLight('#fff4e0',1.75),small=matchMedia('(max-width:700px),(pointer:coarse)').matches;
  sun.castShadow=true;sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:110});sun.shadow.normalBias=.04;const hemi=new THREE.HemisphereLight('#ffffff','#8fa3b0',1.15);scene.add(sun,sun.target,hemi);
  const mats=new Map(),mat=c=>{if(!mats.has(c))mats.set(c,look(c));return mats.get(c);},{box,cyl,ball}=kit(mat);studio(renderer,scene,hemi);
@@ -78,7 +79,7 @@ export function createNetScene(canvas,getView,{onPick}){
  // A site is picked by the point of the ground touched, or by its walls: the nearest of the two within a cell.
  function pick(x,y){let best=null,bd=1.75;for(const h of [0,.9]){plane.constant=-h;const p=ground(x,y);plane.constant=0;if(!p)continue;for(const [i,s] of spots){const d=Math.max(Math.abs(p.x-s.x)/CW,Math.abs(p.z-s.z+(h?.3:0))/CD)*3.4;if(d<bd){bd=d;best=i;}}}return best;}
  const keys=new Set();addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;const k={arrowup:'u',z:'u',w:'u',arrowdown:'d',s:'d',arrowleft:'l',q:'l',a:'l',arrowright:'r',d:'r'}[e.key.toLowerCase()];if(k){keys.add(k);e.preventDefault();}});addEventListener('keyup',e=>keys.delete({arrowup:'u',z:'u',w:'u',arrowdown:'d',s:'d',arrowleft:'l',q:'l',a:'l',arrowright:'r',d:'r'}[e.key.toLowerCase()]));addEventListener('blur',()=>keys.clear());
- function place(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
+ function place(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;fitCanvas(renderer,w,h);
   const {side:wide=0,low=0}=getView(),side=w>900?wide:0,a=w/h,free=(w-side)/w,v=(a<1?Math.max(13,8.6/a):Math.max(9.5,(span.w/2+.8)/(a*free),span.d>20?span.d*.39+3:0))/near/zoom(),off=side/h*v,down=w>900?0:low/h*v;camera.top=v-down;camera.bottom=-v-down;camera.left=-v*a+off;camera.right=v*a+off;camera.updateProjectionMatrix();
   const x=center.x+pan.x,z=center.z+pan.z;camera.position.set(x+6*2.6,20*2.6,z+15*2.6);camera.lookAt(x,0,z);camera.updateMatrixWorld();sun.position.set(x+8,30,z+12);sun.target.position.set(x,0,z);}
  onZoom(place);let cashAt=-9;canvas.style.cursor='grab';
