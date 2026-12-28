@@ -95,11 +95,13 @@ export const starsOf=s=>avg(s.notes);
 export function review(s,c,{lost=false,patience=60,inside=true,rnd=Math.random}={}){
  const goods=GOODS.filter(k=>sells(s,k)).length;
  const n={wait:clamp(5-4*(c.wait-15)/(patience-15),1,5),price:clamp(4.4-6*((c.dear??1)-1),1,5),choice:clamp(3.5+.22*goods-3*(c.miss??0),1,5),clean:inside?clamp(1+cleanliness(s)/25-.6*dirtyTables(s),1,5):s.notes.clean};
+ // An old menu (path.js) tires the customers, and they say so.
+ if(s.path?.old)n.choice=clamp(n.choice-1-1.5*s.path.k,1,5);
  const raw=avg(n),stars=lost?Math.min(1.3,raw):Math.min(5,raw+(s.gov?.qual??0));
  for(const k of TOPIC_IDS){s.notes[k]+=(n[k]-s.notes[k])*.04;s.gripes[k]=s.gripes[k]*.98+(n[k]<3?.02:0);}
  s.rep=clamp(s.rep+(stars-s.rep)*(lost?.09:.05),0,5);
  if(rnd()<(lost?.5:.12)){const worst=TOPIC_IDS.reduce((a,b)=>n[a]<=n[b]?a:b),best=TOPIC_IDS.reduce((a,b)=>n[a]>=n[b]?a:b),bad=lost||n[worst]<3,k=bad?worst:best;
-  s.reviews.unshift({stars:clamp(Math.round(stars),bad?1:4,bad?3:5),k,text:SAY[k][bad?1:0][Math.floor(rnd()*3)],look:Math.floor(rnd()*6)});s.reviews.length=Math.min(8,s.reviews.length);}
+  s.reviews.unshift({stars:clamp(Math.round(stars),bad?1:4,bad?3:5),k,text:bad&&k==='choice'&&s.path?.old?s.path.t+'.':SAY[k][bad?1:0][Math.floor(rnd()*3)],look:Math.floor(rnd()*6)});s.reviews.length=Math.min(8,s.reviews.length);}
  return stars;}
 // The most frequent complaint of the recent customers and how many make it (null when fewer than one in twelve).
 export function topGripe(s){const k=TOPIC_IDS.reduce((a,b)=>s.gripes[a]>=s.gripes[b]?a:b);return s.gripes[k]>=1/12?{k,share:Math.min(1,s.gripes[k]),text:SAY[k][1][0]}:null;}

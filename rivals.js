@@ -76,8 +76,9 @@ const nice=v=>{const e=10**Math.max(1,Math.floor(Math.log10(Math.max(1,v)))-1);r
 export const payOf=(o,D)=>o.pay?nice(o.pay*D):0;
 export const gainOf=x=>Math.max(1,Math.round(x.share*.7));
 // A competitor is worth twice the usual price of its takings (its customers stay for good), and less than half when it is worn out. rev: takings of a day of the business.
-export const priceOf=(r,kind,x,rev,discount=0)=>{const S=SECTORS[kind];return nice(Math.max(400,2*S.margin*S.mult*pos(rev)*x.share/r.tr[kind].ref)*(.45+.55*x.f/100)*(1-discount));};
-export const stateOf=x=>x.f>=65?['Solide','']:x.f>=WEAK?['Fatigué','am']:['À bout de forces','ok'];
+export const priceOf=(r,kind,x,rev,discount=0)=>{const S=SECTORS[kind];return nice(Math.max(400,2*S.margin*S.mult*pos(rev)*x.share/r.tr[kind].ref)*(.45+.55*x.f/100)*(x.bust?.5:1)*(1-discount));};
+// A bankrupt competitor (`x.bust`: until when its customers are for sale) goes for half that price.
+export const stateOf=x=>x.bust?['En faillite','ok']:x.f>=65?['Solide','']:x.f>=WEAK?['Fatigué','am']:['À bout de forces','ok'];
 export const tooBig=(T,x)=>T.you+gainOf(x)>MAXP;
 export const defCost=(r,k)=>Math.round(DEF[k].base*1.6**(r.lv[k]-(k==='watch'?1:0))/10)*10;
 export const defMax=(r,k)=>r.lv[k]>=(DEF[k].max??Infinity);
@@ -90,6 +91,10 @@ function launch(r,info,rnd,soon){const busy=r.att.filter(a=>r.t<a.to);if(busy.le
  const w=list.map(k=>Math.sqrt(info[k].D));let x=rnd()*w.reduce((a,b)=>a+b,0),i=0;while(i<list.length-1&&(x-=w[i])>0)i++;const kind=list[i],T=r.tr[kind];
  const able=T.list.filter(x=>x.f>=45),riv=(soon&&able.find(x=>x.s!==1))||able[Math.floor(rnd()*able.length)],j=ATT[kind].findIndex(d=>d.s===riv.s),d=ATT[kind][j],from=r.t+(soon?1:(d.perm?WATCH+2:WATCH)+.05);
  r.att.push({id:r.nid++,kind,r:riv.id,j,from,to:from+(d.perm?.01:d.days),ans:null});}
+// Now and then the most tired competitor of a trade goes bankrupt: its customers are for sale for a few days, then the others and the small independents share them.
+const BUST=[22,20],SALE=4;
+function fail(r,kind,T,rnd){const x=T.list.find(x=>x.bust);if(x){if(r.t<x.bust)return;T.list.splice(T.list.indexOf(x),1);r.att=r.att.filter(a=>a.r!==x.id);for(const y of T.list){y.share+=.5*x.share/T.list.length;y.home+=.5*x.home/T.list.length;}T.back.push(r.t+6);return;}
+ if(!Number.isFinite(T.fail)){T.fail=r.t+BUST[0]+BUST[1]*rnd();return;}if(r.t<T.fail||T.list.length<2)return;const y=T.list.slice().sort((a,b)=>a.f-b.f)[0];y.bust=r.t+SALE;T.fail=y.bust+BUST[0]+BUST[1]*rnd();}
 export function tick(r,t,info={},rnd=Math.random){if(r.t==null||t<r.t)r.t=t;const dt=Math.min(1,t-r.t);r.t=t;
  for(const [k,I] of Object.entries(info))if(ATT[k]&&!r.tr[k]&&I.D>0&&I.day>=START)open(r,k,I,rnd);
  const calm=new Set(Object.keys(r.tr));
@@ -103,6 +108,7 @@ export function tick(r,t,info={},rnd=Math.random){if(r.t==null||t<r.t)r.t=t;cons
   // Between two attacks the temporary losses come back, and the competitors get their strength back.
   if(calm.has(k)||!r.att.some(a=>a.kind===k&&live(r,a))){T.you+=clamp(T.home-T.you,-.4*dt,.4*dt);for(const x of T.list){x.share+=clamp(x.home-x.share,-.4*dt,.4*dt);x.f=Math.min(90,x.f+3*dt);}}
   while(T.back.length&&t>=T.back[0]){T.back.shift();const used=names(r),n=[...MORE[k],...SECTORS[k].names].find(q=>!used.includes(q))??MORE[k][0],s=[0,1,2].find(q=>!T.list.some(x=>x.s===q))??0,share=clamp(Math.round(others(T)*.4),3,9);T.list.push({id:r.nid++,n,s,share,home:share,f:70});}}
+ for(const [k,T] of Object.entries(r.tr))if(info[k])fail(r,k,T,rnd);
  if(r.next==null){if(Object.keys(r.tr).length){launch(r,info,rnd,true);r.next=t+2;}}else if(t>=r.next){launch(r,info,rnd,false);r.next=t+1.5+1.5*rnd();}
  return r;}
 // ---- What the player does. `spend(n)` takes the money from the HQ treasury (false when it cannot).

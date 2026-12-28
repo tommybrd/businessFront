@@ -61,7 +61,7 @@ export const BOOK=['own','roy','cost','pay','cx','work','tax','net','inv'];
 export const spent=(c,n)=>{if(n>0)c.sp=pos(c.sp)+n;};
 export const newExp=()=>({at:null,c:{}});
 export function fixExp(e){if(!e||typeof e!=='object')e=newExp();if(!Number.isFinite(e.at))e.at=null;if(!e.c||typeof e.c!=='object')e.c={};
- for(const [k,c0] of Object.entries(e.c)){if(!TRADE[k]||!c0||typeof c0!=='object'){delete e.c[k];continue;}const c=c0,d=fresh(c.F);c.F=d.F;c.scope=clamp(c.scope|0,0,3);c.dir=Math.max(1,c.dir|0);c.t=clamp(c.t,0,1);c.y=c.y&&c.y.n>=0?{n:c.y.n|0,net:+c.y.net||0}:d.y;c.paid=pos(c.paid);c.sp=pos(c.sp);if(c.cx)c.cx=typeof c.cx==='object'?{s:clamp(c.cx.s,1,1.8),sv:clamp(c.cx.sv,0,.3),ex:clamp(c.cx.ex,0,1),pay:pos(c.cx.pay),dg:c.cx.dg?1:0}:null;
+ for(const [k,c0] of Object.entries(e.c)){if(!TRADE[k]||!c0||typeof c0!=='object'){delete e.c[k];continue;}const c=c0,d=fresh(c.F);c.F=d.F;c.scope=clamp(c.scope|0,0,3);c.dir=Math.max(1,c.dir|0);c.t=clamp(c.t,0,1);c.y=c.y&&c.y.n>=0?{n:c.y.n|0,net:+c.y.net||0}:d.y;c.paid=pos(c.paid);c.sp=pos(c.sp);if(c.cx)c.cx=typeof c.cx==='object'?{s:clamp(c.cx.s,1,1.8),sv:clamp(c.cx.sv,0,.3),ex:clamp(c.cx.ex,0,1),pay:pos(c.cx.pay),dg:c.cx.dg?1:0}:null;c.pt=c.pt&&typeof c.pt==='object'?{s:clamp(c.pt.s,.1,8),gr:clamp(c.pt.gr,0,.5)}:null;
   c.bk=(Array.isArray(c.bk)?c.bk:[]).filter(b=>b&&typeof b==='object').slice(-MONTHS).map(b=>Object.fromEntries(BOOK.map(q=>[q,Number.isFinite(b[q])?b[q]:0])));
   const mk=c.mk&&typeof c.mk==='object'?c.mk:{};c.mk=Object.fromEntries(IDS.map(id=>{const m=mk[id]??{};return [id,{own:int(m.own),fr:int(m.fr),ad:int(m.ad),q:(Array.isArray(m.q)?m.q:[]).filter(j=>j&&(j[0]==='own'||j[0]==='fr')&&j[1]>0&&j[2]>0),riv:Array.isArray(m.riv)&&m.riv.length===3&&m.riv.every(v=>v>0)?m.riv:SHARES0[id].slice()}];}));}
  return e;}
@@ -74,7 +74,7 @@ export const dirCap=c=>Math.round(6*1.7**(c.dir-1)),followed=c=>IDS.reduce((t,id
 export const care=c=>clamp(dirCap(c)/Math.max(1,followed(c)),.5,1);
 export const sizeOf=(c,id)=>MARKETS[id].size*c.F;
 const quality=note=>.4+.15*clamp(note,1,5);
-export function sales(c,kind,id,note){const M=MARKETS[id],m=c.mk[id],n=m.own+m.fr;if(!n)return {all:0,own:0,fr:0};const f=c.net?.f?.[id],own=m.own*(f?.o??1),fr=m.fr*(f?.f??1),w=own+fr;const T=TRADE[kind],one=(c.cx?.s??1)*quality(note)*care(c)*perf(kind,id,m.ad)*UNIT[M.sc]*siteOf(c)*(1+(T.syn??0)*(1-Math.exp(-(n-1)/6))),top=CAP*sizeOf(c,id),all=top*(1-Math.exp(-w*one/top));return {all,own:all*own/w,fr:all*fr/w};}
+export function sales(c,kind,id,note){const M=MARKETS[id],m=c.mk[id],n=m.own+m.fr;if(!n)return {all:0,own:0,fr:0};const f=c.net?.f?.[id],own=m.own*(f?.o??1),fr=m.fr*(f?.f??1),w=own+fr;const T=TRADE[kind],one=(c.cx?.s??1)*(c.pt?.s??1)*quality(note)*care(c)*perf(kind,id,m.ad)*UNIT[M.sc]*siteOf(c)*(1+(T.syn??0)*(1-Math.exp(-(n-1)/6))),top=CAP*sizeOf(c,id),all=top*(1-Math.exp(-w*one/top));return {all,own:all*own/w,fr:all*fr/w};}
 export const share=(c,kind,id,note)=>100*sales(c,kind,id,note).all/sizeOf(c,id);
 export const scaleShare=(c,kind,sc,note)=>{const L=marketsOf(sc);return 100*L.reduce((t,id)=>t+sales(c,kind,id,note).all,0)/L.reduce((t,id)=>t+sizeOf(c,id),0);};
 // `c.net` (network.js), when the trade has one, says what its sites are worth: f[market] = {o,f} on the sales, g on the margin; pay: the zone managers.
@@ -82,9 +82,10 @@ export const scaleShare=(c,kind,sc,note)=>{const L=marketsOf(sc);return 100*L.re
 export function totals(c,kind,note){const p=parts(c,kind,note);return {rev:p.own+p.roy,net:p.net};}
 // `c.cx`, when the trade has a committee, is what it does to every site (board.js, holding.js): s on the sales, those extra sales leaving `ex` of
 // their price since the sites are already paid for; sv, a share of the own sales, off the costs; pay: its salaries of a year.
+// `c.pt`: its trajectory (path.js): s on the sales of every site, gr the share of the sales put into growing faster.
 // The same year in detail: sales of the own sites, fees of the franchises, what they cost (following a franchise takes a tenth of its fee),
 // the zone managers, the tax; `by`: sales, fees and costs of each market.
-export function parts(c,kind,note){const T=TRADE[kind],by={},p={own:0,roy:0,cost:0,pay:c.net?.pay??0,cx:c.cx?.pay??0,by},X=c.cx;for(const id of IDS){const v=sales(c,kind,id,note),roy=T.roy*v.fr,m=T.marg*(c.net?.f?.[id]?.g??1),cost=v.own*(1-m-(X?X.sv+(1-1/X.s)*Math.max(0,X.ex-m):0))+.1*roy;by[id]={own:v.own,roy,cost};p.own+=v.own;p.roy+=roy;p.cost+=cost;}
+export function parts(c,kind,note){const T=TRADE[kind],by={},p={own:0,roy:0,cost:0,pay:c.net?.pay??0,cx:c.cx?.pay??0,by},X=c.cx;for(const id of IDS){const v=sales(c,kind,id,note),roy=T.roy*v.fr,gr=pos(c.pt?.gr),m=T.marg*(c.net?.f?.[id]?.g??1),cost=v.own*(1-m-(X?X.sv+(1-1/X.s)*Math.max(0,X.ex-m):0))+.1*roy+gr*(v.own+roy);by[id]={own:v.own,roy,cost};p.own+=v.own;p.roy+=roy;p.cost+=cost;}
  const gain=p.own+p.roy-p.cost-p.pay-p.cx;p.tax=MONTHS*corpTax(gain/MONTHS);p.net=gain-p.tax;return p;}
 // What one more site would add in a year (what:'own'|'fr'), once open.
 export function adds(c,kind,id,note,what='own'){const a=totals(c,kind,note).net,m=c.mk[id];m[what]++;const b=totals(c,kind,note).net;m[what]--;return b-a;}

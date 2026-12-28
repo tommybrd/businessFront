@@ -4,6 +4,7 @@
 import * as HO from './holding.js';
 import * as MK from './market.js';
 import * as RV from './rivals.js';
+import {TR,OLD,ageState,PROM} from './path.js';
 import {engineOf,actOn,playSave} from './background.js';
 import {kindOf,keyOf,labelOf,iconOf} from './instances.js';
 import {sites as branches} from './biz-kit.js';
@@ -37,10 +38,17 @@ function billRows(V,out){const list=HO.groupBills().filter(b=>b.late&&!b.queued)
   out.push({id:'bill:'+id+':'+L.map(b=>b.bid).join('.'),b:id,i:'🧾',lvl:'red',t:what,sub:'Déjà 25 % de pénalité',v:usd(sum),vs:'à payer',pick:[[0,sum]],d:`${n>1?L.map(b=>`${b.label} ${usd(b.amount)}`).join(', ')+'. ':''}Une facture en retard fait aussi baisser les avis.`,no:'',
    o:[{t:'Payer depuis le QG',v:usd(sum),off,run:()=>payLate(id,L)&&(n>1?'Factures payées.':'Facture payée.')},...(V.rows[id].auto?[]:[{t:'Payer, et toujours automatiquement',s:'Le QG réglera ses factures dès leur arrivée',v:usd(sum),off,run:()=>{if(!payLate(id,L))return null;HO.setAutoPay(id,true);return 'Payé. Les prochaines factures partiront toutes seules.';}}])]});}}
 const payLate=(id,L)=>{let n=0;for(const b of L)n+=HO.payBills({id,bid:b.bid});return n>0;};
-function cashRows(V,out){for(const [id,r] of Object.entries(V.rows)){const o=r.o;if(!o||r.pend>0||!(o.day>3))continue;const avg=r.year.n?r.year.revenue/MONTHS:o.lastDay?.revenue??0,owed=o.fin?.owed??0;if(!(avg>0)||!(owed>=1||r.money<avg*.03))continue;
+function cashRows(V,out){for(const [id,r] of Object.entries(V.rows)){const o=r.o;if(!o||r.pend>0||r.path?.p.crisis||!(o.day>3))continue;const avg=r.year.n?r.year.revenue/MONTHS:o.lastDay?.revenue??0,owed=o.fin?.owed??0;if(!(avg>0)||!(owed>=1||r.money<avg*.03))continue;
   const a=nice(Math.max(200,owed+avg*.25)),b=nice(Math.max(600,owed+avg*.75)),send=n=>()=>HO.transfer(id,n)>0&&`${iconOf(id)} ${labelOf(id)} reçoit ${usd(n)}.`;
   out.push({id:'cash:'+id,b:id,i:'💸',lvl:'red',t:owed>=1?'Charges impayées':'Caisse presque vide',sub:`Il reste ${usd(r.money)}`,v:usd(owed>=1?owed:r.money),vs:owed>=1?'à payer':'en caisse',pick:[[0,a]],d:owed>=1?'La caisse n’a pas suffi pour les achats, le loyer ou les robots de la veille. La somme sera retirée dès qu’il y aura de l’argent.':'À zéro, plus d’achats ni d’améliorations.',no:owed>=1?'Sans réponse : les prochaines recettes serviront d’abord à rembourser.':'',
    o:[{t:'Envoyer de quoi repartir',v:usd(a),off:V.money<a,run:send(a)},{t:'Envoyer plus large',v:usd(b),off:V.money<b,run:send(b)}]});}}
+// Its trajectory (path.js): a crisis to settle, a reserve that runs dry while it grows, an offer that got old.
+function pathRows(V,out){for(const [id,r] of Object.entries(V.rows)){const X=r.path;if(!X)continue;const {p,kind}=X,T=TR[kind],nm=labelOf(id),go=(c,x)=>()=>HO.pathDo(id,c)&&`${iconOf(id)} ${x}`;
+  if(p.crisis){out.push({id:'crisis:'+id,b:id,i:'🚨',lvl:'red',t:`${nm} ne peut plus payer`,sub:`Réponse avant ${4-p.crisis} mois`,v:usd(X.owed),vs:'à payer',pick:[[0,X.save],[1,0]],d:p.age>OLD?'Son offre est dépassée : les clients partent et la caisse ne suit plus.':'Elle a dépensé plus que sa caisse ne pouvait donner.',no:'Sans réponse : elle réduira d’elle-même sa taille de 40 %.',
+    o:[{t:'Renflouer depuis le QG',s:'Rien ne ferme',v:usd(X.save),off:V.money<X.save,run:go('save',`${nm} est renflouée.`)},{t:'Réduire pour survivre',s:'40 % des clients en moins, les dettes sont effacées',v:'',run:go('cut',`${nm} repart plus petite, mais debout.`)}]});continue;}
+  if(p.mode&&X.known&&X.left<3)out.push({id:'run:'+id,b:id,i:'🏦',lvl:'red',t:`${nm} : la réserve se vide`,sub:X.left<1?'Moins d’un mois devant elle':`${Math.floor(X.left)} mois devant elle`,v:usd(X.cash),vs:X.hqPays?'au QG':'en caisse',pick:[[0,0]],d:'Elle accélère, et dépense plus qu’elle ne gagne.',no:'Sans réponse : la caisse sera vide, et les charges ne seront plus payées.',
+    o:[{t:'Consolider',s:'La croissance s’arrête, la caisse se remplit',v:'',run:go('mode0',`${nm} consolide.`)},...(X.canRaise?[{t:'Lever 10 %',s:`Promesse : doubler les recettes en ${PROM.months/12} ans`,v:'+'+usd(X.raise),run:go('raise',`${nm} a levé des fonds.`)}]:[])]});
+  if(ageState(p.age)===2){const mine=!X.hqPays&&X.till>=X.renew,off=!mine&&V.money<X.renew;out.push({id:'offer:'+id+':'+p.gen,b:id,i:'✨',lvl:'am',t:`${T.what} : c’est dépassé`,sub:nm,v:usd(X.renew),vs:'à renouveler',pick:[[0,mine?0:X.renew]],d:'Des clients partent chaque mois, et les avis en parlent.',no:'',o:[{t:'Renouveler',s:mine?'Payé par sa caisse':'Payé par le QG',v:usd(X.renew),off,run:go('renew',`${T.what} : génération ${p.gen+1}.`)}]});}}}
 const BY={
  arcade(V,id,s,out){if(!Array.isArray(s.dirt)||!s.notes||s.day<2)return;const c=cleanliness(s),g=topGripe(s),L=washLevel(s);if(c>=55||rest[id]>Date.now())return;const p=washPrice(s);
   out.push({id:'dirt:'+id+':'+L,b:id,i:'🧽',lvl:'am',t:g?.k==='clean'?'Les clients se plaignent du sol':'Le sol est sale',sub:g?.k==='clean'?`${Math.round(g.share*100)} % des clients récents`:`Propre à ${c} %`,v:c+' %',vs:'propreté',pick:[[0,p]],d:`Le sol est propre à ${c} %. Le contrôle d’hygiène demande ${CLEAN_OK} %, et la propreté compte pour un quart des avis.`,no:'',
@@ -74,7 +82,7 @@ export const rivalLoss=(V,kind)=>RV.lossDay(V.r,kind,V.tr[kind]?.D??0);
 export const lossOf=(V,id)=>{const k=kindOf(id),D=V.tr[k]?.D??0;return D>0?rivalLoss(V,k)*dayRev(V,id)/D:0;};
 const sites=id=>{const s=HO.liveState(id)??(()=>{try{return JSON.parse(localStorage.getItem(keyOf(id)));}catch{return null;}})();return (s?.sites??[]).filter(Boolean).length;};
 const RANK={red:0,am:1,ok:2};
-export function decisions(V){const out=[];rivalRows(V,out);marketRows(V,out);billRows(V,out);cashRows(V,out);for(const [id,r] of Object.entries(V.rows))if(r.o)try{BY[kindOf(id)]?.(V,id,r.o,out);}catch{}
+export function decisions(V){const out=[];rivalRows(V,out);marketRows(V,out);billRows(V,out);cashRows(V,out);pathRows(V,out);for(const [id,r] of Object.entries(V.rows))if(r.o)try{BY[kindOf(id)]?.(V,id,r.o,out);}catch{}
  for(const d of out)d.late=(late[d.id]??0)>Date.now()-120000;
  return out.sort((a,b)=>a.late-b.late||RANK[a.lvl]-RANK[b.lvl]||(a.left??1e9)-(b.left??1e9));}
 // Runs a choice and remembers it under « Réglé ». Returns the text shown to the player.

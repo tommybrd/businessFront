@@ -46,7 +46,7 @@ export function mountFin({panel,tabs,body,onChange}){let tab='pay',key='',cash={
     else{d.append(el('small',null,y.n>=12?'Sur les 12 derniers mois':`Projection sur un an, d’après ${y.n} mois connu${y.n>1?'s':''}`));
      row('','Par an',false,'% du CA','mv head');
      const L=[['Chiffre d’affaires',y.revenue,0]];if(y.sat>0)L.push(['Marché saturé (manque à gagner)',y.sat,-1]);
-     L.push(['Achats, énergie et marketing',y.opex+y.buy,-1],['Loyer et charges fixes',y.fixed,-1],['Robots (location et maintenance)',y.staff,-1],['Entretien des machines',y.upkeep,-1],...(y.comex>0?[['Salaires du comex',y.comex,-1]]:[]),['Bénéfice d’exploitation',y.ebe,0],['Votre salaire + charges sociales',y.salary+y.social,-1],['Résultat avant impôt',y.result,0],['Impôt sur les sociétés',y.is,-1],['Résultat net',y.net,0]);
+     L.push(['Achats, énergie et marketing',y.opex+y.buy,-1],['Loyer et charges fixes',y.fixed,-1],['Robots (location et maintenance)',y.staff,-1],['Entretien des machines',y.upkeep,-1],...(y.comex>0?[['Salaires du comex',y.comex,-1]]:[]),...(y.grow>0?[['Croissance accélérée',y.grow,-1]]:[]),['Bénéfice d’exploitation',y.ebe,0],['Votre salaire + charges sociales',y.salary+y.social,-1],['Résultat avant impôt',y.result,0],['Impôt sur les sociétés',y.is,-1],['Résultat net',y.net,0]);
      for(const [a,v,sg] of L){const neg=sg<0&&Math.round(v)!==0;row(a,neg?`−${fmt(v)}`:fmt(v),neg||v<0,pc(y.share(v)));}
      }
     cash[id]=row('Cash (en caisse maintenant)',fmt(r.cash),false,'');if(r.owed>0)row('Reste à payer',fmt(r.owed),true,'');if(r.carry>0)row('Déficits à reporter',fmt(r.carry),false,'');

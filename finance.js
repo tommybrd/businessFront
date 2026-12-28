@@ -54,20 +54,22 @@ export function incomeTax(x){let t=0,lo=0;for(const [hi,r] of BRACKETS){if(x<=lo
 export const marginal=x=>BRACKETS.find(([hi])=>x<hi)?.[1]??.45;
 export const corpTax=x=>x<=0?0:IS.low*Math.min(x,IS.upTo)+IS.high*Math.max(0,x-IS.upTo);
 // Closing one day of one business. L: its report of that day (`own`: what the manager's own choices cost, on top of the usual purchases); cash: what it has; pay: {fixed,pct}; carry: losses carried forward;
+// grow: what accelerating costs and siege: what the head office of a large business costs, as shares of the turnover (path.js);
 // owed: what it could not pay before; taxRate(gross): the director's household income-tax rate for that pay. Returns the book of the day
 // (every amount, what leaves the business `paid`, what is still owed, the net pay for the player).
 // comex: the pay of the committee this month, charges included; save: what it takes off the charges, as a share of the turnover (board.js).
-export function settle({L,kind,s,opt,pay,carry=0,owed=0,cash=0,day=0,avg,taxRate=()=>0,mkt=0,riv=0,comex=0,save=0}){riv=r2(pos(riv));
- const b={day,revenue:Math.round(pos(L?.revenue)),opex:Math.round(pos(L?.bills)+pos(L?.fees)+pos(L?.own)+riv),own:Math.round(pos(L?.own)+riv),sat:Math.round(pos(L?.sat)),buy:0,fixed:0,staff:0,upkeep:0,comex:0,ebe:0,salary:0,social:0,result:0,taxable:0,is:0,ir:0,net:0,paid:0,owed:0,carry:pos(carry),grace:day<=GRACE};
+export function settle({L,kind,s,opt,pay,carry=0,owed=0,cash=0,day=0,avg,taxRate=()=>0,mkt=0,riv=0,comex=0,save=0,grow=0,siege=0}){riv=r2(pos(riv));
+ const b={day,revenue:Math.round(pos(L?.revenue)),opex:Math.round(pos(L?.bills)+pos(L?.fees)+pos(L?.own)+riv),own:Math.round(pos(L?.own)+riv),sat:Math.round(pos(L?.sat)),buy:0,fixed:0,staff:0,upkeep:0,comex:0,grow:0,ebe:0,salary:0,social:0,result:0,taxable:0,is:0,ir:0,net:0,paid:0,owed:0,carry:pos(carry),grace:day<=GRACE};
  if(b.grace){b.owed=pos(owed);return b;}
  const c=chargesOf(s,kind,opt,avg??pos(L?.revenue)),usual=Math.max(0,c.buyRate*b.revenue-(b.opex-b.own));
  // The market of the day (market.js): dearer or cheaper materials change the purchases; `mkt` keeps the difference for the reports.
  b.buy=r2(Math.max(0,c.buyRate*b.revenue+(Number.isFinite(mkt)?mkt:0)-(b.opex-b.own)));b.mkt=r2(b.buy-usual);b.fixed=c.fixed;b.staff=c.staff;b.upkeep=c.upkeep;b.comex=r2(pos(comex));
  if(save>0){const T=b.buy+b.fixed+b.staff+b.upkeep,k=T>0?1-Math.min(.5,save*b.revenue/T):1;for(const x of ['buy','fixed','staff','upkeep'])b[x]=r2(b[x]*k);}
- b.ebe=r2(b.revenue-b.opex-b.buy-b.fixed-b.staff-b.upkeep-b.comex);
+ b.fixed=r2(b.fixed+pos(siege)*b.revenue);b.grow=r2(pos(grow)*b.revenue);
+ b.ebe=r2(b.revenue-b.opex-b.buy-b.fixed-b.staff-b.upkeep-b.comex-b.grow);
  if(riv)b.riv=riv;let left=pos(cash);const take=v=>{const x=Math.min(left,pos(v));left-=x;b.paid+=x;return x;};
  // 1. What was owed and the charges of the day (unpaid charges wait for the next day).
- const need=pos(owed)+riv+b.buy+b.fixed+b.staff+b.upkeep+b.comex;b.owed=r2(need-take(need));
+ const need=pos(owed)+riv+b.buy+b.fixed+b.staff+b.upkeep+b.comex+b.grow;b.owed=r2(need-take(need));
  // 2. The director's pay, only out of the cash that is left (with its social charges).
  const P=fixPay(pay),want=P.fixed+P.pct*Math.max(0,b.ebe),afford=left/(1+SOCIAL);b.salary=r2(Math.min(want,afford));b.social=r2(b.salary*SOCIAL);take(b.salary+b.social);
  // 3. Corporate tax on the result, after the losses of the past days; the expert-accountant's deductions lower the taxable profit.
@@ -81,7 +83,7 @@ export function compare(slips){const total=Object.values(slips??{}).reduce((t,v)
  return {salary:Math.round(gross*(1-m)),dividend:Math.round(1000*(1-IS.high)*(1-FLAT)),marginal:m};}
 // The rolling year of a business: its last 12 days of play (12 months), kept small. yearOf sums them; with fewer than 12 months known it
 // projects them to a year (scale 12/n). Grace days (no charges) are left out. Lines are given with their share of the turnover.
-export const YEAR_KEYS=['revenue','opex','sat','buy','fixed','staff','upkeep','comex','ebe','salary','social','result','is'];
+export const YEAR_KEYS=['revenue','opex','sat','buy','fixed','staff','upkeep','comex','grow','ebe','salary','social','result','is'];
 export function pushYear(list,b){const L=Array.isArray(list)?list:[];if(b&&!b.grace){const o={day:b.day};for(const k of YEAR_KEYS)o[k]=Math.round(+b[k]||0);L.push(o);while(L.length>MONTHS)L.shift();}return L;}
 export function yearOf(list){const L=(Array.isArray(list)?list:[]).filter(b=>b&&!b.grace),n=L.length,y={n,scale:n?MONTHS/n:0};
  for(const k of YEAR_KEYS)y[k]=n?L.reduce((t,b)=>t+(+b[k]||0),0)*MONTHS/n:0;y.net=y.result-y.is;
