@@ -112,16 +112,16 @@ export function createArcadeScene(canvas,getState){
   const plant=new THREE.Group(),flowers=new THREE.Group(),spuds=new THREE.Group();g.add(plant,spuds);
   for(const dz of [-.33,.33])for(const dx of [-.32,.32]){const b=new THREE.Group();b.position.set(dx,.15,dz);plant.add(b);ball(b,.2,0,.1,0,p.zone===3?'#7fd05a':'#3d8a36',.55);ball(b,.15,.09,.19,.05,p.zone===3?'#9be070':'#55a744',.6);ball(b,.14,-.08,.2,-.05,p.zone===3?'#8ad060':'#4b9a3e',.6);
    const f=ball(flowers,.05,dx+.02,.48,dz,'#fbf6e8');f.castShadow=false;const sp=new THREE.Mesh(p.zone===3?geo.sphere:potatoGeo,mat(p.zone===3?'#8ad060':'#c99a5e'));sp.position.set(dx+.17,.08,dz+.13);sp.scale.setScalar(p.zone===3?.13:.75);spuds.add(sp);}
-  plant.add(flowers);flowers.position.y=-.15;return {g,plant,flowers,spuds,soil,p};};
+  for(const q of [plant,flowers,spuds])bakeGroup(q);plant.add(flowers);flowers.position.y=-.15;return {g,plant,flowers,spuds,soil,p};};
  // Sprinklers between the plots once "Arrosage" is bought: rotating jets of droplets, and the soil turns darker (wet).
  const dropMat=new THREE.MeshBasicMaterial({color:'#3fa9f5',transparent:true,opacity:.9,depthWrite:false});
  const sprinklers=[[-11.6,-6.8,1],[-10,-5.2,1],[-11.6,-3.6,1],[-11.6,-2,2],[-10,-2,2]].map(([x,z,zone],k)=>{const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cyl(g,.06,.45,0,.22,0,'#8a959b');cyl(g,.11,.1,0,.48,0,'#3d454b');
-  const drops=Array.from({length:30},(_,i)=>{const d=new THREE.Mesh(geo.sphere,dropMat);d.scale.setScalar(.07);d.userData={phase:i/30,lane:i%2};g.add(d);return d;});return {g,drops,zone,spin:k*1.3};});
+  const drops=new THREE.InstancedMesh(geo.sphere,dropMat,30);drops.frustumCulled=false;g.add(drops);return {g,drops,zone,spin:k*1.3};}),dropAt=new THREE.Matrix4();
 
  // Pasture: darker grass, fence with a gate on the restaurant side, one cow per bought spot; a beef crate appears when ready.
  const farm=new THREE.Group();scene.add(farm);{const P=PASTURE,g=new THREE.Mesh(new THREE.PlaneGeometry(P.x1-P.x0,P.z1-P.z0),new THREE.MeshStandardMaterial({color:'#93b25f',map:grassMap(24),roughness:1}));g.rotation.x=-Math.PI/2;g.position.set((P.x0+P.x1)/2,.02,(P.z0+P.z1)/2);g.receiveShadow=true;farm.add(g);
   fence(farm,P.x0,P.z0,P.x1,P.z0);fence(farm,P.x0,P.z1,P.x1,P.z1);fence(farm,P.x0,P.z0,P.x0,P.z1);fence(farm,P.x1,P.z0,P.x1,P.gate[0]);fence(farm,P.x1,P.gate[1],P.x1,P.z1);
-  box(farm,1.6,.35,.5,-11.4,.18,7.7,'#8a6a45');box(farm,1.5,.08,.4,-11.4,.36,7.7,'#5fa8e0',false);}
+  box(farm,1.6,.35,.5,-11.4,.18,7.7,'#8a6a45');box(farm,1.5,.08,.4,-11.4,.36,7.7,'#5fa8e0',false);bakeGroup(farm);}
  function cowModel(){const g=new THREE.Group(),body=new THREE.Group();g.add(body);box(body,.95,.5,.5,0,.62,0,'#f6f3ee');for(const [x,z,w] of [[-.2,.26,.3],[.22,-.26,.26],[.05,.26,.18]])box(body,w,.3,.02,x,.66,z,'#2b2b2b',false);box(body,.22,.3,.6,-.2,.66,0,'#2b2b2b').scale.set(.25,.32,.51);
   const head=new THREE.Group();head.position.set(.55,.8,0);body.add(head);box(head,.32,.3,.3,0,0,0,'#f6f3ee');box(head,.12,.16,.26,.18,-.06,0,'#f2b3b6');for(const z of [-.13,.13])box(head,.05,.12,.05,-.06,.2,z,'#e9e2cf');for(const z of [-.18,.18])box(head,.04,.1,.14,-.02,.08,z,'#2b2b2b');
   for(const [x,z] of [[-.33,-.17],[-.33,.17],[.33,-.17],[.33,.17]])box(g,.12,.4,.12,x,.2,z,'#e8e2d6');box(body,.04,.32,.04,-.5,.55,0,'#2b2b2b');
@@ -318,7 +318,7 @@ export function createArcadeScene(canvas,getState){
   fenceSmall.visible=!s.unlocked.field2;fenceBig.visible=!!s.unlocked.field2;
   const wet=!!s.unlocked.water;
   for(const sp of sprinklers){sp.g.visible=wet&&(sp.zone===1||!!s.unlocked.field2);if(!sp.g.visible)continue;
-   for(const d of sp.drops){const t=(d.userData.phase+time*.9)%1,a=sp.spin+time*1.8+(d.userData.lane?Math.PI:0)+t*.5,r=.15+t*1.25;d.position.set(Math.cos(a)*r,.5+1.6*t-1.75*t*t,Math.sin(a)*r);d.scale.setScalar(.075*(1-t*.35));}}
+   for(let i=0;i<sp.drops.count;i++){const t=(i/30+time*.9)%1,a=sp.spin+time*1.8+(i%2?Math.PI:0)+t*.5,r=.15+t*1.25,k=.075*(1-t*.35);sp.drops.setMatrixAt(i,dropAt.makeScale(k,k,k).setPosition(Math.cos(a)*r,.5+1.6*t-1.75*t*t,Math.sin(a)*r));}sp.drops.instanceMatrix.needsUpdate=true;}
   while(plots.length<s.plots.length)plots.push(makePlot(s.plots[plots.length]));plots.forEach((v,i)=>{const p=s.plots[i],open=!!p&&plotOpen(s,p);v.g.visible=open;if(!open)return;v.soil[0].material=mat(wet?'#5a361f':'#7a4a2a');v.soil[1].material=v.soil[2].material=mat(wet?'#74462a':'#9a6038');v.plant.scale.setScalar(.25+.75*p.grow);v.flowers.visible=v.spuds.visible=p.ripe;v.plant.rotation.z=p.ripe?Math.sin(time*2.4+i)*.05:0;});
   farm.visible=!!s.unlocked.farm;const nc=cowCount(s);while(cows.length<s.cows.length)cows.push(makeCow(s.cows[cows.length].x,s.cows[cows.length].z,cows.length));cows.forEach((c,i)=>{c.g.visible=i<nc;if(i>=nc||!s.cows[i])return;const st=s.cows[i];c.crate.visible=st.ready;c.head.rotation.z=-.25-Math.abs(Math.sin(time*.8+i))*.35;c.g.position.x=c.bx+Math.sin(time*.25+i*2)*.15;});
   for(const [id,v] of Object.entries(stations)){const st=s.stations[id],open=stationOpen(s,id),cap=stationCaps(s,id);v.g.visible=open;if(!open)continue;stackOf(v.inStack,repeat(v.def.in,st.in),{cols:3,rows:3,step:.32,dstep:.32});stackOf(v.outStack,repeat(v.def.out,st.out),{cols:3,rows:3,step:.34,dstep:.32});

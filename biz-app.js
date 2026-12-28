@@ -1,3 +1,4 @@
+import {pace} from './pace.js';
 import {hintOf} from './path.js';
 import {mountComex} from './comex-ui.js';
 import {DIAG_CSS,DIAG_ICON,drawDiag} from './diag-ui.js';
@@ -24,7 +25,7 @@ button,select,a{touch-action:manipulation;-webkit-tap-highlight-color:transparen
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .hud{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 24px);gap:8px;z-index:2}
 .chip{background:#ffffffe8;color:#26343f;border-radius:14px;padding:7px 13px;font-weight:900;font-size:20px;box-shadow:0 3px 0 #0002}.chip small{display:block;font-size:10px;font-weight:700;color:#6b7a84}
-.gauge{height:7px;border-radius:4px;background:#e3e8eb;margin-top:4px;overflow:hidden}.gauge i{display:block;height:100%;width:0;border-radius:4px;background:#4fbf5a;transition:width .3s}
+.gauge{height:7px;border-radius:4px;background:#e3e8eb;margin-top:4px;overflow:hidden}.gauge i{display:block;height:100%;width:0;border-radius:4px;background:#4fbf5a}
 .brand{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));z-index:2;background:#ffffffe8;color:#26343f;border-radius:14px;padding:7px 12px;font-weight:900;font-size:13px;letter-spacing:.3px;max-width:200px;box-shadow:0 3px 0 #0002}.brand small{display:block;font-size:10px;font-weight:700;color:#6b7a84}
 #hint{position:fixed;left:50%;bottom:max(76px,calc(env(safe-area-inset-bottom) + 76px));transform:translateX(-50%);background:#26343fdd;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:15px;max-width:min(calc(100vw - 24px),560px);text-align:center;z-index:2;pointer-events:none}
 #reset{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));z-index:3;border:0;border-radius:12px;background:#ffffffd0;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;color:#26343f;cursor:pointer}
@@ -54,7 +55,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  const canvas=document.getElementById('arcade'),phone=matchMedia('(max-width:600px)'),$=id=>document.getElementById(id);
  const root=el('div');document.body.append(root);
  const fmt=v=>fmtN(v);
- root.innerHTML=`<div class="brand">${game.name.toUpperCase()}<small>${game.tagline} · alpha · ZQSD / doigt</small></div>
+ root.innerHTML=`<div class="brand">${game.name.toUpperCase()}<small>${game.tagline} · alpha · ZQSD / flèches / doigt</small></div>
  <div class="hud" id="hud"><div class="chip money" title="Caisse de cette entreprise (l’argent du groupe est au QG)"><small>Caisse</small><b id="money">0 €</b></div><div class="chip growth" id="growth"><small>Croissance</small><b>à venir</b></div><div class="chip" title="Une journée dure 90 secondes"><small id="daylabel">Jour 1</small><div class="gauge"><i id="daygauge"></i></div></div></div>
  <div id="hint" hidden></div><button id="reset">↺ Recommencer</button><div id="report" hidden aria-live="polite"></div>
  <div id="dock">${(game.panels??[]).map(p=>`<button id="b-${p.id}" title="${p.title}">${p.icon}<span> ${p.label}</span></button>`).join('')}<button id="up">${game.upgradesTitle.split(' ')[0]}<span> ${game.upgradesTitle.split(' ').slice(1).join(' ')}</span></button>${game.diagnostics?`<button id="diag" title="Diagnostic" aria-label="Diagnostic">${DIAG_ICON}<span> Diagnostic</span></button>`:''}<button id="team" title="${game.team?.title??'Équipe'}">🤖<span> Équipe</span></button></div>
@@ -125,7 +126,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  const touch=(cx,cy)=>{const g=game.tap?scene.ground(cx,cy):null,o=g&&game.tap(state,g.x,g.z);if(!o){closeCard();return;}closeAll();touched=o;scene.select(o);showCard();};
  // ---- HUD, report, save ----
  let chips=null;
- function hud(){const s=state;$('money').textContent=fmt(s.money)+' €';$('daylabel').textContent=`${game.dayLabel} ${s.day}`;$('daygauge').style.width=(s.clock/90*100)+'%';
+ function hud(){const s=state;$('money').textContent=fmt(s.money)+' €';$('daylabel').textContent=`${game.dayLabel} ${s.day}`;$('daygauge').style.width=Math.round(s.clock/90*100)+'%';
   const list=game.hud(s);if(!chips){chips=new Map();for(const c of list){const d=el('div','chip');d.title=c.title??'';d.append(el('small',null,c.label),el('b',null,''));$('hud').append(d);chips.set(c.id,d);}}
   for(const c of list){const d=chips.get(c.id);if(d){d.querySelector('b').textContent=c.value;d.querySelector('small').textContent=c.label;d.title=c.title??'';}}
   const shown=BILAN.report($('report'),s),h=s.moved>=s.day?`🌍 Votre réseau${s.impl?.n>1?` (×${s.impl.n})`:''} a maintenant sa page, 🌍 Réseau : il rapporte chaque mois dans votre caisse`:hintOf(s,game.hint(s));$('hint').textContent=h;$('hint').hidden=!h||(!!game.act&&shown);}
@@ -134,11 +135,11 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  const buyer=makeTileBuyer(game);
  function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;const v=rate();play(state,dt,v,(s,d)=>game.step(s,d,input()));if(v&&buyer.step(state,dt)){upKey='';if(!card.hidden)showCard();}scene.tiles?.(buyer);if(now-holdAt>500){holdAt=now;syncMoney(state,game.id);}scene.update(v?dt:0);
   if(now-hudAt>150){hudAt=now;hud();{const sh=innerWidth>900&&((game.span&&!card.hidden)||(game.panels??[]).some(p=>p.shift&&!$('p-'+p.id).hidden))?'translateX(-190px)':'';if(canvas.style.transform!==sh)canvas.style.transform=sh;}if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();loads();}drawOwn();COMEX.draw();if(!$('uppanel').hidden)renderUp();if(!$('diagpanel').hidden)renderDiag();if(game.act)drawCards();}
-  if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
+  if(now-saveAt>3000){saveAt=now;save();}}
  // Two taps to restart (no browser dialog, which embedded pages cannot show).
  const resetLabel=()=>phone.matches?'↺':'↺ Recommencer';$('reset').textContent=resetLabel();let armed=0;
  $('reset').addEventListener('click',()=>{const b=$('reset');if(performance.now()-armed>3000){armed=performance.now();b.textContent=phone.matches?'Encore ?':'Touchez encore pour recommencer';setTimeout(()=>{if(performance.now()-armed>=2900){armed=0;b.textContent=resetLabel();}},3000);return;}
   armed=0;b.textContent=resetLabel();state=game.create();scene.reset();if(game.act)closeCard();teamKey=upKey='';save();});
  addEventListener('pagehide',()=>{syncMoney(state,game.id);save();leave(game.id);});
  window.__biz={get state(){return state},scene,game,step:(dt,i)=>game.step(state,dt,i)};
- startBackground(game.id);requestAnimationFrame(frame);}
+ startBackground(game.id);pace(frame);}

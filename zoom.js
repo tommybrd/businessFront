@@ -24,6 +24,9 @@ export function initZoom(canvas){if(typeof document==='undefined'||document.getE
  place();addEventListener('resize',place);const hud=document.querySelector('.hud');if(hud&&typeof ResizeObserver!=='undefined')new ResizeObserver(place).observe(hud);else setTimeout(place,800);
  // Firefox may count the wheel in lines or pages rather than pixels; one event never moves the view by more than about 40 %.
  canvas.addEventListener('wheel',e=>{e.preventDefault();const px=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?innerHeight:1);setZoom(Z*Math.exp(Math.max(-.35,Math.min(.35,-px*(e.ctrlKey?.012:.0013)))));},{passive:false});
+ // A list or a box that was clicked keeps the keyboard: the next arrow or ZQSD key gives it back to the player. Reached with Tab, it keeps its arrows.
+ let tapped=false;addEventListener('pointerdown',()=>{tapped=true;},true);
+ addEventListener('keydown',e=>{if(e.key==='Tab')tapped=false;const a=document.activeElement;if(tapped&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^(arrow(up|down|left|right)|[zqsdwa])$/i.test(e.key)&&a?.matches('select,input[type=checkbox],input[type=range]'))a.blur();},true);
  addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;
   if(e.key==='+'||e.key==='='){setZoom(Z*1.2);}else if(e.key==='-'||e.key==='_'){setZoom(Z/1.2);}else if(e.key==='0'||e.code==='Digit0'){setZoom(1);}});
  // Two fingers: the first finger's joystick is cancelled, the second one never reaches the game's own handlers, and neither does the last finger left on the glass (`multi`).
