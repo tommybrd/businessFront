@@ -11,6 +11,7 @@ import {createArcadeScene} from './arcade-scene.js';
 import * as ENG from './arcade-engine.js';
 import {createRoom} from './room.js';
 import {pageId,keyOf,labelOf} from './instances.js';
+import {mountBizIdeas} from './ideas-ui.js';
 import {mountCompanies} from './companies.js';
 import * as TEAM from './team-ui.js';
 import {mountGestion} from './arcade-gestion.js';
@@ -101,6 +102,7 @@ mountDiag({after:$('gestion'),read:()=>({...arcadeDiag(state,ENG),gov:state.gov?
 const COMEX=mountComex({panel:$('teampanel'),id:ID});
 const BILAN=mountBilan({after:$('gestion'),id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
 mountRivals({id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
+mountBizIdeas({id:ID,read:()=>state,diag:()=>arcadeDiag(state,ENG),load:h=>ENG.workload(h),onOpen:()=>scene.setShowMissions(false)});
 let last=performance.now(),saveAt=0,hudAt=0,holdAt=0,meAt=-1e9;
 const save=()=>{if(guest())return;try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}};
 function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;

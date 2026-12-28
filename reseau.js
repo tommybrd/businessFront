@@ -7,6 +7,7 @@ import {bilanHtml,CSS as BILAN_CSS} from './reseau-bilan.js';
 import {createNetScene} from './reseau-scene.js';
 import {mountExpand} from './hq-expand.js';
 import {holdDraw} from './hold.js';
+import {mountIdeas} from './ideas-ui.js';
 import * as EX from './expand.js';
 import * as NET from './network.js';
 import {pageOf,labelOf,kindOf,INFO} from './instances.js';
@@ -113,4 +114,4 @@ function hud(force){const now=performance.now();if(!force&&now-hudAt<500)return;
 let last=performance.now(),readAt=-1e9;
 function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;if(now-beatAt>2000){beatAt=now;heartbeat();}if(now-readAt>1000){readAt=now;read();draw();if(expUi.isOpen)expUi.draw();}hud();scene.update(dt);requestAnimationFrame(frame);}
 window.__net={get V(){return V;},scene,show,openSite,do:(...a)=>{const r=netDo(KIND,...a);read();draw(true);return r;}};
-if(V){if(V.pilots.length)$('pilot').href=pageOf(HOME,V.pilots[0].id);read();hud(true);if(wide()||V.c.net.pb.length)show('todo');startBackground(null);requestAnimationFrame(frame);}
+if(V){if(V.pilots.length)$('pilot').href=pageOf(HOME,V.pilots[0].id);read();hud(true);if(wide()||V.c.net.pb.length)show('todo');mountIdeas({place:()=>`${ME.name}, réseau`,tag:ME.name,read:()=>({net:V?.c}),more:()=>({scale:`${EX.SCALES[V.c.scope].n.toLowerCase()}, ${V.home.n+EX.sitesOf(V.c)} établissements, mois ${V.c.net.n}`}),onOpen:()=>show(null)});startBackground(null);requestAnimationFrame(frame);}

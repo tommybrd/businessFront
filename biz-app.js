@@ -3,6 +3,7 @@ import {mountComex} from './comex-ui.js';
 import {DIAG_CSS,DIAG_ICON,drawDiag} from './diag-ui.js';
 import './mobile.js';
 import {pageId,keyOf,labelOf} from './instances.js';
+import {mountBizIdeas} from './ideas-ui.js';
 import {startBackground} from './background.js';
 import {createBizScene} from './biz-scene.js';
 import {mountCompanies} from './companies.js';
@@ -112,7 +113,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  const act=o=>{if(o.startsWith('shop:')?game.buy(state,o.slice(5)):game.act(state,o)){upKey='';drawCards();}},CARDS=makeCards(act);const drawPanel=p=>CARDS.draw($('p-'+p.id).querySelector('.cards'),p.view(state));
  function drawCards(){for(const p of game.panels??[])if(!$('p-'+p.id).hidden)drawPanel(p);if(touched)showCard();}
  for(const p of game.panels??[]){const box=$('p-'+p.id);$('b-'+p.id).addEventListener('click',()=>{closeAll(box.id);closeCard();box.hidden=!box.hidden;if(!box.hidden)drawPanel(p);});box.querySelector('header button').addEventListener('click',()=>box.hidden=true);}
- $('dock').classList.add('many');const BILAN=mountBilan({after:$('up'),id:game.id,read:()=>state,onOpen:()=>{closeAll();closeCard();}});panels.push('bilanpanel');mountRivals({id:game.id,read:()=>state,onOpen:()=>{closeAll();closeCard();}});panels.push('rivpanel');
+ $('dock').classList.add('many');const BILAN=mountBilan({after:$('up'),id:game.id,read:()=>state,onOpen:()=>{closeAll();closeCard();}});panels.push('bilanpanel');mountRivals({id:game.id,read:()=>state,onOpen:()=>{closeAll();closeCard();}});panels.push('rivpanel');mountBizIdeas({id:game.id,read:()=>state,diag:()=>game.diagnostics?.(state),load:h=>game.workload(h),onOpen:()=>{closeAll();closeCard();}});panels.push('ideapanel');
  let touched=null;const card=el('section','panel objcard');card.hidden=true;document.body.append(card);
  function closeCard(){touched=null;card.hidden=true;scene.select(null);}
  function showCard(){const c=game.card?.(state,touched);if(!c){closeCard();return;}card.hidden=false;let hd=card.querySelector('header');if(!hd){hd=el('header');const x=el('button',null,'✕');x.setAttribute('aria-label','Fermer');x.onclick=closeCard;hd.append(el('b'),x);card.append(hd,el('div','cards'));}hd.firstChild.textContent=c.title;CARDS.draw(card.querySelector('.cards'),[...c.rows,...gearRows()]);}

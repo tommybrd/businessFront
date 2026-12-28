@@ -19,6 +19,7 @@ import {mountPath} from './hq-path.js';
 import {pathTags} from './holding.js';
 import {SCALES} from './expand.js';
 import {mountPilot} from './pilot-ui.js';
+import {mountIdeas} from './ideas-ui.js';
 import {GOODS,STORES,daysOf} from './market.js';
 import {holdDraw} from './hold.js';
 import {groupHtml,seatOf,CSS as groupCss} from './group-bilan.js';
@@ -179,4 +180,5 @@ let gAt=0,last=performance.now(),saveAt=0;
 function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;moving=moveHq(S,dt,input());updateSpot(dt);scene.update(dt);hud(now);if(now-saveAt>3000){saveAt=now;save();}requestAnimationFrame(frame);}
 addEventListener('pagehide',save);
 window.__hq={get state(){return S},scene,rows:()=>rows,found:(kind,slot)=>foundCompany(S,kind,spend,slot),expand:()=>expandHq(S,spend),open:openGlobal,openBank,openBuy,openMa,openFin,openOwn,openBoard,openExp,openPath,pilot};
+mountIdeas({place:()=>'QG',tag:'QG',more:()=>({group:rows.map(r=>r.started?`${r.name} jour ${r.day??1}`:`${r.name} pas ouverte`)})});
 startBackground(null);requestAnimationFrame(frame);
