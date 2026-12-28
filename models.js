@@ -56,7 +56,7 @@ function figure(geo,mat,joints){const B=joints.map(()=>new THREE.Bone());joints.
 const PJ=[[null,0,0,0],[0,0,1.22,0],[0,-.235,1.05,0],[2,-.235,.79,0],[0,.235,1.05,0],[4,.235,.79,0],[0,-.1,.64,0],[0,.1,.64,0]],RJ=[[null,0,.1,0],[0,0,.86,0],[0,-.29,.66,0],[2,-.29,.45,0],[0,.29,.66,0],[4,.29,.45,0],[0,0,.2,0],[0,0,.2,0]];
 const SKIN=['#f0c3a0','#c98f63','#7d4f34','#f5d3b8','#e0ac82'],HAIR=['#3b2a20','#26201c','#a8692e','#6b4a2e','#17120f','#c9a24a','#8a8580'],PANTS=['#39434d','#2f3f5a','#8a7355','#4a5560','#5b4636'];
 const people=new Map(),HEAD=.76;
-function personGeo(o){const k=JSON.stringify(o);if(people.has(k))return people.get(k);const S=o.skin,H=o.hair,q=[];const p=(j,g,c,a)=>q.push([j,g,c,a]);
+function personPieces(o){const S=o.skin,H=o.hair,q=[];const p=(j,g,c,a)=>q.push([j,g,c,a]);
  for(const [j,x] of [[6,-.1],[7,.1]]){p(j,cap(.092,.34),o.pants,{x,y:.39});p(j,rbox(.16,.1,.27),o.shoes,{x,y:.055,z:.04});}
  p(0,lathe([[0,.56],[.17,.57],[.195,.66],[.185,.8],[.215,.98],[.2,1.07],[.13,1.13],[.06,1.15]],16),o.shirt,{sz:.7});p(0,cyl(.193,.193,.05,16),'#2a2320',{y:.645,sz:.72});p(0,cyl(.062,.07,.12,10),S,{y:1.17});
  for(const [a,f,s] of [[2,3,-1],[4,5,1]]){const x=s*.235;p(a,sph(.078,10,7),o.shirt,{x,y:1.05});p(a,cap(.066,.17,8),o.shirt,{x,y:.93});p(f,cap(.05,.16,8),o.sleeves?o.shirt:S,{x,y:.69,z:.01});p(f,sph(.06,8,6),S,{x,y:.555,z:.02});}
@@ -69,11 +69,21 @@ function personGeo(o){const k=JSON.stringify(o);if(people.has(k))return people.g
  else if(o.hat==='helmet'){p(1,new THREE.SphereGeometry(.215,16,8,0,PI*2,0,PI*.5),'#f4c542',{y:1.41});p(1,cyl(.25,.25,.025,18),'#f4c542',{y:1.415,z:.02});}
  else if(o.hat){p(1,new THREE.SphereGeometry(.208,16,8,0,PI*2,0,PI*.5),o.hat,{y:1.405,z:-.012,sy:.92});p(1,cyl(.15,.15,.022,14),o.hat,{y:1.42,z:.16,sx:.95,sz:1.05});}
  // Proportions of a real person: a smaller head on the same neck.
- const g=skinned(q.map(([j,g,c,a])=>j===1?[j,at(at(g,a),{y:1.2*(1-HEAD),sx:HEAD,sy:HEAD,sz:HEAD}),c]:[j,g,c,a]));people.set(k,g);return g;}
+ return q.map(([j,g,c,a])=>j===1?[j,at(at(g,a),{y:1.2*(1-HEAD),sx:HEAD,sy:HEAD,sz:HEAD}),c]:[j,g,c,a]);}
+function personGeo(o){const k=JSON.stringify(o);if(!people.has(k))people.set(k,skinned(personPieces(o)));return people.get(k);}
+// What someone looks like, from their number (0 to 9).
+const traits=(i,hat)=>{const style=[0,1,0,2,3,1,0,2,3,0][i];return {pants:PANTS[i%5],skin:SKIN[(i*3+(i>4?1:0))%5],hair:HAIR[(i*2+(i>5?1:0))%7],style:hat&&style===2?0:style,beard:i===4||i===8,glasses:i===6||i===3,shoes:i%2?'#2a2320':'#5b4636'};};
 let turn=0;
 // A person: {shirt, hat ('#ffffff' is a chef's hat, 'helmet' a site helmet, any colour a cap), apron, suit: tie colour, seed: who they are}. `scale` is their size.
-export function person({shirt='#4a78b8',hat=null,apron=null,suit=null,sleeves=false,pants,seed=turn++,scale=1}={}){const i=Math.abs(seed|0)%10,style=[0,1,0,2,3,1,0,2,3,0][i],geo=personGeo({shirt,hat,apron,suit,sleeves:sleeves||!!suit,pants:pants??PANTS[i%5],skin:SKIN[(i*3+(i>4?1:0))%5],hair:HAIR[(i*2+(i>5?1:0))%7],style:hat&&style===2?0:style,beard:i===4||i===8,glasses:i===6||i===3,shoes:i%2?'#2a2320':'#5b4636'}),{m,B}=figure(geo,skinMat,PJ),g=new THREE.Group();
+export function person({shirt='#4a78b8',hat=null,apron=null,suit=null,sleeves=false,pants,seed=turn++,scale=1}={}){const i=Math.abs(seed|0)%10,T=traits(i,hat),geo=personGeo({shirt,hat,apron,suit,sleeves:sleeves||!!suit,...T,pants:pants??T.pants}),{m,B}=figure(geo,skinMat,PJ),g=new THREE.Group();
  m.scale.setScalar(scale);g.add(m);const back=new THREE.Group();back.position.set(0,.84*scale,.42*scale);g.add(back);g.userData={B,m,back,k:0,c:0,seed:i,ph:i*1.7};return g;}
+// A crowd: the same people cut at their joints, so that a whole room of them takes a handful of draw calls. `heads[i]` is in its own colours; the
+// trunk, the arm, the forearm and the leg are painted by each instance (shirt, shirt, skin, trousers). Every piece is written from its joint.
+let cut=null;
+export function crowdPieces(){if(cut)return cut;const part=(L,j)=>{const [,x,y,z]=PJ[j],g=skinned(L);g.translate(-x,-y,-z);g.deleteAttribute('skinIndex');g.deleteAttribute('skinWeight');g.computeBoundingSphere();return g;},W='#ffffff',body=personPieces({...traits(1),shirt:W,skin:W,pants:W}),of=j=>body.filter(q=>q[0]===j);
+ return cut={mat:skinMat,heads:Array.from({length:10},(_,i)=>part(personPieces({...traits(i),shirt:'#010203'}).filter(q=>q[0]===1||(q[0]===0&&q[2]===traits(i).skin)),1)),trunk:part(of(0).slice(0,2),0),arm:part(of(2),2),fore:part(of(3),3),leg:part(of(6),6),look:i=>{const T=traits(i);return {skin:T.skin,pants:T.pants};}};}
+// The joints alone of a person, for `pose`: the pieces above are drawn where they are.
+export function joints(seed=0,scale=1){const B=PJ.map(()=>new THREE.Object3D());PJ.forEach(([p,x,y,z],i)=>{const q=p==null?[0,0,0,0]:PJ[p];B[i].position.set(x-q[1],y-q[2],z-q[3]);if(p!=null)B[p].add(B[i]);});const i=Math.abs(seed|0)%10,g=new THREE.Group(),m=new THREE.Group();m.scale.setScalar(scale);m.add(B[0]);g.add(m);g.userData={B,m,k:0,c:0,seed:i,ph:i*1.7};return g;}
 const robots=new Map();
 export function robot(accent='#3fbf9a',scale=1,mat=look){let geo=robots.get('r');if(!geo){const q=[],p=(j,g,c,a)=>q.push([j,g,c,a]),W='#f4f6f7',D='#39444c';p(0,rbox(.5,.16,.46),D,{y:.17});for(const [x,z] of [[-.24,.14],[.24,.14],[-.24,-.14],[.24,-.14]]){p(0,cyl(.085,.085,.07,12),'#1b2126',{x,y:.09,z,rz:PI/2});p(0,cyl(.035,.035,.076,8),'#aeb7bc',{x,y:.09,z,rz:PI/2});}
   p(0,rbox(.5,.5,.42),W,{y:.5});p(0,rbox(.44,.44,.46),W,{y:.5});p(0,rbox(.2,.13,.03),'#10202b',{y:.57,z:.228});p(0,cyl(.06,.08,.09,12),D,{y:.79});p(1,rbox(.44,.31,.36),W,{y:.98});p(1,rbox(.38,.36,.32),W,{y:.98});p(1,rbox(.35,.2,.05),'#0e1a22',{y:.985,z:.172});for(const s of [-1,1]){p(1,cap(.026,.04,8),'#7ff0ff',{x:s*.075,y:.99,z:.193});p(1,cyl(.055,.055,.05,12),D,{x:s*.235,y:.98,rz:PI/2});}p(1,cyl(.011,.011,.13,6),D,{x:.12,y:1.18,z:-.05});
