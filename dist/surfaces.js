@@ -22,7 +22,7 @@ const CODE={
  yard:`float v=sF(q*.22),f=sN(q*9.);c*=.84+.24*v+.08*f;r=1.;`};
 // Turns a standard material into one of these. A wall is read along its length whatever its direction; a floor from above.
 export function surface(m,kind){const code=CODE[kind];if(!code)return m;m.onBeforeCompile=s=>{
-  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 sP;').replace('#include <project_vertex>','#include <project_vertex>\nsP=(modelMatrix*vec4(transformed,1.)).xyz;');
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 sP;').replace('#include <project_vertex>','#include <project_vertex>\n#ifdef USE_BATCHING\nsP=(modelMatrix*batchingMatrix*vec4(transformed,1.)).xyz;\n#else\nsP=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif');
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 sP;\n'+NOISE).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
 {vec3 nn=normalize(cross(dFdx(sP),dFdy(sP)));vec3 an=abs(nn);float h=sP.y,r=roughnessFactor;vec2 q=an.y>.6?sP.xz:an.x>an.z?sP.zy:sP.xy;vec3 c=diffuseColor.rgb;${kind==='brick'||kind==='plaster'||kind==='paint'?'if(an.y<=.6)':''}{${code}}diffuseColor.rgb=c;roughnessFactor=clamp(r,.05,1.);}`);};
  m.customProgramCacheKey=()=>'s-'+kind;return m;}

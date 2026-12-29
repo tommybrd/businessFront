@@ -17,7 +17,8 @@ const sizeOf=o=>{if(o.isTexture){const i=o.image,w=i?.width??0,h=i?.height??0;re
 export const heldBytes=()=>{let n=0;for(const o of held)n+=sizeOf(o);return n;};
 // Everything a scene draws with, visible or not.
 export function usedBy(scene,out=new Set()){const tex=v=>{if(v?.isTexture)out.add(v);},mat=m=>{if(!m||out.has(m))return;out.add(m);for(const k in m)tex(m[k]);if(m.uniforms)for(const k in m.uniforms)tex(m.uniforms[k]?.value);};
- tex(scene.environment);tex(scene.background);scene.traverse(o=>{if(o.geometry)out.add(o.geometry);if(Array.isArray(o.material))o.material.forEach(mat);else mat(o.material);mat(o.customDepthMaterial);if(o.skeleton)tex(o.skeleton.boneTexture);tex(o.morphTexture);});return out;}
+ tex(scene.environment);tex(scene.background);scene.traverse(o=>{if(o.geometry)out.add(o.geometry);if(Array.isArray(o.material))o.material.forEach(mat);else mat(o.material);mat(o.customDepthMaterial);if(o.skeleton)tex(o.skeleton.boneTexture);tex(o.morphTexture);});
+ for(const G of scene.userData?.stage?.groups.values()??[]){const b=G.mesh;out.add(b.geometry);for(const t of [b._matricesTexture,b._indirectTexture,b._colorsTexture,G.tJoints?.value])tex(t);}return out;}
 // Frees what has been out of the scene at two checks in a row. Freeing is always safe: what comes back into the scene is simply uploaded again.
 export function makeSweeper(scene){let idle=new Set();return ()=>{const used=usedBy(scene),now=new Set();let n=0;for(const o of [...held]){if(used.has(o))continue;if(idle.has(o)){o.dispose();n++;}else now.add(o);}idle=now;return n;};}
 // ---- Size of the picture ----
