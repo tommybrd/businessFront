@@ -62,7 +62,7 @@ export function historyOf(s,k,visitors){const list=Object.entries(s.hist?.[k]??{
  const best=sure.length>1?Math.max(...sure.map(x=>x.v)):null;for(const x of list)x.best=x.sure&&x.v===best;return list;}
 
 // ---- Advertising. Two channels, levels without limit, paid every day. Posters: slow to work and slow to fade. Social networks: at once, but
-// people get used to them (`heat` falls while a campaign runs and comes back when it stops). Levels bought on the floor in older versions stay free.
+// people get used to them (`heat` falls while a campaign runs and comes back when it stops).
 export const ADS={net:{name:'Réseaux sociaux',icon:'📱',cost:60,tip:'Effet immédiat, mais le public se lasse. À utiliser par à-coups.'},aff:{name:'Affiches',icon:'🪧',cost:45,tip:'Effet lent mais durable : il faut environ une journée.'}};
 const curve=l=>(1+Math.max(0,l))**.65-1;
 const affPull=l=>.72*curve(l),netPull=(l,heat)=>.4*curve(l)*heat;
@@ -74,10 +74,6 @@ export const adCost=(s,k,l=s.ads[k].l)=>ADS[k].cost*(tri(l)-tri(s.ads[k].free??0
 export const adsCost=s=>adCost(s,'net')+adCost(s,'aff');
 // The multiplier once `k` has one more level and has had the time to work.
 export const adsNext=(s,k)=>{const a=s.ads,b={off:false,net:{...a.net,l:a.net.l+(k==='net'?1:0)},aff:{...a.aff,eff:a.aff.l+(k==='aff'?1:0)}},c={off:false,net:a.net,aff:{...a.aff,eff:a.aff.l}};return adsMul(s,b)/adsMul(s,c);};
-// Old saves: the advertising tiles bought on the floor become free poster levels.
-export function foldAds(s){let n=0;for(const id of ['ads1','ads2','ads3'])if(s.unlocked[id]){n++;delete s.unlocked[id];}n+=s.levels.pub??0;delete s.levels.pub;
- for(const k of Object.keys(s.paid))if(/^(ads\d|pub#\d+)$/.test(k)){s.money+=s.paid[k];delete s.paid[k];}
- if(n){const a=s.ads.aff;a.free+=n;a.l+=n;a.eff+=n;}}
 // Promotion: -20 % on one product draws people in; each product's effect wears off while it runs and comes back when it stops.
 export const PULL={burger:.18,fries:.1,nuggets:.07,icecream:.07,soda:.05,salad:.05,coffee:.03};
 export const promoPull=(s,k=s.promo)=>k?PULL[k]*(1-.8*(s.tired?.[k]??0)):0;
@@ -137,7 +133,7 @@ export function stepManage(s,dt,walk){followRivals(s);const a=s.ads,open=isOpen(
  stepFloor(s,dt,walk);}
 // A new day: the hours chosen the day before start now.
 export function openDay(s){if(s.hoursNext){s.hours=s.hoursNext;delete s.hoursNext;}}
-export function fixManage(s){s.prices??={};s.hist??={};s.hours??={open:8,close:23};s.ads??=newAds();s.promo??=null;s.tired??={};s.notes??=newNotes();s.gripes??={wait:0,price:0,choice:0,clean:0};s.reviews??=[];s.dirt??=[];delete s.away;foldAds(s);}
+export function fixManage(s){s.prices??={};s.hist??={};s.hours??={open:8,close:23};s.ads??=newAds();s.promo??=null;s.tired??={};s.notes??=newNotes();s.gripes??={wait:0,price:0,choice:0,clean:0};s.reviews??=[];s.dirt??=[];delete s.away;}
 
 // ---- What the panel (or a network guest) may do. Returns true when it did something.
 export const MANAGE=['price','market','hours','ad','promo','wash'];

@@ -50,14 +50,3 @@ export function makeWorkers({missions,dock,sources={},mult=()=>1,done,ok=()=>tru
 // Milestones that lead the first hours: one at a time, each with a reward. list: [{t: text, n: target, v(s): progress, r: reward €}].
 export const makeGoals=list=>({step(s){const g=list[s.goal|0];if(g&&g.v(s)>=g.n){s.money+=g.r;s.goal=(s.goal|0)+1;popup(s,`🎯 Objectif atteint : +${g.r} €`,s.player.x,s.player.z,'money');}},
  text(s){const g=list[s.goal|0];return g?`🎯 ${g.t}${g.n>1?` (${Math.min(g.n,Math.floor(g.v(s)))}/${g.n})`:''} · +${g.r} €`:'';},list});
-// Saves of the first version of these businesses (a plain line of stations): the cash, the day, the robots, the reputation and the accounts are
-// kept, and everything that was spent on levels, services and contracts is paid back.
-const OLD={logi:{mkt:[150,1.5],racks:[120,1.5],wms:[160,1.5],fleet:[200,1.55],scan:[140,1.5],eco:[130,1.5]},bakery:{mkt:[120,1.5],oven:[150,1.5],flour:[120,1.5],coffee:[140,1.5],pastry:[160,1.55],terrace:[180,1.55]},
- hotel:{mkt:[150,1.5],beds:[150,1.5],rooms:[220,1.55],pms:[160,1.5],laundry:[150,1.5],breakfast:[140,1.5]},gym:{mkt:[150,1.5],weights:[160,1.5],cardio:[150,1.5],classes:[170,1.55],app:[140,1.5],lockers:[120,1.5]},
- btp:{mkt:[180,1.5],crane:[220,1.55],tools:[180,1.5],bim:[200,1.5],norms:[200,1.55],prefab:[240,1.55]}};
-const LINE={queue:[200,1.5],m0:[240,1.5],m1:[300,1.5],m2:[360,1.5],m3:[420,1.5],mCare:[220,1.5]};
-const OPTIONS={express:900,cold:1600,track:700,market:800,temp:500,carrier:1000,lunch:900,deliver:1300,brunch:1700,apps:600,miller:700,offices:1200,spa:1800,resto:1500,seminar:1200,ota:700,tour:1000,wash:600,h24:1500,coach:1200,pool:2500,corp:900,pass:700,nutri:600,reno:1500,public:2200,design:1300,rent:800,sub:900,promo:1500};
-export function migrate(raw,kind){if(!raw||typeof raw!=='object'||raw.schema===2)return raw;let back=0;const T={...OLD[kind],...LINE};
- for(const [k,n] of Object.entries(raw.levels??{}))if(T[k])for(let i=0;i<Math.min(300,n|0);i++)back+=Math.round(T[k][0]*T[k][1]**i/5)*5;
- for(const k of [...Object.keys(raw.modules??{}),...Object.keys(raw.partners??{})])back+=OPTIONS[k]??0;
- const {money,day,clock,helpers,rep,fin,proc,share,bankMoved,nextId}=raw;const team=Array.isArray(helpers)?helpers.filter(h=>h&&typeof h==='object').map(h=>({...h,autoMode:h.loop!=='rest'})):[];return {money:(Number.isFinite(money)?money:80)+back,day,clock,helpers:team,rep,fin,proc,share,bankMoved,nextId,schema:2,refund:back};}

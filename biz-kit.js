@@ -1,7 +1,6 @@
 // What the hands-on businesses share besides the jobs (biz-jobs.js): the start state, the levels and one-off options they buy, the network of
 // identical sites, public reviews and the reputation they make, daily contracts, and saves (including those of the first, simpler version).
 import {DAY,careOf,clamp,cost,earn,popup} from './biz-core.js';
-import {migrate} from './biz-jobs.js';
 import {money as fmtM} from './money.js';
 export const REVCAP=1e9;
 export const baseState=(money,x,z)=>({schema:2,money,day:1,clock:0,report:0,t:0,player:{x,z,heading:0,moving:false,working:null,carry:null},helpers:[],nextId:1,popups:[],jobs:[],levels:{},modules:{},
@@ -32,11 +31,10 @@ export const reviewRows=s=>s.reviews.length?s.reviews.map(v=>({icon:v.who,name:s
 export function complaint(s){const c={};for(const v of s.reviews)if(v.r<3.6)c[v.txt]=(c[v.txt]??0)+1;const b=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];return b&&b[1]>=2?b[0]:'';}
 export function closeDay(s,extra={}){const T=s.today,r=v=>Math.round(v??0),L={day:s.day,revenue:r(T.revenue),served:r(T.served),lost:r(T.lost),bills:r(T.bills),fees:r(T.fees),sat:r(T.sat),own:r(T.own),rep:+s.rep.toFixed(2),stars:T.notes?+(T.stars/T.notes).toFixed(1):null,...extra};
  s.today={revenue:0,served:0,lost:0,bills:0,fees:0};return L;}
-export function loadBase(raw,kind,create,shop){const d=create();if(!raw||typeof raw!=='object')return d;raw=migrate(raw,kind);const s={...d};for(const [k,v] of Object.entries(raw))if(v!==undefined)s[k]=v;
+export function loadBase(raw,kind,create,shop){const d=create();if(!raw||typeof raw!=='object')return d;const s={...d};for(const [k,v] of Object.entries(raw))if(v!==undefined)s[k]=v;
  s.schema=2;s.player={...d.player,...(raw.player??{})};s.today={...d.today,...(raw.today??{})};for(const k of ['money','day','clock','t','rep','served','goal','report'])if(!Number.isFinite(s[k]))s[k]=d[k];
  s.rep=clamp(s.rep,1,5);for(const k of ['helpers','reviews'])if(!Array.isArray(s[k]))s[k]=[];s.helpers=s.helpers.filter(h=>h&&typeof h==='object');s.popups=[];shop.fix(s);
  let top=s.nextId|0;for(const v of Object.values(s))if(Array.isArray(v))for(const o of v)if(o&&Number.isFinite(o.id))top=Math.max(top,o.id+1);s.nextId=Math.max(1,top);return s;}
-export const refundHint=s=>s.refund>0&&s.t<45?`🔄 Nouvelle version : vos anciens équipements ont été remboursés (+${fmtM(s.refund)}). À vous de réinvestir !`:'';
 export const pct=v=>Math.round(v*100)+' %';
 
 // Events announced two days ahead, so that there is time to get ready. EV: {id:{name,icon,days,txt}}.

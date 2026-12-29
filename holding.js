@@ -1,13 +1,13 @@
 // The BusinessFront holding. The HQ has its own treasury (and the group's bank, see bank.js); every business keeps its own cash in its own save.
 // Money moves between them only through transfers decided at the HQ: the player sends cash to a business or brings it back, and may set a
 // rule that a share of each day's takings goes up to the HQ by itself. A game calls `syncMoney` a couple of times a second: that applies
-// what is waiting for it (a transfer made while it was open), the daily rule, and the first-time conversion of old saves.
+// what is waiting for it (a transfer made while it was open) and the daily rule.
 import {gameNow} from './speed.js';
-import {newBank,fixBank,toSlate,loanLimit,loanCost,tick as bankTick,act as bankAct,upgrade as bankUpgrade,portfolio} from './bank.js';
+import {fixBank,loanLimit,loanCost,tick as bankTick,act as bankAct,upgrade as bankUpgrade,portfolio} from './bank.js';
 import {fixBuy,procFor,catOfBill,sign as signSup,negotiate as negBuy} from './procure.js';
 import * as MA from './ma.js';
 import {kitOf} from './sheet.js';
-import {BASE,KINDS,INFO,kindOf,keyOf,knownIds,labelOf} from './instances.js';
+import {BASE,INFO,kindOf,keyOf,knownIds,labelOf} from './instances.js';
 import * as FIN from './finance.js';
 import * as OWN from './wealth.js';
 import * as MK from './market.js';
@@ -48,16 +48,12 @@ function myMonth(h){const F=h.fin,P=FIN.fixPay(F.pay[GRP]);if(!P.fixed&&!P.pct){
  const b=FIN.groupPay(P,groupProfit(h),h.money,g=>FIN.householdRate(F.slips,GRP,g));F.slips[GRP]=b.salary;F.grp=b;if(!(b.salary>0))return;
  mv(h,-(b.salary+b.social),'boss');F.me+=b.net;const T=F.tot;T.salary+=b.salary;T.social+=b.social;T.ir+=b.ir;note(h,GRP,-(b.salary+b.social),`💼 Votre rémunération de gestion du groupe : ${eur(b.net)} net`);}
 const write=o=>{settleBook(o);try{localStorage.setItem(KEY,JSON.stringify(o));}catch{}};
-// Reads the record, creating it (or converting the old shared account) when needed.
-// Old saves had ONE account shared by every business: it is split in equal parts between the HQ and each business that exists (their saves are rewritten at once).
+// Reads the record, creating it when needed.
 function load(h=raw()){
  if(!h){h={v:VER,money:0,pend:{},rules:{},seen:{},log:[],hist:[]};}
- else if(h.v!==VER){const ids=KINDS.filter(id=>peek(keyOf(id))),share=Math.floor(h.money/(ids.length+1));h.v=VER;for(const id of ids){const o=peek(BASE[id]);o.money=share;putSave(BASE[id],o);}h.money=h.money-share*ids.length;h.log=[[Date.now(),'*',0,'Ancien compte commun réparti à parts égales entre le QG et chaque entreprise']];}
  h.pend??={};h.net??={};h.rules??={};h.seen??={};h.log??=[];h.hist??=[];h.bank=fixBank(h.bank);h.buy=fixBuy(h.buy);h.payq??={};h.ma=MA.fixMa(h.ma);h.fin=FIN.fixFin(h.fin);h.own=OWN.fixOwn(h.own);h.mkt=MK.fixMkt(h.mkt);h.riv=RV.fixRiv(h.riv);h.gov=BD.fixGov(h.gov);h.gov.grp=GB.fixGrp(h.gov.grp);h.exp=EX.fixExp(h.exp);h.path=PT.fixPath(h.path);h.aid=AD.fixAid(h.aid);h.cmds??={};
- // Until 28 December 2026 the profit of the networks went to the HQ: those months are left out of the cash of the business (reseau-bilan.js).
- if(!h.oneTill){h.oneTill=1;for(const c of Object.values(h.exp.c))c.hqN=c.bk.length;}
- if(!(h.bank.v>=2)){const x=toSlate(h.bank);if(x){h.hist=[];note(h,'bank',0,'📝 L’ancien crédit est passé sur l’ardoise, sans intérêt');}}openBook(h);return h;}
-const hq=()=>{const r=raw(),old=r&&r.v!==VER,h=load(r);if(old)write(h);return h;};
+ openBook(h);return h;}
+const hq=()=>load();
 const note=(h,id,amount,why)=>{h.log.push([Date.now(),id,Math.round(amount),why]);if(h.log.length>40)h.log.shift();};
 // The bank's clock. The interest of the loan is paid by the treasury of the HQ.
 function night(h,clock=gameNow()){if(turnBook(h,clock))myMonth(h);grpMonth(h,clock);const cheap=1-grpNow(h).loan;let less=0;AD.tick(h.aid,clock);const out=bankTick(h.bank,clock,Math.random,n=>{const cut=n-Math.round(n*cheap);less+=cut;const v=Math.max(0,Math.min(n-cut,Math.floor(h.money)));mv(h,-v,'intr');return v+cut;},()=>loanLimit(h.bank,groupRevenue()));out.cost-=less;if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,out.cost?'Intérêts du crédit':'Intérêts de l’épargne');return out;}
@@ -84,12 +80,6 @@ export const groupRevenue=()=>ids().reduce((t,id)=>t+(peek(keyOf(id))?.lastDay?.
 const dayOf=new WeakMap();
 export function syncMoney(s,id){if(!s||s.replica||!Number.isFinite(s.money)||!keyOf(id))return;
  s.syn=refreshSyn();const h=hq(),now=Date.now(),clock=gameNow();let moved=netToSites(h,id,s);if(applyNet(h,id,s))moved=true;
- // First time after the split: the old per-business bank (savings, loan, shares) moves to the group's bank.
- if(!s.bankMoved){const B=s.bank,b=h.bank;let any=false;
-  if(B&&typeof B==='object'){if(B.savings>0){b.savings+=B.savings;any=true;}if(B.debt>0){b.debt+=B.debt;any=true;}
-   for(const [k,o] of Object.entries(B.stocks??{}))if(b.stocks[k]&&o.owned>0){b.stocks[k].owned+=o.owned;b.stocks[k].paid+=o.paid??0;any=true;}delete s.bank;}
-  if(s.debt>0){b.debt+=s.debt;s.debt=0;any=true;}
-  s.bankMoved=true;if(any)note(h,id,0,'Épargne, crédit et actions transférés à la banque du QG');moved=true;}
  // A transfer waiting for this business: positive = cash sent by the HQ (already taken from its treasury), negative = a request to bring cash back.
  const p=h.pend[id];if(p){if(p>0){s.money+=p;hqIn(s,p);note(h,id,p,'Reçu du QG');}else{const take=Math.min(-p,Math.max(0,Math.floor(s.money)));s.money-=take;hqIn(s,-take);mv(h,take);note(h,id,-take,'Rapatrié au QG');}delete h.pend[id];moved=true;}
  // Daily rule: a share of yesterday's takings goes up to the HQ when a new day starts.

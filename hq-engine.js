@@ -40,9 +40,9 @@ export const MILESTONES=[1000,5000,20000,100000,500000,2000000];
 // ---- State ----
 // `rooms[i]` is the business in office i (null: a free office, where the player chooses which business to open).
 export function createHq(){const s={schema:SCHEMA,founded:{},names:{},slots:SLOTS,rooms:Array(SLOTS).fill(null),control:0,at:null,x:0,z:6,face:0,visits:0};for(const c of COMPANIES)if(!c.cost)s.founded[c.id]=0;fixRooms(s);return s;}
-// Every business of the group has exactly one office; old records (one fixed office per business) keep their layout.
+// Every business of the group has exactly one office.
 export function fixRooms(s){s.names??={};for(const id of Object.keys(s.founded))if(!validId(id))delete s.founded[id];
- if(!Array.isArray(s.rooms))s.rooms=COMPANIES.slice(0,SLOTS).map(c=>c.id in s.founded?c.id:null);
+ if(!Array.isArray(s.rooms))s.rooms=[];
  const need=Object.keys(s.founded).length;s.slots=Math.max(slotsOf(s),need);
  s.rooms=Array.from({length:s.slots},(_,i)=>s.rooms[i]??null);const seen=new Set();
  s.rooms=s.rooms.map(id=>id&&id in s.founded&&!seen.has(id)&&seen.add(id)?id:null);
