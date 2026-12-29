@@ -4,7 +4,7 @@ import {bakeGroup} from './static-bake.js';
 import {studio,look,kit,person,pose,release} from './models.js';
 import {zoom,initZoom,onZoom} from './zoom.js';
 import {MARKETS,UNIT,SCALES,marketsOf,infoOf,share} from './expand.js';
-import {PB,PKOF,findOf,listOf,nameOf,siteYear,siteFactor,words} from './network.js';
+import {PKOF,findOf,listOf,nameOf,siteYear,siteFactor,words} from './network.js';
 import {createModels} from './reseau-models.js';
 import {money as fmtM,num as fmtN} from './money.js';
 
@@ -51,19 +51,19 @@ export function createNetScene(canvas,getView,{onPick}){
  const pan={x:0,z:0,tx:0,tz:0};
  function clear(T){scene.remove(T.g);T.g.traverse(o=>{if(o.isMesh&&o.userData.baked)o.geometry.dispose();});for(const s of T.sprites){scene.remove(s);if(s.userData.set){s.material.map.dispose();s.material.dispose();}}for(let i=people.length-1;i>=0;i--)if(people[i].m===T.id){scene.remove(people[i].g);release(people[i].g);people.splice(i,1);}}
  // The sites drawn in a market: those that ask for something first, then in order; the ones under way last.
- function chosen(c,id){const L=listOf(c,id),hot=s=>c.net.pb.some(p=>p.i===s.i)?2:s.w?1:0,q=c.mk[id].q.flatMap(j=>Array.from({length:Math.min(4,j[2])},()=>j)),room=Math.max(1,MAX-Math.min(4,q.length));
+ function chosen(c,id){const L=listOf(c,id),hot=s=>s.w?1:0,q=c.mk[id].q.flatMap(j=>Array.from({length:Math.min(4,j[2])},()=>j)),room=Math.max(1,MAX-Math.min(4,q.length));
   const show=L.length>room?[...L].sort((a,b)=>hot(b)-hot(a)||a.i-b.i).slice(0,room).sort((a,b)=>a.i-b.i):L;return {show,q:q.slice(0,MAX-show.length),more:c.mk[id].own+c.mk[id].fr-show.length};}
  function tray(id,V,cx,cz){const c=V.c,I=infoOf(V.kind,id),u=UNIT[I.sc],{show,q,more}=chosen(c,id),D=rows*CD+BACK+.6,g=new THREE.Group(),T={id,g,sprites:[],x:cx,z:cz};g.position.set(cx,0,cz);
   box(g,W+.4,.4,D+.4,0,-.22,0,'#8a6a4a');box(g,W,.1,D,0,-.03,0,'yard:'+(GROUND[id]??soil(V.kind,id)),false);const zb=-D/2+BACK/2;(DECOR[id]??land(V.kind,id))(g,zb);
   const cell=n=>[(n%COLS-(COLS-1)/2)*CW,-D/2+BACK+.3+CD*(Math.floor(n/COLS)+.5)];
-  show.forEach((s,n)=>{const [x,z]=cell(n);site(g,s,x,z,u);spots.set(s.i,{x:cx+x,z:cz+z,u});const pb=c.net.pb.find(p=>p.i===s.i),e=pb?PB[pb.k].i:s.w?'🚧':s.k==='own'&&!s.d?'👤':s.k==='fr'&&s.c<50?'⚠️':s.e<62?'🔧':null;
-   if(e){const b=icon(e);b.position.set(cx+x,u>=100?4.6:Math.max(2.5,(TRADES[V.kind].top??1.05)+1.45),cz+z-.3);b.userData={y:b.position.y,hot:!!pb};scene.add(b);T.sprites.push(b);}
-   const k=siteFactor(c,s),n2=pb&&PB[pb.k].crowd?4:Math.max(1,Math.min(3,Math.round(2*k)));for(let i=0;i<(small?Math.min(n2,2):n2)&&(crowd[id]??=0)<(small?26:44)/Math.min(3,trays_)&&people.length<(small?30:72);i++,crowd[id]++){const p=person({scale:.62,seed:s.i*3+i,shirt:['#4a78b8','#d8342a','#f2b233','#3f9a4f','#8e5fd0'][(s.i+i)%5]});scene.add(p);people.push({g:p,m:id,x:cx+x+(i-1)*.42,z:cz+z+.75,q:i,wait:!!(pb&&PB[pb.k].crowd),ph:((s.i*7+i*13)%20)/20});}});
+  show.forEach((s,n)=>{const [x,z]=cell(n);site(g,s,x,z,u);spots.set(s.i,{x:cx+x,z:cz+z,u});const e=s.w?'🚧':s.k==='own'&&!s.d?'👤':s.k==='fr'&&s.c<50?'⚠️':s.e<62?'🔧':null;
+   if(e){const b=icon(e);b.position.set(cx+x,u>=100?4.6:Math.max(2.5,(TRADES[V.kind].top??1.05)+1.45),cz+z-.3);b.userData={y:b.position.y};scene.add(b);T.sprites.push(b);}
+   const k=siteFactor(c,s),n2=Math.max(1,Math.min(3,Math.round(2*k)));for(let i=0;i<(small?Math.min(n2,2):n2)&&(crowd[id]??=0)<(small?26:44)/Math.min(3,trays_)&&people.length<(small?30:72);i++,crowd[id]++){const p=person({scale:.62,seed:s.i*3+i,shirt:['#4a78b8','#d8342a','#f2b233','#3f9a4f','#8e5fd0'][(s.i+i)%5]});scene.add(p);people.push({g:p,m:id,x:cx+x+(i-1)*.42,z:cz+z+.75,q:i,ph:((s.i*7+i*13)%20)/20});}});
   q.forEach((j,n)=>{const [x,z]=cell(show.length+n);build(g,x,z);const s=sign(1.9,.62,256);s.userData.set(`${j[0]==='fr'?'🤝':'🏗️'} ${j[1]} mois`,'','#a1792d');s.position.set(cx+x,2.9,cz+z);scene.add(s);T.sprites.push(s);});
   scene.add(g);bakeGroup(g);for(const m of g.children)if(m.isMesh)m.userData.baked=true;const top=sign(7.4,1.5,640);top.position.set(cx,3.7,cz-D/2+.6);scene.add(top);T.sprites.push(top);T.top=top;T.more=more;
   if(id==='r3'&&V.kind==='arcade'){const w=new THREE.Group(),r=new THREE.Mesh(new THREE.TorusGeometry(1.25,.06,8,30),mat('#d8342a'));w.add(r);for(let i=0;i<8;i++){const a=i*Math.PI/4,b=box(w,.05,1.25,.05,Math.sin(a)*.62,Math.cos(a)*.62,0,'#ffffff',false);b.rotation.z=-a;box(w,.26,.26,.26,Math.sin(a)*1.25,Math.cos(a)*1.25,0,['#f2b233','#4a90e8','#3f9a4f'][i%3]);}w.position.set(-3.6,2.35,zb);g.add(w);T.wheel=w;}
   return T;}
- const keyOf=(c,id)=>{const {show,q,more}=chosen(c,id);return JSON.stringify([show.map(s=>[s.i,s.k,s.e>=75?2:s.e>=62?1:0,!!s.d,Object.values(s.q).map(n=>Math.min(2,n)),!!s.w,s.c<50,c.net.pb.find(p=>p.i===s.i)?.k,Math.round(2*siteFactor(c,s))]),q.map(j=>[j[0],j[1]]),more]);};
+ const keyOf=(c,id)=>{const {show,q,more}=chosen(c,id);return JSON.stringify([show.map(s=>[s.i,s.k,s.e>=75?2:s.e>=62?1:0,!!s.d,Object.values(s.q).map(n=>Math.min(2,n)),!!s.w,s.c<50,Math.round(2*siteFactor(c,s))]),q.map(j=>[j[0],j[1]]),more]);};
  // All the open markets lie on the same floor, three to a row (one under the other on a phone).
  function sync(V){const L=SCALES.slice(1,V.c.scope+1).flatMap(s=>marketsOf(s.id)),R=Math.ceil(L.length/3),wide=innerWidth/innerHeight>1,need=Math.max(2,...L.map(id=>{const {show,q}=chosen(V.c,id);return Math.ceil((show.length+q.length)/COLS);})),k=V.c.scope+'|'+wide+'|'+need,D=need*CD+BACK+.6,PD=D+2.8,at=i=>wide?[(i%3-1)*STEP*CY+(Math.floor(i/3)-(R-1)/2)*PD*SY/CY,-(i%3-1)*STEP*SY+(Math.floor(i/3)-(R-1)/2)*PD]:[(i-(L.length-1)/2)*PD*SY/CY,(i-(L.length-1)/2)*PD];rows=need;trays_=L.length;
   if(k!==layoutKey){const keep=layoutKey.split('|',2).join()===k.split('|',2).join();layoutKey=k;for(const T of trays.values())clear(T);trays.clear();spots.clear();span=wide?{w:2*STEP+W*CY+D*SY,d:R*PD-2.8}:{w:W,d:L.length*PD-2.8};if(!keep){pan.fresh=true;pan.tx=pan.tz=pan.x=pan.z=0;if(!wide){pan.tz=pan.z=-PD*((L.length-1)/2-.3);pan.tx=pan.x=pan.z*SY/CY;}}}
@@ -89,8 +89,8 @@ export function createNetScene(canvas,getView,{onPick}){
   paid(v){cash.userData.set(`${v<0?'−':'+'}${fmtM(Math.abs(v))}`,'résultat du mois, en caisse',v<0?'#b3261e':'#24823f');cashAt=t;},
   update(dt){t+=dt;const V=getView();if(!V.c)return;if(V.c!==seen.c||V.note!==seen.note||innerWidth!==seen.w||innerHeight!==seen.h){seen={c:V.c,note:V.note,w:innerWidth,h:innerHeight};sync(V);}const sp=14*dt;if(keys.size)move((keys.has('r')-keys.has('l'))*sp*Math.cos(YAW)+(keys.has('d')-keys.has('u'))*sp*Math.sin(YAW),(keys.has('d')-keys.has('u'))*sp*Math.cos(YAW)-(keys.has('r')-keys.has('l'))*sp*Math.sin(YAW));
    near+=((V.sel!=null&&spots.has(V.sel)?(innerWidth>900?1.6:1.2):1)-near)*Math.min(1,dt*4);pan.x+=(pan.tx-pan.x)*Math.min(1,dt*5);pan.z+=(pan.tz-pan.z)*Math.min(1,dt*5);place();
-   for(const T of trays.values()){if(T.wheel)T.wheel.rotation.z=t*.25;for(const s of T.sprites)if(s.userData.y)s.position.y=s.userData.y+(s.userData.hot?.18*Math.sin(t*4+s.position.x):0);}
+   for(const T of trays.values()){if(T.wheel)T.wheel.rotation.z=t*.25;}
    // Customers come from the front, reach the door and go back; those of a site with a queue stay in line.
-   for(const p of people){if(p.wait){p.g.position.set(p.x,.06,p.z+.1+p.q*.05);p.g.rotation.y=Math.PI;pose(p.g,t+p.ph*9,{});continue;}const f=(t*.07+p.ph)%1,go=f<.35,inn=f>=.35&&f<.6,k=go?f/.35:1-(f-.6)/.4;p.g.visible=!inn;p.g.position.set(p.x+(1-k)*.5,.06,p.z+(1-k)*1.05);p.g.rotation.y=go?Math.PI:0;pose(p.g,t+p.ph*9,{move:true});}
+   for(const p of people){const f=(t*.07+p.ph)%1,go=f<.35,inn=f>=.35&&f<.6,k=go?f/.35:1-(f-.6)/.4;p.g.visible=!inn;p.g.position.set(p.x+(1-k)*.5,.06,p.z+(1-k)*1.05);p.g.rotation.y=go?Math.PI:0;pose(p.g,t+p.ph*9,{move:true});}
    const s=V.sel!=null?spots.get(V.sel):null,o=s&&findOf(V.c,V.sel);ring.visible=tag.visible=!!o;if(o){ring.position.set(s.x,.1,s.z);tag.position.set(s.x,s.u>=100?5.8:3.9,s.z);tag.userData.set(nameOf(o),`${fmtM(siteYear(V.c,V.kind,o,V.note))} de ventes par an`,o.k==='own'?'#a3271f':'#24598f');}
    cash.visible=t-cashAt<4;if(cash.visible)cash.position.set(center.x+pan.x,5.4+(t-cashAt)*.6,center.z+pan.z);renderer.render(scene,camera);}};}

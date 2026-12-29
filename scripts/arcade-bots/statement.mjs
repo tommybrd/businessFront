@@ -1,0 +1,38 @@
+// The account statements (dist/statement.js, the books of wealth.js and holding.js), the shares of the competitors and who gets what of a sale.
+// Usage: node scripts/arcade-bots/statement.mjs
+const store = new Map();
+globalThis.localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
+globalThis.addEventListener ??= () => {};
+let clock = 1.8e12; Date.now = () => clock;
+const HO = await import('../../dist/holding.js'), W = await import('../../dist/wealth.js'), S = await import('../../dist/statement.js'), RV = await import('../../dist/rivals.js'), I = await import('../../dist/instances.js'), MA = await import('../../dist/ma.js'), AR = await import('../../dist/arcade-engine.js');
+const assert = (c, m) => { if (!c) { console.error('ÉCHEC :', m); process.exit(1); } console.log('ok', m); }, near = (a, b, e = 1) => Math.abs(a - b) <= e;
+const KEY = 'marketfront-holding', rec = () => JSON.parse(store.get(KEY)), edit = f => { const h = rec(); f(h); store.set(KEY, JSON.stringify(h)); };
+const sums = m => near(m.start + m.lines.reduce((t, l) => t + l[1], 0), m.end) && near(m.start + m.in - m.out, m.end);
+
+console.log('— Moi');
+{ const o = W.newOwn(0), w = { me: 5e6 }; let now = 0, r = (q => () => (q = q * 16807 % 2147483647) / 2147483647)(5); W.openBk(o, w);
+  for (let i = 0; i < 30; i++) { w.me += 8000; W.post(o, w, 'pay', 8000); if (i === 1) { W.act(o, w, 'save', null, 2e4, now); W.act(o, w, 'fund', Object.keys(W.FUNDS)[0], 1e5, now); W.act(o, w, 'buy', Object.keys(W.REALTY)[0], 3, now); W.act(o, w, 'good', Object.keys(W.GOODS)[0], 1, now); } if (i === 20) W.act(o, w, 'sell', Object.keys(W.REALTY)[0], 1, now); now += W.MONTH * 1000; W.tick(o, w, now, r); }
+  const M = S.meMonths(o.bk, w.me); assert(M.length === 13 && M.every(sums) && near(M[0].end, w.me), 'chaque mois : solde de départ, entrées et sorties font le solde de fin'); assert(M.every((m, i) => i === 12 || near(m.start, M[i + 1].end)) && M[3].lines.some(l => l[0] === 'Salaires' && l[1] === 8000) && !M.some(m => m.lines.some(l => l[0] === 'Autres mouvements')), 'les mois se suivent, tout est nommé');
+  const f = W.fixOwn(JSON.parse(JSON.stringify(o))); assert(JSON.stringify(f.bk) === JSON.stringify(o.bk) && W.fixOwn({ bk: { cur: 3 } }).bk === null, 'relire ne change rien, un livre abîmé repart'); }
+
+console.log('— Le QG et une entreprise');
+{ const s = AR.createArcade(); s.day = 20; s.rep = 4.5; s.money = 5e5; s.lastDay = { day: 19, revenue: 8e3 }; store.set(I.keyOf('arcade'), JSON.stringify(s)); HO.heartbeat(); edit(h => { h.money = 1e7; h.fin.me = 2e6; delete h.book; h.own.bk = null; });
+  HO.transfer('arcade', 1e5); HO.transfer('arcade', -5e4); HO.payDividend(1e4); HO.contribute(2000); HO.bankDo('borrow', null, 3000);
+  const Q = HO.statement('hq'), M = Q.months[0]; assert(M.cur && sums(M) && near(M.end, HO.holdingMoney()), 'le relevé du QG tombe juste'); const v = n => M.lines.filter(l => l[0].startsWith(n)).reduce((t, l) => t + l[1], 0); assert(v('Reçu des entreprises') === 5e4 && v('Envoyé aux') === -1e5 && v('Frais') === -150 && v('Vos dividendes') === -1e4 && v('Votre apport') === 2000, 'entrées et sorties séparées, frais compris');
+  assert(Q.moves.length >= 4 && Q.moves.some(m => m[1] === -100100) && Q.moves.some(m => m[1] === 49950), 'les mouvements vus du QG'); const A = HO.statement('arcade'); assert(A.moves.some(m => m[1] === 1e5) && A.moves.some(m => m[1] === -5e4) && A.months.every(sums), 'les mêmes vus de l’entreprise');
+  const E = HO.statement('me'); assert(sums(E.months[0]) && near(E.money, rec().fin.me) && E.months[0].lines.some(l => l[0] === 'Dividendes' && l[1] === 7000) && E.months[0].lines.some(l => l[0] === 'Apport au QG' && l[1] === -2000), 'dividendes et apport sur le compte personnel'); assert(HO.statement('rien') === null, 'un compte inconnu');
+  const old = S.moves([[1, 'arcade', 500, 'Envoyé par le QG'], [2, 'arcade', 500, 'Reçu du QG'], [3, 'arcade', -80, '🧾 1 facture payée par le QG'], [4, '*', -9, 'x']], 'hq', x => x).map(m => m[1]); assert(old.join() === '-9,-80,-500', 'les mouvements notés avant la mise à jour restent lisibles');
+  const F = S.firmMonths([{ day: 2, start: 100, rev: 900, out: 500, inv: 100, hq: -50, div: 20, end: 330 }], 400); assert(F.length === 2 && F.every(sums) && F[1].in === 900 && F[1].out === 670 && F[0].cur, 'une entreprise : ventes, charges, améliorations, QG'); }
+
+console.log('— Parts de concurrents');
+{ for (let i = 0; i < 20 && !HO.rivalShares().length; i++) { clock += 4e3; HO.heartbeat(); } const G = HO.rivalShares(); assert(G.length === 1 && G[0].list.length === 3 && G[0].list.every(x => x.price > 0), 'les trois concurrents de BurgerFront sont proposés'); const x = G[0].list[0], me = rec().fin.me, q = HO.holdingMoney();
+  assert(HO.rivalDo(x.key, 1) && near(me - rec().fin.me, x.price) && HO.holdingMoney() === q, 'acheté avec l’argent personnel, le QG ne paie rien'); for (let i = 0; i < 20; i++) HO.rivalDo(x.key, 1); let y = HO.rivalShares()[0].list[0]; assert(near(y.me, W.RIV.max, 1e-6) && y.buy === 0, 'jamais plus de 45 %'); assert(HO.ownView().o.rv > 0 && HO.ownView().fortune >= rec().fin.me + HO.ownView().o.rv - 1, 'compté dans la fortune');
+  const b = rec().fin.me; assert(HO.rivalDo(x.key, -1) && near(rec().fin.me - b, y.get, y.get * .31) && near(HO.rivalShares()[0].list[0].me, .4, 1e-6), 'revendu par tranches de 5 %');
+  { const v = HO.ownView().o.rv, k = x.key, q0 = rec().own.riv[k].q; edit(h => { h.exp.c.arcade = { ...(h.exp.c.arcade ?? {}), scope: 1 }; }); const z = HO.rivalShares()[0].list.find(r => r.key === k); assert(near(z.worth, v, v * .01) && near(z.me, q0 / 6, 1e-3), 'le métier devient régional : même valeur, pourcentage dilué, pas de gain facile'); edit(h => { delete h.exp.c.arcade; }); HO.rivalShares(); }
+  const c0 = rec().fin.me, own = HO.rivalShares()[0].list[0].me; edit(h => { h.money = 1e9; h.riv.tr.arcade.you = 20; }); const got = HO.rivBuy('arcade', x.id); assert(got && near((rec().fin.me - c0) / (got.price * own), .85, .16) && !rec().own.riv[x.key], 'racheté par le groupe : vos parts vous sont payées');
+  const z = HO.rivalShares()[0].list[0]; HO.rivalDo(z.key, 1); const c1 = rec().fin.me; edit(h => { h.riv.tr.arcade.list = h.riv.tr.arcade.list.filter(r => r.id !== z.id); }); clock += 5e3; HO.heartbeat(); HO.ownView(); HO.heartbeat(); assert(!rec().own.riv[z.key] && rec().fin.me - c1 < z.price * .5 && HO.statement('me').moves.length > 3 && rec().own.log.some(l => /fait faillite/.test(l[3])), 'en faillite : la mise est perdue'); assert(HO.rivalDo('riv:arcade:999', 1) === 0 && HO.rivalDo('x', 1) === 0, 'un ordre absurde est refusé'); }
+
+console.log('— Une vente se partage selon les parts');
+{ const c = AR.createArcade(); c.day = 20; c.rep = 4; c.money = 1e5; c.lastDay = { day: 19, revenue: 9e3 }; store.set(I.keyOf('arcade'), JSON.stringify(c)); HO.heartbeat(); edit(h => { h.gov.c = { arcade: { hold: { me: .1, fam: .2 }, comex: {} } }; h.ma.out = { arcade: .3 }; h.own.shares = { arcade: 0 }; h.own.loss = 1e9; h.seen = {}; h.ma.sale = { arcade: { at: clock - 1e6, ready: clock - 5e5, bids: [{ id: 1, who: 'Test', price: 1e6, until: clock + 1e6 }], round: 1 } }; });
+  const V = HO.maView().rows.arcade, q0 = HO.holdingMoney(), m0 = rec().fin.me, bid = HO.maView().rows.arcade.bids[0]; assert(near(V.owned, .7, 1e-6) && near(V.me, .1, 1e-6), 'QG 70 %, vous 10 %, famille 20 %'); const got = HO.maAccept('arcade', bid.id); assert(near(got, bid.price * .7) && near(HO.holdingMoney() - q0, bid.price * .7) && near(rec().fin.me - m0, bid.price * .1), 'QG 70 % du prix, vous 10 %, le reste va aux autres'); }
+console.log('Relevés, concurrents et cessions : tout est vert.');

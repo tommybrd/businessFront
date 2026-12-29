@@ -38,18 +38,25 @@ export const FORTUNE_TAX=[[2e6,0],[1e7,.005],[1e8,.01],[1e9,.02],[Infinity,.03]]
 export function fortuneTax(x){let t=0,lo=0;for(const [hi,r] of FORTUNE_TAX){if(x<=lo)break;t+=(Math.min(x,hi)-lo)*r;lo=hi;}return t;}
 // ---- The record ----
 export const newOwn=(now=gameNow())=>({at:now,month:0,save:0,funds:Object.fromEntries(Object.keys(FUNDS).map(k=>[k,{q:0,cost:0,p:100,hist:[100]}])),flats:Object.fromEntries(Object.keys(REALTY).map(k=>[k,{n:0,cost:0,renov:0,empty:0,works:0,net:0}])),
- goods:Object.fromEntries(Object.keys(GOODS).map(k=>[k,{l:0,v:0}])),loss:0,due:0,late:0,done:{},hist:[],log:[],last:null,tot:{in:0,tax:0,life:0},shares:{},eq:0,dv:0});
+ goods:Object.fromEntries(Object.keys(GOODS).map(k=>[k,{l:0,v:0}])),loss:0,due:0,late:0,done:{},hist:[],log:[],last:null,tot:{in:0,tax:0,life:0},shares:{},eq:0,dv:0,riv:{},rv:0,rd:0,bk:null});
 export function fixOwn(o,now=gameNow()){const d=newOwn(now);if(!o||typeof o!=='object')return d;o.at=Number.isFinite(o.at)?o.at:now;o.month=int(o.month);o.save=Math.min(SAVE.cap,pos(o.save));
  for(const [part,def] of [['funds',FUNDS],['flats',REALTY],['goods',GOODS]]){const src=o[part]&&typeof o[part]==='object'?o[part]:{};o[part]={};for(const k of Object.keys(def))o[part][k]={...d[part][k],...(src[k]&&typeof src[k]==='object'?src[k]:{})};}
  for(const f of Object.values(o.funds)){f.q=pos(f.q);f.cost=pos(f.cost);f.p=clamp(+f.p||100,20,400);if(!Array.isArray(f.hist)||!f.hist.length)f.hist=[f.p];f.hist=f.hist.filter(Number.isFinite).slice(-36);}
  for(const f of Object.values(o.flats)){for(const k of ['n','renov','empty'])f[k]=int(f[k]);f.cost=pos(f.cost);f.works=pos(f.works);f.net=Number.isFinite(f.net)?f.net:0;}
  for(const g of Object.values(o.goods)){g.l=int(g.l);g.v=g.l?pos(g.v):0;}
- for(const k of ['loss','due','late','eq','dv'])o[k]=pos(o[k]);if(!o.shares||typeof o.shares!=='object')o.shares={};for(const k of Object.keys(o.shares))if(!(o.shares[k]>=0))delete o.shares[k];o.done=o.done&&typeof o.done==='object'?o.done:{};o.tot={...d.tot,...(o.tot??{})};for(const k of ['hist','log'])o[k]=Array.isArray(o[k])?o[k]:[];o.last=o.last&&typeof o.last==='object'?o.last:null;return o;}
-const say=(o,kind,amount,text,now=gameNow())=>{o.log.push([now,kind,Math.round(amount),text]);if(o.log.length>20)o.log.shift();};
+ for(const k of ['loss','due','late','eq','dv','rv','rd'])o[k]=pos(o[k]);o.riv=o.riv&&typeof o.riv==='object'?o.riv:{};for(const [k,x] of Object.entries(o.riv))if(!(x?.q>0)||typeof x.kind!=='string'||!Number.isFinite(x.id))delete o.riv[k];o.bk=fixBk(o.bk);if(!o.shares||typeof o.shares!=='object')o.shares={};for(const k of Object.keys(o.shares))if(!(o.shares[k]>=0))delete o.shares[k];o.done=o.done&&typeof o.done==='object'?o.done:{};o.tot={...d.tot,...(o.tot??{})};for(const k of ['hist','log'])o[k]=Array.isArray(o[k])?o[k]:[];o.last=o.last&&typeof o.last==='object'?o.last:null;return o;}
+const say=(o,kind,amount,text,now=gameNow())=>{o.log.push([now,kind,Math.round(amount),text]);if(o.log.length>40)o.log.shift();};
+// ---- The book of the account « Moi », for its statement (statement.js): twelve months of what came in and went out, by kind. `post` notes a movement; `i`: what came in alone.
+const newBk=start=>({start,i:{}}),okM=m=>m&&typeof m==='object'&&Number.isFinite(m.start);
+function fixBk(b){if(!okM(b?.cur))return null;const fix=m=>{const c={start:m.start,i:{}};for(const [k,v] of Object.entries(m))if(k!=='i'&&Number.isFinite(v))c[k]=v;for(const [k,v] of Object.entries(m.i&&typeof m.i==='object'?m.i:{}))if(v>0)c.i[k]=v;return c;};return {cur:fix(b.cur),L:(Array.isArray(b.L)?b.L:[]).filter(okM).slice(-YEAR).map(fix)};}
+export const openBk=(o,w)=>o.bk??={cur:newBk(pos(w.me)),L:[]};
+// To be called once the money has moved: a first movement opens the book on what the account held before it.
+export function post(o,w,k,v){if(!Number.isFinite(v)||!v)return;o.bk??={cur:newBk(pos(w.me)-v),L:[]};const c=o.bk.cur;c[k]=(c[k]??0)+v;if(v>0)c.i[k]=(c.i[k]??0)+v;}
+const turnBk=(o,w)=>{o.bk.L=[...o.bk.L,o.bk.cur].slice(-YEAR);o.bk.cur=newBk(pos(w.me));};
 // ---- What it is all worth ----
 export const fundValue=(o,k)=>o.funds[k].q*o.funds[k].p,flatValue=(o,k)=>o.flats[k].n*REALTY[k].price;
 const total=(def,f)=>Object.keys(def).reduce((t,k)=>t+f(k),0);
-export const invested=o=>total(FUNDS,k=>fundValue(o,k))+total(REALTY,k=>flatValue(o,k));
+export const invested=o=>total(FUNDS,k=>fundValue(o,k))+total(REALTY,k=>flatValue(o,k))+pos(o.rv);
 export const goodsValue=o=>total(GOODS,k=>o.goods[k].v);
 export const fortune=(o,w)=>Math.round(pos(w.me)+o.save+invested(o)+goodsValue(o)+pos(o.eq)-o.due);
 // The standing: one point per step of the way of life and per goal reached. It opens the doors of the larger property deals.
@@ -65,7 +72,7 @@ export const rentOf=(o,k)=>o.flats[k].n*yieldOf(k,o.flats[k].renov);
 // What the next renovation adds in an average year, after the flat tax.
 export const renovGain=(o,k)=>{const f=o.flats[k];return f.n*(yieldOf(k,f.renov+1)-yieldOf(k,f.renov))*(1-FLAT);};
 // The average year: what comes in (after the flat tax), the tax on fortunes and the way of life.
-export function yearly(o){const y={save:o.save*SAVE.rate,funds:total(FUNDS,k=>fundValue(o,k)*FUNDS[k].pay)*(1-FLAT),rent:total(REALTY,k=>rentOf(o,k))*(1-FLAT),eq:pos(o.dv),life:upkeep(o)};y.tax=Math.min(fortuneTax(invested(o)),Math.max(0,y.funds+y.rent));y.passive=y.save+y.funds+y.rent+y.eq-y.tax;y.net=y.passive-y.life;return y;}
+export function yearly(o){const y={save:o.save*SAVE.rate,funds:total(FUNDS,k=>fundValue(o,k)*FUNDS[k].pay)*(1-FLAT),rent:total(REALTY,k=>rentOf(o,k))*(1-FLAT),eq:pos(o.dv),riv:pos(o.rd),life:upkeep(o)};y.tax=Math.min(fortuneTax(invested(o)),Math.max(0,y.funds+y.rent));y.passive=y.save+y.funds+y.rent+y.eq+y.riv-y.tax;y.net=y.passive-y.life;return y;}
 // ---- Goals: any order; each gives one point of standing ----
 export const GOALS=[
  {id:'save',t:'Mettre 5 000 € de côté sur votre livret',v:o=>o.save,n:5000},
@@ -96,11 +103,25 @@ function sellGood(o,w,k,cut=COMMISSION){const g=o.goods[k];if(!g.l)return 0;cons
 // ---- Shares of the businesses of the group, in the player's own name. Who owns what is kept in board.js (`hold.me`), what was paid for them here
 // (`o.shares[id]`), and holding.js gives their worth (`o.eq`) and the dividends they bring in a year after tax (`o.dv`). They are working assets:
 // the tax on fortunes leaves them out, but a gain is taxed when they are sold. ----
-export function buyShares(o,w,id,price,text,now=gameNow()){if(!(price>0)||w.me<price)return false;w.me-=price;o.shares[id]=(o.shares[id]??0)+price;say(o,'eq',-price,text,now);goals(o,w,now);return true;}
+const bookOf=id=>id.startsWith('riv:')?'riv':'eq';
+export function buyShares(o,w,id,price,text,now=gameNow()){if(!(price>0)||w.me<price)return false;w.me-=price;post(o,w,bookOf(id),-price);o.shares[id]=(o.shares[id]??0)+price;say(o,'eq',-price,text,now);goals(o,w,now);return true;}
 // `part`: how much of what is held is sold (1: all of it), for `gross`. Returns what is left after tax.
-export function sellShares(o,w,id,part,gross,text,now=gameNow()){part=clamp(part,0,1);const cost=pos(o.shares[id])*part,got=gross-taxGain(o,gross-cost);o.shares[id]=pos(o.shares[id])-cost;if(part===1)delete o.shares[id];w.me+=got;say(o,'eq',got,text,now);return got;}
+export function sellShares(o,w,id,part,gross,text,now=gameNow()){part=clamp(part,0,1);const cost=pos(o.shares[id])*part,got=gross-taxGain(o,gross-cost);o.shares[id]=pos(o.shares[id])-cost;if(part===1)delete o.shares[id];w.me+=got;post(o,w,bookOf(id),got);say(o,'eq',got,text,now);return got;}
 // Their part of a profit, after the flat tax.
-export function dividend(o,w,gross,text,now=gameNow()){if(!(gross>0))return 0;const got=gross*(1-FLAT);w.me+=got;o.tot.in+=got;o.tot.tax+=gross*FLAT;if(text)say(o,'eq',got,text,now);return got;}
+export function dividend(o,w,gross,text,now=gameNow()){if(!(gross>0))return 0;const got=gross*(1-FLAT);w.me+=got;post(o,w,'div',got);o.tot.in+=got;o.tot.tax+=gross*FLAT;if(text)say(o,'eq',got,text,now);return got;}
+// ---- Shares of the competitors, in the player's own name (`o.riv`: key → {kind, id, n: its name, q: the part held}; what was paid is in `o.shares`). holding.js
+// gives the price of a competitor, which follows its customers and its strength; a tired one pays less, a bankrupt one is worth nothing any more. ----
+export const RIV={lot:.05,max:.45,pay:.06,min:45},rivKey=(kind,id)=>`riv:${kind}:${id}`;
+// What a whole competitor pays its owners in a year, before tax.
+// A competitor grows with the trade: regional, national, then worldwide like you (`m`: how many times what it is worth in one town). It raises money for it, so that
+// a part bought before is worth the same, in a smaller percentage.
+export const REACH=[1,6,40,250];
+export function dilute(x,m){if(!(x.m>0))x.m=m;if(x.m!==m){x.q=r5(x.q*x.m/m);x.m=m;}return x;}
+const r5=v=>Math.round(v*1e5)/1e5;
+export const rivPays=(price,force)=>force>=RIV.min?price*RIV.pay*force/100:0;
+export function buyRival(o,w,x,price,now=gameNow()){const k=rivKey(x.kind,x.id),had=o.riv[k]?.q??0,q=Math.min(RIV.lot,RIV.max-had),c=Math.round(price*q*(1+FEE));if(q<.001||!buyShares(o,w,k,c,`⚔️ ${x.n} : ${Math.round(q*100)} % achetés`,now))return 0;o.riv[k]={kind:x.kind,id:x.id,n:x.n,m:x.m??1,q:r5(had+q)};return c;}
+// why: '' for an order of the player, else what happened to the company (bought: at `price`; bankrupt: at 0).
+export function sellRival(o,w,k,part,price,why='',now=gameNow()){const x=o.riv[k];if(!x)return 0;const q=Math.min(x.q,part),got=sellShares(o,w,k,Math.min(1,q/x.q),price*q*(why?1:1-FEE),why?`⚔️ ${x.n} ${why}`:`⚔️ ${x.n} : ${Math.round(q*100)} % revendus`,now);x.q=r5(x.q-q);if(!(x.q>1e-5)){delete o.riv[k];delete o.shares[k];}return got;}
 // ---- The player's moves; true when something happened ----
 export const goodCost=(o,k)=>Math.round(Math.max(stepPrice(k,o.goods[k].l+1)*.1,stepPrice(k,o.goods[k].l+1)-o.goods[k].v));
 const renovUnit=(k,l)=>.03*REALTY[k].price*1.15**l;
@@ -108,7 +129,7 @@ const renovUnit=(k,l)=>.03*REALTY[k].price*1.15**l;
 export const flatCost=(k,l=0)=>{let c=REALTY[k].price*(1+NOTARY);for(let i=0;i<l;i++)c+=renovUnit(k,i);return Math.round(c);};
 export const renovCost=(o,k)=>Math.round(renovUnit(k,o.flats[k].renov)*Math.max(1,o.flats[k].n)/100)*100;
 export const locked=(o,k)=>prestige(o)<(REALTY[k].pres??0);
-export function act(o,w,action,k,n=1,now=gameNow()){const done=(kind,amount,text)=>{say(o,kind,amount,text,now);goals(o,w,now);return true;};if(!(n>0))return false;
+export function act(o,w,action,k,n=1,now=gameNow()){const done=(kind,amount,text)=>{post(o,w,GOODS[kind]?'good':kind,amount);say(o,kind,amount,text,now);goals(o,w,now);return true;};if(!(n>0))return false;
  if(action==='save'){const v=Math.floor(Math.min(n,w.me,SAVE.cap-o.save));if(v<=0)return false;w.me-=v;o.save+=v;return done('save',-v,'🐷 Versement sur le livret');}
  if(action==='unsave'){const v=Math.min(n,o.save);if(v<=0)return false;o.save-=v;w.me+=v;return done('save',v,'🐷 Retrait du livret');}
  if(action==='fund'&&FUNDS[k]){const f=o.funds[k],v=Math.floor(Math.min(n,w.me,FUNDS[k].cap-f.cost));if(v<10)return false;w.me-=v;f.q+=v*(1-FEE)/f.p;f.cost+=v;return done('fund',-v,`${FUNDS[k].icon} ${FUNDS[k].name} : placement`);}
@@ -123,8 +144,8 @@ export function act(o,w,action,k,n=1,now=gameNow()){const done=(kind,amount,text
 const gauss=r=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r());
 // How many of `n` units have an event of chance `p`: drawn one by one for a few, around the average for many.
 const draw=(n,p,r)=>{if(n<=30){let c=0;for(let i=0;i<n;i++)if(r()<p)c++;return c;}return clamp(Math.round(n*p+gauss(r)*Math.sqrt(n*p*(1-p))),0,n);};
-function month(o,w,r,now){o.month++;const L={save:0,funds:0,rent:0,tax:0,isf:0,life:0,empty:0,works:0};
- L.save=o.save*SAVE.rate/YEAR;{const room=Math.min(L.save,SAVE.cap-o.save);o.save+=room;w.me+=L.save-room;}
+function month(o,w,r,now){openBk(o,w);const was=pos(w.me);o.month++;const L={save:0,funds:0,rent:0,tax:0,isf:0,life:0,empty:0,works:0};
+ L.save=o.save*SAVE.rate/YEAR;const room0=Math.min(L.save,SAVE.cap-o.save);o.save+=room0;w.me+=L.save-room0;post(o,w,'save',L.save-room0);
  for(const [k,F] of Object.entries(FUNDS)){const f=o.funds[k];L.funds+=f.q*f.p*F.pay/YEAR;f.p=clamp(f.p*Math.exp(.08*Math.log(100/f.p)+F.vol/Math.sqrt(YEAR)*gauss(r)),20,400);f.hist.push(Math.round(f.p*100)/100);if(f.hist.length>36)f.hist.shift();}
  for(const [k,R] of Object.entries(REALTY)){const f=o.flats[k];if(!f.n){f.empty=f.works=f.net=0;continue;}const q=risk(o,k),rent=rentYear(o,k)/YEAR;f.empty=draw(f.n,R.empty*q,r);const nw=draw(f.n,R.works*q,r);f.works=nw*R.price*WORKS;
   f.net=(f.n-f.empty)*rent-f.n*rent*CHARGES-f.works;L.rent+=f.net;L.empty+=f.empty;L.works+=f.works;if(nw)say(o,'flat',-f.works,`🔧 ${R.name} : travaux${nw>1?` dans ${nw} biens`:''}`,now);}
@@ -135,6 +156,8 @@ function month(o,w,r,now){o.month++;const L={save:0,funds:0,rent:0,tax:0,isf:0,l
  // Six months of unpaid bills: something is sold (cheaply) to pay them, the dearest good to keep first, then the investments.
  o.late=o.due?o.late+1:0;if(o.late>=6)settleDebt(o,w,now);
  if(w.me>0&&o.due){const p=Math.min(w.me,o.due);w.me-=p;o.due-=p;}
+ // The statement: the rents and the funds, what they were taxed, the way of life; what could not be paid (or was sold for it) is the rest.
+ {post(o,w,'fund',L.funds);post(o,w,'rent',L.rent);post(o,w,'tax',-(L.tax+L.isf));post(o,w,'life',-L.life);const d=pos(w.me)-was-(L.save-room0)-(L.funds+L.rent-L.tax-L.isf-L.life);if(Math.abs(d)>=.01)post(o,w,'due',d);turnBk(o,w);}
  o.hist.push([o.month,fortune(o,w)]);if(o.hist.length>120)o.hist.shift();goals(o,w,now);}
 function settleDebt(o,w,now){const pay=()=>{const p=Math.min(pos(w.me),o.due);w.me-=p;o.due=o.due-p<.01?0:o.due-p;return !o.due;};
  const list=Object.keys(GOODS).filter(k=>o.goods[k].l).sort((a,b)=>stepPrice(b,o.goods[b].l)*GOODS[b].up-stepPrice(a,o.goods[a].l)*GOODS[a].up);

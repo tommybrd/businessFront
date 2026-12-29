@@ -83,9 +83,11 @@ export function totals(c,kind,note){const p=parts(c,kind,note);return {rev:p.own
 // `c.cx`, when the trade has a committee, is what it does to every site (board.js, holding.js): s on the sales, those extra sales leaving `ex` of
 // their price since the sites are already paid for; sv, a share of the own sales, off the costs; pay: its salaries of a year.
 // `c.pt`: its trajectory (path.js): s on the sales of every site, gr the share of the sales put into growing faster.
+// Following a franchise takes this part of its fee.
+export const FOLLOW_COST=.1;
 // The same year in detail: sales of the own sites, fees of the franchises, what they cost (following a franchise takes a tenth of its fee),
 // the zone managers, the tax; `by`: sales, fees and costs of each market.
-export function parts(c,kind,note){const T=TRADE[kind],by={},p={own:0,roy:0,cost:0,pay:c.net?.pay??0,cx:c.cx?.pay??0,by},X=c.cx;for(const id of IDS){const v=sales(c,kind,id,note),roy=T.roy*v.fr,gr=pos(c.pt?.gr),m=T.marg*(c.net?.f?.[id]?.g??1),cost=v.own*(1-m-(X?X.sv+(1-1/X.s)*Math.max(0,X.ex-m):0))+.1*roy+gr*(v.own+roy);by[id]={own:v.own,roy,cost};p.own+=v.own;p.roy+=roy;p.cost+=cost;}
+export function parts(c,kind,note){const T=TRADE[kind],by={},p={own:0,roy:0,cost:0,pay:c.net?.pay??0,cx:c.cx?.pay??0,by},X=c.cx;for(const id of IDS){const v=sales(c,kind,id,note),roy=T.roy*v.fr,gr=pos(c.pt?.gr),m=T.marg*(c.net?.f?.[id]?.g??1),cost=v.own*(1-m-(X?X.sv+(1-1/X.s)*Math.max(0,X.ex-m):0))+FOLLOW_COST*roy+gr*(v.own+roy);by[id]={own:v.own,roy,cost};p.own+=v.own;p.roy+=roy;p.cost+=cost;}
  const gain=p.own+p.roy-p.cost-p.pay-p.cx;p.tax=MONTHS*corpTax(gain/MONTHS);p.net=gain-p.tax;return p;}
 // What one more site would add in a year (what:'own'|'fr'), once open.
 export function adds(c,kind,id,note,what='own'){const a=totals(c,kind,note).net,m=c.mk[id];m[what]++;const b=totals(c,kind,note).net;m[what]--;return b-a;}

@@ -21,9 +21,11 @@ store.clear(); save('marketfront-holding', { v: 2, money: 1000, pend: {}, rules:
 assert(transfer('arcade', 300) === 300 && holdingMoney() === 700 && load(AK).money === 500, 'entreprise fermée : l’envoi est écrit tout de suite dans sa sauvegarde (500 €), le QG passe à 700 €');
 assert(transfer('arcade', -100) === -100 && holdingMoney() === 800 && load(AK).money === 400, 'rapatriement : 100 € reviennent au QG');
 assert(transfer('arcade', -9999) === -400 && load(AK).money === 0 && holdingMoney() === 1200, 'on ne rapatrie jamais plus que la caisse (tout : 400 €)');
-assert(transfer('arcade', 5000) === 1200 && holdingMoney() === 0, 'on n’envoie jamais plus que la trésorerie du QG');
+assert(transfer('arcade', 5000) === 1199 && holdingMoney() === 0, 'on n’envoie jamais plus que la trésorerie du QG, frais compris');
 assert(transfer('arcade', 10) === 0 && transfer('arcade', 0) === 0 && transfer('arcade', NaN) === 0 && transfer('rien', 10) === 0, 'montant nul, invalide ou entreprise inconnue : refusé');
 assert(transfer('camping', -50) === 0, 'rien à rapatrier d’une entreprise jamais ouverte');
+{ const h = JSON.parse(store.get('marketfront-holding')); h.money = 5e6; save('marketfront-holding', h); save(AK, { money: 0, day: 3 }); assert(transfer('arcade', 1e6) === 1e6 && holdingMoney() === 5e6 - 1e6 - 1000 && load(AK).money === 1e6, 'un virement d’un million coûte 1 000 € au QG, l’entreprise reçoit tout'); assert(transfer('arcade', -1e6) === -1e6 && holdingMoney() === 5e6 - 2000 && H.wireFee(1e9) === H.WIRE.top && H.wireFee(400) === 0, 'au retour aussi, plafonné, et gratuit pour de petites sommes');
+  const L = ledger(); assert(L[0][4] === 999000 && L[0][5] === -1e6 && L[1][4] === -1001000 && L[1][5] === 1e6, 'le journal dit ce que chaque compte a vraiment gagné ou perdu'); }
 // An open business applies the transfer itself, within a second.
 store.clear(); save('marketfront-holding', { v: 2, money: 1000, pend: {}, rules: {}, seen: {}, log: [], hist: [] });
 const live = { money: 100, day: 2, lastDay: null }; syncMoney(live, 'arcade');

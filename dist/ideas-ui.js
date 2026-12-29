@@ -66,7 +66,9 @@ export function mountIdeas({place,tag,read=()=>null,diag=()=>null,more=()=>({}),
  function prefill(){last=draft();({url,cut}=ID.linkOf(last));res={link:true};view='sent';const a=el('a',{href:url,target:'_blank',rel:'noopener noreferrer'});a.click();done();draw();}
  async function send(){if(busy||!text.trim())return;const k=key();if(!k){if(store.getItem(ID.KEYS.plain))prefill();else{view='key';draw();}return;}
   busy=true;view='sending';draw();const id=ID.enqueue(store,ID.issueOf(draft()));if(!id)res={full:true};else{const all=await turn(k);res=all[id]??{wait:true};if(all[id]===undefined){const o=Object.values(all).find(r=>r.bad);if(o)res=o;}
-   if(res.ok||res.wait)done();else ID.drop(store,id);}busy=false;view='sent';draw();}
+   if(res.ok||res.wait)done();else ID.drop(store,id);}busy=false;view='sent';draw();if(res.ok||res.wait)leave(res.ok?2500:4000);}
+ // Once the message has gone, the form goes away by itself, unless the player is already writing another one.
+ let bye=0;const leave=ms=>{clearTimeout(bye);const r=res;bye=setTimeout(()=>{if(!p.hidden&&view==='sent'&&res===r)close();},ms);};
  // One page at a time empties the waiting list, so that nothing leaves twice.
  const turn=k=>navigator.locks?.request?navigator.locks.request('marketfront-ideas',()=>ID.flush(store,k)):ID.flush(store,k);
  async function retry(){const k=key();if(!busy&&k&&waiting()&&navigator.onLine!==false){busy=true;try{await turn(k);}catch{}busy=false;badge();}}

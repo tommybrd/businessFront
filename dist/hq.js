@@ -112,7 +112,7 @@ $('global').addEventListener('click',()=>{if($('globalpanel').hidden)openGlobal(
 const cashTap=()=>{const p=$('globalpanel'),on=!p.hidden&&gTab==='cash';gTab='cash';if(on||p.hidden)$('global').click();else renderGlobal();};$('cashchip').addEventListener('click',cashTap);$('cashchip').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cashTap();}});
 // ---- Bank: transfers, savings and loan, market (bank panel) ----
 const bankUi=mountBank({panel:$('bankpanel'),tabs:$('banktabs'),body:$('bankbody'),onChange:()=>{hudAt=0;}});
-const openBank=tab=>{pathUi?.close();$('globalpanel').hidden=true;$('foundpanel').hidden=true;buyUi.close();maUi.close();finUi.close();boardUi?.close();bankUi.open(tab);};
+const openBank=(tab,who)=>{ownUi.close();pathUi?.close();$('globalpanel').hidden=true;$('foundpanel').hidden=true;buyUi.close();maUi.close();finUi.close();boardUi?.close();bankUi.open(tab,who);};
 // ---- Purchasing: every bill of the group, suppliers and negotiation (purchasing panel) ----
 const buyUi=mountBuy({panel:$('buypanel'),tabs:$('buytabs'),body:$('buybody'),onChange:()=>{hudAt=0;}});
 const openBuy=tab=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();pathUi?.close();maUi?.close();finUi.close();boardUi?.close();buyUi.open(tab);};
@@ -134,7 +134,7 @@ $('pathbtn').addEventListener('click',()=>{if(pathUi.isOpen)pathUi.close();else 
 const openBoard=id=>{pilot.close();ownUi.close();$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();pathUi?.close();buyUi.close();maUi.close();finUi.close();boardUi.open(typeof id==='string'?id:undefined);};
 $('boardbtn').addEventListener('click',()=>{if(boardUi.isOpen)boardUi.close();else openBoard();});$('boardclose').addEventListener('click',()=>boardUi.close());
 // ---- The player's own wealth: investments, flats to let, way of life, pay (button and chip 💳 Moi, or the estate left of the hall) ----
-const ownUi=mountOwn({chip:$('me').closest('.chip'),pay:(panel,body)=>mountFin({panel,body,pay:true,onChange:()=>{hudAt=0;}}),onChange:()=>{hudAt=0;ownAtT=-1e9;},onOpen:()=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();pathUi?.close();buyUi.close();maUi.close();finUi.close();boardUi?.close();}});
+const ownUi=mountOwn({onBook:()=>openBank('book','me'),chip:$('me').closest('.chip'),pay:(panel,body)=>mountFin({panel,body,pay:true,onChange:()=>{hudAt=0;}}),onChange:()=>{hudAt=0;ownAtT=-1e9;},onOpen:()=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();pathUi?.close();buyUi.close();maUi.close();finUi.close();boardUi?.close();}});
 const openOwn=t=>{pilot.close();ownUi.open(t);};$('dock').addEventListener('click',e=>{if(!e.target.closest('#mebtn'))ownUi.close();pilot.close();});$('mebtn').addEventListener('click',()=>{if(ownUi.isOpen)ownUi.close();else openOwn();});$('me').closest('.chip').addEventListener('click',()=>pilot.close());
 // ---- « Piloter »: decisions of the group, raw materials and reserves, businesses (pilot-ui.js) ----
 pilot=mountPilot({button:$('pilbtn'),session:()=>{try{return JSON.parse(sessionStorage.getItem('mf-room'))?.code??null;}catch{return null;}},onOpen:()=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();pathUi?.close();buyUi.close();maUi.close();finUi.close();boardUi?.close();ownUi.close();}});

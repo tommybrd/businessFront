@@ -10,6 +10,7 @@ import {kitOf} from './sheet.js';
 import {BASE,INFO,kindOf,keyOf,knownIds,labelOf} from './instances.js';
 import * as FIN from './finance.js';
 import * as OWN from './wealth.js';
+import * as ST from './statement.js';
 import * as MK from './market.js';
 import * as RV from './rivals.js';
 import * as BD from './board.js';
@@ -32,13 +33,14 @@ let lookS=null,lookO=null;const look=()=>{let s=null;try{s=localStorage.getItem(
 // ---- The cash book of the HQ: twelve months (90 s of play) of what came into its treasury and left it, by kind. `book` notes a movement; whatever
 // was not noted when the record is written is ordinary spending of the HQ (`qg`), so that start + movements is always the treasury.
 // int: exchanges with the businesses; net: the networks; act: ideas of the committees and answers to the competitors, paid by the HQ; open: sites and decisions of the networks; bank: loan, savings, shares; intr: interest of
-// the loan; ma: businesses and shares bought or sold; gcx: the committee of the group; boss: the pay of the player for running the group; div: between the HQ and the player.
-export const BOOK=['int','net','act','open','bank','intr','ma','gcx','boss','div','qg'],BOOK_MONTH=90;
-const BASE_AT=new WeakMap(),newMonth=m=>({start:m,...Object.fromEntries(BOOK.map(k=>[k,0]))});
-const book=(h,k,v)=>{if(!v||!h.book)return;h.book.cur[k]+=v;const b=BASE_AT.get(h);if(b)b.known+=v;};
+// the loan; ma: businesses and shares bought or sold; gcx: the committee of the group; boss: the pay of the player for running the group; div: between the HQ and the player;
+// fee: what the bank takes on a transfer. `i`: what came in alone, by kind (statement.js).
+export const BOOK=['int','net','act','open','bank','intr','ma','gcx','boss','div','fee','qg'],BOOK_MONTH=90;
+const BASE_AT=new WeakMap(),newMonth=m=>({start:m,...Object.fromEntries(BOOK.map(k=>[k,0])),i:{}});
+const book=(h,k,v)=>{if(!v||!h.book)return;const c=h.book.cur;c[k]+=v;if(v>0&&c.i)c.i[k]=(c.i[k]??0)+v;const b=BASE_AT.get(h);if(b)b.known+=v;};
 const mv=(h,v,k='int')=>{h.money+=v;book(h,k,v);};
-function settleBook(h){const b=BASE_AT.get(h);if(!b||!h.book)return;const rest=h.money-b.money-b.known;if(Math.abs(rest)>1e-6)h.book.cur.qg+=rest;b.money=h.money;b.known=0;}
-function openBook(h){const B=h.book,ok=o=>o&&typeof o==='object'&&Number.isFinite(o.start),fix=o=>Object.fromEntries(['start',...BOOK].map(k=>[k,Number.isFinite(o[k])?o[k]:0]));h.book={at:Number.isFinite(B?.at)?B.at:null,cur:ok(B?.cur)?fix(B.cur):newMonth(h.money),L:(Array.isArray(B?.L)?B.L:[]).filter(ok).slice(-FIN.MONTHS).map(fix)};BASE_AT.set(h,{money:h.money,known:0});}
+function settleBook(h){const b=BASE_AT.get(h);if(!b||!h.book)return;const rest=h.money-b.money-b.known;if(Math.abs(rest)>1e-6){const c=h.book.cur;c.qg+=rest;if(rest>0&&c.i)c.i.qg=(c.i.qg??0)+rest;}b.money=h.money;b.known=0;}
+function openBook(h){const B=h.book,ok=o=>o&&typeof o==='object'&&Number.isFinite(o.start),fix=o=>({...Object.fromEntries(['start',...BOOK].map(k=>[k,Number.isFinite(o[k])?o[k]:0])),...(o.i&&typeof o.i==='object'?{i:o.i}:{})});h.book={at:Number.isFinite(B?.at)?B.at:null,cur:ok(B?.cur)?fix(B.cur):newMonth(h.money),L:(Array.isArray(B?.L)?B.L:[]).filter(ok).slice(-FIN.MONTHS).map(fix)};BASE_AT.set(h,{money:h.money,known:0});}
 function turnBook(h,clock){const B=h.book;if(B.at==null||clock<B.at)B.at=clock;if(clock-B.at<BOOK_MONTH*1000)return false;settleBook(h);B.L=[...B.L,B.cur].slice(-FIN.MONTHS);B.cur=newMonth(h.money);B.at=clock;return true;}
 // The pay of the player for running the group, besides the one of each business: a fixed amount and a share of what all of them (networks included) made in
 // their last month. The treasury of the HQ pays it every month, with its social charges, never more than it has.
@@ -46,7 +48,7 @@ const GRP='*';
 const groupProfit=h=>ownedIds().reduce((t,id)=>{const b=h.fin.books[id];return t+(b&&!b.grace?(b.result||0)-(b.is||0):0);},0)+Object.values(h.exp.c).reduce((t,c)=>t+(c.scope?c.bk.at(-1)?.net??0:0),0);
 function myMonth(h){const F=h.fin,P=FIN.fixPay(F.pay[GRP]);if(!P.fixed&&!P.pct){delete F.slips[GRP];return;}
  const b=FIN.groupPay(P,groupProfit(h),h.money,g=>FIN.householdRate(F.slips,GRP,g));F.slips[GRP]=b.salary;F.grp=b;if(!(b.salary>0))return;
- mv(h,-(b.salary+b.social),'boss');F.me+=b.net;const T=F.tot;T.salary+=b.salary;T.social+=b.social;T.ir+=b.ir;note(h,GRP,-(b.salary+b.social),`💼 Votre rémunération de gestion du groupe : ${eur(b.net)} net`);}
+ mv(h,-(b.salary+b.social),'boss');F.me+=b.net;OWN.post(h.own,F,'pay',b.net);const T=F.tot;T.salary+=b.salary;T.social+=b.social;T.ir+=b.ir;note(h,GRP,-(b.salary+b.social),`💼 Votre rémunération de gestion du groupe : ${eur(b.net)} net`);}
 const write=o=>{settleBook(o);try{localStorage.setItem(KEY,JSON.stringify(o));}catch{}};
 // Reads the record, creating it when needed.
 function load(h=raw()){
@@ -54,9 +56,10 @@ function load(h=raw()){
  h.pend??={};h.net??={};h.rules??={};h.seen??={};h.log??=[];h.hist??=[];h.bank=fixBank(h.bank);h.buy=fixBuy(h.buy);h.payq??={};h.ma=MA.fixMa(h.ma);h.fin=FIN.fixFin(h.fin);h.own=OWN.fixOwn(h.own);h.mkt=MK.fixMkt(h.mkt);h.riv=RV.fixRiv(h.riv);h.gov=BD.fixGov(h.gov);h.gov.grp=GB.fixGrp(h.gov.grp);h.exp=EX.fixExp(h.exp);h.path=PT.fixPath(h.path);h.aid=AD.fixAid(h.aid);h.cmds??={};
  openBook(h);return h;}
 const hq=()=>load();
-const note=(h,id,amount,why)=>{h.log.push([Date.now(),id,Math.round(amount),why]);if(h.log.length>40)h.log.shift();};
+// The journal: [when, who, amount, why, what it is for the treasury of the HQ, what it is for the till of the business] (read by statement.js).
+const note=(h,id,amount,why,hqv,biz)=>{const own=id==='*'||id==='bank',r=v=>Math.round(Number.isFinite(v)?v:0);h.log.push([Date.now(),id,Math.round(amount),why,r(hqv??(own?amount:-amount)),r(biz??(own?0:amount))]);if(h.log.length>100)h.log.shift();};
 // The bank's clock. The interest of the loan is paid by the treasury of the HQ.
-function night(h,clock=gameNow()){if(turnBook(h,clock))myMonth(h);grpMonth(h,clock);const cheap=1-grpNow(h).loan;let less=0;AD.tick(h.aid,clock);const out=bankTick(h.bank,clock,Math.random,n=>{const cut=n-Math.round(n*cheap);less+=cut;const v=Math.max(0,Math.min(n-cut,Math.floor(h.money)));mv(h,-v,'intr');return v+cut;},()=>loanLimit(h.bank,groupRevenue()));out.cost-=less;if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,out.cost?'Intérêts du crédit':'Intérêts de l’épargne');return out;}
+function night(h,clock=gameNow()){if(turnBook(h,clock))myMonth(h);grpMonth(h,clock);const cheap=1-grpNow(h).loan;let less=0;AD.tick(h.aid,clock);const out=bankTick(h.bank,clock,Math.random,n=>{const cut=n-Math.round(n*cheap);less+=cut;const v=Math.max(0,Math.min(n-cut,Math.floor(h.money)));mv(h,-v,'intr');return v+cut;},()=>loanLimit(h.bank,groupRevenue()));out.cost-=less;if(out.gain||out.cost)note(h,'bank',out.gain-out.cost,out.cost?'Intérêts du crédit':'Intérêts de l’épargne, gardés sur l’épargne',-out.cost);return out;}
 export const holdingMoney=()=>look()?hq().money:null;
 // What the HQ may do with its treasury: pay a founding fee or an upgrade (false when it cannot afford it).
 export function spend(n){const h=hq();if(!(n>=0)||h.money<n)return false;h.money-=n;write(h);return true;}
@@ -81,7 +84,7 @@ const dayOf=new WeakMap();
 export function syncMoney(s,id){if(!s||s.replica||!Number.isFinite(s.money)||!keyOf(id))return;
  s.syn=refreshSyn();const h=hq(),now=Date.now(),clock=gameNow();let moved=netToSites(h,id,s);if(applyNet(h,id,s))moved=true;
  // A transfer waiting for this business: positive = cash sent by the HQ (already taken from its treasury), negative = a request to bring cash back.
- const p=h.pend[id];if(p){if(p>0){s.money+=p;hqIn(s,p);note(h,id,p,'Reçu du QG');}else{const take=Math.min(-p,Math.max(0,Math.floor(s.money)));s.money-=take;hqIn(s,-take);mv(h,take);note(h,id,-take,'Rapatrié au QG');}delete h.pend[id];moved=true;}
+ const p=h.pend[id];if(p){if(p>0){s.money+=p;hqIn(s,p);note(h,id,p,'Reçu du QG',0);}else{const take=Math.min(-p,Math.max(0,Math.floor(s.money))),fee=wireFee(take);s.money-=take;hqIn(s,-take);mv(h,take);mv(h,-fee,'fee');note(h,id,-take,'Rapatrié au QG'+feeText(fee),take-fee);}delete h.pend[id];moved=true;}
  // Daily rule: a share of yesterday's takings goes up to the HQ when a new day starts.
  const sw=h.rules[id]?.sweep??0,prev=dayOf.get(s);dayOf.set(s,s.day);
  if(prev!=null&&s.day>prev&&sw>0){const amt=Math.min(Math.floor(s.money),Math.floor((s.lastDay?.revenue??0)*sw));if(amt>0){s.money-=amt;hqIn(s,-amt);mv(h,amt);note(h,id,-amt,`Versement du jour (${Math.round(sw*100)} % des recettes)`);moved=true;}}
@@ -92,7 +95,7 @@ export function syncMoney(s,id){if(!s||s.replica||!Number.isFinite(s.money)||!ke
  const q=h.cmds[id];if(q&&actor){delete h.cmds[id];for(const c of q){s.money+=c.fund;if(!actor(id,s,c.cmd)){s.money-=c.fund;mv(h,c.fund);}else hqIn(s,c.fund);}moved=true;}
  s.share=demandFor(h,id);MA.recordDay(h.ma,id,s);if(closeBooks(h,id,s))moved=true;s.mkt=viewOf(h,id,s);s.riv=rivalView(h,id);s.gov=govView(h,id);s.aid=aidLines(h,id);s.impl=implOf(h,id);pathSync(h,id,s);
  const r=h.seen[id]??={};r.at=now;r.open=true;r.day=s.day;r.money=Math.round(s.money);
- night(h,clock);eqSync(h);OWN.tick(h.own,h.fin,clock);sample(h,now);write(h);return moved;}
+ night(h,clock);eqSync(h);ownTick(h,clock);sample(h,now);write(h);return moved;}
 // The page of a game is closing: the HQ may write straight into its save from now on.
 // Is another page of this device running that business right now? (its page syncs every half second; a page that crashed goes stale after 4 s)
 export const openElsewhere=id=>{const r=look()?.seen?.[id];return !!r&&!!r.open&&Date.now()-r.at<4000;};
@@ -100,24 +103,31 @@ export function leave(id){const h=raw();if(!h||!h.seen?.[id])return;h.seen[id].o
 // ---- Transfers decided at the HQ ----
 // amount > 0: the HQ sends cash to the business; amount < 0: the HQ brings cash back from it. Returns the amount that moved (or was queued), 0 if refused.
 // A business that is open applies it itself within a second (`pend`); a closed one is changed in its save at once.
+// The bank takes a small part of each transfer ordered by hand, always from the HQ; the automatic ones (set once and for all) are free.
+export const WIRE={rate:.001,top:2000},wireFee=n=>Math.min(WIRE.top,Math.round(Math.abs(n)*WIRE.rate));
+const feeText=n=>n?` · frais ${eur(n)}`:'';
 export function transfer(id,amount){if(!keyOf(id)||!Number.isFinite(amount))return 0;amount=Math.trunc(amount);if(!amount)return 0;const h=hq(),key=keyOf(id),o=peek(key),open=!!h.seen[id]?.open;
- if(amount>0){if(h.money<amount)amount=Math.floor(h.money);if(amount<=0)return 0;mv(h,-amount);
-  if(open||!o)h.pend[id]=(h.pend[id]??0)+amount;else{o.money=(o.money||0)+amount;hqIn(o,amount);putSave(key,o);note(h,id,amount,'Envoyé par le QG');}
-  if(open||!o)note(h,id,amount,'Envoyé par le QG (en route)');write(h);return amount;}
+ if(amount>0){const fit=n=>n+wireFee(n)<=h.money;if(!fit(amount)){amount=Math.floor(h.money);amount-=wireFee(amount);}if(amount<=0)return 0;const fee=wireFee(amount);mv(h,-amount);mv(h,-fee,'fee');
+  if(open||!o)h.pend[id]=(h.pend[id]??0)+amount;else{o.money=(o.money||0)+amount;hqIn(o,amount);putSave(key,o);note(h,id,amount,'Envoyé par le QG'+feeText(fee),-amount-fee);}
+  if(open||!o)note(h,id,amount,'Envoyé par le QG (en route)'+feeText(fee),-amount-fee,0);write(h);return amount;}
  const want=-amount;
  if(open){const have=Math.max(0,Math.floor(o?.money??0)),take=Math.min(want,have);if(take<=0)return 0;h.pend[id]=(h.pend[id]??0)-take;write(h);return -take;}
- if(!o)return 0;const take=Math.min(want,Math.max(0,Math.floor(o.money||0)));if(take<=0)return 0;o.money-=take;hqIn(o,-take);putSave(key,o);mv(h,take);note(h,id,-take,'Rapatrié au QG');write(h);return -take;}
+ if(!o)return 0;const take=Math.min(want,Math.max(0,Math.floor(o.money||0)));if(take<=0)return 0;o.money-=take;hqIn(o,-take);const fee=wireFee(take);putSave(key,o);mv(h,take);mv(h,-fee,'fee');note(h,id,-take,'Rapatrié au QG'+feeText(fee),take-fee);write(h);return -take;}
 export function setSweep(id,share){if(!keyOf(id))return false;const h=hq();share=Math.max(0,Math.min(1,Math.round(share*100)/100));(h.rules[id]??={}).sweep=share;write(h);return true;}
 export const sweepOf=id=>look()?.rules?.[id]?.sweep??0;
 // What is on its way (sent but not yet applied by an open business), the last known cash of each business, and the ledger.
 export function accounts(){const h=hq(),out={};for(const id of ids()){const o=peek(keyOf(id));out[id]={exists:!!o,money:Math.max(0,Math.floor(o?.money??0)),pend:h.pend[id]??0,open:!!h.seen[id]?.open,sweep:h.rules[id]?.sweep??0,safe:Math.round(o?.safe??0),tills:Array.isArray(o?.piles)?Math.round(o.piles.reduce((a,b)=>a+b,0)):0};}return out;}
 export const ledger=()=>(look()?.log??[]).slice().reverse();
+// The statement of one account: 'me', 'hq' or a business. {money, months, moves} (see statement.js).
+export function statement(who){const h=hq();if(who==='me'){const o=h.own,b=OWN.openBk(o,h.fin);return {money:h.fin.me,months:ST.meMonths(b,h.fin.me),moves:o.log.filter(l=>Math.abs(l[2])>=1).map(l=>[l[0],l[2],l[3]]).reverse()};}
+ if(who==='hq')return {money:h.money,months:ST.hqMonths(h.book,h.money),moves:ST.moves(h.log,'hq',id=>{try{return labelOf(id);}catch{return 'Entreprise';}})};
+ const o=stateOf(who);if(!o)return null;return {money:Math.max(0,o.money??0),months:ST.firmMonths(Array.isArray(o.fin?.flow)?o.fin.flow:[],Math.max(0,o.money??0)),moves:ST.moves(h.log,who)};}
 // ---- The group's bank, at the HQ ----
 export function bank(){const h=hq();night(h);write(h);return h.bank;}
 export function bankDo(action,arg,n){const h=hq();night(h);const was=h.money,ok=bankAct(h,action,arg,n,groupRevenue());book(h,'bank',h.money-was);if(ok&&action==='forgive')note(h,'bank',0,'📝 Ardoise effacée');write(h);return ok;}
 export function bankLevel(kind){const h=hq();const ok=bankUpgrade(h,kind);if(ok)write(h);return ok;}
 // Run by the HQ page every few seconds: the bank's clock and the history of the group.
-export function heartbeat(){{const h=hq();for(const id of ids())if(!openElsewhere(id))closedPurchasing(h,id);maTick(h);MK.tick(h.mkt,gameNow(),usesOf(h));RV.tick(h.riv,h.mkt.t,tradesOf(h));expTick(h,gameNow());write(h);}const h=hq(),now=Date.now(),clock=gameNow();night(h,clock);eqSync(h);OWN.tick(h.own,h.fin,clock);sample(h,now);write(h);}
+export function heartbeat(){{const h=hq();for(const id of ids())if(!openElsewhere(id))closedPurchasing(h,id);maTick(h);MK.tick(h.mkt,gameNow(),usesOf(h));RV.tick(h.riv,h.mkt.t,tradesOf(h));expTick(h,gameNow());write(h);}const h=hq(),now=Date.now(),clock=gameNow();night(h,clock);eqSync(h);ownTick(h,clock);sample(h,now);write(h);}
 // ---- Purchasing department: every bill of the group in one place, paid by the HQ treasury; suppliers and negotiation (rules in procure.js) ----
 const exists=id=>!!peek(keyOf(id));
 // How many businesses of a kind the group runs (purchasing contracts cover each of them: the volume discount counts them all).
@@ -131,7 +141,7 @@ function payIn(h,o,bl){if(h.money<bl.amount)return false;const i=o.bills.indexOf
 function applyPay(h,id,o){if(!Array.isArray(o.bills))return false;let n=0,sum=0;
  const q=h.payq[id];if(q?.length){for(const {bid,amt} of q){mv(h,amt);const bl=o.bills.find(b=>b.id===bid);if(bl&&payIn(h,o,bl)){n++;sum+=bl.amount;}}delete h.payq[id];}
  if(h.buy.auto[id])for(const bl of o.bills.slice())if(h.money-bl.amount>=h.buy.reserve&&payIn(h,o,bl)){n++;sum+=bl.amount;}
- if(n)note(h,id,-sum,`🧾 ${n} facture${n>1?'s':''} payée${n>1?'s':''} par le QG`);return n>0;}
+ if(n)note(h,id,-sum,`🧾 ${n} facture${n>1?'s':''} payée${n>1?'s':''} par le QG`,-sum,0);return n>0;}
 // Its trajectory (path.js): what its page shows of it, and the debts erased when it shrank.
 const pathOf=(h,id)=>h.path[id]??={...PT.fresh(),wipe:1};
 function pathSync(h,id,o){const p=pathOf(h,id);let ch=false;if(p.wipe&&o.fin&&typeof o.fin==='object'){p.wipe=0;if(o.fin.owed>0){o.fin.owed=0;ch=true;}}const v=PT.viewFor(p,kindOf(id));if(JSON.stringify(o.path??null)!==JSON.stringify(v)){o.path=v;ch=true;}return ch;}
@@ -149,7 +159,7 @@ export function payBills(which='all'){const h=hq();let n=0;
  for(const id of billers()){if(which!=='all'&&which!==id&&which?.id!==id)continue;const k=keyOf(id),o=peek(k);if(!Array.isArray(o?.bills))continue;
   const list=o.bills.filter(bl=>which?.bid==null||bl.id===which.bid),open=openElsewhere(id);
   if(open){h.payq[id]??=[];for(const bl of list){if(h.payq[id].some(x=>x.bid===bl.id)||h.money<bl.amount)continue;mv(h,-bl.amount);h.payq[id].push({bid:bl.id,amt:bl.amount});n++;}}
-  else{let any=false;for(const bl of list)if(payIn(h,o,bl)){n++;any=true;note(h,id,-bl.amount,`🧾 ${bl.label} payée par le QG`);}if(any)putSave(k,o);}}
+  else{let any=false;for(const bl of list)if(payIn(h,o,bl)){n++;any=true;note(h,id,-bl.amount,`🧾 ${bl.label} payée par le QG`,-bl.amount,0);}if(any)putSave(k,o);}}
  write(h);return n;}
 export function setAutoPay(id,on){if(!billers().includes(id))return false;const h=hq();h.buy.auto[id]=!!on;write(h);return true;}
 export function setReserve(v){const h=hq();h.buy.reserve=Math.max(0,Math.round(+v||0));write(h);return true;}
@@ -178,7 +188,7 @@ function maTick(h,now=gameNow()){const fair={};for(const id of Object.keys(h.ma.
 const maPay=h=>n=>{if(!(n>=0)||h.money<n)return false;h.money-=n;return true;};
 // Everything the M&A panel shows.
 export function maView(){const h=hq();maTick(h);const now=gameNow(),rows={};
- for(const id of ownedIds()){const v=valOf(h,id);rows[id]={...v,year:FIN.yearOf(h.fin.year[id]),lost:useNow(h).tr[kindOf(id)]?.lost??0,owned:MA.owned(h.ma,id),out:h.ma.out[id]??0,list:h.ma.list[id]??null,sale:h.ma.sale[id]??null,bids:MA.saleBids(h.ma,id,v.value,now),room:MA.room(h.ma,id),open:openElsewhere(id),refused:refusedBy(h,id),demand:MA.demandOf(h.ma,id),days:h.ma.days[id]??[]};}
+ for(const id of ownedIds()){const v=valOf(h,id);rows[id]={...v,year:FIN.yearOf(h.fin.year[id]),lost:useNow(h).tr[kindOf(id)]?.lost??0,owned:MA.owned(h.ma,id),me:myPart(h,id),out:h.ma.out[id]??0,list:h.ma.list[id]??null,sale:h.ma.sale[id]??null,bids:MA.saleBids(h.ma,id,v.value,now),room:MA.room(h.ma,id),open:openElsewhere(id),refused:refusedBy(h,id),demand:MA.demandOf(h.ma,id),days:h.ma.days[id]??[]};}
  write(h);return {money:h.money,rows,ma:h.ma,now};}
 export const valueOf=id=>valOf(hq(),id);
 export function maSale(id,on){const h=hq();if(on&&refusedBy(h,id))return false;const ok=on?MA.startSale(h.ma,id):MA.cancelSale(h.ma,id);if(ok)write(h);return ok;}
@@ -196,7 +206,7 @@ export function maBuyShares(id,n){const h=hq();maTick(h);const was=h.money,ok=MA
 // Buying a competitor. Its cash goes to the business of that kind (straight into its save when it is closed, on its next visit otherwise).
 export function maBuyDeal(dealId,target){const h=hq();if(h.gov.c[target]&&refusedBy(h,target))return null;const was=h.money,kept=!!target&&!ownedIds().includes(target),d=MA.buyDeal(h.ma,dealId,maPay(h),target);if(!d)return null;book(h,'ma',h.money-was);const t=d.target,k=keyOf(t),o=peek(k);if(kept)d.cash+=kitOf(d);RV.joined(h.riv,d.kind,d.clients);
  if(o&&!openElsewhere(t)){o.money=(o.money||0)+d.cash;hqIn(o,d.cash);o.share=demandFor(h,t);putSave(k,o);}else h.pend[t]=(h.pend[t]??0)+d.cash;
- note(h,t,d.cash,`🤝 Rachat de ${d.name} (trésorerie${kept?' et matériel':''} repris${kept?'':'e'})`);write(h);return d;}
+ note(h,t,d.cash,`🤝 Rachat de ${d.name} (trésorerie${kept?' et matériel':''} repris${kept?'':'e'})`,h.money-was);write(h);return d;}
 export function maDesk(k){const h=hq(),ok=MA.deskUp(h.ma,k,maPay(h));if(ok)write(h);return ok;}
 // ---- Accounts: charges, the director's pay, taxes (rules in finance.js) ----
 // When a business starts a new day, its last day is closed: charges and corporate tax leave its cash, the player's pay goes to the player's
@@ -226,7 +236,7 @@ function closeBooks(h,id,s){if(!s||s.replica||!Number.isFinite(s.money)||!s.day)
  s.money-=b.paid;
  // What it took from the reserve of the HQ, paid back at the price the HQ paid.
  const back=r2(Math.min(X.refund,b.paid));if(back>=.5){mv(h,back);note(h,id,-back,'📦 Matières prises dans la réserve du QG');}
- f.day=s.day;f.carry=b.carry;f.owed=b.owed;f.last=b;F.books[id]=b;F.year[id]=FIN.pushYear(F.year[id],b);f.div=boardMonth(h,id,s,b);cashBook(id,s,f,b);if(!b.grace)F.slips[id]=b.salary;F.me+=b.net;
+ f.day=s.day;f.carry=b.carry;f.owed=b.owed;f.last=b;F.books[id]=b;F.year[id]=FIN.pushYear(F.year[id],b);f.div=boardMonth(h,id,s,b);cashBook(id,s,f,b);if(!b.grace)F.slips[id]=b.salary;F.me+=b.net;OWN.post(h.own,F,'pay',b.net);
  const T=F.tot;T.is+=b.is;T.ir+=b.ir;T.social+=b.social;T.salary+=b.salary;T.charges+=b.buy+b.fixed+b.staff+b.upkeep+b.comex+(b.grow??0);
  if(!b.grace)pathMonth(h,id,f);
  if(b.salary>0)note(h,id,0,`💼 Salaire du directeur : ${Math.round(b.net)} € net (brut ${Math.round(b.salary)} €)`);return true;}
@@ -248,7 +258,16 @@ const myPart=(h,id)=>h.gov.c[id]?.hold.me??0;
 // What the business pays its owners in a year, before the player's tax, for the whole of it: its dividend, on the profit of the business and of its network.
 function paysOf(h,id){const k=kindOf(id),c=h.exp.c[k],net=FIN.yearOf(h.fin.year[id]).net;return Math.max(0,net+(c?.scope&&soleOf(k)===id?EX.totals(c,k,noteNow(h,k)).net:0))*(h.gov.c[id]?.div??0);}
 let eqAt=-1e9;
-function eqSync(h,force){const t=Date.now();if(!force&&t-eqAt<3000&&t>=eqAt)return;eqAt=t;let eq=0,dv=0;for(const id of ownedIds()){const q=myPart(h,id);if(!(q>0))continue;eq+=valOf(h,id).value*q;dv+=paysOf(h,id)*q*(1-FIN.FLAT);}h.own.eq=Math.round(eq);h.own.dv=Math.round(dv);}
+function eqSync(h,force){const t=Date.now();if(!force&&t-eqAt<3000&&t>=eqAt)return;eqAt=t;let eq=0,dv=0;for(const id of ownedIds()){const q=myPart(h,id);if(!(q>0))continue;eq+=valOf(h,id).value*q;dv+=paysOf(h,id)*q*(1-FIN.FLAT);}h.own.eq=Math.round(eq);h.own.dv=Math.round(dv);rivSync(h);}
+// ---- The competitors the player owns a part of, in person (rules in wealth.js): at the price of the whole company, wherever the trade has gone. ----
+const rivalOf=(h,kind,id)=>h.riv.tr[kind]?.list.find(x=>x.id===id),reachOf=(h,kind)=>OWN.REACH[h.exp.c[kind]?.scope??0]??1,rivPrice=(h,kind,x)=>RV.priceOf(h.riv,kind,x,useNow(h).tr[kind]?.rev??0)*reachOf(h,kind);
+// Their worth of the day. One that is no longer there went bankrupt: what was put in it is lost (a competitor bought by the group is paid by `rivGone`).
+function rivSync(h){let v=0,d=0;for(const [k,o] of Object.entries(h.own.riv)){const x=rivalOf(h,o.kind,o.id);if(!x){if(h.riv.tr[o.kind])OWN.sellRival(h.own,h.fin,k,1,0,'a fait faillite : vos parts ne valent plus rien');continue;}OWN.dilute(o,reachOf(h,o.kind));const p=rivPrice(h,o.kind,x);v+=p*o.q;d+=x.bust?0:OWN.rivPays(p,x.f)*o.q*(1-FIN.FLAT);}h.own.rv=Math.round(v);h.own.rd=Math.round(d);}
+const rivGone=(h,kind,id,price)=>OWN.sellRival(h.own,h.fin,OWN.rivKey(kind,id),1,price,'racheté par votre groupe : vos parts sont payées');
+// One month goes by for the player: the dividends of the competitors come with it.
+function ownTick(h,clock){const m=h.own.month;OWN.openBk(h.own,h.fin);OWN.tick(h.own,h.fin,clock);if(h.own.month===m||!Object.keys(h.own.riv).length)return;rivSync(h);const g=h.own.rd/(1-FIN.FLAT)/12;if(g>=1)payMe(h,g,'⚔️ Dividendes de vos parts chez les concurrents');}
+export function rivalShares(){const h=hq(),out=[];rivSync(h);for(const [kind,T] of Object.entries(h.riv.tr)){if(!useNow(h).tr[kind])continue;out.push({kind,name:INFO[kind].name,icon:INFO[kind].icon,list:T.list.map(x=>{const p=rivPrice(h,kind,x),k=OWN.rivKey(kind,x.id),me=h.own.riv[k]?.q??0,q=Math.min(OWN.RIV.lot,OWN.RIV.max-me);return {key:k,id:x.id,n:x.n,share:x.share,state:RV.stateOf(x)[0],bust:!!x.bust,me,worth:Math.round(p*me),cost:h.own.shares[k]??0,buy:q>=.001?q:0,price:Math.round(p*q*(1+OWN.FEE)),sell:Math.min(me,OWN.RIV.lot),get:Math.round(p*Math.min(me,OWN.RIV.lot)*(1-OWN.FEE)),pays:x.bust?0:Math.round(OWN.rivPays(p,x.f)*(1-FIN.FLAT)*(me||OWN.RIV.lot))};})});}return out;}
+export function rivalDo(key,dir){const h=hq(),[,kind,n]=String(key).split(':'),x=rivalOf(h,kind,+n);if(!x)return 0;rivSync(h);const p=rivPrice(h,kind,x),ok=dir>0?!x.bust&&OWN.buyRival(h.own,h.fin,{kind,id:x.id,n:x.n,m:reachOf(h,kind)},p):OWN.sellRival(h.own,h.fin,key,OWN.RIV.lot,p);if(!ok)return 0;eqSync(h,true);write(h);return ok;}
 // The size of the next order: five hundredths, or a single one when the account (or the treasury, for a resale) cannot follow. 0: impossible.
 function lots(h,id,v=valOf(h,id).value){const L=BD.holders(h.gov,h.ma,id),room=.49-BD.outside(L)+1e-9,me=(L.me??0)+1e-9,F=BD.LOT;return {buy:room>=F&&h.fin.me>=Math.round(v*F)?F:room>=.01?.01:0,sell:me>=F&&h.money>=Math.round(v*F)?F:me>=.01?.01:0};}
 function sharesOf(h){return ownedIds().filter(id=>stateOf(id)).map(id=>{const L=BD.holders(h.gov,h.ma,id),v=valOf(h,id).value,me=L.me??0,q=lots(h,id,v);return {id,name:labelOf(id),icon:INFO[kindOf(id)].icon,me,worth:Math.round(v*me),buy:q.buy,price:Math.round(v*q.buy),sell:q.sell,get:Math.round(v*q.sell),sale:!!h.ma.sale[id],back:h.money>=Math.round(v*q.sell),div:h.gov.c[id]?.div??0,gain:Math.round(paysOf(h,id)*BD.LOT*(1-FIN.FLAT)),pays:Math.round(paysOf(h,id)*me*(1-FIN.FLAT)),cost:h.own.shares[id]??0};});}
@@ -267,8 +286,8 @@ export function setPay(id,fixed,pct){if(!keyOf(id))return false;const h=hq();h.f
 export function setGroupPay(fixed,pct){const h=hq();h.fin.pay[GRP]=FIN.fixPay({fixed,pct});write(h);return true;}
 export function finOpt(k){if(!FIN.OPT[k])return false;const h=hq(),c=FIN.optCost(h.fin.opt,k);if(h.money<c)return false;h.money-=c;h.fin.opt[k]++;note(h,'*',-c,`📒 ${FIN.OPT[k].name} : niveau ${h.fin.opt[k]}`);write(h);return true;}
 // Dividends: the HQ pays the player out of its treasury, minus the flat tax. A contribution: the player puts own money back into the HQ (no tax).
-export function payDividend(n){const h=hq();n=Math.floor(Math.min(n,h.money));if(!(n>0))return 0;const tax=n*FIN.FLAT;mv(h,-n,'div');h.fin.me+=n-tax;h.fin.tot.div+=n;h.fin.tot.flat+=tax;note(h,'*',-n,`💶 Dividendes versés : ${Math.round(n-tax)} € net (flat tax ${Math.round(tax)} €)`);write(h);return n;}
-export function contribute(n){const h=hq();n=Math.floor(Math.min(n,h.fin.me));if(!(n>0))return 0;h.fin.me-=n;mv(h,n,'div');note(h,'*',n,'💼 Apport personnel au QG');write(h);return n;}
+export function payDividend(n){const h=hq();n=Math.floor(Math.min(n,h.money));if(!(n>0))return 0;const tax=n*FIN.FLAT;mv(h,-n,'div');h.fin.me+=n-tax;OWN.post(h.own,h.fin,'div',n-tax);h.fin.tot.div+=n;h.fin.tot.flat+=tax;note(h,'*',-n,`💶 Dividendes versés : ${Math.round(n-tax)} € net (flat tax ${Math.round(tax)} €)`);write(h);return n;}
+export function contribute(n){const h=hq();n=Math.floor(Math.min(n,h.fin.me));if(!(n>0))return 0;h.fin.me-=n;OWN.post(h.own,h.fin,'hq',-n);mv(h,n,'div');note(h,'*',n,'💼 Apport personnel au QG');write(h);return n;}
 // ---- Raw materials: prices, reserves, blocked prices (rules in market.js), and what the « Piloter » panel (pilot.js) reads and does ----
 const r2=v=>Math.round(v*100)/100;
 // The state of the businesses this page is running, given by syncMoney, and who applies the orders (background.js knows the engines).
@@ -299,7 +318,7 @@ const payFrom=(h,from)=>n=>{const s=from&&liveState(from);if(s&&s.money>=n&&n>0)
 export function rivLure(id,rid,from=id){const h=hq(),k=kindOf(id),I=useNow(h,true).tr[k],was=h.money;if(!I)return null;const o=RV.lure(h.riv,k,rid,I,payFrom(h,from));if(!o)return null;book(h,'act',h.money-was);note(h,'*',h.money-was,`⚔️ ${RV.LURES[k][0]} : clients de ${o.n}`);write(h);return o;}
 // Competitors: answering an attack, buying one of them, and the two defences.
 export function rivAnswer(id,j,from=null){const h=hq(),a=h.riv.att.find(x=>x.id===id),D=a?useNow(h,true).tr[a.kind]?.D??0:0,was=h.money,o=RV.answer(h.riv,id,j,D,payFrom(h,from));if(!o)return null;book(h,'act',h.money-was);if(o.pay)note(h,'*',h.money-was,`⚔️ ${o.t}`);write(h);return rivalText(tradesOf(h),a)(o.say);}
-export function rivBuy(kind,id,from=null,own=false){const h=hq();if(BD.kindRefused(h.gov,h.ma,ownedIds(),kind))return null;const W=own?wallet(h,kind):null,was=h.money,b=RV.buy(h.riv,kind,id,useNow(h,true).tr[kind]?.rev??0,MA.dealDiscount(h.ma),W?W.pay:payFrom(h,from));if(!b)return null;W?.close();book(h,'ma',h.money-was);note(h,'*',h.money-was,`🤝 Rachat de ${b.n}`);write(h);return b;}
+export function rivBuy(kind,id,from=null,own=false){const h=hq();if(BD.kindRefused(h.gov,h.ma,ownedIds(),kind))return null;const W=own?wallet(h,kind):null,was=h.money,b=RV.buy(h.riv,kind,id,useNow(h,true).tr[kind]?.rev??0,MA.dealDiscount(h.ma),W?W.pay:payFrom(h,from));if(!b)return null;W?.close();book(h,'ma',h.money-was);rivGone(h,kind,id,b.price*reachOf(h,kind));note(h,'*',h.money-was,`🤝 Rachat de ${b.n}`);write(h);return b;}
 export function rivUp(k){const h=hq(),ok=RV.up(h.riv,k,payer(h));if(ok){note(h,'*',0,`${RV.DEF[k].i} ${RV.DEF[k].n} : niveau ${h.riv.lv[k]}`);write(h);}return ok;}
 export function mktReserve(k,days){const h=hq(),use=useNow(h,true).all[k]??0,n=MK.reserve(h.mkt,k,days,use,payer(h));if(n){note(h,'*',0,`📦 Réserve : ${MK.GOODS[k].n.toLowerCase()}`);write(h);}return n;}
 export function mktLock(k){const h=hq(),ok=MK.lock(h.mkt,k);if(ok)write(h);return ok;}
@@ -343,7 +362,7 @@ const aidFor=(h,id)=>Object.keys(h.aid.g).length?aidNow(h).get[kindOf(id)]??AD.n
 // What the 🩺 Diagnostic of a business says of it: [icon, who, what].
 function aidLines(h,id){if(!Object.keys(h.aid.g).length)return null;const V=aidNow(h),k=kindOf(id),r=AD.part(h.aid,k).r,L=(V.get[k]?.by??[]).map(b=>[AD.AID[b.k].i,`${INFO[b.k].name} · ${AD.AID[b.k].n}`,AD.effect(b.k,b.cov)]);if(V.give[k])L.unshift([AD.AID[k].i,'Votre part pour le groupe',`${Math.round(r*100)} % de votre travail sert les autres entreprises, à prix réduit`]);return L.length?L:null;}
 // BuildFront gives back a part of the works the HQ has just paid. Returns the amount.
-const worksBack=(h,kind,paid)=>{const back=AD.worksBack(h.aid,aidNow(h).rev,kind,paid);if(back>0){aidAt=-1e9;note(h,'btp',back,`🏗️ Prix réduit sur les travaux de ${INFO[kind].name}`);}return back;};
+const worksBack=(h,kind,paid)=>{const back=AD.worksBack(h.aid,aidNow(h).rev,kind,paid);if(back>0){aidAt=-1e9;note(h,'btp',back,`🏗️ Prix réduit sur les travaux de ${INFO[kind].name}`,0,0);}return back;};
 export function aidView(){const h=hq(),V=aidNow(h,true);return {a:h.aid,...V,worth:AD.worth(h.aid,V.rev,BD.left)};}
 export function aidSet(k,r){const h=hq(),ok=AD.set(h.aid,k,r);if(ok){note(h,'*',0,r?`🧩 ${INFO[k].name} réserve ${Math.round(r*100)} % de son travail au groupe`:`🧩 ${INFO[k].name} ne travaille plus pour le groupe`);aidSync(h);}return ok;}
 export function aidToggle(k,x){const h=hq(),ok=AD.toggle(h.aid,k,x);if(ok)aidSync(h);return ok;}
@@ -362,7 +381,7 @@ const cxOf=(h,id,day)=>{const c=h.gov.c[id],S=c&&scopeOf(h,id),a=aidFor(h,id).sa
 // Returns what the shareholders took from the till.
 function boardMonth(h,id,s,b){const c=BD.of(h.gov,id),L=BD.holders(h.gov,h.ma,id),S=scopeOf(h,id);needsNow(h,id,s);const a=BD.month(c,L,b,s.money,S.rev,S.base);if(!a||!(a.paid>0))return 0;
  s.money-=a.paid;hqIn(s,-a.hq);mv(h,a.hq);note(h,id,-a.hq,`🗳️ Dividende de l’année${a.out>0?` (et ${Math.round(a.out)} € aux actionnaires)`:''}`);payMe(h,a.me,`${INFO[kindOf(id)].icon} ${labelOf(id)} : dividende de l’année`);return a.out+a.me;}
-const netLine=(h,k)=>{const c=h.exp.c[k];return {scope:c.scope,n:EX.sitesOf(c),net:EX.totals(c,k,noteNow(h,k)).net,zones:NET.chiefsOf(c)};};
+const netLine=(h,k)=>{const c=h.exp.c[k];return {scope:c.scope,n:EX.sitesOf(c),net:EX.totals(c,k,noteNow(h,k)).net,zones:NET.chiefsOf(c,k,noteNow(h,k))};};
 // What the 👔 Direction panel shows: one row per business already opened.
 export function boardView(){const h=hq();maTick(h);const rows={};for(const id of ownedIds()){const o=stateOf(id);if(!o)continue;const kind=kindOf(id),c=BD.of(h.gov,id),L=BD.holders(h.gov,h.ma,id),y=FIN.yearOf(h.fin.year[id]),v=valOf(h,id),S=scopeOf(h,id),lead=leads(h,id);if(lead)cxSync(h,kind);if(!c.need)needsNow(h,id,o);
   rows[id]={c,L,y,sites:lead&&soleOf(kind)===id?EX.totals(h.exp.c[kind],kind,noteNow(h,kind)).net:0,till:wallet(h,kind,lead?null:id).left,rev:S.rev,base:S.base,lead:lead?netLine(h,kind):null,under:!lead&&inNet(h,id)?headOf(kind):null,value:v.value,refused:BD.refused(c,L),listed:!!h.ma.list[id],canList:MA.canList(h.ma,id,v),sale:!!h.ma.sale[id],net:!!(o.levels&&'net' in o.levels),day:o.day??1,cost:BD.costOf(c,S.rev),gain:BD.gains(c,S.base),
@@ -399,7 +418,7 @@ function expTick(h,clock){if(!Object.keys(h.exp.c).length){h.exp.at=clock;return
  EX.tick(h.exp,clock,info,(k,net,year)=>{const id=headOf(k);if(!id)return;if(soleOf(k)===id)BD.of(h.gov,id).y.net+=net;
   if(net>=0){const up=Math.floor(net*(h.rules[id]?.sweep??0));tillMove(h,id,net,up);if(up){mv(h,up);note(h,id,-up,'Versement du mois : la part du réseau');}}
   else{const W=wallet(h,k);if(!W.pay(-net)){W.pay(W.left);if(h.path[id]&&PT.setMode(h.path[id],0))note(h,id,0,h.path[id].say='La caisse n’a plus de quoi payer la croissance : retour au rythme prudent.');}W.close();}
-  if(year!=null)note(h,id,0,`🌍 Réseau ${INFO[k].name} : ${year<0?'−':''}${eur(Math.abs(Math.round(year)))} de résultat sur l’année, en caisse`);},
+  if(year!=null)note(h,id,0,`🌍 Réseau ${INFO[k].name} : ${year<0?'−':''}${eur(Math.abs(Math.round(year)))} de résultat sur l’année, en caisse`,0,0);},
  (k,c)=>{if(!NET.has(k))return 0;let left=wallet(h,k).left;return NET.month(c,k,Math.random,n=>n<=left&&((left-=n),true),noteNow(h,k));});}
 // ---- « Le réseau »: once regional, a trade is run as a whole from reseau.html (rules in network.js). Its first business becomes the pilot shop, held by a manager. ----
 export const networked=kind=>NET.has(kind)&&(hq().exp.c[kind]?.scope??0)>0;
@@ -413,7 +432,7 @@ export function netBooks(kind){const h=hq(),L=ownedIds().filter(id=>kindOf(id)==
 export function groupBooks(){const h=hq();return {cos:ownedIds().map(id=>[id,stateOf(id)]).filter(x=>x[1]).map(([id,s])=>{const b=bilanOf(id,s);if(soleOf(b.kind)===id)b.value-=netWorthOf(h,b.kind);return {id,owned:MA.owned(h.ma,id),b};}),
  nets:Object.entries(h.exp.c).filter(([,c])=>c.scope).map(([kind,c])=>({kind,c,note:noteNow(h,kind),part:expPart(h,kind),value:netWorthOf(h,kind)})),money:h.money,bank:h.bank,cheap:grpNow(h).loan,book:h.book,
  way:Object.values(h.pend).reduce((t,v)=>t+(v>0?v:0),0)+Object.values(h.payq).flat().reduce((t,q)=>t+(q?.amt>0?q.amt:0),0)+Object.values(h.net).reduce((t,v)=>t+v,0)};}
-export function netDo(kind,cmd,a,b){const h=hq(),c=netOf(h,kind);if(!c)return '';const W=wallet(h,kind),out=NET.act(c,kind,noteNow(h,kind),cmd,a,b,W.pay);if(!out)return '';if(['site','zone','prog'].includes(cmd))W.left+=worksBack(h,kind,W.spent());const n=W.spent();EX.spent(c,n);W.close();if(n)note(h,headOf(kind),0,`${INFO[kind].icon} Réseau ${INFO[kind].name} : ${out}`);write(h);return out;}
+export function netDo(kind,cmd,a,b){const h=hq(),c=netOf(h,kind);if(!c)return '';const W=wallet(h,kind),out=NET.act(c,kind,noteNow(h,kind),cmd,a,b,W.pay);if(!out)return '';if(['site','zone','prog'].includes(cmd))W.left+=worksBack(h,kind,W.spent());const n=W.spent();EX.spent(c,n);W.close();if(n)note(h,headOf(kind),0,`${INFO[kind].icon} Réseau ${INFO[kind].name} : ${out}`,0,-n);write(h);return out;}
 // The « network » levels some businesses used to sell become sites. Their accounts are restated without them, so that the year stays comparable.
 function netToSites(h,id,s){const n=s?.levels?.net|0,kind=kindOf(id);if(!(n>0)||s.replica||!['bakery','hotel','logi','gym','btp'].includes(kind))return false;const F=h.fin,k=EX.netMult(n),year=FIN.avgMonth(F.year[id],s.lastDay?.revenue)*FIN.MONTHS;
  EX.convert(h.exp,kind,n,year,Math.max(EX.NOTE,noteOf(kind,s)));s.levels.net=0;s.moved=s.day;if(s.fin?.at&&Number.isFinite(s.fin.at.own))s.fin.at.own-=EX.netSpent(kind,n);
@@ -452,8 +471,8 @@ function fromTill(id,n){const s=liveState(id),k=keyOf(id);if(s){if(s.money<n)ret
 export function pathDo(id,cmd){const h=hq();if(!ownedIds().includes(id)||!stateOf(id))return '';const X=pathRow(h,id),p=X.p,T=PT.TR[X.kind],nm=labelOf(id),end=t=>{p.say=t;ptSync(h,X.kind);write(h);return t;};
  if(cmd==='mode0')return PT.setMode(p,0)?end('Elle consolide : la caisse se remplit.'):'';
  if(cmd==='mode1')return PT.setMode(p,1)?end('Elle accélère : surveillez la réserve.'):'';
- if(cmd==='renew'){if(p.crisis)return '';const c=X.renew;if(X.till>=c&&fromTill(id,c)){const b=worksBack(h,X.kind,c);if(b)toTill(h,id,b);}else if(h.money>=c){mv(h,-c,'act');note(h,id,-c,`✨ ${T.what} : renouvellement payé par le QG`);const b=worksBack(h,X.kind,c);if(b)mv(h,b,'act');}else return '';PT.renew(p);return end(`${T.what} : génération ${p.gen}. Les clients reviennent.`);}
- if(cmd==='raise'){if(!X.canRaise)return '';const c=BD.of(h.gov,id);c.hold.fund=r2((c.hold.fund??0)+PT.RAISE);h.ma.out[id]=r2((h.ma.out[id]??0)+PT.RAISE);toTill(h,id,X.raise);PT.raise(p,X.R);note(h,id,X.raise,`🤝 Levée de fonds : 10 % de ${nm}`);return end(`Les fonds sont en caisse. Il faut doubler les recettes en deux ans.`);}
+ if(cmd==='renew'){if(p.crisis)return '';const c=X.renew;if(X.till>=c&&fromTill(id,c)){const b=worksBack(h,X.kind,c);if(b)toTill(h,id,b);}else if(h.money>=c){mv(h,-c,'act');note(h,id,-c,`✨ ${T.what} : renouvellement payé par le QG`,-c,0);const b=worksBack(h,X.kind,c);if(b)mv(h,b,'act');}else return '';PT.renew(p);return end(`${T.what} : génération ${p.gen}. Les clients reviennent.`);}
+ if(cmd==='raise'){if(!X.canRaise)return '';const c=BD.of(h.gov,id);c.hold.fund=r2((c.hold.fund??0)+PT.RAISE);h.ma.out[id]=r2((h.ma.out[id]??0)+PT.RAISE);toTill(h,id,X.raise);PT.raise(p,X.R);note(h,id,X.raise,`🤝 Levée de fonds : 10 % de ${nm}`,0);return end(`Les fonds sont en caisse. Il faut doubler les recettes en deux ans.`);}
  if(!p.crisis)return '';
  if(cmd==='save'){if(h.money<X.save)return '';mv(h,-X.save);toTill(h,id,X.save);PT.saved(p);note(h,id,X.save,'🚨 Renflouée par le QG');return end('Le QG a renfloué. Changez vite ce qui n’allait pas.');}
  if(cmd==='cut'){PT.cut(p);note(h,id,0,'🚨 Elle a réduit sa taille pour survivre');return end('Vous repartez plus petit, mais debout.');}
