@@ -1,4 +1,4 @@
-// MarketFront — the businesses of the group are instances of a kind: the group may own several campings or several burger restaurants.
+// BusinessFront — the businesses of the group are instances of a kind: the group may own several campings or several burger restaurants.
 // An instance id is the kind for the first one ('camping') and the kind followed by a number for the next ones ('camping2', 'camping3'…).
 // Its save is the kind's key for the first one (old saves keep working) and that key with '-2', '-3'… for the next ones. A game page plays
 // the instance named in its address (camping.html?i=camping2), the first one without it. No dependency: used by the HQ, the games and Node.

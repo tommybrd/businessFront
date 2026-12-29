@@ -1,4 +1,4 @@
-// The MarketFront holding. The HQ has its own treasury (and the group's bank, see bank.js); every business keeps its own cash in its own save.
+// The BusinessFront holding. The HQ has its own treasury (and the group's bank, see bank.js); every business keeps its own cash in its own save.
 // Money moves between them only through transfers decided at the HQ: the player sends cash to a business or brings it back, and may set a
 // rule that a share of each day's takings goes up to the HQ by itself. A game calls `syncMoney` a couple of times a second: that applies
 // what is waiting for it (a transfer made while it was open), the daily rule, and the first-time conversion of old saves.

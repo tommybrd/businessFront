@@ -126,4 +126,4 @@ $('multi').addEventListener('click',()=>{$('multipanel').hidden=!$('multipanel')
 for(const id of ['hands','team'])$(id).addEventListener('click',()=>$('multipanel').hidden=true);
 addEventListener('pagehide',()=>{syncMoney(state,ID);save();leave(ID);});
 window.__arcade={get state(){return state},get net(){return room.net},room,scene,step:(dt,i)=>stepArcade(state,dt,i)};
-if(FIRST)room.resume();else{$('multi').hidden=true;}startBackground(ID);if(!FIRST){document.title=labelOf(ID)+' — MarketFront';const b=document.querySelector('.brand');if(b)b.firstChild.textContent=labelOf(ID).toUpperCase();}pace(frame);
+if(FIRST)room.resume();else{$('multi').hidden=true;}startBackground(ID);if(!FIRST){document.title=labelOf(ID)+' — BusinessFront';const b=document.querySelector('.brand');if(b)b.firstChild.textContent=labelOf(ID).toUpperCase();}pace(frame);

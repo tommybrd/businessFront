@@ -1,4 +1,4 @@
-// iPhone / iPad mini comfort shared by every MarketFront page: notch and home-bar margins on the sides, dynamic viewport height for the panels
+// iPhone / iPad mini comfort shared by every BusinessFront page: notch and home-bar margins on the sides, dynamic viewport height for the panels
 // (100vh is taller than what Safari really shows), phone-sized touch targets, no double-tap zoom, and a compact layout for a phone held sideways.
 const CSS=`
 html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{overscroll-behavior:none;-webkit-touch-callout:none}
