@@ -25,7 +25,7 @@ if(typeof addEventListener==='function'&&typeof document!=='undefined'){
  addEventListener('error',e=>{if(e.message)fault(e.message,e.filename?`${short(e.filename)}:${e.lineno}`:'');});addEventListener('unhandledrejection',e=>{const r=e.reason;fault(r?.message??String(r),short((r?.stack??'').split('\n').find(l=>/\.js/.test(l))??''));});
  document.addEventListener('click',e=>{const b=e.target?.closest?.('button,a,summary,select');if(!b||b.closest('#ideapanel')||b.id==='ideabtn')return;const t=(wordsOf(b)||b.getAttribute('aria-label')||b.id||'').slice(0,48);if(!t)return;acts.unshift({t,at:Date.now()});acts.length=Math.min(acts.length,12);},true);}
 const device=()=>{const u=navigator.userAgent,tel=matchMedia('(pointer:coarse)').matches,os=/iPhone|iPad/.test(u)?'iOS':/Android/.test(u)?'Android':/Mac/.test(u)?(navigator.maxTouchPoints>1?'iPadOS':'Mac'):/Windows/.test(u)?'Windows':/Linux/.test(u)?'Linux':'',nav=/Edg\//.test(u)?'Edge':/Firefox|FxiOS/.test(u)?'Firefox':/Chrome|CriOS/.test(u)?'Chrome':/Safari/.test(u)?'Safari':'';return [tel?'écran tactile':'souris',os,nav,`${innerWidth} × ${innerHeight}`,navigator.onLine===false?'hors ligne':''].filter(Boolean).join(', ');};
-const version=()=>/[?&]v=([\w.-]+)/.exec(import.meta.url)?.[1]??'locale';
+const version=()=>/[?&]v=([\w.-]+)|\/m-(\w+)\//.exec(import.meta.url)?.slice(1).find(Boolean)??'locale';
 
 // The nine businesses: everything is read from their live state.
 export const mountBizIdeas=({id,read,diag,load=()=>null,onOpen})=>mountIdeas({place:()=>labelOf(id),tag:INFO[kindOf(id)].name,read,diag,onOpen,more:()=>{const s=read(),m=s.impl;return {scale:m?`${SCALES[m.sc]?.n.toLowerCase()??''}, ${m.n} établissements`:'un seul établissement',loads:(s.helpers??[]).map(load)};}});
