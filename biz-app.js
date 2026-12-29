@@ -1,4 +1,5 @@
 import {pace} from './pace.js';
+import {createKeys} from './keys.js';
 import {hintOf} from './path.js';
 import {mountComex} from './comex-ui.js';
 import {DIAG_CSS,DIAG_ICON,drawDiag} from './diag-ui.js';
@@ -68,9 +69,8 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  const scene=createBizScene(canvas,game,()=>state,decor);
  const dock=$('dock');mountCompanies(game.id,dock);
  // ---- Controls: keyboard and touch stick, turned from screen directions to ground directions (the camera looks from the front right) ----
- const keys=new Set(),stick={x:0,z:0,active:false,ox:0,oy:0,id:null},DIRS={z:[0,-1],w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],q:[-1,0],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]},TH=Math.atan(6/16),C=Math.cos(TH),Sn=Math.sin(TH);
- addEventListener('keydown',e=>{const k=e.key.toLowerCase(),tag=document.activeElement?.tagName;if(/INPUT|TEXTAREA|SELECT/.test(tag))return;if(DIRS[k]){keys.add(k);e.preventDefault();}});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
- const input=()=>{let sx=stick.x,sy=stick.z;for(const k of keys){sx+=DIRS[k][0];sy+=DIRS[k][1];}const l=Math.hypot(sx,sy);if(l>1){sx/=l;sy/=l;}return {x:sx*C+sy*Sn,z:-sx*Sn+sy*C};};
+ const keys=createKeys(),stick={x:0,z:0,active:false,ox:0,oy:0,id:null},TH=Math.atan(6/16),C=Math.cos(TH),Sn=Math.sin(TH);
+ const input=()=>{let sx=stick.x+keys.x(),sy=stick.z+keys.z();const l=Math.hypot(sx,sy);if(l>1){sx/=l;sy/=l;}return {x:sx*C+sy*Sn,z:-sx*Sn+sy*C};};
  const base=$('stick'),knob=$('knob');let tap=null;
  canvas.addEventListener('pointerdown',e=>{stick.active=true;stick.id=e.pointerId;stick.ox=e.clientX;stick.oy=e.clientY;stick.x=stick.z=0;canvas.setPointerCapture(e.pointerId);base.style.left=e.clientX+'px';base.style.top=e.clientY+'px';base.hidden=false;knob.style.transform='translate(-50%,-50%)';tap={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};});
  canvas.addEventListener('pointermove',e=>{if(!stick.active||e.pointerId!==stick.id)return;const dx=e.clientX-stick.ox,dy=e.clientY-stick.oy,d=Math.hypot(dx,dy),m=Math.min(d,48),ux=d?dx/d:0,uy=d?dy/d:0;stick.x=ux*m/48;stick.z=uy*m/48;knob.style.transform=`translate(calc(-50% + ${ux*m}px),calc(-50% + ${uy*m}px))`;});

@@ -1,5 +1,6 @@
 import './mobile.js';
 import {pace} from './pace.js';
+import {createKeys} from './keys.js';
 import {startBackground} from './background.js';
 import {createHq,loadHq,KEY,moveHq,spotAt,roomsOf,arriveFrom,foundCompany,closeCompany,choices,freeSlot,nextId,expandHq,expandCost,slotsOf,buyControl,controlCost,CONTROL,companyRows,alerts,forecast,isFounded,SLOTS} from './hq-engine.js';
 import {createHqScene} from './hq-scene.js';
@@ -61,16 +62,14 @@ function expNow(){const now=performance.now();if(now-exAt>1500){exAt=now;try{exV
 let boardUi=null,bdAt=-1e9,bdVal=null;
 function boardNow(){const now=performance.now();if(now-bdAt>1000){bdAt=now;try{const G=grpView();bdVal={name:'du groupe',seats:G.g.off?[]:Object.keys(G.g.m)};}catch{}}return bdVal;}
 // Keyboard and touch joystick, as in the games.
-const keys=new Set(),stick={x:0,z:0,active:false,ox:0,oy:0,id:null};
-const DIRS={z:[0,-1],w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],q:[-1,0],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;if(DIRS[k]){keys.add(k);e.preventDefault();}if((k==='enter'||k===' ')&&!$('enter').hidden){e.preventDefault();act();}});
-addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
+const keys=createKeys(),stick={x:0,z:0,active:false,ox:0,oy:0,id:null};
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;if((k==='enter'||k===' ')&&!$('enter').hidden){e.preventDefault();act();}});
 const canvas=$('hq'),base=$('stick'),knob=$('knob');
 canvas.addEventListener('pointerdown',e=>{stick.active=true;stick.id=e.pointerId;stick.ox=e.clientX;stick.oy=e.clientY;stick.x=stick.z=0;canvas.setPointerCapture(e.pointerId);base.style.left=e.clientX+'px';base.style.top=e.clientY+'px';base.hidden=false;knob.style.transform='translate(-50%,-50%)';});
 canvas.addEventListener('pointermove',e=>{if(!stick.active||e.pointerId!==stick.id)return;const dx=e.clientX-stick.ox,dy=e.clientY-stick.oy,d=Math.hypot(dx,dy),m=Math.min(d,48),ux=d?dx/d:0,uy=d?dy/d:0;stick.x=ux*m/48;stick.z=uy*m/48;knob.style.transform=`translate(calc(-50% + ${ux*m}px),calc(-50% + ${uy*m}px))`;});
 const end=e=>{if(e.pointerId!==stick.id)return;stick.active=false;stick.x=stick.z=0;base.hidden=true;};canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
 const YAW=Math.atan2(6,15),CY=Math.cos(YAW),SY=Math.sin(YAW);
-function input(){let x=stick.x,z=stick.z;for(const k of keys){x+=DIRS[k][0];z+=DIRS[k][1];}return {x:x*CY+z*SY,z:-x*SY+z*CY};}
+function input(){const x=stick.x+keys.x(),z=stick.z+keys.z();return {x:x*CY+z*SY,z:-x*SY+z*CY};}
 // ---- Where the player stands: a door to go through, a site to buy, the console ----
 let spot=null,hold=0;const HOLD=1.4;
 const roomOfSpot=sp=>sp?.kind==='door'?roomsOf(S)[sp.slot]:null;

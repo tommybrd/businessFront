@@ -1,4 +1,5 @@
 import {pace} from './pace.js';
+import {createKeys} from './keys.js';
 import {hintOf} from './path.js';
 import {mountComex} from './comex-ui.js';
 import {mountDiag} from './diag-ui.js';
@@ -31,9 +32,8 @@ mountCompanies(ID,$('dock'));
 const guest=()=>room.guest(),me=()=>room.me();
 // What this player does with their hands: done here at once, and sent to the host when the game is theirs.
 const doEmpty=()=>{if(guest())room.send({t:'empty'});emptyHands(state,me());},doPick=(k,on)=>{if(guest())room.send({t:'pick',k,on});setPick(state,k,on,me());};
-const keys=new Set(),stick={x:0,z:0,active:false,ox:0,oy:0,id:null};
-const DIRS={z:[0,-1],w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],q:[-1,0],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
-addEventListener('keydown',e=>{const k=e.key.toLowerCase(),tag=document.activeElement?.tagName;if(/INPUT|TEXTAREA/.test(tag))return;if(k==='x'&&!e.repeat&&tag!=='SELECT'){doEmpty();return;}if(DIRS[k]){keys.add(k);e.preventDefault();}});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
+const keys=createKeys(),stick={x:0,z:0,active:false,ox:0,oy:0,id:null};
+addEventListener('keydown',e=>{const k=e.key.toLowerCase(),tag=document.activeElement?.tagName;if(/INPUT|TEXTAREA/.test(tag))return;if(k==='x'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&tag!=='SELECT')doEmpty();});
 const canvas=$('arcade'),base=$('stick'),knob=$('knob');
 canvas.addEventListener('pointerdown',e=>{stick.active=true;stick.id=e.pointerId;stick.ox=e.clientX;stick.oy=e.clientY;stick.x=stick.z=0;canvas.setPointerCapture(e.pointerId);base.style.left=e.clientX+'px';base.style.top=e.clientY+'px';base.hidden=false;knob.style.transform='translate(-50%,-50%)';});
 canvas.addEventListener('pointermove',e=>{if(!stick.active||e.pointerId!==stick.id)return;const dx=e.clientX-stick.ox,dy=e.clientY-stick.oy,d=Math.hypot(dx,dy),m=Math.min(d,48),ux=d?dx/d:0,uy=d?dy/d:0;stick.x=ux*m/48;stick.z=uy*m/48;knob.style.transform=`translate(calc(-50% + ${ux*m}px),calc(-50% + ${uy*m}px))`;});
@@ -45,7 +45,7 @@ canvas.addEventListener('pointerup',e=>{if(!tap||tap.id!==e.pointerId)return;con
  TEAM.robotMenu({x:e.clientX,y:e.clientY,title:h.name,sub:(ENG.workload(h)!=null?TEAM.loadText(ENG.workload(h)):''),missions:missionsFor(state,h),current:h.autoMode?'auto':h.loop,onpick:v=>{if(guest())room.send({t:'mission',id:h.id,loop:v});assignMission(state,h.id,v);teamKey='';if(!$('teampanel').hidden)renderTeam();}});});
 // Screen directions turned into ground directions: the camera looks down from the front, turned by atan(6/15) to the right.
 const YAW=Math.atan2(6,15),CY=Math.cos(YAW),SY=Math.sin(YAW);
-function input(){let x=stick.x,z=stick.z;for(const k of keys){x+=DIRS[k][0];z+=DIRS[k][1];}return {x:x*CY+z*SY,z:-x*SY+z*CY};}
+function input(){const x=stick.x+keys.x(),z=stick.z+keys.z();return {x:x*CY+z*SY,z:-x*SY+z*CY};}
 function hint(){const p=me(),u=visibleUnlocks(state);if(state.served===0&&!p.carry.length)return 'Marchez sur le champ pour récolter les pommes de terre 🥔';if(p.carry.includes('potato'))return 'Déposez-les sur le tapis orange devant la friteuse';if(p.carry.includes('fries'))return 'Prenez les frites sur le tapis vert, puis posez-les sur le tapis orange derrière le comptoir';if(state.customers.length&&!state.cashiers[0]&&state.served<3)return 'Allez sur le carré bleu derrière la caisse pour servir, puis ramassez l’argent 💶';if(!state.unlocked.cashier&&state.money>=40&&state.served<6)return 'Ouvrez 🤖 Équipe pour embaucher un robot caisse (40 €)';if(state.unlocked.megaphone&&state.rushCool<=0&&state.customers.length<4)return 'Montez sur le mégaphone 📣 près de l’entrée pour lancer un rush de clients';if(state.bills.some(b=>b.late)||(state.bills.length&&state.money>=state.bills[0].amount&&state.bills[0].due-state.t<60))return 'Payez vos factures au bureau 🧾 à droite du comptoir';if(state.dirt.length>=20)return 'Le sol est sale : marchez sur les taches, ou achetez une autolaveuse dans 📊 Gestion';if(!gSeen&&state.served>=20)return 'Nouveau : fixez vos prix, vos horaires et votre publicité dans 📊 Gestion';if(state.event?.kind==='panne')return 'Une machine est en panne : restez à côté pour la réparer 🔧';if(u.length&&state.money>=Math.min(...u.map(x=>x.price-(state.paid[x.key]??0))))return 'Restez une seconde sur une zone en pointillé pour l’acheter';return '';}
 // Team panel: hire and let go of robots (carrying robots and till robots), upgrade each one's speed and automation, and give each a mission. Rebuilt only when the team, the choices or what is affordable change.
 const hireDirect=(a,k,n)=>{if(guest())room.send({t:'manage',a,k,n});return ENG.manage(state,a,k,n);};
