@@ -22,7 +22,7 @@ import {mountPilot} from './pilot-ui.js';
 import {mountIdeas} from './ideas-ui.js';
 import {GOODS,STORES,daysOf} from './market.js';
 import {holdDraw} from './hold.js';
-import {groupHtml,signsOf,seatOf,balanceAll,CSS as groupCss} from './group-bilan.js';
+import {groupHtml,signsOf,moneyOf,CSS as groupCss} from './group-bilan.js';
 import {groupBooks} from './holding.js';
 let ownCache=null,ownAtT=-1e9;const ownNow=()=>{const n=performance.now();if(n-ownAtT>400){ownAtT=n;const v=ownView();ownCache={goods:Object.fromEntries(Object.entries(v.o.goods).map(([k,g])=>[k,g.l])),log:v.o.log,fortune:v.fortune,line:'Fortune personnelle '+fmtM(v.fortune)};}return ownCache;};
 let logCache=[],logAt=0;const logNow=()=>{const n=performance.now();if(n-logAt>500){logAt=n;logCache=ledger();}return logCache;};
@@ -44,7 +44,7 @@ function buyLine(){const now=performance.now();if(now-buyAt>2000){buyAt=now;try{
 let stAt=-1e9,stVal=null,pilot=null;const dayTxt=d=>d<.95?'moins d’un jour':`${Math.round(d)} jour${Math.round(d)>1?'s':''}`;
 function storesNow(){const now=performance.now(),V=pilot?.view();if(V&&now-stAt>500){stAt=now;const res=Object.keys(V.m.res).map(k=>[k,Math.min(99,daysOf(V.m,k,V.uses[k]??0))]).filter(x=>x[1]>0),line=t=>res.filter(([k])=>GOODS[k].st===t).map(([k,d])=>`${GOODS[k].i} ${dayTxt(d)}`).join(' · ')||'vide';stVal={res:Object.fromEntries(res),lv:V.m.lv,lines:Object.fromEntries(Object.keys(STORES).map(t=>[t,line(t)]))};}return stVal;}
 // The year of a business on its sign: the same figures as in 💰 Bilan.
-let sgAt=-1e9,sgVal={},cashVal=null;const readBooks=()=>{const n=performance.now();if(n-sgAt>1500){sgAt=n;try{const G=groupBooks();sgVal=signsOf(G);cashVal=balanceAll(G).cash-Math.max(0,G.money);}catch{}}};
+let sgAt=-1e9,sgVal={},cashVal=null;const readBooks=()=>{const n=performance.now();if(n-sgAt>1500){sgAt=n;try{const G=groupBooks();sgVal=signsOf(G);cashVal=moneyOf(G).cash-Math.max(0,G.money);}catch{}}};
 const yearOfRoom=r=>{readBooks();return sgVal[r.id];};
 // The cash of the whole group, as in 💰 Bilan › Cash: the tills and what is on its way (read with the books), plus the treasury of the moment.
 const groupCash=m=>{readBooks();return cashVal==null?null:cashVal+Math.max(0,m);};
@@ -92,8 +92,7 @@ function chart(){const H=groupHistory();if(H.length<2)return el('p','Les points 
  const wrap=el('div');const cap=el('p',`Valorisation du groupe (bleu) et compte (gris) · de ${fmt(mn)} à ${fmt(mx)} sur ${Math.max(1,Math.round((H[H.length-1][0]-H[0][0])/60000))} min`);wrap.append(svg,cap);return wrap;}
 let gTab='res',gPer='an',gCo=null,gHtml='';const gHeld=holdDraw($('globalpanel'));document.head.append(Object.assign(document.createElement('style'),{textContent:groupCss}));
 const unitName=u=>u.net_?INFO[u.kind].name:labelOf(u.id,S.names);
-const seatNow=G=>seatOf({slots:slotsOf(S),slot0:SLOTS,control:S.control,costs:{slot:i=>expandCost({slots:SLOTS+i}),control:controlCost}},G.bank,G.mkt,G.opt,G.riv);
-function renderGlobal(force=true){if(!force&&gHeld())return;const body=$('globalbody');const G=groupBooks(),html=groupHtml({G,seat:seatNow(G),worth:netWorth(),tab:gTab,per:gPer,co:gCo,name:unitName,icon:u=>u.net_?INFO[u.kind].icon:iconOf(u.id),href:u=>u.net_?netHref(u.kind):hrefOf(COMPANIES.find(c=>c.id===u.kind).href,u.id)})+(gTab==='ctl'?'':'<h3>Aller plus loin</h3><div class="btns"><button type="button" data-gfin="books">📊 Charges de chaque entreprise</button><button type="button" data-gfin="opt">📒 Réduire charges et impôts</button></div>');
+function renderGlobal(force=true){if(!force&&gHeld())return;const body=$('globalbody');const G=groupBooks(),html=groupHtml({G,tab:gTab,per:gPer,co:gCo,name:unitName,icon:u=>u.net_?INFO[u.kind].icon:iconOf(u.id),href:u=>u.net_?netHref(u.kind):hrefOf(COMPANIES.find(c=>c.id===u.kind).href,u.id)})+(gTab==='ctl'?'':'<h3>Aller plus loin</h3><div class="btns"><button type="button" data-gfin="books">📊 Charges de chaque entreprise</button><button type="button" data-gfin="opt">📒 Réduire charges et impôts</button></div>');
  if(gTab!=='ctl'&&html===gHtml&&!force)return;gHtml=html;const top=$('globalpanel').scrollTop;body.innerHTML=html;if(gTab==='ctl')renderControl(body);$('globalpanel').scrollTop=top;}
 $('globalbody').addEventListener('click',e=>{const b=e.target.closest('[data-gtab],[data-gper],[data-gco],[data-gfin]');if(!b)return;const d=b.dataset;if(d.gfin){openFin(d.gfin);return;}if(d.gtab){gTab=d.gtab;$('globalpanel').scrollTop=0;}else if(d.gper)gPer=d.gper;else gCo=gCo===d.gco?null:d.gco;renderGlobal();
  const k=d.gtab?`[data-gtab="${d.gtab}"]`:d.gper?`[data-gper="${d.gper}"]`:`[data-gco="${d.gco}"]`;$('globalbody').querySelector(k)?.focus({preventScroll:true});});

@@ -1,5 +1,5 @@
-// BusinessFront — the consolidated accounts of the group (dist/group-bilan.js) and the cash book of the HQ: the lines add up, both sides of the
-// balance are equal, transfers inside the group are not counted, the treasury is explained to the dollar.
+// BusinessFront — the consolidated accounts of the group (dist/group-bilan.js) and the cash book of the HQ: the lines add up,
+// transfers inside the group are not counted, the treasury is explained to the dollar.
 // Usage: node scripts/arcade-bots/group-bilan.mjs
 const store = new Map(); globalThis.localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
 const assert = (c, m) => { if (!c) { console.error('ÉCHEC :', m); process.exit(1); } console.log('ok', m); };
@@ -23,12 +23,11 @@ console.log('— Résultat');
   const young = GB.signsOf(net([])), old = GB.signsOf(net(bks(12))); assert(young.gym.growth === null && old.gym.growth > .3 && old.gym.rev > 1e6 && old.hotel.rev === S.hotel.rev, 'le réseau compte sur l’enseigne, sans croissance tant qu’il est trop jeune');
   const W = net(bks(12).map(b => ({ ...b, cost: 5e5 }))); W.nets[0].c.mk = { ...c.mk, r1: { ...c.mk.r1, own: 4 } }; const U = GB.unitsOf(W), F = GB.firmsOf(U), tot = (X, k) => X.reduce((t, u) => t + (u[k] ?? 0), 0); assert(F.length === 2 && U.length === 3 && ['rev', 'net', 'ebe', 'tax'].every(k => near(tot(F, k), tot(U, k), 1e-3)) && near(F.find(u => u.id === 'gym').rev, old.gym.rev, 1e-3), 'une seule ligne par entreprise, tous ses sites compris, sans rien perdre ni compter deux fois');
   const two = { ...W, cos: [...W.cos, { ...W.cos.find(x => x.id === 'gym'), id: 'gym2' }] }, D = GB.firmsOf(GB.unitsOf(two)); assert(D.length === 3 && near(tot(D, 'net'), tot(GB.unitsOf(two), 'net'), 1e-3) && D.find(u => u.id === 'gym2').parts.length === 1, 'deux entreprises du même métier : les autres sites vont une seule fois, avec la première');
-  const show = tab => GB.groupHtml({ G: W, seat: 0, worth: 0, tab, per: 'an', co: 'gym', name: u => u.id, icon: () => '🏢', href: u => u.net_ ? 'tous' : 'un' }), all = ['res', 'bil', 'cash', 'ent'].map(show).join(''); assert(!/[Rr]éseau|NaN|undefined/.test(all) && show('res').includes('tous leurs sites compris') && show('res').includes('Charges d’exploitation') && show('ent').includes('href="tous"') && show('ent').includes('href="un"') && (show('ent').match(/data-gco/g) ?? []).length === 2, 'le bilan du QG ne sépare plus entreprises et réseaux'); }
+  const show = tab => GB.groupHtml({ G: W, tab, per: 'an', co: 'gym', name: u => u.id, icon: () => '🏢', href: u => u.net_ ? 'tous' : 'un' }), all = ['res', 'cash', 'ent'].map(show).join(''); assert(!/[Rr]éseau|NaN|undefined/.test(all) && show('res').includes('tous leurs sites compris') && show('res').includes('Charges d’exploitation') && show('ent').includes('href="tous"') && show('ent').includes('href="un"') && (show('ent').match(/data-gco/g) ?? []).length === 2, 'le bilan du QG ne sépare plus entreprises et réseaux'); }
 
-console.log('— Bilan');
-{ const G = HO.groupBooks(), A = GB.balanceAll(G, 5000); assert(near(A.me + A.minor + A.debt + A.owed + A.bills, A.all), 'les deux côtés sont égaux'); assert(A.debt === 5000 && G.bank.slate === 2e9 - 5000 && A.me > 0, 'l’ardoise est hors bilan : le groupe est de nouveau dans le vert'); assert(A.owed === 1200 && A.cash >= 1049000, 'reste à payer et cash du groupe');
-  const cash0 = A.cash; HO.transfer('gym', 1e5); assert(near(GB.balanceAll(HO.groupBooks()).cash, cash0, 2), 'un virement ne change pas le cash du groupe'); HO.transfer('gym', -5e4);
-  const seat = GB.seatOf({ slots: 6, slot0: 4, control: 2, costs: { slot: i => 100 * (i + 1), control: i => 10 } }, G.bank, G.mkt, G.opt, G.riv); assert(seat === 320, 'le siège : bureaux et salle de contrôle au prix payé'); }
+console.log('— Cash');
+{ const A = GB.moneyOf(HO.groupBooks()); assert(A.debt === 5000 && A.owed === 1200 && A.cash >= 1049000 && near(A.hq + A.way + A.cos, A.cash), 'crédit, reste à payer et cash du groupe, sans l’ardoise');
+  HO.transfer('gym', 1e5); assert(near(GB.moneyOf(HO.groupBooks()).cash, A.cash, 2), 'un virement ne change pas le cash du groupe'); HO.transfer('gym', -5e4); }
 
 console.log('— Livre de trésorerie');
 { const exact = m => { const c = GB.cashSteps(HO.groupBooks()); assert(near(c.start + c.int + c.net + c.act + c.open + c.bank + c.intr + c.ma + c.gcx + c.boss + c.div + c.qg, c.end, .01), `${m} : départ + mouvements = trésorerie`); return c; };
@@ -51,7 +50,7 @@ console.log('— Votre rémunération de gestion du groupe');
   const q = JSON.parse(store.get('marketfront-holding')); q.money = 1e6; save('marketfront-holding', q); HO.setGroupPay(1000, .02); turn(); turn(); }
 
 console.log('— Affichage');
-{ const x = tab => ({ G: HO.groupBooks(), seat: 0, worth: HO.netWorth(), tab, per: 'an', co: 'gym', name: u => u.id + '<b>', icon: () => '🏢', href: () => './x.html?a=1&b="2"' });
-  for (const t of ['res', 'bil', 'cash', 'ent', 'ctl']) { const h = GB.groupHtml(x(t)); assert(!/NaN|undefined|Infinity|null/.test(h) && !h.includes('gym<b>'), `onglet ${t} : complet, noms protégés`); } assert(GB.groupHtml(x('bil')).includes('Ardoise'), 'l’ardoise est annoncée'); assert(GB.groupHtml(x('res')).includes('rémunération de gestion du groupe') && GB.groupHtml(x('cash')).includes('Votre paie de groupe'), 'votre rémunération de groupe se lit dans Résultat et dans Cash'); assert(/ent" aria-pressed="true/.test(GB.groupHtml(x('ent'))), 'onglet choisi');
-  store.clear(); const h = ['res', 'bil', 'cash', 'ent'].map(t => GB.groupHtml({ ...x(t), G: HO.groupBooks(), worth: 0 })).join(''); assert(!/NaN|undefined|Infinity/.test(h) && h.includes('Pas encore de comptes'), 'une nouvelle partie s’affiche aussi'); }
+{ const x = tab => ({ G: HO.groupBooks(), tab, per: 'an', co: 'gym', name: u => u.id + '<b>', icon: () => '🏢', href: () => './x.html?a=1&b="2"' });
+  for (const t of ['res', 'cash', 'ent', 'ctl']) { const h = GB.groupHtml(x(t)); assert(!/NaN|undefined|Infinity|null/.test(h) && !h.includes('gym<b>'), `onglet ${t} : complet, noms protégés`); } assert(GB.groupHtml(x('res')).includes('rémunération de gestion du groupe') && GB.groupHtml(x('cash')).includes('Votre paie de groupe'), 'votre rémunération de groupe se lit dans Résultat et dans Cash'); assert(/ent" aria-pressed="true/.test(GB.groupHtml(x('ent'))), 'onglet choisi');
+  store.clear(); const h = ['res', 'cash', 'ent'].map(t => GB.groupHtml({ ...x(t), G: HO.groupBooks() })).join(''); assert(!/NaN|undefined|Infinity/.test(h) && h.includes('Pas encore de comptes'), 'une nouvelle partie s’affiche aussi'); }
 console.log('Bilan du groupe : tout est vert.');

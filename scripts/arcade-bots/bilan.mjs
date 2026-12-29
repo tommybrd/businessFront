@@ -26,7 +26,7 @@ for (const k of KINDS) { store.clear(); const id = k, E = BG.ENGINES[k], m = mod
   const F = s.fin.flow ?? []; assert(F.length >= 2 && F.every(f => Math.abs(f.start + f.rev + f.hq - f.inv - f.out - f.end) <= 1) && F.every((f, i) => !i || f.start === F[i - 1].end), `${k} : ${F.length} mois, chaque mois tombe juste et reprend la caisse du précédent`);
   const inv = F.reduce((t, f) => t + f.inv, 0), hq = F.reduce((t, f) => t + f.hq, 0), out = F.reduce((t, f) => t + f.out, 0);
   assert(Math.abs(hq + sent) <= 1 && (!bought || inv >= bought - 1), `${k} : ${sent} € versés au QG, ${bought} € de robot, retrouvés (${hq} et ${inv})`);
-  const B = HO.bilanOf(id, s); assert(B.cash === Math.floor(s.money) && B.equip != null && B.year.n >= 1 && Number.isFinite(out) && UI.verdict(B).t, `${k} : « ${UI.verdict(B).t} », charges payées ${Math.round(out)} € sur ${F.length} mois`); }
+  const B = HO.bilanOf(id, s); assert(B.cash === Math.floor(s.money) && B.year.n >= 1 && Number.isFinite(out) && UI.verdict(B).t, `${k} : « ${UI.verdict(B).t} », charges payées ${Math.round(out)} € sur ${F.length} mois`); }
 
 console.log('— Trimestre et année');
 { const M = Array.from({ length: 12 }, (_, i) => ({ day: 13 + i, revenue: 100 * (i + 1), opex: 10, buy: 20, fixed: 5, staff: 5, upkeep: 0, salary: 10, social: 5, result: 45, is: 5 })), P = d => UI.periodOf(d, M.filter(m => m.day <= d));

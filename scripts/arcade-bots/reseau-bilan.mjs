@@ -20,8 +20,7 @@ console.log('— Le compte de résultat');
 { const c = net('arcade'), r = rng(3), p = pilot(); const E = B.resultOf(c, 'arcade', 4, [p]), t = X.totals(c, 'arcade', 4); assert(E.est && near(E.rev, t.rev + p.months.reduce((s, m) => s + m.revenue, 0), 5), 'une partie d’avant : le rythme actuel, en attendant le premier mois');
   for (let i = 0; i < 5; i++) month(c, 'arcade', r); const y = B.resultOf(c, 'arcade', 4, [p]), q = B.resultOf(c, 'arcade', 4, [p], 3), s = k => c.bk.reduce((a, b) => a + b[k], 0), last = c.bk.slice(-3).reduce((a, b) => a + b.net, 0) + p.months.slice(-3).reduce((a, m) => a + m.result - m.is, 0);
   assert(!y.est && y.n === 5 && near(y.own, s('own') * 12 / 5) && near(y.net, s('net') * 12 / 5 + p.months.reduce((a, m) => a + m.result - m.is, 0), 40), 'un an : les mois connus, ramenés à douze'); assert(q.n === 3 && near(q.net, last, 8), 'un trimestre : la somme des trois derniers mois');
-  const M = B.monthsOf(c, [p]); assert(M.length === 5 && near(M.at(-1).rev, c.bk.at(-1).own + c.bk.at(-1).roy + p.months.at(-1).revenue), 'le graphique additionne le pilote et le réseau, mois par mois'); assert(B.growthOf(M) != null && B.growthOf(M.slice(0, 3)) == null, 'la croissance attend quatre mois');
-  const A = B.assetsOf(c, 'arcade', [p]); assert(near(A.all, A.sites + A.soon + 5200 + 3000 + 40000) && near(A.own, A.all - 160) && A.sites > 0, 'ce qu’il possède et ce qu’il doit tombent juste'); }
+  const M = B.monthsOf(c, [p]); assert(M.length === 5 && near(M.at(-1).rev, c.bk.at(-1).own + c.bk.at(-1).roy + p.months.at(-1).revenue), 'le graphique additionne le pilote et le réseau, mois par mois'); assert(B.growthOf(M) != null && B.growthOf(M.slice(0, 3)) == null, 'la croissance attend quatre mois'); }
 
 console.log('— Une seule vue : celle du statut atteint');
 for (const [sc, n, home] of [[1, 3, null], [2, 4, 'Votre région'], [3, 4, 'Votre pays']]) { const c = net('gym', sc), A = B.areaRows(c, 'gym', 4), M = B.marketRows(c, 'gym', 4), tot = (L, q) => L.reduce((t, m) => t + m[q], 0), h = B.bilanHtml({ c, kind: 'gym', note: 4, pilots: [pilot()], money: 1e6, value: 5e6, part: 1, tab: 'mk', per: 'an' });
@@ -29,7 +28,7 @@ for (const [sc, n, home] of [[1, 3, null], [2, 4, 'Votre région'], [3, 4, 'Votr
 
 console.log('— Tous les métiers, toutes les échelles');
 { let n = 0; const bad = /undefined|NaN|null|Infinity|\[object/; for (const kind of N.NETS) for (const sc of [1, 2, 3]) for (const [own, fr, months] of [[0, 0, 0], [3, 2, 0], [3, 2, 1], [0, 4, 14], [6, 3, 14]]) { const c = net(kind, sc, own, fr), r = rng(sc + own); for (let i = 0; i < months; i++) month(c, kind, r); if (months) { X.spent(c, 9e6); month(c, kind, r); }
-    for (const tab of ['res', 'mk', 'bil', 'cash']) for (const per of ['an', 'tri']) for (const part of [1, .6]) { const h = B.bilanHtml({ c, kind, note: 4, pilots: n % 3 ? [pilot(n % 13)] : [], money: 1e6, value: 5e6, part, tab, per }); if (bad.test(h)) { console.error(kind, sc, tab, h.match(bad)[0], h.slice(Math.max(0, h.search(bad) - 120), h.search(bad) + 60)); process.exit(1); } n++; } }
+    for (const tab of ['res', 'mk', 'cash']) for (const per of ['an', 'tri']) for (const part of [1, .6]) { const h = B.bilanHtml({ c, kind, note: 4, pilots: n % 3 ? [pilot(n % 13)] : [], money: 1e6, value: 5e6, part, tab, per }); if (bad.test(h)) { console.error(kind, sc, tab, h.match(bad)[0], h.slice(Math.max(0, h.search(bad) - 120), h.search(bad) + 60)); process.exit(1); } n++; } }
   assert(n > 1000, `${n} pages dessinées, aucun chiffre manquant`); }
 
 console.log('— Au QG');
