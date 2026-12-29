@@ -27,7 +27,7 @@ export function recapOf(c={}){const s=c.state??{},R=[],put=(k,v)=>{v=cutTo(clean
  const L=Object.entries(s.levels??{}).filter(([,v])=>Number.isFinite(v)&&v>0);put('Niveaux',L.length?L.map(([k,v])=>`${k} ${v}`).join(', '):'');
  const H=Array.isArray(s.helpers)?s.helpers:[],W=(c.loads??[]).filter(Number.isFinite);put('Équipe',H.length?`${H.length} robot${H.length>1?'s':''}${W.length?`, charge de ${Math.round(Math.min(...W)*100)} à ${Math.round(Math.max(...W)*100)} %`:''}`:'');
  put('Comex',(s.gov?.cx??[]).map(l=>l[1]).join(', '));put('Entreprises',list(c.group,20));
- put('Appareil',c.device);put('Version',c.version);return R;}
+ put('Clavier',c.keys);put('Appareil',c.device);put('Version',c.version);return R;}
 
 // The state of the business, cut short: enough to replay a problem, without the names of the people who play together.
 const HIDE=/^(guests|players|popups|name|names|nom|pseudo|who|room|code|key|token|log|hist)$/i;

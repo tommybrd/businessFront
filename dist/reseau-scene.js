@@ -3,6 +3,7 @@ import {smoothCanvas} from './render.js';import {fitCanvas} from './memory.js';
 import {bakeGroup} from './static-bake.js';
 import {studio,look,kit,person,pose,release} from './models.js';
 import {zoom,initZoom,onZoom} from './zoom.js';
+import {createKeys} from './keys.js';
 import {MARKETS,UNIT,SCALES,marketsOf,infoOf,share} from './expand.js';
 import {PKOF,findOf,listOf,nameOf,siteYear,siteFactor,words} from './network.js';
 import {createModels} from './reseau-models.js';
@@ -78,16 +79,17 @@ export function createNetScene(canvas,getView,{onPick}){
  const stop=e=>{if(!drag||drag.id!==e.pointerId)return;const d=drag;drag=null;if(e.type==='pointerup'&&d.far<8)onPick(pick(e.clientX,e.clientY));};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
  // A site is picked by the point of the ground touched, or by its walls: the nearest of the two within a cell.
  function pick(x,y){let best=null,bd=1.75;for(const h of [0,.9]){plane.constant=-h;const p=ground(x,y);plane.constant=0;if(!p)continue;for(const [i,s] of spots){const d=Math.max(Math.abs(p.x-s.x)/CW,Math.abs(p.z-s.z+(h?.3:0))/CD)*3.4;if(d<bd){bd=d;best=i;}}}return best;}
- const keys=new Set();addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;const k={arrowup:'u',z:'u',w:'u',arrowdown:'d',s:'d',arrowleft:'l',q:'l',a:'l',arrowright:'r',d:'r'}[e.key.toLowerCase()];if(k){keys.add(k);e.preventDefault();}});addEventListener('keyup',e=>keys.delete({arrowup:'u',z:'u',w:'u',arrowdown:'d',s:'d',arrowleft:'l',q:'l',a:'l',arrowright:'r',d:'r'}[e.key.toLowerCase()]));addEventListener('blur',()=>keys.clear());
+ const keys=createKeys();
  function place(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;fitCanvas(renderer,w,h);
   const {side:wide=0,low=0}=getView(),side=w>900?wide:0,a=w/h,free=(w-side)/w,v=(a<1?Math.max(13,8.6/a):Math.max(9.5,(span.w/2+.8)/(a*free),span.d>20?span.d*.39+3:0))/near/zoom(),off=side/h*v,down=w>900?0:low/h*v;camera.top=v-down;camera.bottom=-v-down;camera.left=-v*a+off;camera.right=v*a+off;camera.updateProjectionMatrix();
   const x=center.x+pan.x,z=center.z+pan.z;camera.position.set(x+6*2.6,20*2.6,z+15*2.6);camera.lookAt(x,0,z);camera.updateMatrixWorld();sun.position.set(x+8,30,z+12);sun.target.position.set(x,0,z);}
- onZoom(place);let cashAt=-9,seen={}; // the record is read once a second: no need to compare every site at every picturecanvas.style.cursor='grab';
+ onZoom(place);let cashAt=-9,seen={}; // the record is read once a second: no need to compare every site at every picture
+ canvas.style.cursor='grab';
  return {camera,three:scene,renderer,pick,spots,
   home(){if(innerWidth>900)pan.tx=pan.tz=0;},
   focus(i){const s=spots.get(i);if(s){pan.tx=s.x;pan.tz=s.z;}},
   paid(v){cash.userData.set(`${v<0?'−':'+'}${fmtM(Math.abs(v))}`,'résultat du mois, en caisse',v<0?'#b3261e':'#24823f');cashAt=t;},
-  update(dt){t+=dt;const V=getView();if(!V.c)return;if(V.c!==seen.c||V.note!==seen.note||innerWidth!==seen.w||innerHeight!==seen.h){seen={c:V.c,note:V.note,w:innerWidth,h:innerHeight};sync(V);}const sp=14*dt;if(keys.size)move((keys.has('r')-keys.has('l'))*sp*Math.cos(YAW)+(keys.has('d')-keys.has('u'))*sp*Math.sin(YAW),(keys.has('d')-keys.has('u'))*sp*Math.cos(YAW)-(keys.has('r')-keys.has('l'))*sp*Math.sin(YAW));
+  update(dt){t+=dt;const V=getView();if(!V.c)return;if(V.c!==seen.c||V.note!==seen.note||innerWidth!==seen.w||innerHeight!==seen.h){seen={c:V.c,note:V.note,w:innerWidth,h:innerHeight};sync(V);}const sp=14*dt;if(keys.size)move(keys.x()*sp*Math.cos(YAW)+keys.z()*sp*Math.sin(YAW),keys.z()*sp*Math.cos(YAW)-keys.x()*sp*Math.sin(YAW));
    near+=((V.sel!=null&&spots.has(V.sel)?(innerWidth>900?1.6:1.2):1)-near)*Math.min(1,dt*4);pan.x+=(pan.tx-pan.x)*Math.min(1,dt*5);pan.z+=(pan.tz-pan.z)*Math.min(1,dt*5);place();
    for(const T of trays.values()){if(T.wheel)T.wheel.rotation.z=t*.25;}
    // Customers come from the front, reach the door and go back; those of a site with a queue stay in line.

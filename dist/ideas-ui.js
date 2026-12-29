@@ -2,6 +2,7 @@
 // It also remembers the last gestures and the last errors of the page, in memory only, for the recap joined to the message.
 import * as ID from './ideas.js';
 import {zoom} from './zoom.js';
+import {keysTold} from './keys.js';
 import {rate,rateName} from './speed.js';
 import {INFO,kindOf,labelOf} from './instances.js';
 import {SCALES} from './expand.js';
@@ -38,7 +39,7 @@ export function mountIdeas({place,tag,read=()=>null,diag=()=>null,more=()=>({}),
  const key=()=>{const k=store.getItem(ID.KEYS.key);return ID.goodKey(k)?k:null;},waiting=()=>ID.readQueue(store).length,badge=()=>{const n=waiting();dot.hidden=!n;dot.textContent=n;};
  // Read once, when the form opens: the recap tells the moment the player pressed 💡.
  function look(){const safe=(f,d)=>{try{return f()??d;}catch(e){fault('récap : '+e.message);return d;}},s=safe(read,null),m=safe(more,{}),open=[...document.querySelectorAll('.panel,#ownpanel')].filter(x=>x!==p&&!x.hidden).map(x=>(x.getAttribute('aria-label')||wordsOf(x.querySelector('header')??x)).slice(0,50));
-  recap=ID.recapOf({place:place(),state:s,scale:m.scale,group:m.group,loads:m.loads,hud:[...document.querySelectorAll('.hud > *')].filter(x=>!x.hidden).map(wordsOf),hint:wordsOf(document.getElementById('hint')??el('i')),panels:[...new Set(open)],zoom:zoom(),speed:rate()?`vitesse ${rateName(rate())}`:'en pause',diag:safe(diag,null),
+  recap=ID.recapOf({place:place(),state:s,scale:m.scale,group:m.group,loads:m.loads,hud:[...document.querySelectorAll('.hud > *')].filter(x=>!x.hidden).map(wordsOf),hint:wordsOf(document.getElementById('hint')??el('i')),panels:[...new Set(open)],zoom:zoom(),keys:keysTold(),speed:rate()?`vitesse ${rateName(rate())}`:'en pause',diag:safe(diag,null),
    errors:errors.map(e=>`${e.t}${e.n>1?` ×${e.n}`:''}, ${ago(e.at)}`),acts:acts.map(a=>`${a.t} (${ago(a.at)})`),device:device(),version:version()});state=safe(()=>ID.stateText(s),'');}
  // How smooth the game is, measured over the second that follows.
  function pace(){let n=0,t0=0;const f=t=>{t0||=t;n++;if(t-t0<1000)requestAnimationFrame(f);else{fps=Math.round((n-1)*1000/(t-t0));const r=recap.find(r=>r[0]==='Appareil');if(r&&!document.hidden){r[1]=r[1].replace(/, \d+ images par seconde/,'')+`, ${fps} images par seconde`;const d=p.querySelector('dl');if(d)d.replaceWith(dl());}}};requestAnimationFrame(f);}
