@@ -9,6 +9,8 @@ import {SECTORS,SHARES,IPO_MIN,IPO_FEE,DESK,deskCost,ipoPrice,buySharesPrice,bid
 import {money as fmtM,num as fmtN} from './money.js';
 const fmt=v=>fmtM(v),pct=v=>Math.round(v*100)+' %';
 const el=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
+// Who gets what of the price of a sale: the HQ, the player for their own shares, the other shareholders.
+const share=(r,p)=>{const o=Math.max(0,1-r.owned-r.me);return [`QG ${pct(r.owned)}, ${fmt(p*r.owned)}`,...(r.me>.0005?[`vous ${pct(r.me)}, ${fmt(p*r.me)} avant impôt`]:[]),...(o>.0005?[`autres actionnaires ${pct(o)}, ${fmt(p*o)}`]:[])].join(' · ');};
 const TABS=[['value','💎 Valeur'],['sell','🤝 Cession'],['market','🔔 Bourse'],['buy','🛒 Rachats'],['desk','🛠️ Comptoir']];
 const ok0=(d,V)=>V.money>=d.price,sheet=rows=>{const s=el('div','sheet');for(const [a,v,c] of rows){const r=el('div',c||null);r.append(el('span',null,a),el('b',null,v));s.append(r);}return s;};
 const co=id=>COMPANIES.find(c=>c.id===kindOf(id)),nameOf=id=>`${iconOf(id)} ${labelOf(id)}`;
@@ -40,8 +42,8 @@ export function mountMa({panel,tabs,body,ctx,onChange}){let tab='value',key='';
    for(const id of ids){const r=R[id],d=el('div','xfer');d.append(el('b',null,`${nameOf(id)} · valeur ${fmt(r.value)} · détenue à ${pct(r.owned)}`));
     if(r.sale){if(!r.bids?.length)d.append(el('small',null,`🔎 Audit en cours… offres dans ${Math.max(0,Math.ceil((r.sale.ready-now)/1000))} s`));
      else{if(r.open)d.append(el('small','down','Fermez l’onglet où elle est ouverte pour pouvoir la céder.'));
-      for(const b of r.bids){const m=el('div','mv');m.append(el('span',null,`${b.who} · ${fmt(b.price)} (${b.price>=r.value?'+':''}${pct(b.price/r.value-1)})${r.owned<1?` → vous recevez ${fmt(b.price*r.owned)}`:''} · encore ${Math.max(0,Math.ceil((b.until-now)/60000))} min`));
-       m.append(btn('Accepter',()=>{if(confirm(`Céder ${labelOf(id)} pour ${fmt(b.price)} ? Sa partie sera archivée et son bureau libéré. C’est définitif.`)){const got=maAccept(id,b.id);if(got!=null)ctx.sold(id,got);}},!r.open,'btn'));d.append(m);}}
+      for(const b of r.bids){const m=el('div','mv');m.append(el('span',null,`${b.who} · ${fmt(b.price)} (${b.price>=r.value?'+':''}${pct(b.price/r.value-1)})· encore ${Math.max(0,Math.ceil((b.until-now)/60000))} min`));
+       m.append(btn('Accepter',()=>{if(confirm(`Céder ${labelOf(id)} pour ${fmt(b.price)} ? ${r.owned<.9995?`Partage : ${share(r,b.price)}. `:''}Sa partie sera archivée et son bureau libéré. C’est définitif.`)){const got=maAccept(id,b.id);if(got!=null)ctx.sold(id,got);}},!r.open,'btn'));d.append(m);if(r.owned<.9995)d.append(el('small',null,'Partagé selon les parts : '+share(r,b.price)));}}
      d.append(btn('Retirer de la vente',()=>maSale(id,false)));}
     else{const row=el('div','btns');row.append(btn('🤝 Mettre en vente',()=>maSale(id,true),(!r.empty||r.value>0)&&!r.refused));
      if(!r.empty)row.append(btn('👔 Actionnaires',()=>ctx.board(id)));
