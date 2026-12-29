@@ -1,4 +1,5 @@
 import {pace} from './pace.js';
+import {rate,play} from './speed.js';
 import {createKeys} from './keys.js';
 import {hintOf} from './path.js';
 import {mountComex} from './comex-ui.js';
@@ -9,10 +10,9 @@ import {mountRivals} from './rivals-ui.js';
 import {arcadeDiag} from './diag.js';
 import './mobile.js';
 import {startBackground} from './background.js';
-import {createArcade,stepArcade,loadArcade,visibleUnlocks,traffic,avgWait,PATIENCE,MISSIONS,missionsFor,assignMission,PICKABLE,setPick,emptyHands,guestOf,addGuest,removeGuest,guestInput,ITEMS,hourOf,isOpen,billsDue,wallet} from './arcade-engine.js';
+import {createArcade,stepArcade,loadArcade,visibleUnlocks,traffic,avgWait,PATIENCE,MISSIONS,missionsFor,assignMission,PICKABLE,setPick,emptyHands,ITEMS,hourOf,isOpen,billsDue,wallet} from './arcade-engine.js';
 import {createArcadeScene} from './arcade-scene.js';
 import * as ENG from './arcade-engine.js';
-import {createRoom} from './room.js';
 import {pageId,keyOf,labelOf} from './instances.js';
 import {mountBizIdeas} from './ideas-ui.js';
 import {mountCompanies} from './companies.js';
@@ -26,12 +26,10 @@ import {money as fmtM,num as fmtN} from './money.js';
 const ID=pageId('arcade'),KEY=keyOf(ID),FIRST=ID==='arcade',$=id=>document.getElementById(id),phone=matchMedia('(max-width:600px)');
 let state;try{state=loadArcade(localStorage.getItem(KEY));}catch{state=createArcade();}
 const scene=createArcadeScene($('arcade'),()=>state);
-// Network play (see room.js): everybody is in the same game and may go from one business to the other; same rights for all.
-const room=createRoom({game:'arcade',E:ENG,get:()=>state,set:v=>{state=v;},scene,input:()=>input(),save:()=>save(),phone,refresh:()=>{teamKey='';renderPicks();for(const id of ['teampanel','gestionpanel'])$(id).hidden=true;scene.setShowMissions(false);}});
 mountCompanies(ID,$('dock'));
-const guest=()=>room.guest(),me=()=>room.me();
+const me=()=>state.player;
 // What this player does with their hands: done here at once, and sent to the host when the game is theirs.
-const doEmpty=()=>{if(guest())room.send({t:'empty'});emptyHands(state,me());},doPick=(k,on)=>{if(guest())room.send({t:'pick',k,on});setPick(state,k,on,me());};
+const doEmpty=()=>{emptyHands(state,me());},doPick=(k,on)=>{setPick(state,k,on,me());};
 const keys=createKeys(),stick={x:0,z:0,active:false,ox:0,oy:0,id:null};
 addEventListener('keydown',e=>{const k=e.key.toLowerCase(),tag=document.activeElement?.tagName;if(/INPUT|TEXTAREA/.test(tag))return;if(k==='x'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&tag!=='SELECT')doEmpty();});
 const canvas=$('arcade'),base=$('stick'),knob=$('knob');
@@ -42,13 +40,13 @@ const end=e=>{if(e.pointerId!==stick.id)return;stick.active=false;stick.x=stick.
 let tap=null;canvas.addEventListener('pointerdown',e=>{tap={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};});
 canvas.addEventListener('pointerup',e=>{if(!tap||tap.id!==e.pointerId)return;const q=tap;tap=null;if(Math.hypot(e.clientX-q.x,e.clientY-q.y)>10||performance.now()-q.t>500)return;
  const id=scene.pickHelper(e.clientX,e.clientY),h=id==null?null:state.helpers.find(h=>h.id===id);if(!h){if(scene.comexAt(e.clientX,e.clientY)){if($('teampanel').hidden)$('team').click();COMEX.open();}return;}
- TEAM.robotMenu({x:e.clientX,y:e.clientY,title:h.name,sub:(ENG.workload(h)!=null?TEAM.loadText(ENG.workload(h)):''),missions:missionsFor(state,h),current:h.autoMode?'auto':h.loop,onpick:v=>{if(guest())room.send({t:'mission',id:h.id,loop:v});assignMission(state,h.id,v);teamKey='';if(!$('teampanel').hidden)renderTeam();}});});
+ TEAM.robotMenu({x:e.clientX,y:e.clientY,title:h.name,sub:(ENG.workload(h)!=null?TEAM.loadText(ENG.workload(h)):''),missions:missionsFor(state,h),current:h.autoMode?'auto':h.loop,onpick:v=>{assignMission(state,h.id,v);teamKey='';if(!$('teampanel').hidden)renderTeam();}});});
 // Screen directions turned into ground directions: the camera looks down from the front, turned by atan(6/15) to the right.
 const YAW=Math.atan2(6,15),CY=Math.cos(YAW),SY=Math.sin(YAW);
 function input(){const x=stick.x+keys.x(),z=stick.z+keys.z();return {x:x*CY+z*SY,z:-x*SY+z*CY};}
 function hint(){const p=me(),u=visibleUnlocks(state);if(state.served===0&&!p.carry.length)return 'Marchez sur le champ pour récolter les pommes de terre 🥔';if(p.carry.includes('potato'))return 'Déposez-les sur le tapis orange devant la friteuse';if(p.carry.includes('fries'))return 'Prenez les frites sur le tapis vert, puis posez-les sur le tapis orange derrière le comptoir';if(state.customers.length&&!state.cashiers[0]&&state.served<3)return 'Allez sur le carré bleu derrière la caisse pour servir, puis ramassez l’argent 💶';if(!state.unlocked.cashier&&state.money>=40&&state.served<6)return 'Ouvrez 🤖 Équipe pour embaucher un robot caisse (40 €)';if(state.unlocked.megaphone&&state.rushCool<=0&&state.customers.length<4)return 'Montez sur le mégaphone 📣 près de l’entrée pour lancer un rush de clients';if(state.bills.some(b=>b.late)||(state.bills.length&&state.money>=state.bills[0].amount&&state.bills[0].due-state.t<60))return 'Payez vos factures au bureau 🧾 à droite du comptoir';if(state.dirt.length>=20)return 'Le sol est sale : marchez sur les taches, ou achetez une autolaveuse dans 📊 Gestion';if(!gSeen&&state.served>=20)return 'Nouveau : fixez vos prix, vos horaires et votre publicité dans 📊 Gestion';if(state.event?.kind==='panne')return 'Une machine est en panne : restez à côté pour la réparer 🔧';if(u.length&&state.money>=Math.min(...u.map(x=>x.price-(state.paid[x.key]??0))))return 'Restez une seconde sur une zone en pointillé pour l’acheter';return '';}
 // Team panel: hire and let go of robots (carrying robots and till robots), upgrade each one's speed and automation, and give each a mission. Rebuilt only when the team, the choices or what is affordable change.
-const hireDirect=(a,k,n)=>{if(guest())room.send({t:'manage',a,k,n});return ENG.manage(state,a,k,n);};
+const hireDirect=(a,k,n)=>{return ENG.manage(state,a,k,n);};
 const vitAt=(what,level)=>what==='vit'?k=>Math.round(ENG.UPG.vit.base*ENG.UPG.vit.growth**(level+k)):what==='cashier'?k=>Math.round(ENG.UPG.vit.base*.6*ENG.UPG.vit.growth**(level+k)):null;
 const speedRobots=S=>[...S.helpers.map(h=>({id:h.id,what:'vit',level:h.vit,priceAt:vitAt('vit',h.vit)})),...S.cashiers.map((c,i)=>c?{id:i,what:'cashier',level:c.vit??0,priceAt:vitAt('cashier',c.vit??0)}:null).filter(Boolean)];
 let teamKey='';function renderTeam(){const S=state,kinds=['robot','cashier'],can=p=>S.money>=p?1:0,aff=kinds.map(k=>can(ENG.hirePrice(S,k))+'/'+ENG.hirePrice(S,k)+ENG.hireBlock(S,k)).join();
@@ -59,7 +57,7 @@ let teamKey='';function renderTeam(){const S=state,kinds=['robot','cashier'],can
  {const idle=TEAM.idleBox(S,'arcade',id=>hireDirect('fire','helper',id),after);if(idle)list.append(idle);}
  S.cashiers.forEach((c,i)=>{if(!c)return;const r=TEAM.row('🤖','Robot caisse · caisse '+(i+1),'Tient la caisse en permanence');r.append(TEAM.badges(['⚡ Vitesse '+(c.vit??0),TEAM.costTag('arcade',c.paid)]),TEAM.upgradeBar([up('cashier',i,'⚡','Vitesse',c.vit??0)]),TEAM.fireBtn('Renvoyer le robot de la caisse '+(i+1)+(c.paid?' (remboursé '+Math.round(c.paid*ENG.HIRE.refund)+' €)':''),()=>{hireDirect('fire','cashier',i);after();}));list.append(r);});
  for(const h of S.helpers){const r=TEAM.row('🤖',h.name);r.append(TEAM.badges(['⚡ Vitesse '+h.vit,TEAM.costTag('arcade',h.paid)]));r.append(TEAM.loadBar(h.id));
-  r.append(TEAM.missionSelect(h.id,h.name,missionsFor(S,h),h.autoMode?'auto':h.loop,v=>{if(guest())room.send({t:'mission',id:h.id,loop:v});assignMission(state,h.id,v);after();}));
+  r.append(TEAM.missionSelect(h.id,h.name,missionsFor(S,h),h.autoMode?'auto':h.loop,v=>{assignMission(state,h.id,v);after();}));
   r.append(TEAM.upgradeBar([up('vit',h.id,'⚡','Vitesse',h.vit)]),TEAM.fireBtn('Renvoyer '+h.name+(h.paid?' (remboursé '+Math.round(h.paid*ENG.HIRE.refund)+' €)':''),()=>{hireDirect('fire','helper',h.id);after();}));list.append(r);}
  if(!list.children.length){const p=document.createElement('p');p.textContent='Personne pour l’instant : embauchez un robot ci-dessous.';list.append(p);}
  const bar=$('hirebar');bar.textContent='';
@@ -85,8 +83,8 @@ let beltKey='';function renderBelts(){const S=state,W=ENG.wallet(S),legs=ENG.BEL
 // ---- Management: prices, opening hours, advertising, reviews, clean floor (panel in arcade-gestion.js, rules in arcade-manage.js) ----
 let gSeen=false;try{gSeen=!!localStorage.getItem('flux-arcade-gestion');}catch{}
 const GESTION=mountGestion({state:()=>state,act:hireDirect,openTeam:()=>$('team').click()});
-$('gestion').addEventListener('click',()=>{const p=$('gestionpanel');p.hidden=!p.hidden;for(const id of ['teampanel','beltpanel','handspanel','multipanel'])$(id).hidden=true;scene.setShowMissions(false);if(!p.hidden)GESTION.open();if(!gSeen){gSeen=true;try{localStorage.setItem('flux-arcade-gestion','1');}catch{}}});
-$('gestionclose').addEventListener('click',()=>$('gestionpanel').hidden=true);for(const id of ['usine','team','hands','multi'])$(id).addEventListener('click',()=>$('gestionpanel').hidden=true);
+$('gestion').addEventListener('click',()=>{const p=$('gestionpanel');p.hidden=!p.hidden;for(const id of ['teampanel','beltpanel','handspanel'])$(id).hidden=true;scene.setShowMissions(false);if(!p.hidden)GESTION.open();if(!gSeen){gSeen=true;try{localStorage.setItem('flux-arcade-gestion','1');}catch{}}});
+$('gestionclose').addEventListener('click',()=>$('gestionpanel').hidden=true);for(const id of ['usine','team','hands'])$(id).addEventListener('click',()=>$('gestionpanel').hidden=true);
 $('usine').addEventListener('click',()=>{$('beltpanel').hidden=!$('beltpanel').hidden;$('teampanel').hidden=true;$('handspanel').hidden=true;machKey=beltKey='';renderMachines();renderBelts();});$('beltclose').addEventListener('click',()=>{$('beltpanel').hidden=true;});
 $('team').addEventListener('click',()=>{$('teampanel').hidden=!$('teampanel').hidden;$('beltpanel').hidden=true;$('handspanel').hidden=true;scene.setShowMissions(!$('teampanel').hidden);teamKey='';renderTeam();});$('teamclose').addEventListener('click',()=>{$('teampanel').hidden=true;scene.setShowMissions(false);});
 // Hands panel: empty the stack in one tap, and choose which kinds of goods the player picks up while walking.
@@ -106,12 +104,11 @@ mountBizExpand({after:$('bilan'),id:ID,read:()=>state,onOpen:()=>scene.setShowMi
 mountRivals({id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
 mountBizIdeas({id:ID,read:()=>state,diag:()=>arcadeDiag(state,ENG),load:h=>ENG.workload(h),onOpen:()=>scene.setShowMissions(false)});
 let last=performance.now(),saveAt=0,hudAt=0,holdAt=0;
-const save=()=>{if(guest())return;try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}};
 function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;
- // A guest moves its own character and lets the copy of the host's game run on between two refreshes.
- room.frame(dt,now);if(now-holdAt>500){holdAt=now;syncMoney(state,ID);}
- scene.update(state.pace===0?0:dt);
- if(now-hudAt>150){hudAt=now;COMEX.draw();$('money').textContent=fmtM(state.money);$('cashwait').textContent=fmtM(state.piles.reduce((a,b)=>a+b,0));$('served').textContent=state.served;$('traffic').textContent='×'+traffic(state).toFixed(1)+(state.rush>0?' 🔥':'');$('rep').textContent=state.rep.toFixed(1).replace('.',',')+' ★';{const c=ENG.cleanliness(state);$('clean').textContent=c+' %';$('clean').style.color=c<50?'#c4301f':'';}GESTION.render();const w=avgWait(state),f=Math.min(1,w/PATIENCE);$('wait').textContent=Math.round(w)+' s'+(phone.matches?'':' / '+PATIENCE+' s');$('gauge').style.width=Math.round(f*100)+'%';$('gauge').style.background=f<.4?'#4fbf5a':f<.7?'#f0a830':'#e8483a';$('lost').textContent=state.lost+(state.lost>1?' partis':' parti');$('hint').textContent=hintOf(state,hint());$('hint').hidden=!$('hint').textContent;$('team').hidden=false;hud2();$('safewait').textContent=state.unlocked.safe?` · 🔐 ${fmtM(state.safe)}`:'';if(room.net)room.renderMulti();if(!$('beltpanel').hidden){renderMachines();renderBelts();}if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();TEAM.updateLoads($('teamlist'),state.helpers.map(h=>({id:h.id,load:ENG.workload(h),note:h.loop==='rest'?'💤 en pause':h.charging?'🔋 en charge':'mesure en cours…'})));}}
+ play(state,dt,rate(),(s,d)=>stepArcade(s,d,input()));if(now-holdAt>500){holdAt=now;syncMoney(state,ID);}
+ scene.update(rate()?dt:0);
+ if(now-hudAt>150){hudAt=now;COMEX.draw();$('money').textContent=fmtM(state.money);$('cashwait').textContent=fmtM(state.piles.reduce((a,b)=>a+b,0));$('served').textContent=state.served;$('traffic').textContent='×'+traffic(state).toFixed(1)+(state.rush>0?' 🔥':'');$('rep').textContent=state.rep.toFixed(1).replace('.',',')+' ★';{const c=ENG.cleanliness(state);$('clean').textContent=c+' %';$('clean').style.color=c<50?'#c4301f':'';}GESTION.render();const w=avgWait(state),f=Math.min(1,w/PATIENCE);$('wait').textContent=Math.round(w)+' s'+(phone.matches?'':' / '+PATIENCE+' s');$('gauge').style.width=Math.round(f*100)+'%';$('gauge').style.background=f<.4?'#4fbf5a':f<.7?'#f0a830':'#e8483a';$('lost').textContent=state.lost+(state.lost>1?' partis':' parti');$('hint').textContent=hintOf(state,hint());$('hint').hidden=!$('hint').textContent;$('team').hidden=false;hud2();$('safewait').textContent=state.unlocked.safe?` · 🔐 ${fmtM(state.safe)}`:'';if(!$('beltpanel').hidden){renderMachines();renderBelts();}if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();TEAM.updateLoads($('teamlist'),state.helpers.map(h=>({id:h.id,load:ENG.workload(h),note:h.loop==='rest'?'💤 en pause':h.charging?'🔋 en charge':'mesure en cours…'})));}}
  if(now-saveAt>3000){saveAt=now;save();}}
 // Clock, bills, current event and the report of the quarter or the year that just ended.
 function hud2(){const s=state,h=hourOf(s)%24,hh=Math.floor(h),mm=Math.floor((h-hh)*6)*10;$('clock').textContent=`${isOpen(s)?(phone.matches?'':'🕐 '):'🌙 '}${hh}:${String(mm).padStart(2,'0')}`;$('day').textContent=`Jour ${s.day}${isOpen(s)?'':' · fermé'}`;
@@ -121,9 +118,7 @@ function hud2(){const s=state,h=hourOf(s)%24,hh=Math.floor(h),mm=Math.floor((h-h
 // Two taps to restart (no browser dialog, which embedded pages cannot show).
 // On a phone the restart button is only an icon; the confirmation text stays explicit.
 const resetLabel=()=>phone.matches?'↺':'↺ Recommencer';$('reset').textContent=resetLabel();phone.addEventListener?.('change',()=>{if(!armed)$('reset').textContent=resetLabel();});
-let armed=0;$('reset').addEventListener('click',()=>{const b=$('reset');if(performance.now()-armed>3000){armed=performance.now();b.textContent=phone.matches?'Encore ?':'Touchez encore pour recommencer';setTimeout(()=>{if(performance.now()-armed>=2900){armed=0;b.textContent=resetLabel();}},3000);return;}armed=0;b.textContent=resetLabel();if(room.net){room.reset();return;}state=createArcade();scene.reset();try{localStorage.removeItem(KEY);}catch{}});
-$('multi').addEventListener('click',()=>{$('multipanel').hidden=!$('multipanel').hidden;$('teampanel').hidden=$('handspanel').hidden=true;scene.setShowMissions(false);});$('multiclose').addEventListener('click',()=>$('multipanel').hidden=true);
-for(const id of ['hands','team'])$(id).addEventListener('click',()=>$('multipanel').hidden=true);
+let armed=0;$('reset').addEventListener('click',()=>{const b=$('reset');if(performance.now()-armed>3000){armed=performance.now();b.textContent=phone.matches?'Encore ?':'Touchez encore pour recommencer';setTimeout(()=>{if(performance.now()-armed>=2900){armed=0;b.textContent=resetLabel();}},3000);return;}armed=0;b.textContent=resetLabel();state=createArcade();scene.reset();try{localStorage.removeItem(KEY);}catch{}});
 addEventListener('pagehide',()=>{syncMoney(state,ID);save();leave(ID);});
-window.__arcade={get state(){return state},get net(){return room.net},room,scene,step:(dt,i)=>stepArcade(state,dt,i)};
-if(FIRST)room.resume();else{$('multi').hidden=true;}startBackground(ID);if(!FIRST){document.title=labelOf(ID)+' — BusinessFront';const b=document.querySelector('.brand');if(b)b.firstChild.textContent=labelOf(ID).toUpperCase();}pace(frame);
+window.__arcade={get state(){return state},scene,step:(dt,i)=>stepArcade(state,dt,i)};
+startBackground(ID);if(!FIRST){document.title=labelOf(ID)+' — BusinessFront';const b=document.querySelector('.brand');if(b)b.firstChild.textContent=labelOf(ID).toUpperCase();}pace(frame);

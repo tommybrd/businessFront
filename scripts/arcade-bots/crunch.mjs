@@ -19,4 +19,7 @@ for (const k of Object.keys(B.ENGINES)) { const a = await run(k, false, 240), b 
 // The player spends from the HQ while a round is under way: the purchase stays, and the time is not lost.
 { const K = I.keyOf('saas'); store.clear(); store.set(K, START.saas); clock = 1.8e12; C.disconnect(); thread(); B.startBackground(null); await tick(); const t0 = JSON.parse(store.get(K)).t; clock += 1000; const p = B.tickBackground(); await p; const s = JSON.parse(store.get(K)); s.money = 123; s.mark = 1; store.set(K, JSON.stringify(s)); for (let i = 0; i < 12; i++) await new Promise(r => setImmediate(r));
   assert(JSON.parse(store.get(K)).mark === 1 && JSON.parse(store.get(K)).money === 123, 'un achat fait pendant le calcul n’est jamais écrasé'); await tick(); const e = JSON.parse(store.get(K)); assert(e.t - t0 > 1.9, 'le temps du tour jeté est rejoué ensuite'); }
+// A hidden tab: the beat of the thread lets the time go by.
+{ const P = await import('../../dist/pace.js'), T = []; globalThis.document = { hidden: true, hasFocus: () => false, addEventListener() {} }; let raf = null; globalThis.requestAnimationFrame = f => { raf = f; }; P.pace(t => T.push(t)); P.beat(1e6); T.length = 0;
+  P.beat(1e6 + 1000); assert(T.length === 10 && T.at(-1) === 1e6 + 1000, 'onglet caché : une seconde passe en dix pas'); }
 globalThis.setInterval = real; console.log('\ncalcul à part : tout est bon'); process.exit(0);

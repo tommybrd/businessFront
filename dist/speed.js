@@ -12,5 +12,5 @@ export const rateName=v=>v?'×'+v:'⏸';
 // Another tab changed the speed, or this page comes back from the browser's cache.
 if(typeof addEventListener==='function'&&typeof document!=='undefined'){addEventListener('storage',e=>{if(e.key===KEY||e.key===null){C=read();tell();}});addEventListener('pageshow',e=>{if(e.persisted){C=read();tell();}});}
 // Plays `dt` real seconds of a business at speed `v`, in steps the engines accept. The state carries the speed (`s.pace`), so that the player walks,
-// confirms a purchase and reads the messages at the usual pace (they divide by it), and so that guests of a shared game follow their host.
+// confirms a purchase and reads the messages at the usual pace (they divide by it).
 export function play(s,dt,v,step){s.pace=v;for(let el=dt*v;el>1e-4;){const d=Math.min(.1,el);step(s,d);el-=d;}}

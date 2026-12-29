@@ -1,4 +1,5 @@
 import {pace} from './pace.js';
+import {rate,play} from './speed.js';
 import {createKeys} from './keys.js';
 import {hintOf} from './path.js';
 import {mountComex} from './comex-ui.js';
@@ -9,10 +10,9 @@ import {mountRivals} from './rivals-ui.js';
 import {campingDiag} from './diag.js';
 import './mobile.js';
 import {startBackground} from './background.js';
-import {createCamping,stepCamping,loadCamping,manage,seasonOf,SEASONS,nightPrice,powerLoad,powerCap,tankCap,TIERS,TIER_ORDER,RENTAL_PITCH,renovateCost,resaleValue,freeRental,ownerCount,BASINS,BASIN_ORDER,guardedBasins,guardCount,waterIssue,WATER_TEXT,barCap,loungeCount,priceMul,demandMul,forecast,KINDS,pitchCount,STAR_RULES,STAR_NAMES,starsReady,INSPECT_FEE,INSPECT_LEN,visibleUnlocks,avgMood,traffic,MISSIONS,missionsFor,assignMission,PICKABLE,setPick,emptyHands,guestOf,addGuest,removeGuest,guestInput,ITEMS,hourOf,isDay,billsDue,occupied,openPitches,starsOf,SHOWS,PATIENCE} from './camping-engine.js';
+import {createCamping,stepCamping,loadCamping,manage,seasonOf,SEASONS,nightPrice,powerLoad,powerCap,tankCap,TIERS,TIER_ORDER,RENTAL_PITCH,renovateCost,resaleValue,freeRental,ownerCount,BASINS,BASIN_ORDER,guardedBasins,guardCount,waterIssue,WATER_TEXT,barCap,loungeCount,priceMul,demandMul,forecast,KINDS,pitchCount,STAR_RULES,STAR_NAMES,starsReady,INSPECT_FEE,INSPECT_LEN,visibleUnlocks,avgMood,traffic,MISSIONS,missionsFor,assignMission,PICKABLE,setPick,emptyHands,ITEMS,hourOf,isDay,billsDue,occupied,openPitches,starsOf,SHOWS,PATIENCE} from './camping-engine.js';
 import {createCampingScene} from './camping-scene.js';
 import * as ENG from './camping-engine.js';
-import {createRoom} from './room.js';
 import {pageId,keyOf,labelOf} from './instances.js';
 import {mountBizIdeas} from './ideas-ui.js';
 import {mountCompanies} from './companies.js';
@@ -25,11 +25,9 @@ import {money as fmtM,num as fmtN} from './money.js';
 const ID=pageId('camping'),KEY=keyOf(ID),FIRST=ID==='camping',$=id=>document.getElementById(id),phone=matchMedia('(max-width:600px)');
 let state;try{state=loadCamping(localStorage.getItem(KEY));}catch{state=createCamping();}
 const scene=createCampingScene($('arcade'),()=>state);
-// Network play (see room.js): everybody is in the same game and may go from one business to the other; same rights for all.
-const room=createRoom({game:'camping',E:ENG,get:()=>state,set:v=>{state=v;},scene,input:()=>input(),save:()=>save(),phone,refresh:()=>{teamKey=reviewKey='';renderPicks();for(const id of ['reviewspanel','teampanel'])$(id).hidden=true;scene.setShowMissions(false);}});
 mountCompanies(ID,$('dock'));
-const guest=()=>room.guest(),me=()=>room.me();
-const doEmpty=()=>{if(guest())room.send({t:'empty'});emptyHands(state,me());},doPick=(k,on)=>{if(guest())room.send({t:'pick',k,on});setPick(state,k,on,me());};
+const me=()=>state.player;
+const doEmpty=()=>{emptyHands(state,me());},doPick=(k,on)=>{setPick(state,k,on,me());};
 const keys=createKeys(),stick={x:0,z:0,active:false,ox:0,oy:0,id:null};
 addEventListener('keydown',e=>{const k=e.key.toLowerCase(),tag=document.activeElement?.tagName;if(/INPUT|TEXTAREA/.test(tag))return;if(k==='x'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&tag!=='SELECT')doEmpty();});
 const canvas=$('arcade'),base=$('stick'),knob=$('knob');
@@ -40,7 +38,7 @@ const end=e=>{if(e.pointerId!==stick.id)return;stick.active=false;stick.x=stick.
 let tap=null;canvas.addEventListener('pointerdown',e=>{tap={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};});
 canvas.addEventListener('pointerup',e=>{if(!tap||tap.id!==e.pointerId)return;const q=tap;tap=null;if(Math.hypot(e.clientX-q.x,e.clientY-q.y)>10||performance.now()-q.t>500)return;
  const id=scene.pickHelper(e.clientX,e.clientY),h=id==null?null:state.helpers.find(h=>h.id===id);if(!h){if(scene.comexAt(e.clientX,e.clientY)){if($('teampanel').hidden)$('team').click();COMEX.open();}return;}
- TEAM.robotMenu({x:e.clientX,y:e.clientY,title:h.name,sub:(ENG.workload(h)!=null?TEAM.loadText(ENG.workload(h)):''),missions:missionsFor(state,h),current:h.autoMode?'auto':h.loop,onpick:v=>{if(guest())room.send({t:'mission',id:h.id,loop:v});assignMission(state,h.id,v);teamKey='';if(!$('teampanel').hidden)renderTeam();}});});
+ TEAM.robotMenu({x:e.clientX,y:e.clientY,title:h.name,sub:(ENG.workload(h)!=null?TEAM.loadText(ENG.workload(h)):''),missions:missionsFor(state,h),current:h.autoMode?'auto':h.loop,onpick:v=>{assignMission(state,h.id,v);teamKey='';if(!$('teampanel').hidden)renderTeam();}});});
 // Screen directions turned into ground directions: the camera looks down from the front, turned by atan(6/15) to the right.
 const YAW=Math.atan2(6,15),CY=Math.cos(YAW),SY=Math.sin(YAW);
 function input(){const x=stick.x+keys.x(),z=stick.z+keys.z();return {x:x*CY+z*SY,z:-x*SY+z*CY};}
@@ -61,7 +59,7 @@ function hint(){const s=state,p=me(),u=visibleUnlocks(s),queue=s.campers.some(c=
  if(u.length&&s.money>=Math.min(...u.map(x=>x.price-(s.paid[x.key]??0))))return 'Restez une seconde sur une zone en pointillé pour l’acheter';return '';}
 // Team panel: hire and let go of robots, upgrade each one's speed and automation and give each a mission (same pieces as BurgerFront, see team-ui.js).
 // Rebuilt only when the team, the choices, the levels or what is affordable change.
-const hireDirect=(a,k,n)=>{if(guest())room.send({t:'manage',a,k,n});return ENG.manage(state,a,k,n);};
+const hireDirect=(a,k,n)=>{return ENG.manage(state,a,k,n);};
 const vitAt=(what,level)=>what==='vit'?k=>Math.round(ENG.UPG.vit.base*ENG.UPG.vit.growth**(level+k)):null;
 const speedRobots=S=>S.helpers.map(h=>({id:h.id,what:'vit',level:h.vit,priceAt:vitAt('vit',h.vit)}));
 let teamKey='';function renderTeam(){const S=state,kinds=['reception','shop','stage','worker'],can=p=>S.money>=p?1:0,aff=kinds.map(k=>can(ENG.hirePrice(S,k))+'/'+ENG.hireBlock(S,k)+ENG.hirePrice(S,k)).join();
@@ -72,7 +70,7 @@ let teamKey='';function renderTeam(){const S=state,kinds=['reception','shop','st
  {const idle=TEAM.idleBox(S,'camping',id=>hireDirect('fire','worker',id),after);if(idle)list.append(idle);}
  for(const k of ['reception','shop','stage'])if(S.posts[k]){const r=TEAM.row('🤖',ENG.HIRE.posts[k].label,'Tient son poste toute la journée');r.append(TEAM.fireBtn('Renvoyer '+ENG.HIRE.posts[k].label,()=>{hireDirect('fire',k);after();}));list.append(r);}
  for(const h of S.helpers){const r=TEAM.row('🤖',h.name);r.append(TEAM.badges(['⚡ Vitesse '+h.vit,TEAM.costTag('camping',h.paid)]));r.append(TEAM.loadBar(h.id));
-  r.append(TEAM.missionSelect(h.id,h.name,missionsFor(S,h),h.autoMode?'auto':h.loop,v=>{if(guest())room.send({t:'mission',id:h.id,loop:v});assignMission(state,h.id,v);after();}));
+  r.append(TEAM.missionSelect(h.id,h.name,missionsFor(S,h),h.autoMode?'auto':h.loop,v=>{assignMission(state,h.id,v);after();}));
   r.append(TEAM.upgradeBar([up('vit',h.id,'⚡','Vitesse',h.vit)]),TEAM.fireBtn('Renvoyer '+h.name+(h.paid?' (remboursé '+Math.round(h.paid*ENG.HIRE.refund)+' €)':''),()=>{hireDirect('fire','worker',h.id);after();}));list.append(r);}
  if(!list.children.length){const p=document.createElement('p');p.textContent='Personne pour l’instant : embauchez un robot de réception ci-dessous.';list.append(p);}
  const bar=$('hirebar');bar.textContent='';
@@ -93,9 +91,9 @@ const labels=()=>{$('gestion').textContent=phone.matches?'📊':'📊 Gestion';$
 $('hands').addEventListener('click',()=>{$('handspanel').hidden=!$('handspanel').hidden;$('teampanel').hidden=$('reviewspanel').hidden=$('gestionpanel').hidden=true;scene.setShowMissions(false);renderPicks();});$('handsclose').addEventListener('click',()=>$('handspanel').hidden=true);
 $('empty').addEventListener('click',doEmpty);$('pickall').addEventListener('click',()=>{doPick('all');renderPicks();});$('picknone').addEventListener('click',()=>{doPick('none');renderPicks();});
 labels();phone.addEventListener?.('change',labels);
-// Management panel: prices and seasons, bookings, classification. Every player may use it; a guest asks the host and applies the same
+// Management panel: prices and seasons, bookings, classification.
 // change to its copy at once.
-const direct=(a,k,n)=>{if(guest())room.send({t:'manage',a,k,n});return manage(state,a,k,n);};
+const direct=(a,k,n)=>{return manage(state,a,k,n);};
 let gTab='prices',gKey='';const GTABS=[['prices','💶 Tarifs'],['book','📅 Réserv.'],['aqua','🏊 Aqua'],['rent','🏠 Locatifs'],['res','🔌 Réseaux'],['stars','⭐ Étoiles']];
 const gel=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 function gbtn(label,fn,ok=true){const b=gel('button','',label);b.type='button';b.disabled=!ok;b.onclick=()=>{fn();gKey='';renderGestion();};return b;}
@@ -138,7 +136,7 @@ function renderGestion(){const s=state,P=s.pricing,key=JSON.stringify([gTab,P,s.
   body.append(grow('📋 Demander l’inspection',status,[gbtn(`${INSPECT_FEE} €`,()=>direct('classify'),I.state==='idle'&&s.day>=I.next&&s.money>=INSPECT_FEE&&ready>s.stars)]));
   for(let k=s.stars+1;k<=5;k++){body.append(gel('b','',`${STAR_NAMES[k-1]}`));for(const r of STAR_RULES.filter(r=>r.star===k)){const ok=r.ok(s);body.append(gel('div','rule '+(ok?'ok':'no'),`${ok?'✔':'○'} ${r.label}`));}}
   if(s.stars>=5)body.append(gel('p','','Cinq étoiles : le camping est classé au plus haut niveau. Bravo, directeur !'));}}
-$('gestion').addEventListener('click',()=>{$('gestionpanel').hidden=!$('gestionpanel').hidden;$('teampanel').hidden=$('handspanel').hidden=$('reviewspanel').hidden=$('multipanel').hidden=true;scene.setShowMissions(false);gKey='';renderGestion();});$('gestionclose').addEventListener('click',()=>$('gestionpanel').hidden=true);
+$('gestion').addEventListener('click',()=>{$('gestionpanel').hidden=!$('gestionpanel').hidden;$('teampanel').hidden=$('handspanel').hidden=$('reviewspanel').hidden=true;scene.setShowMissions(false);gKey='';renderGestion();});$('gestionclose').addEventListener('click',()=>$('gestionpanel').hidden=true);
 mountDiag({after:$('gestion'),read:()=>({...campingDiag(state,ENG),gov:state.gov?.cx,aid:state.aid}),onOpen:()=>scene.setShowMissions(false)});
 const COMEX=mountComex({panel:$('teampanel'),id:ID});
 const BILAN=mountBilan({chip:$('growth'),after:$('gestion'),id:ID,read:()=>state,onOpen:()=>scene.setShowMissions(false)});
@@ -151,14 +149,13 @@ let reviewKey='';function renderReviews(){const s=state,key=JSON.stringify(s.rev
  for(const r of s.reviews){const d=document.createElement('div');d.className='rev'+(r.stars<=2?' bad':'');const st=document.createElement('b');st.textContent='★'.repeat(r.stars)+'☆'.repeat(5-r.stars);const tx=document.createElement('span');tx.textContent='« '+r.text+' »';const w=document.createElement('small');w.textContent=` ${r.icon} ${r.who} · jour ${r.day}`;d.append(st,tx,document.createElement('br'),w);list.append(d);}}
 $('reviews').addEventListener('click',()=>{$('reviewspanel').hidden=!$('reviewspanel').hidden;$('teampanel').hidden=$('handspanel').hidden=$('gestionpanel').hidden=true;scene.setShowMissions(false);reviewKey='';renderReviews();});$('reviewsclose').addEventListener('click',()=>$('reviewspanel').hidden=true);
 let last=performance.now(),saveAt=0,hudAt=0,holdAt=0;
-const save=()=>{if(guest())return;try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}};
 function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;
- // A guest moves its own character and lets the copy of the host's game run on between two refreshes.
- room.frame(dt,now);if(now-holdAt>500){holdAt=now;syncMoney(state,ID);}
- scene.update(state.pace===0?0:dt);
+ play(state,dt,rate(),(s,d)=>stepCamping(s,d,input()));if(now-holdAt>500){holdAt=now;syncMoney(state,ID);}
+ scene.update(rate()?dt:0);
  if(now-hudAt>150){hudAt=now;COMEX.draw();const s=state;$('money').textContent=fmtM(s.money);$('cashwait').textContent=fmtM(s.piles[0]+s.piles[1]);$('pitches').textContent=occupied(s)+'/'+openPitches(s);
   $('traffic').textContent='×'+traffic(s).toFixed(1);$('rep').textContent='★ '+s.rep.toFixed(1);const m=avgMood(s);$('mood').textContent=m==null?'—':Math.round(m)+' %';const f=m==null?0:m/100;$('gauge').style.width=Math.round(f*100)+'%';$('gauge').style.background=f>.6?'#4fbf5a':f>.35?'#f0a830':'#e8483a';
-  $('lost').textContent=s.lost+(s.lost>1?' partis':' parti');$('hint').textContent=hintOf(s,hint());$('hint').hidden=!$('hint').textContent;$('team').hidden=false;hud2();if(room.net)room.renderMulti();if(!$('equippanel').hidden)renderEquip();if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();TEAM.updateLoads($('teamlist'),state.helpers.map(h=>({id:h.id,load:ENG.workload(h),note:h.loop==='rest'?'💤 en pause':h.charging?'🔋 en charge':'mesure en cours…'})));}if(!$('reviewspanel').hidden)renderReviews();if(!$('gestionpanel').hidden)renderGestion();}
+  $('lost').textContent=s.lost+(s.lost>1?' partis':' parti');$('hint').textContent=hintOf(s,hint());$('hint').hidden=!$('hint').textContent;$('team').hidden=false;hud2();if(!$('equippanel').hidden)renderEquip();if(!$('teampanel').hidden&&document.activeElement?.tagName!=='SELECT'){renderTeam();TEAM.updateLoads($('teamlist'),state.helpers.map(h=>({id:h.id,load:ENG.workload(h),note:h.loop==='rest'?'💤 en pause':h.charging?'🔋 en charge':'mesure en cours…'})));}if(!$('reviewspanel').hidden)renderReviews();if(!$('gestionpanel').hidden)renderGestion();}
  if(now-saveAt>3000){saveAt=now;save();}}
 // Clock, bills, current event and the report of the quarter or the year that just ended.
 function hud2(){const s=state,h=hourOf(s)%24,hh=Math.floor(h),mm=Math.floor((h-hh)*6)*10;$('clock').textContent=`${isDay(s)?(phone.matches?'':'🕐 '):'🌙 '}${hh}:${String(mm).padStart(2,'0')}`;$('day').textContent=`Épisode ${s.day} · ${SEASONS[seasonOf(s)].name.toLowerCase()}${isDay(s)?'':' · nuit'}`;document.querySelector('.brand small').textContent=`Camping du Paradis ${STAR_NAMES[s.stars-1]} · alpha`;
@@ -168,9 +165,7 @@ function hud2(){const s=state,h=hourOf(s)%24,hh=Math.floor(h),mm=Math.floor((h-h
 const fmt=v=>fmtM(v);void fmt;void starsOf;void PATIENCE;
 // Two taps to restart (no browser dialog, which embedded pages cannot show).
 const resetLabel=()=>phone.matches?'↺':'↺ Recommencer';$('reset').textContent=resetLabel();phone.addEventListener?.('change',()=>{if(!armed)$('reset').textContent=resetLabel();});
-let armed=0;$('reset').addEventListener('click',()=>{const b=$('reset');if(performance.now()-armed>3000){armed=performance.now();b.textContent=phone.matches?'Encore ?':'Touchez encore pour recommencer';setTimeout(()=>{if(performance.now()-armed>=2900){armed=0;b.textContent=resetLabel();}},3000);return;}armed=0;b.textContent=resetLabel();if(room.net){room.reset();return;}state=createCamping();scene.reset();try{localStorage.removeItem(KEY);}catch{}});
-$('multi').addEventListener('click',()=>{$('multipanel').hidden=!$('multipanel').hidden;$('teampanel').hidden=$('handspanel').hidden=$('reviewspanel').hidden=true;scene.setShowMissions(false);});$('multiclose').addEventListener('click',()=>$('multipanel').hidden=true);
-for(const id of ['gestion','reviews','hands','team'])$(id).addEventListener('click',()=>$('multipanel').hidden=true);
+let armed=0;$('reset').addEventListener('click',()=>{const b=$('reset');if(performance.now()-armed>3000){armed=performance.now();b.textContent=phone.matches?'Encore ?':'Touchez encore pour recommencer';setTimeout(()=>{if(performance.now()-armed>=2900){armed=0;b.textContent=resetLabel();}},3000);return;}armed=0;b.textContent=resetLabel();state=createCamping();scene.reset();try{localStorage.removeItem(KEY);}catch{}});
 addEventListener('pagehide',()=>{syncMoney(state,ID);save();leave(ID);});
-window.__camping={get state(){return state},get net(){return room.net},room,scene,step:(dt,i)=>stepCamping(state,dt,i)};
-if(FIRST)room.resume();else{$('multi').hidden=true;}startBackground(ID);if(!FIRST){document.title=labelOf(ID)+' — BusinessFront';const b=document.querySelector('.brand');if(b)b.firstChild.textContent=labelOf(ID).toUpperCase();}pace(frame);
+window.__camping={get state(){return state},scene,step:(dt,i)=>stepCamping(state,dt,i)};
+startBackground(ID);if(!FIRST){document.title=labelOf(ID)+' — BusinessFront';const b=document.querySelector('.brand');if(b)b.firstChild.textContent=labelOf(ID).toUpperCase();}pace(frame);

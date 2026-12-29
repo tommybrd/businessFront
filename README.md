@@ -36,6 +36,6 @@ npm run build
 npm run dev
 ```
 
-`npm run build` recopie Three.js et PeerJS dans `dist/vendor`. `scripts/publish.sh` met le site en ligne (branche `gh-pages`). L’historique du projet est dans `REPRISE.md`.
+`npm run build` recopie Three.js dans `dist/vendor`. `scripts/publish.sh` met le site en ligne (branche `gh-pages`). L’historique du projet est dans `REPRISE.md`.
 
-Licence MIT (voir `LICENSE`). Three.js et PeerJS gardent leur propre licence, dans `dist/vendor`.
+Licence MIT (voir `LICENSE`). Three.js garde sa propre licence, dans `dist/vendor`.
