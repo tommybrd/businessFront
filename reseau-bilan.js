@@ -1,5 +1,5 @@
-// The « Bilan » of a trade run as a network (reseau.html): the pilot business and all the sites together. Same three questions as in the games
-// (what is left, what it owns, where the cash went), plus one: which market earns the money. Pure: figures in, HTML text out.
+// The « Bilan » of a trade run as a network (reseau.html): the pilot business and all the sites together. Same two questions as in the games
+// (what is left, where the cash went), plus one: which market earns the money. Pure: figures in, HTML text out.
 import * as EX from './expand.js';
 import * as NET from './network.js';
 import {yearOf,MONTHS} from './finance.js';
@@ -18,9 +18,6 @@ export function marketRows(c,kind,note){const P=EX.parts(c,kind,note),out=[];EX.
 // The same, seen from the scale the trade has reached: its three markets, and everything it had before as one line (the home region for a
 // national trade, the home country for a worldwide one).
 export function areaRows(c,kind,note){const L=marketRows(c,kind,note),H=L.filter(m=>m.sc<c.scope),S=EX.SCALES[c.scope-1];return [...(H.length?[{id:'home',sc:c.scope-1,i:S.i,n:c.scope>2?'Votre pays':'Votre région',...Object.fromEntries(['sites','soon','rev','gain'].map(q=>[q,sum(H,q)]))}]:[]),...L.filter(m=>m.sc===c.scope)];}
-// What the trade owns: its sites at the price of opening them today, those under way, and the pilot's cash and equipment.
-export function assetsOf(c,kind,pilots){let sites=0,soon=0;for(const id of NET.IDS){const m=c.mk[id];sites+=m.own*EX.price(c,kind,id,'own');for(const q of m.q)soon+=q[2]*EX.price(c,kind,id,q[0]);}
- const S=q=>pilots.reduce((t,b)=>t+(b[q]??0),0),A={sites,soon,cash:S('cash')+S('tills'),robots:S('robots'),equip:S('equip'),bills:S('bills'),owed:S('owed')};A.all=sites+soon+A.cash+A.robots+A.equip;A.debt=A.bills+A.owed;A.own=A.all-A.debt;return A;}
 export function verdictOf(r,T){if(r.rev<1)return ['wait','Pas encore de ventes','Les comptes arrivent dès que le premier site ouvre.'];const left=Math.round(r.net/r.rev*100);if(r.net>=0)return ['','Rentable',`Sur 100 € encaissés, il reste ${left} € après toutes les charges et l’impôt.`];
  const [n,v]=[[`les charges des ${T.many}`,r.cost],[`${T.le} pilote`,r.homeCost],['les responsables de zone',r.pay],['les salaires du comex',r.cx],['les travaux et imprévus',r.work]].sort((a,b)=>b[1]-a[1])[0];return ['bad','En perte',`Pour 100 € encaissés, le réseau en dépense ${100-left}. Le plus gros poste : ${n}, ${pc(v/r.rev)} du chiffre d’affaires.`];}
 export const CSS=`#netpanel .bv{border-radius:12px;padding:9px 12px;margin:9px 0;font-weight:700;font-size:14px;background:#e6f5ea;color:#1c5e31}#netpanel .bv.bad{background:#fbe6e3;color:#8f1f14}#netpanel .bv.wait{background:#eef2f4;color:#26343f}#netpanel .bv b{display:block;font-size:16px}
@@ -32,7 +29,7 @@ export const CSS=`#netpanel .bv{border-radius:12px;padding:9px 12px;margin:9px 0
 #netpanel .bw{display:grid;gap:7px;margin:8px 0}#netpanel .bw div{display:grid;grid-template-columns:142px minmax(0,1fr) 78px;gap:8px;align-items:center;font-weight:700;font-size:13px}#netpanel .bw s{height:20px;position:relative;background:#eef2f4;border-radius:5px;text-decoration:none}#netpanel .bw s u{position:absolute;top:0;bottom:0;border-radius:5px}#netpanel .bw b{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:600px){#netpanel .bk{grid-template-columns:1fr 1fr}#netpanel .bw div{grid-template-columns:116px minmax(0,1fr) 72px}}`;
 const line=(a,v,share,cls='',sub='')=>`<div class="bl ${cls}${share==null?' two':''}"><span>${a}${sub?`<small>${sub}</small>`:''}</span><b${typeof v==='number'&&v<=-1?' class="down"':''}>${typeof v==='number'?fmt(Math.abs(v)>=1?v:0):v}</b>${share==null?'':`<i>${share}</i>`}</div>`;
-const TABS=[['res','Résultat'],['mk','Marchés'],['bil','Bilan'],['cash','Cash']];
+const TABS=[['res','Résultat'],['mk','Marchés'],['cash','Cash']];
 const seg=(L,cur,k)=>`<div class="seg">${L.map(([id,t])=>`<button type="button" data-${k}="${id}" aria-pressed="${id===cur}">${t}</button>`).join('')}</div>`;
 const VIEW={
  res({c,kind,note,pilots,T,per,part}){const M=monthsOf(c,pilots),n=per==='tri'?3:MONTHS,r=resultOf(c,kind,note,pilots,n),pace=resultOf({...c,bk:[]},kind,note,pilots).net,put=(a,v,cls='',sub='')=>line(a,v,pc((cls==='t'?v:Math.abs(v))/r.rev),cls,sub);let h='';
@@ -46,15 +43,12 @@ const VIEW={
   h+=`<div class="bl m h"><span></span><i>Encaissé</i><i>Bénéfice</i></div>`+row(`⭐ ${T.one[0].toUpperCase()+T.one.slice(1)} pilote`,H.home,H.home-H.homeCost-H.boss);
   h+=L.map(m=>row(`${m.i} ${m.n}`,m.sites?m.rev:null,m.sites?m.gain:null,m.sites?`${num(m.sites)} ${m.sites>1?T.many:T.one}${m.soon?` · ${num(m.soon)} en construction`:''}`:m.soon?`${num(m.soon)} en construction`:`${T.aucun} ici`)).join('');
   const cx=EX.parts(c,kind,note).cx;if(cx>=1)h+=row('👔 Salaires du comex',null,-cx,'pour tout le réseau');return h+row('Total',sum(L,'rev')+H.home,sum(L,'gain')-cx+H.home-H.homeCost-H.boss,'','t');},
- bil({c,kind,pilots,T,value,part}){const A=assetsOf(c,kind,pilots),rest=A.own*(1-part);let h='<h3>Ce que le réseau possède</h3>'+line(`${T.many[0].toUpperCase()+T.many.slice(1)} ouvert${T.fem?'e':''}s, à vous`,A.sites,null,'','au prix pour les ouvrir aujourd’hui');if(A.soon>=1)h+=line('Chantiers en cours',A.soon);
-  h+=line('Caisse',A.cash,null,'',`${T.le} pilote et tout le réseau`)+line(`Robots ${T.du} pilote`,A.robots)+line('Ses machines et aménagements',A.equip)+line('Total',A.all,null,'t');h+='<h3>À qui c’est</h3>'+(A.bills>=1?line(`Factures à payer ${T.du} pilote`,A.bills):'')+(A.owed>=1?line('Reste à payer',A.owed,null,'','retiré dès qu’il y a de l’argent'):'')+(rest>=1?line('Aux autres actionnaires',rest):'')+line('À votre groupe',A.own-Math.max(0,rest),null,'t');
-  return h+`<p>Les ${T.many} en franchise appartiennent aux franchisés. Les emprunts du groupe sont au QG, dans 🏦 Banque.</p>`+'<h3>À savoir aussi</h3>'+line('Valeur de l’ensemble',value,null,'',`Prix estimé si vous vendiez ${T.le} pilote et tout le réseau`);},
  cash({c,pilots,T,money}){const L=(c.bk??[]).slice(c.hqN??0),A={cash:pilots.reduce((t,b)=>t+b.cash,0),tills:pilots.reduce((t,b)=>t+b.tills,0)};let h='';
   if(!L.length)h+=c.hqN?'<p>Le bénéfice du réseau reste maintenant dans la caisse de l’entreprise, il ne part plus au QG. Le suivi commence à la fin du mois en cours.</p>':'<p>Le jeu note maintenant, mois par mois, ce que le réseau rapporte et ce que vous y remettez. Le premier mois s’affichera bientôt.</p>';
   else{const net=sum(L,'net'),inv=sum(L,'inv'),end=net-inv,S=[['Bénéfice du réseau',0,net,net>=0?'#2f9e4f':'#d8432f']];if(inv>=1)S.push(['Ouvertures et décisions',net,-inv,'#2b6fd6']);S.push([end>=0?'Resté en caisse':'Pris dans la caisse',0,end,end>=0?'#26343f':'#b3271a']);
    const lo=Math.min(0,...S.map(s=>Math.min(s[1],s[1]+s[2]))),hi=Math.max(1,...S.map(s=>Math.max(s[1],s[1]+s[2]))),w=v=>(v-lo)/(hi-lo)*100;h+=`<h3>Où est passé l’argent, sur ${L.length>1?L.length+' mois':'le dernier mois'}</h3><div class="bw">${S.map(([t,f,v,k])=>`<div><span>${t}</span><s><u style="left:${w(Math.min(f,f+v))}%;width:max(3px,${Math.abs(v)/(hi-lo)*100}%);background:${k}"></u></s><b>${fmt(v)}</b></div>`).join('')}</div>`;
    h+=`<p>${end>=0?inv>=1?`Sur 100 € gagnés, vous en avez remis ${Math.round(100*inv/Math.max(1,net))} dans le réseau. Le reste est allé en caisse.`:'Tout est allé en caisse : vous n’avez rien remis dans le réseau.':'Vous avez mis plus d’argent dans le réseau qu’il n’en a gagné : c’est normal quand on ouvre beaucoup.'}</p>`;if(L.length<MONTHS)h+='<p>Ce suivi se remplit mois après mois, jusqu’à 12.</p>';}
   if(c.sp>=1)h+=line('Dépensé ce mois-ci dans le réseau',-c.sp);h+=line('En caisse',money,null,'',`une seule caisse pour ${T.le} pilote et tout le réseau`)+(A.tills>=1?line('À ramasser (tiroirs, coffre)',A.tills):'');return h+(c.paid>=1?line('Gagné par le réseau depuis sa création',c.paid):'')+'<p>Pour envoyer de l’argent au QG ou en recevoir : 🏛️ QG, 🏦 Banque.</p>';}};
-// `x`: {c,kind,note,pilots,money,value,part}, and what the player chose: tab, per.
+// `x`: {c,kind,note,pilots,money,part}, and what the player chose: tab, per.
 export function bilanHtml(x){const T=NET.words(x.kind),r=resultOf(x.c,x.kind,x.note,x.pilots),[cls,t,s]=verdictOf(r,T),g=growthOf(monthsOf(x.c,x.pilots)),k=(a,v,q='')=>`<div><small>${a}</small><b class="${q}">${v}</b></div>`;
  return `<div class="bv ${cls}"><b>${t}</b>${s}</div><div class="bk">${k('Ventes / an',fmt(r.rev))}${k('Résultat net / an',fmt(r.net),r.net<0?'down':'up')}${k('Marge nette',pc(r.net/r.rev))}${k('Croissance CA',g==null?'à venir':`${g<0?'▼':'▲'} ${pc(Math.abs(g))}`,g==null?'':g<0?'down':'up')}</div>${seg(TABS,x.tab,'btab')}${VIEW[x.tab]({...x,T})}`;}
