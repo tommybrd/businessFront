@@ -4,7 +4,7 @@
 // Drawing only: nothing here decides anything. On a machine that cannot follow, the picture gets simpler by itself (`level`).
 import * as THREE from 'three';
 import {rate,LIVE} from './pace.js';
-import {createStage} from './core/stage.js';
+import {createStage} from './stage.js';
 const KEY='marketfront-image-v1',VS='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const AO=`varying vec2 v;uniform sampler2D tDepth;uniform vec4 uView;uniform vec2 uZ,uPx;uniform float uN;
 vec3 at(vec2 p){return vec3((p-.5)*uView.xy,-(uZ.x+texture2D(tDepth,p).x*(uZ.y-uZ.x)));}
@@ -42,11 +42,11 @@ export function cinema(renderer,main){if(!renderer.capabilities?.isWebGL2||!rend
   const k=Math.min(1,1.25/renderer.getPixelRatio());ao=new THREE.WebGLRenderTarget(Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k)),{type:THREE.UnsignedByteType,depthBuffer:false});return L;}
  // A machine that needs more than about 1/28 s per picture for a while gets a simpler one, and keeps it next time.
  function pace(){const now=performance.now(),d=now-last;last=now;if(document.hidden||d>120||d<=0||rate()<LIVE)return;seen++;slow+=((d>36?1:0)-slow)*.02;if(seen>150&&slow>.7&&level>0){level--;seen=0;slow=0;free();try{localStorage.setItem(KEY,String(level));}catch{}}}
- // What the scene describes, grouped (core/stage.js): the world on one side, the labels drawn on top on the other.
+ // What the scene describes, grouped (stage.js): the world on one side, the labels drawn on top on the other.
  const stage=main.userData.stage=createStage(main);let was='',skipped=0;
  // A picture identical to the one on screen is not drawn at all: nothing moved, same view, no label rewritten.
  const same=camera=>{let k=camera.position.toArray().join()+camera.quaternion.toArray().join()+camera.top+camera.left+camera.zoom+level+'|'+renderer.domElement.width+'x'+renderer.domElement.height;let n=0;for(const s of [stage.main,stage.labels])for(const o of s.children){const m=o.material;if(o.isLight)n+=o.intensity;else if(m&&!o.isBatchedMesh)n+=(m.map?.version??0)+(m.opacity??0)*7+(m.emissiveIntensity??0)*3+(m.color?m.color.r+m.color.g*2+m.color.b*3:0)+(o.instanceMatrix?.version??0)+(o.instanceColor?.version??0)+(o.count??0)*.01+m.version;}k+='|'+n;const r=k===was;was=k;return r;};
- renderer.render=(scene,camera)=>{if(scene!==main||!camera.isOrthographicCamera)return plain(scene,camera);pace();const map=renderer.shadowMap,every=map.autoUpdate;const moved=stage.sync();if(same(camera)&&!moved){skipped++;return;}
+ renderer.render=(scene,camera)=>{if(scene!==main||!camera.isOrthographicCamera)return plain(scene,camera);if(document.hidden)return;pace();const map=renderer.shadowMap,every=map.autoUpdate;const moved=stage.sync();if(same(camera)&&!moved){skipped++;return;}
   if(rate()>=LIVE&&turn++%2)map.autoUpdate=false;const world=stage.main,over=()=>{const clear=renderer.autoClear;renderer.autoClear=false;plain(stage.labels,camera);renderer.autoClear=clear;};try{if(level===0){plain(world,camera);return over();}
   const L=targets();renderer.setRenderTarget(shot);plain(world,camera);
   px.set(1/shot.width,1/shot.height);px2.set(1/ao.width,1/ao.height);view.set((camera.right-camera.left)/camera.zoom,(camera.top-camera.bottom)/camera.zoom,0,0);zz.set(camera.near,camera.far);

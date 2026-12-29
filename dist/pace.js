@@ -15,4 +15,7 @@ export const due=(gap,r)=>gap>=1000/r-4;
 if(typeof Node!=='undefined'){const D=Object.getOwnPropertyDescriptor(Node.prototype,'textContent');Object.defineProperty(Node.prototype,'textContent',{...D,set(v){const a=this.firstChild;if(a&&a===this.lastChild&&a.nodeType===3&&a.data===String(v))return;D.set.call(this,v);}});}
 export function pace(frame){if(!pace.on){pace.on=true;const on=(t,f)=>addEventListener(t,e=>{f(e);touched=now();},{capture:true,passive:true}),free=()=>{held.clear();down=false;};
   on('keydown',e=>held.add(e.code));on('keyup',e=>{if(e.key==='Meta')held.clear();held.delete(e.code);});on('pointerdown',()=>{down=true;});on('pointerup',()=>{down=false;});on('pointercancel',()=>{down=false;});on('wheel',()=>{});on('resize',()=>{});on('focus',()=>{});addEventListener('blur',free);document.addEventListener('visibilitychange',free);}
- let last=-1e9;const step=t=>{requestAnimationFrame(step);if(!due(t-last,rate()))return;last=t;frame(t);};requestAnimationFrame(step);}
+ let last=-1e9;const step=t=>{requestAnimationFrame(step);if(!due(t-last,rate()))return;last=t;at=t;frame(t);};requestAnimationFrame(step);run=frame;}
+// A hidden tab is given no picture to draw: `beat`, called once a second by the separate thread (background.js), lets the time go by instead, in
+// steps the games accept and without drawing (render.js).
+let run=null,at=0;export function beat(t=now()){if(!run||!document.hidden)return;if(t-at>5000)at=t-1000;while(at+100<=t){at+=100;run(at);}}
