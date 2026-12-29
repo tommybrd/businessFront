@@ -1,4 +1,4 @@
-// MarketFront — the other businesses keep running while you are somewhere else on the site (dist/background.js).
+// BusinessFront — the other businesses keep running while you are somewhere else on the site (dist/background.js).
 let seed = 3; Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const store = new Map(); globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
 globalThis.addEventListener = () => {};

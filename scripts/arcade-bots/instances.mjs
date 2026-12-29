@@ -1,4 +1,4 @@
-// MarketFront — several businesses of the same kind (dist/instances.js): ids and saves, founding a second camping, the HQ that grows,
+// BusinessFront — several businesses of the same kind (dist/instances.js): ids and saves, founding a second camping, the HQ that grows,
 // money, background play, purchasing, valuation and M&A by business. Played with a fake browser storage.
 // Usage: node scripts/arcade-bots/instances.mjs
 const store = new Map();

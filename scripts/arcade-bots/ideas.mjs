@@ -1,4 +1,4 @@
-// MarketFront — ideas sent from the game (dist/ideas.js): recap, issue, prefilled link, waiting list. No request ever leaves this test.
+// BusinessFront — ideas sent from the game (dist/ideas.js): recap, issue, prefilled link, waiting list. No request ever leaves this test.
 // Usage: node scripts/arcade-bots/ideas.mjs
 const store = new Map(), st = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
 globalThis.localStorage = st; globalThis.addEventListener ??= () => {};

@@ -1,4 +1,4 @@
-// MarketFront — the two desk businesses (SaaSFront and TubeFront) and their shared rules (dist/biz-core.js): a director who works by standing on a
+// BusinessFront — the two desk businesses (SaaSFront and TubeFront) and their shared rules (dist/biz-core.js): a director who works by standing on a
 // station, robots with a speed level, an automation level and a workload gauge, upgrades, saves and the economy staying sane over long runs.
 // Usage: node scripts/arcade-bots/desk.mjs
 let seed = 11; Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);

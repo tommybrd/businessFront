@@ -1,4 +1,4 @@
-// MarketFront — raw materials (dist/market.js): announced shortages, promotions, reserves at the HQ, blocked prices, what they change in the
+// BusinessFront — raw materials (dist/market.js): announced shortages, promotions, reserves at the HQ, blocked prices, what they change in the
 // accounts, and the decisions of the « Piloter » panel (dist/pilot.js). Usage: node scripts/arcade-bots/market.mjs
 const store = new Map();
 globalThis.localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };

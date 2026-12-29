@@ -1,4 +1,4 @@
-// MarketFront — the player's own wealth (dist/wealth.js, holding.js): investments, flats to let, way of life, goals, bills, long play.
+// BusinessFront — the player's own wealth (dist/wealth.js, holding.js): investments, flats to let, way of life, goals, bills, long play.
 // Usage: node scripts/arcade-bots/wealth.mjs
 const store = new Map();
 globalThis.localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };

@@ -37,7 +37,7 @@ export function createHqScene(canvas,getState,getInfo){
   box(hall,w+1,.5,.5,(L.x0+L.x1)/2,.25,L.z1+.1,'#7d8e99');for(const [a,b] of [[L.z0,-4.6],[-1.6,L.z1]])box(hall,.5,.5,b-a,L.x0-.2,.25,(a+b)/2,'#7d8e99');box(hall,.5,.5,d,L.x1+.2,.25,(L.z0+L.z1)/2,'#7d8e99');}
  {buildHall(lobbyOf(getState()));{const Y=new THREE.Mesh(new THREE.PlaneGeometry(320,260),ground('#8d9294','concrete'));Y.rotation.x=-Math.PI/2;Y.position.y=-.18;Y.receiveShadow=true;scene.add(Y);}
   const rug=new THREE.Mesh(new THREE.PlaneGeometry(7,7),ground('#2f4a6b','carpet'));rug.rotation.x=-Math.PI/2;rug.position.set(CONSOLE.x,.02,CONSOLE.z);rug.receiveShadow=true;scene.add(rug);
-  const logo=sign(7,1.2);logo.userData.set('🏛️ MARKETFRONT','Siège du groupe',{bg:'#ffffff00',fg:'#7d8e99',subfg:'#9aa8b1'});logo.position.set(0,.05,6.6);logo.material.depthTest=true;scene.add(logo);
+  const logo=sign(7,1.2);logo.userData.set('🏛️ BUSINESSFRONT','Siège du groupe',{bg:'#ffffff00',fg:'#7d8e99',subfg:'#9aa8b1'});logo.position.set(0,.05,6.6);logo.material.depthTest=true;scene.add(logo);
   for(const px of [-12.8,-9,5.2,16.4]){plant(fixed,px,7.6,mat,1.6);}
   for(const [px,pz] of [[-6,-5.6],[6,-5.6]]){box(fixed,1.3,.45,.7,px,.22,pz,'#9aa8b1');box(fixed,1.3,.5,.18,px,.65,pz-.3,'#9aa8b1');}}
  // ---- Rooms: one group per slot, rebuilt when the building changes ----

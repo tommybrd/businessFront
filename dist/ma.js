@@ -1,4 +1,4 @@
-// MarketFront — mergers and acquisitions, kept at the HQ. Pure rules, no storage and no DOM (holding.js stores the record `m` and the
+// BusinessFront — mergers and acquisitions, kept at the HQ. Pure rules, no storage and no DOM (holding.js stores the record `m` and the
 // money; hq-ma.js draws it), so it can be played in Node.
 //  - Valuation: what a business is worth = its cash + half of what its robots cost + a multiple of its recent profit (sector, growth,
 //    reputation), minus its unpaid bills, never below what its business is worth on paper (`floor`).

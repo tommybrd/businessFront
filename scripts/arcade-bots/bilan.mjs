@@ -1,4 +1,4 @@
-// MarketFront — the « Bilan » of each business: price paid for its equipment, the monthly cash book (always balanced), the verdict.
+// BusinessFront — the « Bilan » of each business: price paid for its equipment, the monthly cash book (always balanced), the verdict.
 // Played with a fake browser storage. Usage: node scripts/arcade-bots/bilan.mjs
 const store = new Map();
 globalThis.localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };

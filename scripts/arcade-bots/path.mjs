@@ -1,4 +1,4 @@
-// MarketFront — the trajectory of each business: pace, offer, money raised, crises (dist/path.js + holding.js).
+// BusinessFront — the trajectory of each business: pace, offer, money raised, crises (dist/path.js + holding.js).
 // Usage: node scripts/arcade-bots/path.mjs
 const store = new Map();
 globalThis.localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };

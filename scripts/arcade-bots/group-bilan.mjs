@@ -1,4 +1,4 @@
-// MarketFront — the consolidated accounts of the group (dist/group-bilan.js) and the cash book of the HQ: the lines add up, both sides of the
+// BusinessFront — the consolidated accounts of the group (dist/group-bilan.js) and the cash book of the HQ: the lines add up, both sides of the
 // balance are equal, transfers inside the group are not counted, the treasury is explained to the dollar.
 // Usage: node scripts/arcade-bots/group-bilan.mjs
 const store = new Map(); globalThis.localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };

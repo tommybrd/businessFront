@@ -1,4 +1,4 @@
-// Network play of the MarketFront games, shared by BurgerFront and CampingFront. One room is one game of the host's browser, with
+// Network play of the BusinessFront games, shared by BurgerFront and CampingFront. One room is one game of the host's browser, with
 // all of the host's businesses in it: every player (host included) is in one business at a time and may walk to the other one,
 // and everybody has the same rights. A business is its own page, so changing business reloads the page; the room is remembered
 // for the tab (sessionStorage) and each side comes back by itself: the host reopens the same code, the guests reconnect to it.

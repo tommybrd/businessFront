@@ -1,4 +1,4 @@
-// MarketFront — the businesses with a gameplay of their own (HotelFront…): a player who walks to the jobs, takes the decisions of the trade
+// BusinessFront — the businesses with a gameplay of their own (HotelFront…): a player who walks to the jobs, takes the decisions of the trade
 // and buys levels. Checks the first minutes by hand, growth over weeks, what goes wrong when nobody works, the ceilings, saves (and those of the
 // first version, refunded), the background runner, the accounts, and that every order offered by a panel or a card is understood.
 // Usage: node scripts/arcade-bots/trades.mjs [kind]

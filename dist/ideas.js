@@ -6,7 +6,7 @@
 export const REPO='tommybrd/businessFront',API=`https://api.github.com/repos/${REPO}/issues`,LIST=`https://github.com/${REPO}/issues`;
 export const KEYS={key:'marketfront-ideas-key-v1',queue:'marketfront-ideas-queue-v1',draft:'marketfront-ideas-draft-v1',plain:'marketfront-ideas-plain-v1'};
 export const TYPES={idee:{i:'💡',n:'Idée',label:'idée',ex:'Ex. : pouvoir vendre des glaces l’été'},bug:{i:'🐞',n:'Bug',label:'bug',ex:'Ex. : le four 3 ne s’arrête plus'},reglage:{i:'🎚️',n:'Réglage',label:'réglage',ex:'Ex. : cette machine coûte trop cher'}};
-export const KEY_URL=`https://github.com/settings/personal-access-tokens/new?name=MarketFront+idees&description=Envoyer+des+issues+depuis+le+jeu&target_name=${REPO.split('/')[0]}&expires_in=365&issues=write`;
+export const KEY_URL=`https://github.com/settings/personal-access-tokens/new?name=BusinessFront+idees&description=Envoyer+des+issues+depuis+le+jeu&target_name=${REPO.split('/')[0]}&expires_in=365&issues=write`;
 export const MAX_TEXT=6000,MAX_BODY=60000,MAX_LINK=7400;
 // Only the narrow kind of key is accepted: a classic one would open every repository of the account.
 export const goodKey=k=>/^github_pat_[A-Za-z0-9_]{40,255}$/.test(String(k??'').trim());

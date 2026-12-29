@@ -1,4 +1,4 @@
-// MarketFront — the holding (dist/holding.js) and the group's bank (dist/bank.js), played with a fake browser storage.
+// BusinessFront — the holding (dist/holding.js) and the group's bank (dist/bank.js), played with a fake browser storage.
 // The HQ has its own treasury, every business keeps its own cash, and money only moves through transfers decided at the HQ.
 // Usage: node scripts/arcade-bots/holding.mjs
 const store = new Map();

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Maquette Rivaux MarketFront</title>
+<title>Maquette Rivaux BusinessFront</title>
 <meta name="claude:search" content="Maquette interactive d’un jeu de gestion d’entreprises : des concurrents cassent leurs prix, ouvrent des magasins et font de la publicité ; on répond ou on les rachète, avec la part de marché de chaque métier. Vue du siège en 3D et d’un restaurant de burgers. Chiffres d’exemple. Autres noms : prototype, tycoon, concurrence.">
 <style>
 :root{color-scheme:light}*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -96,7 +96,7 @@ function draw(){const L=todo(),x=loss(),a=document.activeElement?.dataset?.a,y=$
  const weak=Object.values(B).flatMap(b=>b.riv).filter(r=>r.f<35).length;
  $('pins').innerHTML=(hq?[[tall?[4.6,29.6]:[19,34.8],'amber sign','🧾 Direction des achats<small>Factures · fournisseurs</small>'],[tall?null:[56.3,10.8],'room '+(h&&!h.ans?'red':''),`🏨 HotelFront<small>${h?(h.ans?'⚔️ Réponse en place':'⚔️ Hôtel Bellevue vous attaque'):'Jour '+(9+S.d)}</small>`]]
   :gr?[[tall?[37,79]:[38,90.5],on?(g.ans?'amber':'red'):'amber',`⚔️ Grill Express : burger à 7,20 $<small>${on?(g.ans?'vous répondez · ':'des clients partent · ')+when(g).toLowerCase():when(g).toLowerCase()+', pendant 4 jours'}</small>`]]:[]).filter(p=>p[0]).map(([q,c,t])=>`<div class="pin ${c}" style="left:${q[0]}%;top:${q[1]}%">${t}</div>`).join('');
- $('brand').innerHTML=hq?'🏛️ MARKETFRONT<small>Le QG du groupe</small>':'🍔 BURGERFRONT<small>MarketFront</small>';
+ $('brand').innerHTML=hq?'🏛️ BUSINESSFRONT<small>Le QG du groupe</small>':'🍔 BURGERFRONT<small>BusinessFront</small>';
  $('hud').innerHTML=(hq?[['Trésorerie',usd(S.cash)],['Bénéfice / an',usd(net)],['Jour',14+S.d]]:[['Caisse',usd(B.burger.cash)],['Jour',14+S.d],['⭐ Avis','3,9 ★'],['Clients / jour',nf(182*(1-(on?.24*(g.ans?.k??1)*fid():0)))]]).map(([t,v])=>`<div class="chip"><small>${t}</small>${v}</div>`).join('');
  $('panel').hidden=!S.open;$('gest').hidden=!S.gest;
  $('tabs').innerHTML=TABS.map(([k,i,t])=>`<button role="tab" data-a="tab:${k}" aria-selected="${S.tab===k}"><i>${i}</i>${t}${k==='todo'&&L.length?`<u>${L.length}</u>`:''}</button>`).join('');

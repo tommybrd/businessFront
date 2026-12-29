@@ -4,9 +4,9 @@ Document de passation rédigé le 11 novembre 2026 pour reprendre le projet dans
 
 > **Mise à jour du 11 novembre 2026 (nouvelle session).** L'ancien dossier de travail (`~/Documents/Codex/2026-10-04/li/work`) n'existe pas sur ce Mac. Le dépôt a été recloné depuis GitHub dans `/Users/tommy.bourdin/claude/businessfront` (branche locale `main` qui suit `github/flux-arcade`, même commit `49bf9da`). Ce qui n'était pas suivi par Git n'a pas été récupéré : les scripts `scripts/arcade-bots/` (roadmap, mp, diag, bench) et les prototypes `dist/ville.html`, `dist/city*.js`, `dist/proto-chaines.html`. Ce fichier a été recréé à partir du texte de passation.
 
-> **Marque (11 novembre) :** la marque est **MarketFront**, jamais « Flux ». Les jeux s'appellent **BurgerFront** (dist/arcade*, anciennement « Flux Arcade ») et **CampingFront** (dist/camping*, in-game : Camping du Paradis). Les clés de sauvegarde `flux-arcade-v1` / `flux-camping-v1` et les préfixes de salle `flux-arcade-` / `flux-camping-` gardent l'ancien nom pour ne pas casser les parties. Les noms de fichiers et de commits plus bas utilisent encore « Flux Arcade » : lire BurgerFront.
+> **Marque (11 novembre) :** la marque est **BusinessFront** (appelée MarketFront jusqu’au 29 décembre 2026), jamais « Flux ». Les clés de sauvegarde `marketfront-*` gardent l’ancien nom pour ne pas perdre les parties. Les jeux s'appellent **BurgerFront** (dist/arcade*, anciennement « Flux Arcade ») et **CampingFront** (dist/camping*, in-game : Camping du Paradis). Les clés de sauvegarde `flux-arcade-v1` / `flux-camping-v1` et les préfixes de salle `flux-arcade-` / `flux-camping-` gardent l'ancien nom pour ne pas casser les parties. Les noms de fichiers et de commits plus bas utilisent encore « Flux Arcade » : lire BurgerFront.
 
-> **QG MarketFront (12 décembre 2026).** Nouvelle page `dist/hq.html` (+ `hq.js`, `hq-engine.js`, `hq-scene.js`) : un hall 3D où le joueur marche ; une pièce par entreprise du catalogue `COMPANIES` (companies.js, champ `cost` = prix de fondation, 0 pour la première), les pièces restantes sont des terrains libres. Marcher sur la porte d'une entreprise ouverte (1,4 s ou bouton) y mène ; un chantier se fonde avec le compte du groupe (`foundCompany`, `holding.spend`). Les joueurs qui ont déjà une sauvegarde d'une entreprise en possèdent la pièce. Retour : bouton « 🏛️ QG » du dock de chaque jeu (`companies.js`, lien `hq.html?from=<id>`, on réapparaît devant la porte). Console de la salle de contrôle (4 niveaux achetés avec le compte du groupe : historique, alertes, prévisions, détails) ; l'historique du groupe est écrit par `holding.js` (`hist`, un point toutes les 30 s, 240 max) avec `netWorth()`/`wealthOf()`. État du QG : `marketfront-hq-v1`. Test : `scripts/arcade-bots/hq.mjs`. Ajouter une entreprise = une ligne dans `COMPANIES` (4 pièces au plan, `SLOTS`). Depuis le 12 décembre, la page d'accueil du site public (`index.html` de gh-pages) est le QG : `publish.sh` y copie `dist/hq.html` (avant : arcade.html). Le QG est solo (une partie à plusieurs en cours reprend en retournant dans une entreprise).
+> **QG BusinessFront (12 décembre 2026).** Nouvelle page `dist/hq.html` (+ `hq.js`, `hq-engine.js`, `hq-scene.js`) : un hall 3D où le joueur marche ; une pièce par entreprise du catalogue `COMPANIES` (companies.js, champ `cost` = prix de fondation, 0 pour la première), les pièces restantes sont des terrains libres. Marcher sur la porte d'une entreprise ouverte (1,4 s ou bouton) y mène ; un chantier se fonde avec le compte du groupe (`foundCompany`, `holding.spend`). Les joueurs qui ont déjà une sauvegarde d'une entreprise en possèdent la pièce. Retour : bouton « 🏛️ QG » du dock de chaque jeu (`companies.js`, lien `hq.html?from=<id>`, on réapparaît devant la porte). Console de la salle de contrôle (4 niveaux achetés avec le compte du groupe : historique, alertes, prévisions, détails) ; l'historique du groupe est écrit par `holding.js` (`hist`, un point toutes les 30 s, 240 max) avec `netWorth()`/`wealthOf()`. État du QG : `marketfront-hq-v1`. Test : `scripts/arcade-bots/hq.mjs`. Ajouter une entreprise = une ligne dans `COMPANIES` (4 pièces au plan, `SLOTS`). Depuis le 12 décembre, la page d'accueil du site public (`index.html` de gh-pages) est le QG : `publish.sh` y copie `dist/hq.html` (avant : arcade.html). Le QG est solo (une partie à plusieurs en cours reprend en retournant dans une entreprise).
 
 > **Équipe 100 % robots (12 décembre 2026).** Plus d'employés humains dans BurgerFront ni dans CampingFront : tout le personnel est un robot (`h.robot='robot'`) qui a ses propres niveaux : **vitesse** `vit` (0–8 : plus rapide, plus chargé, batterie plus grande) et **automatisation** `auto` (BurgerFront 1–3 : trajet seul → chaîne entière → « Autonome » qui choisit la chaîne où l'on manque ; CampingFront 1–2 : poste donné → « Autonome » qui change de poste toutes les 25 s). API moteur : `manage(s,'upgrade','vit'|'auto',id)` (+ `'cashier'` pour la vitesse d'un robot caisse dans BurgerFront), `upgradePrice`, `upgradeBlock`, `UPG`, `AUTO_NAMES`, mission `auto` (`AUTO_MISSION`, `h.autoMode`). Le niveau global « Robots » (`robotLvl`) est supprimé ; les anciennes sauvegardes sont converties dans `fill()` / chargement (ancien employé → robot automatisation 2 en BurgerFront, 1 en camping ; ancien robot → vitesse = ancien niveau). Panneau Équipe commun : `dist/team-ui.js`. Les robots grossissent avec la vitesse, une bande dorée = automatisation 2, cyan = 3.
 
@@ -51,7 +51,7 @@ Document de passation rédigé le 11 novembre 2026 pour reprendre le projet dans
 > - **Rachats** : un concurrent peut être fusionné dans l'entreprise de son métier qu'on choisit (`maBuyDeal(id, cible)`), ou gardé à part sous son nom, dans un bureau libre.
 > - Tests : `scripts/arcade-bots/instances.mjs`.
 
-Le dépôt s'appelle `businessfront` sur GitHub et `market-front` dans `package.json`. Le jeu sur lequel on travaille est **Flux Arcade**.
+Le dépôt s'appelle `businessfront` sur GitHub et `business-front` dans `package.json`. Le jeu sur lequel on travaille est **Flux Arcade**.
 
 ## 1. En deux phrases
 
@@ -240,7 +240,7 @@ Message à donner à Claude :
 
 ## 11. Revue du code du 14 novembre
 
-Mesuré ce jour-là (voir aussi les 30 idées ajoutées à la page d'idées, catégories « Camping · … », « Groupe MarketFront », « Technique ») :
+Mesuré ce jour-là (voir aussi les 30 idées ajoutées à la page d'idées, catégories « Camping · … », « Groupe BusinessFront », « Technique ») :
 
 - Code actif : 267 Ko pour les deux jeux, hors Three.js. Moteurs purs et rapides (8 jours de camping complet simulés en 0,2 s).
 - Lignes très longues (jusqu'à 1 160 caractères dans `arcade.js`) : diffs Git illisibles.
@@ -254,7 +254,7 @@ Mesuré ce jour-là (voir aussi les 30 idées ajoutées à la page d'idées, cat
 
 ## Feuille de route « go » terminée (14/11/2026)
 - Décor fixe fusionné (`dist/static-bake.js`, `bakeGroup`) dans camping-scene et arcade-scene.
-- Groupe MarketFront : compte partagé (`holding.js`) + échanges lus dans l'autre sauvegarde (`groupReport`, `s.syn`) :
+- Groupe BusinessFront : compte partagé (`holding.js`) + échanges lus dans l'autre sauvegarde (`groupReport`, `s.syn`) :
   camping ≥3★ → affluence BurgerFront (+5 %/étoile au-dessus de 2), BurgerFront jour ≥3 → repas du resto camping (+3 %/jour, max +25 %).
 - Non testé : 2 appareils réels en réseau ; la boucle de jeu ne tourne pas dans le panneau navigateur masqué (rAF).
 - Restent les idées marquées « plus tard » sur la page des idées.

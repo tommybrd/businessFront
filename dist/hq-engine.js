@@ -1,4 +1,4 @@
-// The MarketFront HQ: the place the player goes back to. Its rooms are the businesses of the group (walk to a door to go in, come back
+// The BusinessFront HQ: the place the player goes back to. Its rooms are the businesses of the group (walk to a door to go in, come back
 // with the QG button of any business); empty plots wait for the next ones. This module holds the rules only (no DOM, no Three.js):
 // the plan of the building, walking, founding a business, the control room's levels and the figures read from the businesses' saves.
 import {COMPANIES} from './companies.js';

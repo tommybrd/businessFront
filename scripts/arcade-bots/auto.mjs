@@ -1,4 +1,4 @@
-// MarketFront — three things that run by themselves: cups and milk delivered faster (BurgerFront), the drone that collects the cash
+// BusinessFront — three things that run by themselves: cups and milk delivered faster (BurgerFront), the drone that collects the cash
 // (CampingFront) and the automatic rates (HotelFront). Checks the effect of each level, that no money is lost, and old saves.
 // Usage: node scripts/arcade-bots/auto.mjs
 let seed = 11; Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);

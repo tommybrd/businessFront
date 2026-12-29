@@ -1,4 +1,4 @@
-// MarketFront — the purchasing department of the HQ (dist/procure.js, dist/holding.js): every bill of the group paid centrally,
+// BusinessFront — the purchasing department of the HQ (dist/procure.js, dist/holding.js): every bill of the group paid centrally,
 // by hand or automatically, and suppliers / negotiation that lower the prices the businesses pay. Played with a fake browser storage.
 // Usage: node scripts/arcade-bots/purchasing.mjs
 const store = new Map();

@@ -1,4 +1,4 @@
-// MarketFront — industrial automation of the two physical businesses: conveyor belts in BurgerFront (one per leg, no robot) and
+// BusinessFront — industrial automation of the two physical businesses: conveyor belts in BurgerFront (one per leg, no robot) and
 // automatic equipment in CampingFront (drones that do a job in bursts). Levels without limit, bought in a panel like the team.
 // Usage: node scripts/arcade-bots/factory.mjs
 const A = await import('../../dist/arcade-engine.js'), C = await import('../../dist/camping-engine.js');

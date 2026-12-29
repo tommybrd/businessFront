@@ -1,4 +1,4 @@
-// MarketFront — shareholders, yearly assembly, committee and managing directors (dist/board.js, holding.js, dg.js).
+// BusinessFront — shareholders, yearly assembly, committee and managing directors (dist/board.js, holding.js, dg.js).
 // Usage: node scripts/arcade-bots/board.mjs
 const store = new Map();
 globalThis.localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };

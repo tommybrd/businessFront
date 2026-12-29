@@ -1,4 +1,4 @@
-// MarketFront — no ceiling: dozens of kiosks, tables, cows and beds, and dozens of camping pitches, each on its own free spot, the game still running.
+// BusinessFront — no ceiling: dozens of kiosks, tables, cows and beds, and dozens of camping pitches, each on its own free spot, the game still running.
 let seed = 5; Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const E = await import('../../dist/arcade-engine.js'), C = await import('../../dist/camping-engine.js');
 const assert = (c, m) => { if (!c) { console.error('ÉCHEC :', m); process.exit(1); } console.log('ok', m); };

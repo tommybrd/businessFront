@@ -1,4 +1,4 @@
-// MarketFront — realistic money: short amounts (k, M, Md), ceilings that stop runaway growth (TubeFront, SaaSFront, bank, shares), and the
+// BusinessFront — realistic money: short amounts (k, M, Md), ceilings that stop runaway growth (TubeFront, SaaSFront, bank, shares), and the
 // accounts of the group (dist/finance.js): charges, the director's pay, corporate and income tax, dividends, optimisation levels.
 // Played with a fake browser storage. Usage: node scripts/arcade-bots/finance.mjs
 const store = new Map();

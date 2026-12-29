@@ -1,4 +1,4 @@
-// MarketFront — « Le réseau »: a regional BurgerFront is run as a whole (dist/network.js, expand.js, holding.js, instances.js).
+// BusinessFront — « Le réseau »: a regional BurgerFront is run as a whole (dist/network.js, expand.js, holding.js, instances.js).
 // Usage: node scripts/arcade-bots/network.mjs
 const store = new Map();
 globalThis.localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };

@@ -1,4 +1,4 @@
-// MarketFront — the committee of the group (dist/group-board.js) and the shares the player buys with the account « Moi » (dist/wealth.js, holding.js).
+// BusinessFront — the committee of the group (dist/group-board.js) and the shares the player buys with the account « Moi » (dist/wealth.js, holding.js).
 // Usage: node scripts/arcade-bots/group-board.mjs
 const store = new Map();
 globalThis.localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };

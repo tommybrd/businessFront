@@ -1,4 +1,4 @@
-// MarketFront — depth of SaaSFront and TubeFront: readable outages (cause, duration), bottleneck diagnostics, product modules, partner contracts, size tiers.
+// BusinessFront — depth of SaaSFront and TubeFront: readable outages (cause, duration), bottleneck diagnostics, product modules, partner contracts, size tiers.
 // Usage: node scripts/arcade-bots/depth.mjs
 let seed = 5; Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const S = await import('../../dist/saas-engine.js'), T = await import('../../dist/tube-engine.js'), C = await import('../../dist/biz-core.js'), CH = await import('../../dist/saas-chains.js');

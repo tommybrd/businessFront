@@ -1,4 +1,4 @@
-// MarketFront — the businesses of the group work for each other (dist/aid.js + holding.js).
+// BusinessFront — the businesses of the group work for each other (dist/aid.js + holding.js).
 // Usage: node scripts/arcade-bots/aid.mjs
 const store = new Map();
 globalThis.localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
