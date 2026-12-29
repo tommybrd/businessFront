@@ -6,8 +6,3 @@ node_modules/
 *.tar.gz
 *.log
 .DS_Store
-
-dist/server/
-dist/.openai/
-
-dist/sw.js

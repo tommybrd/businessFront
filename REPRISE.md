@@ -4,6 +4,8 @@ Document de passation rédigé le 11 novembre 2026 pour reprendre le projet dans
 
 > **Mise à jour du 11 novembre 2026 (nouvelle session).** L'ancien dossier de travail (`~/Documents/Codex/2026-10-04/li/work`) n'existe pas sur ce Mac. Le dépôt a été recloné depuis GitHub dans `/Users/tommy.bourdin/claude/businessfront` (branche locale `main` qui suit `github/flux-arcade`, même commit `49bf9da`). Ce qui n'était pas suivi par Git n'a pas été récupéré : les scripts `scripts/arcade-bots/` (roadmap, mp, diag, bench) et les prototypes `dist/ville.html`, `dist/city*.js`, `dist/proto-chaines.html`. Ce fichier a été recréé à partir du texte de passation.
 
+> **Ménage du 29 décembre 2026.** L'ancien jeu Flux Burger (page `dist/index.html`, moteurs restaurant, entrepôt et supermarché, `worker/`, `db/`, `drizzle/`, `test/`) est supprimé du dépôt, ainsi que toutes les conversions d'anciens formats de sauvegarde. Tout reste dans l'historique Git (dernier commit avec : `c0ff932a93`). `.openai/hosting.json` est gardé. Les sections plus bas qui parlent de conversions décrivent le passé.
+
 > **Marque (11 novembre) :** la marque est **BusinessFront** (appelée MarketFront jusqu’au 29 décembre 2026), jamais « Flux ». Les clés de sauvegarde `marketfront-*` gardent l’ancien nom pour ne pas perdre les parties. Les jeux s'appellent **BurgerFront** (dist/arcade*, anciennement « Flux Arcade ») et **CampingFront** (dist/camping*, in-game : Camping du Paradis). Les clés de sauvegarde `flux-arcade-v1` / `flux-camping-v1` et les préfixes de salle `flux-arcade-` / `flux-camping-` gardent l'ancien nom pour ne pas casser les parties. Les noms de fichiers et de commits plus bas utilisent encore « Flux Arcade » : lire BurgerFront.
 
 > **QG BusinessFront (12 décembre 2026).** Nouvelle page `dist/hq.html` (+ `hq.js`, `hq-engine.js`, `hq-scene.js`) : un hall 3D où le joueur marche ; une pièce par entreprise du catalogue `COMPANIES` (companies.js, champ `cost` = prix de fondation, 0 pour la première), les pièces restantes sont des terrains libres. Marcher sur la porte d'une entreprise ouverte (1,4 s ou bouton) y mène ; un chantier se fonde avec le compte du groupe (`foundCompany`, `holding.spend`). Les joueurs qui ont déjà une sauvegarde d'une entreprise en possèdent la pièce. Retour : bouton « 🏛️ QG » du dock de chaque jeu (`companies.js`, lien `hq.html?from=<id>`, on réapparaît devant la porte). Console de la salle de contrôle (4 niveaux achetés avec le compte du groupe : historique, alertes, prévisions, détails) ; l'historique du groupe est écrit par `holding.js` (`hist`, un point toutes les 30 s, 240 max) avec `netWorth()`/`wealthOf()`. État du QG : `marketfront-hq-v1`. Test : `scripts/arcade-bots/hq.mjs`. Ajouter une entreprise = une ligne dans `COMPANIES` (4 pièces au plan, `SLOTS`). Depuis le 12 décembre, la page d'accueil du site public (`index.html` de gh-pages) est le QG : `publish.sh` y copie `dist/hq.html` (avant : arcade.html). Le QG est solo (une partie à plusieurs en cours reprend en retournant dans une entreprise).
@@ -77,8 +79,6 @@ Le dépôt contient plusieurs générations de jeux. Seul Flux Arcade est en dé
 |---|---|---|
 | Flux Arcade | `dist/arcade.html`, `dist/arcade.js`, `dist/arcade-engine.js`, `dist/arcade-scene.js`, `dist/arcade-net.js` | Actif, en ligne |
 | **Flux Camping** (ajouté le 11 novembre) | `dist/camping.html`, `dist/camping.js`, `dist/camping-engine.js`, `dist/camping-scene.js`, `dist/companies.js` | Actif, en ligne sur `…/camping.html` |
-| Flux Burger (restaurant, v1.3.1) | `dist/index.html`, `dist/game.js`, `dist/restaurant-engine.js`, `dist/restaurant-scene.js`, `worker/`, `db/` | Jeu précédent, décrit par le `README.md` et `AGENTS.md` ; non modifié récemment |
-| Centre logistique, supermarché | `dist/warehouse-*.js`, `dist/engine.js`, `dist/scene.js`… | Archives, gardées pour convertir les anciennes sauvegardes et pour les tests |
 | Flux Groupe (ville) | `dist/ville.html`, `dist/city.js`, `dist/city-engine.js`, `dist/city-scene.js` | Prototype non suivi par Git, daté du 1er novembre — **absent de ce clone** |
 | Flux Chaînes | `dist/proto-chaines.html` | Prototype non suivi par Git — **absent de ce clone** |
 
@@ -207,7 +207,6 @@ Tirées de `AGENTS.md` et des habitudes prises :
 - L'interface doit rester utilisable sur téléphone comme sur ordinateur.
 - `npm run check` et `npm test` après toute modification de la simulation ; `npm run build` si les modules 3D ou les dépendances changent.
 - Jamais de jeton, de mot de passe ni de fichier `.env` dans Git.
-- Le `README.md` décrit surtout Flux Burger ; Flux Arcade n'y a qu'un paragraphe d'introduction, qui ne mentionne pas encore le jeu à plusieurs.
 
 ## 9. Limites connues
 

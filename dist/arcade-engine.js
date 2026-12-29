@@ -3,7 +3,7 @@
 // tiles. Helpers and robots take over the same loops. Every chain can be scaled up forever through levelled upgrades.
 // The simulation runs in real seconds; the 3D view only draws this state.
 import {track} from './idle.js';
-import {DAY,OPEN,isOpen,hourOf,dayMul,openHours,openLen,drainMul,restHours,REF_HOURS,CLEAN_OK,priceMul,visitMul,shop,recordOrder,review,cleanliness,wipe,stepManage,openDay,fixManage,foldAds,act,MANAGE,rivals} from './arcade-manage.js';
+import {DAY,OPEN,isOpen,hourOf,dayMul,openHours,openLen,drainMul,restHours,REF_HOURS,CLEAN_OK,priceMul,visitMul,shop,recordOrder,review,cleanliness,wipe,stepManage,openDay,fixManage,act,MANAGE,rivals} from './arcade-manage.js';
 export * from './arcade-manage.js';
 export const SAVE_SCHEMA=2,RADIUS=1.05,PLAYER_R=.32;
 export const ITEMS={potato:{name:'Pomme de terre'},fries:{name:'Frites',price:4},raw:{name:'Steak cru'},steak:{name:'Steak grillé'},burger:{name:'Burger',price:9},
@@ -36,8 +36,6 @@ export function buyUnit(s,id){if(!unitAvailable(s,id))return false;const p=unitP
 export const UNITS_SHOWN=4,COLUMN=['fryer','grill','burger','soda','icecream'],UNIT_STEP=1.25;
 export const unitPos=(id,i)=>{const [x,z]=STATIONS[id].pos;return COLUMN.includes(id)?[x,z-UNIT_STEP*Math.min(i,UNITS_SHOWN-1)]:[x,z];};
 const LINE={fryer:'lvFryer',grill:'lvGrill',burger:'lvBurger',soda:'lvSoda',butcher:'lvButcher'};
-// Saves from the time of "Friteuse 2", "Grill 3"…: those extra machines are folded into levels (one extra machine = 4 levels).
-const EXTRA={fryer:['fryer2','fryer3'],grill:['grill2','grill3'],burger:['burger2','burger3'],soda:['soda2','soda3']};
 export const baseOf=id=>STATIONS[id].base??id;
 export const SHELVES={fries:{name:'Frites',pos:[1,-3.2],cap:24},burger:{name:'Burgers',pos:[3.4,-3.2],cap:20,needs:'burger'},soda:{name:'Sodas',pos:[-.4,-3.2],cap:20,needs:'soda'},icecream:{name:'Glaces',pos:[4.8,-3.2],cap:16,needs:'dessert'},
  nuggets:{name:'Nuggets',pos:[-2.2,-3.2],cap:16,needs:'nuggets'},salad:{name:'Salades',pos:[-3.5,-3.2],cap:12,needs:'salad'},coffee:{name:'Cafés',pos:[-4.8,-3.2],cap:14,needs:'coffee'}};
@@ -59,7 +57,7 @@ export const TABLES=[[-.4,7.2],[1.5,7.2],[3.4,7.2],[5.3,7.2]],SINK=[6.6,4.6],DES
 // Back office in the north-east corner of the kitchen: the safe (cash is stored there) and the bank terminal.
 export const SAFE=[15.6,-18.6],ATM=[15.6,-15.4];
 export const DRIVE={pad:[15.8,-3.4],road:18.6,stop:-3.4,gap:2.6,cap:12,maxCars:4,patience:75};
-export const MEAT=SOURCES.meat.pos,REGISTER=REGISTERS[0].pos,SERVE_SPOT=REGISTERS[0].serve,CASH_SPOT=REGISTERS[0].cash;
+export const REGISTER=REGISTERS[0].pos,SERVE_SPOT=REGISTERS[0].serve,CASH_SPOT=REGISTERS[0].cash;
 export const inZone=([x,z])=>[x-1.25,z+1.55],outZone=([x,z])=>[x+1.25,z+1.55],shelfZone=([x,z])=>[x,z-1.3];
 export const CARD_FEE=.02,KIOSK_ORDER=3,PICKUP_STEP=.35;
 const plot=(i,x,z,zone,tier)=>({id:i,x,z,zone,...(tier?{tier}:{}),grow:Math.random(),ripe:false});
@@ -95,8 +93,6 @@ export const UNLOCKS=[
  {id:'salad',name:'Potager + bar à salades',price:400,pos:[-11.4,-11.4],after:'field2'},
  {id:'coffee',name:'Machine à café',price:300,pos:[-6.4,-19],after:'cashier'}];
 
-// Staff used to be bought as floor tiles; these ids are only kept so that the oldest saves (and the quick late-game saves of the checks) still replay them.
-export const STAFF_IDS=['cashier','helper','helper2','helper3','helper4','sodaHelper','farmer','cashier2','busboy','dessertHelper','driveHelper','collector','robotPotato','robotFries','robotMeat','robotSteak','robotBurger','robotCups','robotSoda','robotMilk','robotIce'];
 // Levelled upgrades: bought again and again, each level dearer (price = base × growth^level). This is the endless scale.
 const SAC_ASIDE=[-6.2,3.5]; // the lockers hide its usual place
 export const LEVELS=[
@@ -181,8 +177,6 @@ function growWorld(s){Object.assign(WORLD,WORLD0);const all=[...SLOT_KINDS.flatM
 
 
 // Robots: each one shuttles back and forth on a single leg of a chain, forever.
-export const ROBOTS={robotPotato:{loop:'potato',at:[-7,-6]},robotFries:{loop:'friesRun',at:[-.75,-5.2]},robotMeat:{loop:'meatRun',at:[-.4,-10.4]},robotSteak:{loop:'steakRun',at:[4.2,-6.4]},robotBurger:{loop:'burgerRun',at:[7.4,-5.2]},
- robotCups:{loop:'cupRun',at:[12.2,-9]},robotSoda:{loop:'sodaRun',at:[9.4,-5.6]},robotMilk:{loop:'milkRun',at:[14.6,-10.2]},robotIce:{loop:'iceRun',at:[14.2,-5.6]}};
 export const registerOpen=(s,r)=>r===0||!!s.unlocked.register2;
 export const stockMul=s=>1+.5*lvl(s,'stock');
 export const stationOpen=(s,id)=>!STATIONS[id].needs||!!s.unlocked[STATIONS[id].needs];
@@ -234,18 +228,13 @@ export function createArcade(){const s={schema:SAVE_SCHEMA,t:0,money:10,piles:[0
  return fill(s);}
 const newDay=()=>({revenue:0,served:0,tips:0,lost:0,bills:0,came:0,dear:0,own:0});
 // Fields added since the first saves get their defaults here, for new games and loaded ones alike.
-function fill(s){s.guests=[];delete s.replica;fixManage(s);if(!s.plots.some(p=>p.zone===3))for(const [x,z] of [[-12.8,-13],[-11.2,-13],[-12.8,-14.8],[-11.2,-14.8]])s.plots.push(plot(s.plots.length,x,z,3));if(!s.plots.some(p=>p.tier))for(const [x,z,k] of SERRE)s.plots.push(plot(s.plots.length,x,z,3,k));for(const id of Object.keys(STATIONS))s.stations[id]??={in:0,out:0,timer:0,working:false};for(const k of Object.keys(SOURCES))s.sources[k]??={n:0,timer:0};
+function fill(s){s.guests=[];delete s.replica;fixManage(s);for(const id of Object.keys(STATIONS))s.stations[id]??={in:0,out:0,timer:0,working:false};for(const k of Object.keys(SOURCES))s.sources[k]??={n:0,timer:0};
  if(s.copies){const C={};for(const id of Object.keys(UNIT_BASE)){const n=Math.floor(+s.copies[id]);if(n>0)C[id]=Math.min(n,99);}s.copies=C;}
- for(const [base,ids] of Object.entries(EXTRA)){const k=ids.filter(id=>s.unlocked[id]).length;if(k)s.levels[LINE[base]]=Math.max(s.levels[LINE[base]]??0,4*k);
-  for(const id of ids){const o=s.stations[id];if(o){const b=s.stations[base],c=stationCaps(s,base);b.in=Math.min(c.inCap,b.in+(o.in??0));b.out=Math.min(c.outCap,b.out+(o.out??0));delete s.stations[id];}for(const h of s.helpers)if(h.station===id)h.station=null;if(s.event?.id===id)s.event=null;}}
  for(const k of Object.keys(SHELVES))s.shelves[k]??=0;for(const c of s.customers)for(const k of PRODUCTS){c.wants[k]??=0;c.got[k]??=0;}
  s.clock??=OPEN*.15;s.day??=1;s.today={...newDay(),...s.today};s.lastDay??=null;s.report??=0;s.bills??=[];s.supply??=0;s.deskCool??=0;s.event??=null;s.eventTimer??=120;
  s.tables??=TABLES.map(()=>({by:null,dirty:false}));s.short??={};for(const k of PRODUCTS)s.short[k]??=0;s.safe??=0;s.capsules??=[];s.tubeTimer??=0;
  s.drive??={pad:[],cars:[],timer:8,pick:0};syncGrowth(s);
- // The team is robots only: an old human becomes a robot of automation 2 (it ran whole chains), an old robot keeps its leg and takes the level of the former global "Robots" upgrade.
- const oldVit=Math.min(UPG.vit.max,s.levels.robotLvl??0);delete s.levels.robotLvl;let n=0;
- for(const h of s.helpers){n++;if(h.auto==null){const human=!h.robot;h.auto=human?(MISSIONS.find(m=>m.id===h.loop)?.humans?2:1):1;h.vit=human?0:oldVit;if(human){h.robot='robot';h.name='Robot '+n;}}
-  h.vit??=0;h.auto=UPG.auto.length+1;const r=robotStats(s,h);h.cap=r.cap;h.speed=r.speed;h.battMax=r.battMax;h.batt??=r.battMax;h.paid??=0;}
+ for(const h of s.helpers){  h.vit??=0;h.auto=UPG.auto.length+1;const r=robotStats(s,h);h.cap=r.cap;h.speed=r.speed;h.battMax=r.battMax;h.batt??=r.battMax;h.paid??=0;}
  for(const c of s.cashiers)if(c)c.vit??=0;
  return s;}
 
@@ -259,7 +248,6 @@ function listUnlocks(s){const out=UNLOCKS.filter(u=>!s.unlocked[u.id]&&(!u.after
  for(const L of LEVELS){if(!s.unlocked[L.after]||(L.show&&!L.show(s)))continue;const n=lvl(s,L.id);if(L.max!=null&&n>=L.max)continue;
   out.push({id:L.id,level:n+1,key:`${L.id}#${n+1}`,name:n||!L.short?`${L.short??L.name} niv. ${n+1}`:L.name,price:levelPrice(s,L),pos:typeof L.pos==='function'?L.pos(s):L.pos,tip:L.tip});}
  return out;}
-export const isUnlocked=(s,id)=>!!s.unlocked[id];
 const near=(a,[x,z],r=RADIUS)=>Math.hypot(a.x-x,a.z-z)<r;
 const count=(a,k)=>a.carry.filter(c=>c===k).length;
 function drop(a,k){const i=a.carry.lastIndexOf(k);if(i<0)return false;a.carry.splice(i,1);return true;}
@@ -329,20 +317,11 @@ function playerExtras(s,a,dt){const calm=dt/(s.pace||1);
 // Buying needs a deliberate stop: standing on a tile for BUY_DELAY seconds before the first coin goes in, so walking across one
 // by accident costs nothing. Once something has been paid into a tile, paying carries on without the wait.
 export const BUY_DELAY=1.2;
-function unlock(s,u){s.unlocked[u.id]=true;popup(s,`${u.name} !`,u.pos[0],u.pos[1],'info');applyUnlock(s,u.id);}
+export function unlock(s,u){s.unlocked[u.id]=true;popup(s,`${u.name} !`,u.pos[0],u.pos[1],'info');applyUnlock(s,u.id);}
 function applyUnlock(s,id){s.player.cap=playerCap(s);if(id==='shoes')s.player.speed=5.6;
- if(id==='cashier')s.cashiers[0]=cashierAt(0);if(id==='cashier2')s.cashiers[1]=cashierAt(1);
- if(id==='helper'||id==='helper3')s.helpers.push(helper(s,'fries'));if(id==='helper2'||id==='helper4')s.helpers.push(helper(s,'burger'));
- if(id==='sodaHelper')s.helpers.push(helper(s,'soda'));if(id==='farmer')s.helpers.push(helper(s,'farm'));
- if(id==='busboy')s.helpers.push(helper(s,'trays'));if(id==='dessertHelper')s.helpers.push(helper(s,'dessert'));if(id==='driveHelper')s.helpers.push(helper(s,'drive'));
- if(id==='collector'){const h=helper(s,'cashRun');h.name='Convoyeur';h.x=SAFE[0]-1.5;h.z=SAFE[1]+1.5;s.helpers.push(h);}
- if(ROBOTS[id])s.helpers.push(robot(s,id));
  if(id==='crewBags')for(const h of s.helpers)h.cap=robotStats(s,h).cap;}
 function levelUp(s,u){s.levels[u.id]=lvl(s,u.id)+1;popup(s,`${u.name} !`,u.pos[0],u.pos[1],'info');applyLevel(s,u.id);}
-function applyLevel(s,id){s.player.cap=playerCap(s);syncGrowth(s);
- if(id==='equipe'){const chains=['fries','burger',...(s.unlocked.soda?['soda']:[]),...(s.unlocked.farm?['farm']:[])],worst=PRODUCTS.filter(k=>shelfOpen(s,k)).sort((a,b)=>s.short[b]-s.short[a])[0];
-  const loop=s.short[worst]>.08?CHAIN_OF[worst]:chains[(lvl(s,'equipe')-1)%chains.length];s.helpers.push(helper(s,loop));popup(s,`👷 → ${MISSIONS.find(m=>m.id===loop)?.icon??''}`,-5,-9.8,'info');}
-}
+function applyLevel(s,id){s.player.cap=playerCap(s);syncGrowth(s);}
 const CHAIN_OF={fries:'fries',burger:'burger',soda:'soda',icecream:'dessert',nuggets:'nuggets',salad:'salad',coffee:'coffee'};
 const cashierAt=i=>({x:REGISTERS[i].cashier[0],z:REGISTERS[i].cashier[1],heading:0});
 
@@ -364,8 +343,6 @@ const LOOPS={fries:[{go:'field',until:'full'},{go:'in:fryer'},{go:'out:fryer',ta
  gardenRun:[{go:'garden',until:'full'},{go:'in:saladbar'}],saladRun:[{go:'out:saladbar',take:'salad',until:'full'},{go:'shelf:salad'}],
  beansRun:[{go:'beans',take:'beans',until:'full'},{go:'in:coffee'}],coffeeRun:[{go:'out:coffee',take:'coffee',until:'full'},{go:'shelf:coffee'}],
  trays:[{go:'tables',until:'full'},{go:'sink'}],drive:[{go:'driveTake'},{go:'drive'}],cashRun:[{go:'tills'},{go:'safe'}]};
-const ROBOT_NAMES={robotPotato:'Robot récolte',robotFries:'Robot frites',robotMeat:'Robot viande',robotSteak:'Robot steaks',robotBurger:'Robot burgers',robotCups:'Robot gobelets',robotSoda:'Robot sodas',robotMilk:'Robot lait',robotIce:'Robot glaces'};
-function robot(s,id){const r=ROBOTS[id],h={...helper(s,r.loop),auto:UPG.auto.length+1,vit:s.levels.robotLvl??0,name:ROBOT_NAMES[id],x:r.at[0],z:r.at[1]},st=robotStats(s,h);return {...h,...st,batt:st.battMax};}
 // Missions the player can give: a robot of automation 2 can run a whole chain, any robot one leg; automation 3 adds "autonomous"; anyone can be put on pause.
 export const MISSIONS=[
  {id:'fries',label:'Chaîne frites complète',icon:'🥔→🍟→🛒',humans:true,needs:null},
@@ -671,14 +648,6 @@ export function stepArcade(s,dt,input){dt=Math.min(dt,.1);s.t+=dt;const p=s.play
  // Share of the opening time each shelf spent empty lately (about the last minute and a half): tells where a new hire is needed.
  if(isOpen(s))for(const k of PRODUCTS)if(shelfOpen(s,k))s.short[k]+=((s.shelves[k]===0?1:0)-s.short[k])*Math.min(1,dt/90);}
 
-// Saves: schema 2 loads as is; a schema 1 save is rebuilt into a fresh schema 2 game with the same money, purchases,
-// reputation and counters (helpers come back on their default missions).
-export function loadArcade(json){const o=typeof json==='string'?JSON.parse(json):json;if(!o||!o.player||!Array.isArray(o.plots))throw Error('Sauvegarde illisible.');
- if(o.schema===SAVE_SCHEMA){o.popups=[];return fill(o);}
- if(o.schema!==1)throw Error('Sauvegarde illisible.');
- const s=createArcade();s.money=(o.money??0)+(Array.isArray(o.piles)?o.piles.reduce((a,b)=>a+b,0):o.pile??0);s.served=o.served??0;s.rep=o.rep??2.5;s.lost=o.lost??0;
- for(const id of [...STAFF_IDS,...UNLOCKS.map(u=>u.id)])if(o.unlocked?.[id]){s.unlocked[id]=true;applyUnlock(s,id);}
- foldAds(s);if(o.unlocked)for(const id of ['ads1','ads2','ads3'])if(o.unlocked[id]){s.ads.aff.l++;s.ads.aff.free++;s.ads.aff.eff++;}
- s.shelves.fries=Math.min(o.shelves?.fries??0,shelfCap(s,'fries'));s.shelves.burger=Math.min(o.shelves?.burger??0,shelfCap(s,'burger'));
- s.player.x=-6.4;s.player.z=-4.6;return s;}
+// Saves: only the present format is read; anything else starts a new game.
+export function loadArcade(json){const o=typeof json==='string'?JSON.parse(json):json;if(!o||!o.player||!Array.isArray(o.plots)||o.schema!==SAVE_SCHEMA)throw Error('Sauvegarde illisible.');o.popups=[];return fill(o);}
 export const carried=count;

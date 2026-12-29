@@ -1,4 +1,4 @@
-// GymFront's spa: baths without limit, two decisions that matter, water that needs care, the old sauna converted, money that stays reasonable.
+// GymFront's spa: baths without limit, two decisions that matter, water that needs care, money that stays reasonable.
 import * as G from '../../dist/gym-engine.js';
 import * as SPA from '../../dist/gym-spa.js';
 let seed = 5; Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -14,7 +14,6 @@ assert(B.spa.in <= SPA.seats(B) + 1e-6 && Object.values(B.happy).reduce((a, b) =
 const C = run(club(all, s => { s.spa.acc = 'club'; }), 8); assert(C.spa.last.cash === 0 && G.fairFee(C) > G.fairFee(club(all, s => { s.spa.acc = 'ticket'; })), 'membres seuls : pas de tickets, un abonnement qui vaut plus');
 const H = run(club(all, s => { s.spa.heat = 'hot'; }), 3), E = run(club(all, s => { s.spa.heat = 'eco'; }), 3); assert(H.lastDay.own > E.lastDay.own * 2 && SPA.guests(H) / H.rep > SPA.guests(E) / E.rep, 'plus chaud : plus de monde, plus de factures');
 const D = run(club({ ...all, filter: 0 }), 3); assert(D.spa.water < .3 && D.jobs.some(j => j.m === 'spa'), 'sans entretien, l’eau se trouble et une tâche attend'); g.manage(D, 'hire', 'robot'); run(D, 2); assert(D.spa.water > .5, 'un robot suffit à la rendre claire');
-const old = copy(G.create()); delete old.spa; old.modules.sauna = true; const L = g.load(old); assert(L.levels.sauna === 2 && L.spa.acc === 'all' && !L.modules.sauna && g.load(copy(L)).levels.sauna === 2, 'l’ancien sauna devient deux niveaux du nouveau, une seule fois');
 const broken = g.load({ ...copy(B), spa: { acc: 'x', heat: 4, water: 'a', in: null } }); assert(broken.spa.acc === 'all' && broken.spa.water === 1, 'une sauvegarde abîmée se recharge');
 const big = run(club({ sauna: 25, cold: 25, jet: 25, massage: 25, pool: 25, filter: 25 }), 6); assert(big.spa.last.cash < 2e6, `un spa immense reste raisonnable : ${big.spa.last.cash} € de tickets par mois`);
 assert(g.diagnostics(B).rows.some(r => r.id === 'spa') && !g.diagnostics(none).rows.some(r => r.id === 'spa'), 'le diagnostic montre les places du spa');

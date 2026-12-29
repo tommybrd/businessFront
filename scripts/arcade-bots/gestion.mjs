@@ -1,10 +1,11 @@
 // BurgerFront — the manager's choices: prices, opening hours, advertising, reviews, clean floor, and what they cost in the accounts.
 // Usage: node scripts/arcade-bots/gestion.mjs
+import { late } from './late.mjs';
 let seed = 7; Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const E = await import('../../dist/arcade-engine.js'), F = await import('../../dist/finance.js');
 const assert = (c, m) => { if (!c) { console.error('ÉCHEC :', m); process.exit(1); } console.log('ok', m); };
 const still = { x: 0, z: 0 }, near = (a, b, e = 1e-6) => Math.abs(a - b) < e;
-const full = () => { const s = E.loadArcade({ schema: 1, player: {}, plots: [], money: 0, unlocked: Object.fromEntries([...E.STAFF_IDS, ...E.UNLOCKS.map(u => u.id)].map(id => [id, true])) }); s.eventTimer = 1e12; s.money = 1e6; return s; };
+const full = () => { const s = late(E); s.eventTimer = 1e12; s.money = 1e6; return s; };
 const run = (s, sec, dt = .05) => { for (let t = 0; t < sec; t += dt) { E.stepArcade(s, dt, still); s.eventTimer = 1e12; } };
 
 console.log('— Prix');
@@ -34,9 +35,7 @@ console.log('— Horaires');
   const bill = h => { const q = full(); q.hours = h; q.clock = 1e9; q.supply = 0; E.stepArcade(q, .1, still); return q.bills.find(b => b.cat === 'energy').amount; }; assert(bill({ open: 6, close: 30 }) > bill({ open: 8, close: 23 }), 'l’électricité suit les heures d’ouverture'); }
 
 console.log('— Publicité');
-{ const old = E.createArcade(); delete old.ads; old.unlocked.megaphone = old.unlocked.ads1 = old.unlocked.ads2 = old.unlocked.ads3 = true; old.levels.pub = 4; old.paid = { 'pub#5': 120 }; old.money = 100;
-  const s = E.loadArcade(JSON.parse(JSON.stringify(old))); assert(s.ads.aff.l === 7 && s.ads.aff.free === 7 && s.money === 220 && s.levels.pub == null, 'les pubs déjà achetées deviennent des affiches gratuites, et un achat entamé est remboursé');
-  assert(E.adsMul(s) > 1.7 && near(E.adsMul(s) / (1 + 1.05 + .2 * 4), 1, .08), 'leur effet reste le même qu’avant'); const again = E.loadArcade(JSON.parse(JSON.stringify(s))); assert(again.ads.aff.l === 7 && again.money === 220, 'la conversion ne se fait qu’une fois');
+{ const s = E.createArcade(); s.eventTimer = 1e12; s.money = 1e5; s.unlocked.megaphone = true; Object.assign(s.ads.aff, { l: 7, free: 7, eff: 7 }); assert(E.adsMul(s) > 1.7, 'des affiches offertes ont leur plein effet');
   assert(!E.manage(s, 'ad', 'aff', -1) && E.adsCost(s) === 0, 'les niveaux déjà payés ne coûtent rien et restent');
   const m0 = E.adsMul(s); assert(E.manage(s, 'ad', 'net', 1) && E.adsMul(s) > m0, 'réseaux sociaux : effet immédiat'); const h0 = s.ads.net.heat; run(s, 300); assert(s.ads.net.heat < h0, 'mais le public se lasse');
   const q = full(); q.unlocked.megaphone = true; E.manage(q, 'ad', 'aff', 1); const a0 = q.ads.aff.eff; assert(a0 < .01, 'affiches : rien tout de suite'); run(q, 300); assert(q.ads.aff.eff > .8, 'presque tout l’effet après une journée');

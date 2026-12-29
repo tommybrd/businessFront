@@ -1,42 +1,32 @@
-# Flux Burger · v1.3.1
+# BusinessFront
 
-> **Flux Arcade (alpha)** — le nouveau jeu du projet, dans `dist/arcade.html` : un jeu de gestion arcade sans fin (champ, ferme, cuisine, sodas, caisses, bornes, paiement espèces ou carte, employés et robots aux missions réglables, améliorations à niveaux). Lancer `npm install` puis `npm run dev` et ouvrir http://127.0.0.1:3000/arcade.html. Commandes : ZQSD, flèches ou glisser le doigt.
->
-> Projet open source sous licence MIT (voir `LICENSE`). Three.js est distribué sous sa propre licence MIT (`dist/vendor/THREE-LICENSE.txt`).
+Des jeux de gestion en 3D, en français, dans le navigateur : neuf entreprises à monter et un groupe à diriger. Jeu en ligne : https://tommybrd.github.io/businessFront/
 
-Jeu de gestion d’un restaurant de burgers, en français. La vue 3D montre la cuisine, le comptoir, les bornes, la salle et les clients réellement présents dans la simulation : steaks sur le grill, paniers de frites, commandes prêtes sur la passe, tables occupées ou sales, camion de livraison à la porte de service.
+| Entreprise | Fichiers | Métier |
+| --- | --- | --- |
+| BurgerFront | `dist/arcade*` | restaurant et ferme |
+| CampingFront | `dist/camping*` | camping |
+| SaaSFront | `dist/saas*` | éditeur de logiciel |
+| TubeFront | `dist/tube*` | chaîne vidéo |
+| LogiFront | `dist/logi*` | transport et livraison |
+| CaféFront | `dist/bakery*` | café et boulangerie |
+| HotelFront | `dist/hotel*` | hôtel |
+| GymFront | `dist/gym*` | salle de sport et spa |
+| BuildFront | `dist/btp*` | construction |
 
-## Service
+Le **QG** (`dist/hq.html`) réunit le groupe : fonder ou racheter une entreprise, banque, achats, comex, bilan, patrimoine personnel. `dist/reseau.html` montre le réseau régional puis national d’une entreprise. `dist/accueil.html` est la page d’accueil du site.
 
-Le restaurant ouvre de 11 h à 23 h, avec un coup de feu à midi et le soir ; la mise en place commence à 9 h. Les clients arrivent par groupes de 1 à 4, sur place ou à emporter. Ils font la queue, commandent à une caisse (un caissier par caisse ouverte) ou à une borne (sans caissier, un peu plus lente) et paient à la commande : le montant encaissé s’élève en vert au-dessus de la caisse ou de la borne, puis tombe dans la Trésorerie, qui clignote (plusieurs paiements rapprochés sont additionnés). Trop d’attente dans la file les fait repartir.
+Commandes : ZQSD, flèches ou glisser le doigt.
 
-Les steaks suivent un vrai circuit : chambre froide, bacs crus à côté des grills (24 bœuf, 24 poulet) que le grillardin va remplir quand ils sont presque vides, grill (8 steaks à la fois, 4 minutes, on peut en ajouter pendant la cuisson), puis meuble de maintien où ils attendent 20 minutes au plus avant de partir en déchet. La cuisson d’avance (à la commande, réserve normale, grosse réserve) arbitre entre attente et déchets ; à la fermeture les steaks cuits sont jetés et les bacs crus retournent en chambre froide. Le grillardin se déplace réellement : il va prendre les steaks crus au bac, revient les poser sur le grill, puis porte la fournée cuite au meuble de maintien ; son trajet de chaque minute est rejoué dans la vue 3D, plateau en main. Une fumée légère monte des steaks en cuisson. Chaque poste de cuisson a sa hotte, et les postes grill, friteuse et assemblage ont un écran des demandes (à cuire, en cuisson, ticket en assemblage). Les frites suivent un circuit de friterie : le friteur va chercher un sac de pommes de terre (40 portions) à la chambre froide, le passe au coupe-frites (2 minutes, levier animé) et le verse dans le gros bac de frites coupées à côté des friteuses (60 portions). Il en remplit les paniers (6 portions, 3 minutes, elles dorent à l’écran), verse les frites en vrac dans le bac chaud sous la lampe, puis les met en barquettes (6 par minute, un cornet par barquette). Vrac et barquettes ne tiennent que 7 minutes avant de partir en déchet. En cuisine, chaque ticket prend ses steaks au maintien et ses frites au bac chaud et un poste d’assemblage la monte en suivant un guide de montage, comme dans les chaînes de restauration rapide : les pains passent dans un toaster vertical à convoyeur (10 s) et ressortent dorés, puis chaque burger est monté sur la planche couche par couche (talon, sauce ou mayonnaise, salade, tomate, cheddar, steak, chapeau ; le Double alterne cheddar et steak) et mis en boîte sur la zone de sortie. Le serveur prépare ensuite la commande : il tire les boissons à la fontaine (gobelet, glace, remplissage, couvercle), prend les canettes au frigo vitré, sert les glaces à la machine à glace italienne (un pot par glace), va chercher les barquettes de frites sous la lampe puis les burgers en boîte, et termine par le plateau (sur place) ou le sac (à emporter) posé sur le passe. Il commence par les boissons et les glaces pendant que les burgers se montent ; sans serveur, aucune commande n’arrive au passe. Chaque geste a sa durée en secondes ; le temps restant d’une minute passe au ticket suivant, et la vue 3D rejoue seconde par seconde ce que l’assembleur a monté dans la minute. Dans la vue 3D, les pains dorent en traversant le toaster, le burger s’empile sur la planche, les boîtes attendent le serveur sur la zone de sortie, la fontaine coule pendant qu’il remplit un gobelet, la glace sort de la machine, les canettes du frigo suivent le stock, et les bacs de garnitures se vident quand légumes ou cheddar manquent. Un poste sans équipier ne sert à rien. La commande prête attend sur la passe ; le client la récupère, s’installe à une table de 4 s’il mange sur place, puis la laisse sale : l’équipe de salle la nettoie. Une commande servie en moins de 8 minutes est dans les temps ; au-delà, une alarme sonne et la réputation baisse. À la fermeture, les commandes non servies sont remboursées.
+## Comment c’est fait
 
-Les bornes de commande (jusqu’à 4, 6 000 € pièce) prennent les commandes sans caissier, un peu plus lentement. Leur écran suit la simulation : choix en cours, puis « Payé » avec le ticket ; il propose une glace, des frites ou une canette, et une partie des clients accepte (ventes additionnelles comptées dans Équipements). Quand la file atteint 4 groupes, le panneau Service en direct propose d’installer une borne en un clic.
+Modules JavaScript sans compilation et Three.js. Pour chaque entreprise : `*-engine.js` calcule (sans page ni dessin), `*-scene.js` dessine, et le fichier du même nom tient l’interface. `dist/holding.js` tient les comptes du groupe, `dist/background.js` fait vivre les entreprises fermées.
 
-Le drive (18 000 €) s’active depuis Équipements une fois installé, avec au moins un équipier Drive. Les voitures arrivent de la rue en plus des clients du restaurant (environ 45 % de plus aux heures de repas), s’arrêtent au panneau menu pour commander et payer au haut-parleur, avancent au guichet dans le mur droit, puis repartent vers la rue. Le serveur pose les sacs drive sur l’étagère drive ; l’équipier les porte au guichet dans l’ordre de la file. La voie tient 7 voitures : au-delà, la voiture passe son chemin.
-
-Le bandeau de droite suit les tickets en cours, la file et la salle ; ⏫ priorise un ticket en cuisine. Chaque nouvelle commande s’annonce par une carte et un carillon (bouton Son). Les commandes de groupe (anniversaire, club de foot) sont payées à l’acceptation, retirées à une heure précise et donnent une prime si elles sont prêtes à temps.
-
-## Ingrédients et emballages
-
-Neuf ingrédients : pains, bœuf, poulet, cheddar, légumes, pommes de terre, sirops pour la fontaine, canettes et mix pour glace. La carte propose burgers, frites, boisson fontaine, canette et glace. Chaque lot a une date limite : les lots sont utilisés dans l’ordre et les périmés sont jetés à la fermeture. Le camion du matin livre à 9 h toute commande passée avant 8 h 30, sinon le lendemain ; l’express arrive en une heure, plus cher. Le réassort automatique, activé par défaut, commande dès que stock + attendus passent sous un seuil réglable, et bascule en express si le stock devient critique. Boîtes, gobelets, pots à glace et sacs sont consommés à l’assemblage, les cornets à la mise en barquette des frites, avec leur propre réassort. Les jauges permanentes montrent ingrédients et emballages ; un clic ouvre l’article dans Stock.
-
-## Ventes, équipes et finances
-
-Le concept (équilibré, restauration rapide, gourmet) règle l’affluence, la part à emporter et la patience. La barre de marge brute fixe tous les prix (la carte au prix du marché correspond à la marge de départ) ; prix bas, publicité, promotions et réputation attirent du monde. Un calendrier de 28 jours (soirée de match, festival, début de mois, vacances, journée du burger) fait varier la demande et s’annonce deux jours avant.
-
-Équipes : caisse, grill, friteuse, assemblage, serveur, drive, salle, jusqu’à 12 par rôle. Équipements : jusqu’à 4 grills, 4 friteuses, 3 postes d’assemblage, 3 caisses, 4 bornes, 12 tables et un drive. Les charges (salaires à la minute de présence, loyer, énergie, assurance, intérêts) sont payées à la fermeture. Le bilan distingue ventes, remboursements, coût des ingrédients, périmés, livraisons, emballages, publicité et primes. Les emprunts de 5 000 à 50 000 € se remboursent chaque soir. L’onglet Stats trace clients, attente, marge, résultat et service dans les temps.
-
-## Anciennes parties et sauvegarde
-
-Une partie du centre logistique (schéma 2), elle-même issue du supermarché (schéma 1), est convertie au premier chargement : sa trésorerie plus son stock, moins sa dette, devient le capital du restaurant (au moins 30 000 €). La partie d’origine est conservée telle quelle dans `state.legacyArchive`, y compris dans les sauvegardes D1 et les exports JSON. Le restaurant utilise le schéma 3 ; l’API authentifiée valide les trois schémas.
-
-Le jeu se sauvegarde sur l’appareil et sur le compte, toutes les cinq secondes et à la mise en arrière-plan. La fenêtre « Partie & sauvegarde » est en veille : le jeu démarre directement, le bouton Partie est masqué, et si deux parties ont avancé, celle de l’appareil est conservée automatiquement avec une copie de récupération. Partie permet export JSON, reprise, restauration précédente et nouveau restaurant après confirmation. Le mode « Préparer pour l’avion » vérifie tous les fichiers et la sauvegarde locale ; « Revenir en ligne » reprend la synchronisation.
+Les parties sont enregistrées dans le navigateur (`localStorage`). Seul le format actuel est lu : une sauvegarde BurgerFront d’un autre format démarre une nouvelle partie.
 
 ## Développement
 
-Node.js 22.13 ou supérieur et Three.js. Worker Sites et D1 pour les sauvegardes authentifiées.
+Node.js 22.13 ou supérieur.
 
 ```sh
 npm ci
@@ -46,4 +36,6 @@ npm run build
 npm run dev
 ```
 
-`dist/restaurant-engine.js` porte la simulation du restaurant, `dist/restaurant-scene.js` la vue 3D, `dist/game.js` l’interface et `dist/restaurant-save.js` la validation des sauvegardes. Le moteur du centre logistique (`dist/warehouse-engine.js`) et celui du supermarché restent présents pour convertir les anciennes parties et pour leurs tests de non-régression. `test/restaurant.test.js` vérifie service, cuisine, file, tables, péremption, réassort, prix, groupes, emprunts, conversion et calendrier. Le scénario navigateur `scripts/test-offline-browser.mjs` reçoit le chemin du module Playwright installé. Préserver `.openai/hosting.json`, D1 `DB`, le dépôt et l’audience privée.
+`npm run build` recopie Three.js et PeerJS dans `dist/vendor`. `scripts/publish.sh` met le site en ligne (branche `gh-pages`). L’historique du projet est dans `REPRISE.md`.
+
+Licence MIT (voir `LICENSE`). Three.js et PeerJS gardent leur propre licence, dans `dist/vendor`.

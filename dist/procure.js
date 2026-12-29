@@ -24,8 +24,8 @@ export function multOf(b,c,has=()=>true){const s=supplierOf(b,c),n=CATS[c].cover
 export const mults=(b,has)=>Object.fromEntries(Object.keys(CATS).map(c=>[c,+multOf(b,c,has).toFixed(4)]));
 // The categories a business pays bills in (its `proc` multipliers, as the engine reads them).
 export const procFor=(b,id,has)=>{const m=mults(b,has),o={};for(const [c,C] of Object.entries(CATS))if(C.covers.includes(id))o[c]=m[c];return o;};
-// Category of a bill, from its label (bills of old saves have no `cat`).
-export function catOfBill(bl){if(bl?.cat)return bl.cat;const l=String(bl?.label??'');if(/Fournisseur/.test(l))return 'goods';if(/Électricité|Eau/.test(l))return 'energy';return null;}
+// Category of a bill (null: a repair, a fine… that no supplier contract covers).
+export const catOfBill=bl=>bl?.cat??null;
 // Signing with a supplier: pays its set-up fee (through `spend`), returns false when refused.
 export function sign(b,c,id,spend){const s=SUPPLIERS[c]?.find(x=>x.id===id);if(!s||b.sup[c]===id)return false;if(s.setup>0&&!spend(s.setup))return false;b.sup[c]=id;return true;}
 export function negotiate(b,spend){if(!spend(negCost(b.neg)))return false;b.neg++;return true;}

@@ -1,5 +1,6 @@
 // BusinessFront — raw materials (dist/market.js): announced shortages, promotions, reserves at the HQ, blocked prices, what they change in the
 // accounts, and the decisions of the « Piloter » panel (dist/pilot.js). Usage: node scripts/arcade-bots/market.mjs
+import { late } from './late.mjs';
 const store = new Map();
 globalThis.localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
 globalThis.addEventListener ??= () => {}; let seed = 11; Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -39,7 +40,7 @@ console.log('— Les comptes');
   assert(b1.ebe > 0, `une pénurie de viande ne ruine pas un restaurant : bénéfice ${b0.ebe.toFixed(0)} → ${b1.ebe.toFixed(0)} €`); }
 
 console.log('— Dans les jeux');
-{ const s = A.loadArcade({ schema: 1, player: {}, plots: [], money: 0, unlocked: Object.fromEntries([...A.STAFF_IDS, ...A.UNLOCKS.map(u => u.id)].map(id => [id, true])) }), m = MK.newMkt(0); shock(m, 'viande', 1.6, 2, 6);
+{ const s = late(A), m = MK.newMkt(0); shock(m, 'viande', 1.6, 2, 6);
   m.t = 1; s.mkt = MK.viewFor(m, 'arcade', s, { viande: 400 }); assert(s.mkt.news.viande.on === false && s.mkt.news.viande.left === '1 jour' && !s.mkt.slow.meat, 'une pénurie annoncée se voit, sans rien changer encore');
   const feed = () => { const q = structuredClone(s); q.sources.meat = { n: 0, timer: 0 }; q.guests = []; q.helpers = []; for (let i = 0; i < 60; i++) A.stepArcade(q, .1, still); return q.sources.meat.n; }; const n0 = feed();
   m.t = 3; s.mkt = MK.viewFor(m, 'arcade', s, { viande: 400 }); assert(feed() <= Math.ceil(n0 / 2) && s.mkt.ref.burger === 1.1, `livraisons deux fois plus lentes (${n0} → ${feed()} steaks), concurrents à +10 %`);

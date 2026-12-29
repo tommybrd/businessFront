@@ -216,11 +216,9 @@ function fill(s){s.guests=[];delete s.replica;s.pitches??=[];PITCHES.forEach((p,
  for(const k of Object.keys(SHELVES))s.shop[k]??=0;s.oven??={in:0,out:0,timer:0,working:false};s.garden??={lawn:GARDEN.lawns.map(()=>.2),tree:GARDEN.trees.map(()=>.1),bed:GARDEN.beds.map(()=>.2)};
  s.today??=newDay();s.lastDay??=null;s.report??=0;s.bills??=[];s.supply??=0;s.deskCool??=0;s.event??=null;s.eventTimer??=70;s.show??={day:0,state:'idle',t:0,kind:0};s.spawnTimer??=3;
  s.posts??={};s.reviews??=[];s.popups??=[];
- // The team is robots only: an old employee becomes a robot (automation 1, speed 0) on the same mission.
- {let n=0;for(const h of s.helpers){n++;if(h.auto==null){h.robot='robot';h.auto=1;h.vit=0;h.name='Robot '+n;}h.vit??=0;h.auto=UPG.auto.length+1;Object.assign(h,robotStats(s,h));h.paid??=0;}}
+ for(const h of s.helpers){h.vit??=0;h.auto=UPG.auto.length+1;Object.assign(h,robotStats(s,h));h.paid??=0;}
  s.stars??=1;s.pricing??={};for(const [k,v] of Object.entries({tent:1,caravan:1,mobil:1,low:1,high:1,overbook:0}))s.pricing[k]??=v;s.svc??={machines:[0,0,0],bikes:BIKES,paddles:PADDLES,shuttle:{state:'idle',t:0,last:'',load:[]}};s.aqua??={};{const A=s.aqua;for(const [k,v] of Object.entries({ph:.5,filter:0,temp:.5,incidents:[],lounge:[],bar:{drink:0,ice:0},spa:{towels:6,sessions:[]},day:{price:DAYPASS.price,quota:DAYPASS.quota,count:0,day:0},ctrl:{t:0,day:0,why:''},visitors:[],occ:{},incTimer:40,visT:0,towelDay:0}))A[k]??=v;LOUNGERS.forEach((l,i)=>A.lounge[i]??=0);}
  s.rent??=Array.from({length:8},()=>({tier:null,cond:100,broken:null,t:0,fixp:0}));s.owners??=Array.from({length:6},()=>({on:false,mood:70,sublet:false,complained:false}));s.debt??=0;s.work??=0;
- if(!s.rentFix){s.rentFix=true;if(s.unlocked.mobil)for(let n=0;n<2+lvl(s,'mobils')&&n<8;n++)s.rent[n]={tier:'confort',cond:100,broken:null,t:0,fixp:0};}
  s.water??={tank:1,leak:null,leakTimer:80,drought:0,ban:false,units:0};s.power??={kwh:0,load:0,cap:30,trip:0};
  s.club??={state:'idle',t:0,last:'',kids:[],ok:0};s.mach??={fryer:{in:0,out:0,timer:0,working:false},grill:{in:0,out:0,timer:0,working:false}};s.resto??={fries:0,steak:0};
  syncPitches(s);s.promo??=0;s.bookings??=[];s.booked??={};s.inspect??={state:'idle',day:0,t:0,bad:0,why:'',next:0};for(let d=1;d<=3;d++)planBookings(s,s.day+d);return s;}

@@ -10,9 +10,9 @@ const money = n => { const h = JSON.parse(store.get('marketfront-holding')); h.m
 const hqSave = s => store.set(H.KEY, JSON.stringify(s));
 
 console.log('— Bureaux libres');
-{ const old = { schema: 1, founded: { arcade: 0, saas: 1 }, control: 0, x: 0, z: 6 };
+{ const old = { schema: 1, founded: { arcade: 0, saas: 1 }, rooms: ['arcade', null, 'saas', null], control: 0, x: 0, z: 6 };
   const s = H.loadHq(JSON.stringify(old), () => false);
-  assert(s.rooms[0] === 'arcade' && s.rooms[2] === 'saas' && s.rooms[1] === null, 'une ancienne partie garde ses bureaux à leur place, les autres deviennent libres');
+  assert(s.rooms[0] === 'arcade' && s.rooms[2] === 'saas' && s.rooms[1] === null, 'les bureaux gardent leur place, les autres sont libres');
   assert(H.foundCompany(s, 'tube', () => true, 1) && s.rooms[1] === 'tube' && H.freeSlot(s) === 3, 'on choisit l’entreprise du bureau 2 : TubeFront');
   assert(H.closeCompany(s, 'tube') && s.rooms[1] === null && !H.isFounded(s, 'tube'), 'une entreprise cédée libère son bureau'); }
 

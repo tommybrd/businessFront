@@ -1,7 +1,7 @@
 // The spa of GymFront, in the free corner of the room. No timetable: baths you buy and enlarge without limit, and two standing decisions, who may come in
 // and how warm it is. Members go there after their session (they stay happier), visitors come for the spa alone and pay a ticket. The water gets
 // cloudy with use and must be cleaned. Everything is a flow of guests: `s.spa.in` is how many are inside now, the scene draws that number.
-import {DAY,clamp,cost,popup} from './biz-core.js';
+import {DAY,clamp,cost} from './biz-core.js';
 import * as K from './biz-kit.js';
 import {money as fmtM,num as fmtN} from './money.js';
 import {places as placesRow} from './diag.js';
@@ -38,9 +38,7 @@ export function step(s,dt,visits,part,W){const c=seats(s),P=s.spa;if(!c){P.in=0;
  if(P.water<.75){const L=KEYS.filter(b=>n(s,b)>0),q=P.water<.5?2:1;for(const b of L){if(s.jobs.filter(j=>j.m==='spa').length>=q)break;if(!W.has(s,j=>j.m==='spa'&&j.b===b)){const [x,z]=BATHS[b].at;W.add(s,{m:'spa',b,x,z:z+1.5,w:5,item:'spray',pri:P.water<.5?2.2:1.2});}}}}
 export function cleaned(s){s.spa.water=Math.min(1,s.spa.water+.34);}
 export function endDay(s){const P=s.spa;P.last={got:Math.round(P.got),lost:Math.round(P.lost),cash:Math.round(P.cash)};P.got=P.lost=P.cash=0;}
-// Until December 2026 the sauna was a single option bought once: it becomes the first two levels of the new one.
-export function load(s,raw){const d=fresh(),P=raw?.spa&&typeof raw.spa==='object'?raw.spa:{};s.spa={...d,...P};if(!ACCESS[s.spa.acc])s.spa.acc='all';if(!HEAT[s.spa.heat])s.spa.heat='mid';for(const k of ['water','in','room','got','lost','cash'])if(!Number.isFinite(s.spa[k]))s.spa[k]=d[k];s.spa.water=clamp(s.spa.water,0,1);
- if(raw?.modules?.sauna&&!n(s,'sauna')){s.levels.sauna=2;popup(s,'🧖 Votre sauna devient un spa',8,-4,'money');}}
+export function load(s,raw){const d=fresh(),P=raw?.spa&&typeof raw.spa==='object'?raw.spa:{};s.spa={...d,...P};if(!ACCESS[s.spa.acc])s.spa.acc='all';if(!HEAT[s.spa.heat])s.spa.heat='mid';for(const k of ['water','in','room','got','lost','cash'])if(!Number.isFinite(s.spa[k]))s.spa[k]=d[k];s.spa.water=clamp(s.spa.water,0,1);}
 export function act(s,k,v){if(k==='acc'&&ACCESS[v]&&s.spa.acc!==v){s.spa.acc=v;return true;}if(k==='heat'&&HEAT[v]&&s.spa.heat!==v){s.spa.heat=v;return true;}return false;}
 const pl=(v,w)=>`${fmtN(v)} ${w}${v>1?'s':''}`;
 export function rows(s,shop){const c=seats(s),P=s.spa,L=P.last,list=shop.list(s).filter(u=>u.group==='Spa');

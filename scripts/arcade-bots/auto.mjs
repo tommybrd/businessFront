@@ -1,6 +1,7 @@
 // BusinessFront — three things that run by themselves: cups and milk delivered faster (BurgerFront), the drone that collects the cash
-// (CampingFront) and the automatic rates (HotelFront). Checks the effect of each level, that no money is lost, and old saves.
+// (CampingFront) and the automatic rates (HotelFront). Checks the effect of each level, that no money is lost, and damaged saves.
 // Usage: node scripts/arcade-bots/auto.mjs
+import { late } from './late.mjs';
 let seed = 11; Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const assert = (c, m) => { if (!c) { console.error('ÉCHEC :', m); process.exit(1); } console.log('ok', m); };
 const still = { x: 0, z: 0 }, copy = o => JSON.parse(JSON.stringify(o));
@@ -8,7 +9,7 @@ const A = await import('../../dist/arcade-engine.js'), C = await import('../../d
 const { cashAll } = await import('../../dist/assets.js');
 
 console.log('— BurgerFront : gobelets et lait');
-{ const all = () => { const s = A.loadArcade({ schema: 1, player: {}, plots: [], money: 0, unlocked: Object.fromEntries([...A.STAFF_IDS, ...A.UNLOCKS.map(u => u.id)].map(id => [id, true])) }); s.eventTimer = 1e12; s.helpers = []; return s; };
+{ const all = () => { const s = late(A); s.eventTimer = 1e12; s.helpers = []; return s; };
   const got = (src, id, l) => { const s = all(); s.levels[id] = l; let t = 0; s.sources[src].n = 0; for (let i = 0; i < 1200; i++) { A.stepArcade(s, .05, still); t += s.sources[src].n; s.sources[src].n = 0; } return t; };
   for (const [src, id, name] of [['cups', 'cupFeed', 'gobelets'], ['milk', 'milkFeed', 'lait'], ['meat', 'meatFeed', 'viande']]) {
     const s = all(); s.money = 1e5; const u = A.visibleUnlocks(s).find(x => x.id === id); assert(u, `${name} : la case d’amélioration est proposée`);
@@ -45,6 +46,6 @@ console.log('— HotelFront : les tarifs');
   const s = G.create(); s.money = 1e5; assert(!G.act(s, 'auto:fill') && G.buy(s, 'yield') && H.regulated(s, 'std'), 'achetée, elle démarre seule');
   G.act(s, 'rate:std:+'); assert(!H.regulated(s, 'std') && s.rates.std === 1.1, 'un tarif changé à la main reste manuel'); for (let i = 0; i < 1800; i++) G.step(s, .1, still); assert(s.rates.std === 1.1, 'et la régulation n’y touche plus');
   assert(G.act(s, 'auto:std') && H.regulated(s, 'std') && G.act(s, 'auto:off') && !H.regulated(s, 'std') && G.act(s, 'auto:high') && s.auto.on, 'on la remet, on l’arrête, on change son but');
-  const old = copy(G.create()); old.modules = { yield: true }; delete old.auto; const o = G.load(old); assert(o.levels.yield === 1 && o.auto.on && !o.modules.yield, 'l’ancien logiciel devient le premier niveau');
+  const old = copy(G.create()); old.levels.yield = 1; delete old.auto; const o = G.load(old); assert(o.levels.yield === 1 && o.auto.on, 'des réglages absents reprennent leur valeur de départ');
   const p = G.panels[0].view(o).flatMap(r => r.buttons ?? []); assert(['auto:fill', 'auto:off', 'shop:yield', 'auto:std'].every(a => p.some(b => b.act === a)), 'tout se règle dans 🏷️ Tarifs'); }
 console.log('Automatismes : tout est vert.');

@@ -7,9 +7,9 @@ const save = (k, o) => store.set(k, JSON.stringify(o)), near = (a, b, e = 1) => 
 const HO = await import('../../dist/holding.js'), GB = await import('../../dist/group-bilan.js'), GY = await import('../../dist/gym-engine.js'), HT = await import('../../dist/hotel-engine.js'), I = await import('../../dist/instances.js');
 let clock = Date.now(); Date.now = () => clock;
 const month = (day, rev, k = .6) => { const cost = Math.round(rev * k), ebe = rev - cost, is = Math.max(0, Math.round(ebe * .2)); return { day, revenue: rev, opex: Math.round(cost * .3), sat: 0, buy: Math.round(cost * .2), fixed: Math.round(cost * .2), staff: cost - Math.round(cost * .3) - 2 * Math.round(cost * .2) - Math.round(cost * .1), upkeep: Math.round(cost * .1), comex: 0, ebe, salary: 0, social: 0, result: ebe, is }; };
-const gym = GY.create(), hotel = HT.create(); gym.money = 40000; gym.day = 13; hotel.money = 9000; hotel.day = 4; for (const s of [gym, hotel]) { s.bankMoved = true; s.lastDay = { revenue: 5000 }; s.fin = { day: s.day, carry: 0, owed: 0, last: null }; } hotel.fin.owed = 1200;
+const gym = GY.create(), hotel = HT.create(); gym.money = 40000; gym.day = 13; hotel.money = 9000; hotel.day = 4; for (const s of [gym, hotel]) { s.lastDay = { revenue: 5000 }; s.fin = { day: s.day, carry: 0, owed: 0, last: null }; } hotel.fin.owed = 1200;
 save(I.keyOf('gym'), gym); save(I.keyOf('hotel'), hotel);
-save('marketfront-holding', { v: 2, money: 1e6, pend: {}, rules: {}, seen: {}, log: [], hist: [], bank: { savings: 5000, debt: 2e9, stocks: {} }, fin: { me: 0, year: { gym: Array.from({ length: 12 }, (_, i) => month(i + 1, 1e5 + 2000 * i)), hotel: [month(1, 4e4, 1.3), month(2, 4e4, 1.3), month(3, 4e4, 1.3)] } } });
+save('marketfront-holding', { v: 2, money: 1e6, pend: {}, rules: {}, seen: {}, log: [], hist: [], bank: { v: 2, savings: 5000, debt: 5000, slate: 2e9 - 5000, stocks: {} }, fin: { me: 0, year: { gym: Array.from({ length: 12 }, (_, i) => month(i + 1, 1e5 + 2000 * i)), hotel: [month(1, 4e4, 1.3), month(2, 4e4, 1.3), month(3, 4e4, 1.3)] } } });
 
 console.log('— Résultat');
 { const G = HO.groupBooks(); assert(G.cos.length === 2 && !G.nets.length, 'deux entreprises, aucun réseau');

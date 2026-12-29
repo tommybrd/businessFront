@@ -1,7 +1,8 @@
 // BurgerFront — the team is robots only, hired and let go of in the team panel (never as floor tiles): carrying robots and till robots,
 // each with its own speed level and automation level. Checks the prices, what blocks a hire, the upgrades, that robots work their leg or
-// their whole chain and feed the shelves, firing (refund), the network entry point (`manage`), save/load and the conversion of old teams.
+// their whole chain and feed the shelves, firing (refund), the network entry point (`manage`), save/load.
 // Usage: node scripts/arcade-bots/robots.mjs   (ENGINE=<path> to check another copy of arcade-engine.js, e.g. the site's)
+import { late } from './late.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const enginePath = process.env.ENGINE ? pathToFileURL(resolve(process.env.ENGINE)).href : new URL('../../dist/arcade-engine.js', import.meta.url).href;
@@ -9,10 +10,6 @@ let seed = 42; Math.random = () => ((seed = (seed * 16807) % 2147483647) / 21474
 const E = await import(enginePath);
 const assert = (c, m) => { if (!c) { console.error('ÉCHEC :', m); process.exit(1); } console.log('ok', m); };
 const still = { x: 0, z: 0 };
-
-// No staff tile is left on the floor.
-const staffTiles = E.UNLOCKS.filter(u => E.STAFF_IDS.includes(u.id)).map(u => u.id);
-assert(!staffTiles.length && !E.LEVELS.some(l => l.id === 'equipe' || l.id === 'robotLvl'), 'plus aucune case de personnel sur le plateau, ni niveau global « Robots »');
 
 // A new game: the team starts empty, a till robot can be hired at once, a carrying robot needs the field. There are no humans any more.
 { const s = E.createArcade(); s.eventTimer = 1e12;
@@ -32,7 +29,7 @@ assert(!staffTiles.length && !E.LEVELS.some(l => l.id === 'equipe' || l.id === '
 
 // Late game: everything bought, no staff yet.
 const ids = [...E.UNLOCKS.map(u => u.id)];
-const s = E.loadArcade({ schema: 1, player: {}, plots: [], money: 0, unlocked: Object.fromEntries(ids.map(id => [id, true])) });
+const s = late(E, { staff: false });
 s.eventTimer = 1e12; s.money = 50000;
 assert(s.helpers.length === 0, 'une grosse partie sans personnel');
 // Robots: each costs more, a chain cannot be asked at hire (legs only), they start at the dock with speed 0 and automation 1.
@@ -71,7 +68,7 @@ assert(fed.soda > 0 && fed.icecream > 0, `étagères remplies en 2 min : sodas +
   let got = 0, p = s.shelves.icecream; for (let t = 0; t < 180; t += .05) { E.stepArcade(s, .05, still); if (s.shelves.icecream > p) got += s.shelves.icecream - p; p = s.shelves.icecream; }
   assert(got > 0, `la chaîne entière tourne : glaces +${got}`); }
 // A robot of speed 8 is nearly twice as fast, carries about three times more and runs longer on its battery than one of speed 0.
-{ const q = E.loadArcade({ schema: 1, player: {}, plots: [], money: 0, unlocked: Object.fromEntries(ids.map(id => [id, true])) }); q.eventTimer = 1e12; q.money = 1e6; E.manage(q, 'hire', 'robot:cupRun'); const h = q.helpers[0], s0 = h.speed, c0 = h.cap, b0 = h.battMax; while (h.vit < 8) E.manage(q, 'upgrade', 'vit', h.id);
+{ const q = late(E, { staff: false }); q.eventTimer = 1e12; q.money = 1e6; E.manage(q, 'hire', 'robot:cupRun'); const h = q.helpers[0], s0 = h.speed, c0 = h.cap, b0 = h.battMax; while (h.vit < 8) E.manage(q, 'upgrade', 'vit', h.id);
   assert(h.speed > s0 * 1.9 && h.cap >= c0 * 2.5 && h.battMax > b0 * 2.5, `niveau 8 : vitesse ${s0.toFixed(1)} → ${h.speed.toFixed(1)}, charge ${c0} → ${h.cap}, batterie ${b0} → ${h.battMax}`);
   for (let t = 0; t < 60; t += .05) E.stepArcade(q, .05, still); assert(h.batt <= h.battMax && h.batt >= 0, 'un robot rapide tourne sans accroc'); }
 // Letting go: the robot disappears, what it carried goes back, part of the price (upgrades included) is refunded.
@@ -90,22 +87,8 @@ robots()[1].vit = 3; robots()[1].auto = 2; const t = E.loadArcade(JSON.parse(JSO
 assert(t.helpers.length === s.helpers.length && t.helpers[1].vit === 3 && t.helpers[1].auto === E.UPG.auto.length + 1 && t.cashiers.filter(Boolean).length === 2, 'save/load garde l’équipe et ses niveaux');
 assert(t.helpers[1].cap === 5 + 2 * 3 + 4 && Math.abs(t.helpers[1].speed - 3.6 * 1.36) < 1e-9, 'capacité et vitesse suivent le niveau de vitesse');
 
-// Old teams become robots. A human becomes a robot of automation 2 (it ran whole chains); an old robot keeps its leg and takes the level of the former global "Robots" upgrade.
-{ const base = E.loadArcade({ schema: 1, player: {}, plots: [], money: 0, unlocked: Object.fromEntries(ids.map(id => [id, true])) });
-  const sv = JSON.parse(JSON.stringify(base)); delete sv.helpers; sv.schema = 2;
-  const human = { id: 9001, role: 'helper', name: 'Employé 1', loop: 'burger', step: 0, x: 0, z: 0, heading: 0, carry: [], cap: 6, speed: 3.2, cool: 0, moving: false, idle: 0, wants: null, paid: 100 };
-  const bot = { id: 9002, role: 'helper', robot: 'robot', name: 'Robot 2', loop: 'cupRun', step: 0, x: 0, z: 0, heading: 0, carry: [], cap: 9, speed: 4.4, cool: 0, moving: false, idle: 0, wants: null, batt: 50, battMax: 75, paid: 200 };
-  sv.helpers = [human, bot]; sv.levels = { ...(sv.levels ?? {}), robotLvl: 2 }; sv.nextId = 9100;
-  const o = E.loadArcade(sv), [a, b] = o.helpers;
-  assert(a.robot && a.auto === E.UPG.auto.length + 1 && a.vit === 0 && /^Robot/.test(a.name) && a.loop === 'burger' && a.paid === 100, 'un ancien employé devient un robot (autonome d’office) sur sa chaîne');
-  assert(b.robot && b.vit === 2 && b.cap === 5 + 4 + 4 && b.loop === 'cupRun', 'un ancien robot garde son trajet et reçoit le niveau de vitesse de l’ancien niveau « Robots »');
-  assert(o.levels.robotLvl === undefined && !o.helpers.some(h => h.robot !== 'robot' && !h.robot), 'plus de niveau global « Robots » ni d’humains');
-  const again = E.loadArcade(JSON.parse(JSON.stringify(o)));
-  assert(again.helpers[0].auto === E.UPG.auto.length + 1 && again.helpers[1].vit === 2, 'relire la partie convertie ne change plus rien');
-  for (let t = 0; t < 30; t += .05) E.stepArcade(o, .05, still); assert(true, 'la partie convertie tourne'); }
-// An old save (staff bought as tiles) keeps its team, as robots.
-const old = E.loadArcade({ schema: 1, player: {}, plots: [], money: 0, unlocked: { cashier: true, helper: true, robotPotato: true } });
-assert(old.cashiers[0] && old.helpers.length === 2 && old.helpers.every(h => h.robot) && old.helpers.every(h => h.auto === E.UPG.auto.length + 1), 'une ancienne partie garde son personnel, en robots');
+// A save of another format is refused: the page then starts a new game.
+{ let no = false; try { E.loadArcade({ schema: 1, player: {}, plots: [], money: 5 }); } catch { no = true; } assert(no, 'une sauvegarde d’un autre format est refusée'); }
 // Nuggets, salad and coffee have one-leg missions too, so a level-1 robot can serve them (not only a whole chain at automation 2).
 { const w = E.createArcade(); w.eventTimer = 1e12; w.money = 1e6; for (const id of ids) w.unlocked[id] = true; w.unlocked.field2 = true;
   const legs = ['chickenRun', 'nuggetRun', 'gardenRun', 'saladRun', 'beansRun', 'coffeeRun'];

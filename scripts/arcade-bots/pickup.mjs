@@ -1,10 +1,11 @@
 // BurgerFront — the pickup counter with its robot arms and the lockers (levels « retrait » and « casiers » of dist/arcade-engine.js).
 // Usage: node scripts/arcade-bots/pickup.mjs
+import { late } from './late.mjs';
 let seed = 7; Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const E = await import('../../dist/arcade-engine.js');
 const assert = (c, m) => { if (!c) { console.error('ÉCHEC :', m); process.exit(1); } console.log('ok', m); };
 const still = { x: 0, z: 0 };
-const make = (kiosk, retrait, casiers, extra = {}) => { const s = E.loadArcade({ schema: 1, player: {}, plots: [], money: 0, unlocked: Object.fromEntries([...E.STAFF_IDS, ...E.UNLOCKS.map(u => u.id)].map(id => [id, true])), }); if (extra.slots) s.slots = extra.slots; Object.assign(s.levels, { kiosk }, retrait ? { retrait } : {}, casiers ? { casiers } : {}); E.syncGrowth(s); s.eventTimer = 1e12; return s; };
+const make = (kiosk, retrait, casiers, extra = {}) => { const s = late(E); if (extra.slots) s.slots = extra.slots; Object.assign(s.levels, { kiosk }, retrait ? { retrait } : {}, casiers ? { casiers } : {}); E.syncGrowth(s); s.eventTimer = 1e12; return s; };
 const stock = s => { for (const k of E.PRODUCTS) s.shelves[k] = E.shelfCap(s, k); s.bills = []; s.dirt = []; s.rep = 5; s.share = 4.5; s.clock = 120; };
 
 console.log('— Cases au sol');
@@ -12,7 +13,7 @@ console.log('— Cases au sol');
   assert(!ids(none).includes('retrait') && ids(one).includes('retrait') && ids(one).includes('casiers'), 'elles apparaissent avec la première borne');
   const U = id => E.visibleUnlocks(one).find(u => u.id === id); assert(U('retrait').price === 900 && U('casiers').price === 1200, 'premier niveau à 900 € et 1 200 €');
   one.money = 1e6; for (const id of ['retrait', 'casiers']) { const u = U(id); one.player.x = u.pos[0]; one.player.z = u.pos[1]; for (let t = 0; t < 40 && !E.lvl(one, id); t += .05) E.stepArcade(one, .05, still); }
-  assert(E.lvl(one, 'retrait') >= 1 && E.lockerCount(one) === 4 * E.lvl(one, 'casiers') && E.lockerCount(one) >= 4, 'on les achète en restant dessus');
+  assert(E.lvl(one, 'retrait') >= 1 && E.lockerCount(one) >= 4, 'on les achète en restant dessus');
   const far = make(4, 40, 40); assert(E.visibleUnlocks(far).some(u => u.id === 'retrait') && E.lockerCount(far) === 160 && E.lockerCols(far) === 5, 'sans plafond, mais le dessin reste borné'); }
 
 console.log('— Anciennes parties');

@@ -28,10 +28,8 @@ export const savingsCap=b=>50000*4**b.level.rate;
 // Share prices wander around a fair value that grows slowly (about ×2 a week of play), instead of drifting up for ever.
 export const fairOf=(k,o)=>Math.min(100*k.price,o.fair>0?o.fair:o.price>0?Math.min(o.price,10*k.price):k.price);
 export const loanLimit=(b,revenue=0)=>Math.round(Math.max(300,2*revenue)*(1+.5*b.level.credit));
-// « L'ardoise »: until version 2 the interest of the loan was added to the debt at 5 % a night, and small loans became billions; nobody can tell any
-// more what was really borrowed. Once, the whole old loan (but what the savings cover, which never cost anything) leaves for `b.slate`: no interest,
-// no date, never in the way of a new loan. The player pays it back one day, or strikes it out. Returns what was moved.
-export function toSlate(b){if(b.v>=2)return 0;b.v=2;const x=Math.floor(b.debt-Math.min(b.savings,b.debt));if(!(x>0))return 0;b.debt-=x;b.slate=(b.slate||0)+x;return x;}
+// « L'ardoise » (`b.slate`): what is left of a loan made absurd by an old bug. No interest, no date, never in the way of a new loan; the player pays it
+// back one day, or strikes it out.
 export const portfolio=b=>listed(b).reduce((t,k)=>t+b.stocks[k.id].owned*b.stocks[k.id].price,0);
 const gauss=r=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r());
 // Time passes: share prices move every few seconds, interest is paid every night. Called with the real clock; what happened while nobody

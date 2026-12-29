@@ -10,15 +10,6 @@ const assert = (c, m) => { if (!c) { console.error('ÉCHEC :', m); process.exit(
 const save = (k, o) => store.set(k, JSON.stringify(o)), load = k => JSON.parse(store.get(k));
 const AK = 'flux-arcade-v1', CK = 'flux-camping-v1';
 
-// ---- 1. An old shared account is split between the HQ and each business ----
-save('marketfront-holding', { money: 1500 }); save(AK, { money: 1500, day: 4 }); save(CK, { money: 1500, day: 2 });
-const burger = { money: 1500, day: 4 }, camping = { money: 1500, day: 2 };
-assert(holdingMoney() === 500 && load(AK).money === 500 && load(CK).money === 500, 'au premier accès, les sauvegardes sont réécrites avec leur part');
-burger.money = 500; camping.money = 500; syncMoney(burger, 'arcade'); syncMoney(camping, 'camping');
-assert(burger.money === 500 && camping.money === 500 && holdingMoney() === 500, 'l’ancien compte commun (1 500 €) est réparti à parts égales : 500 € au QG, 500 € par entreprise');
-syncMoney(burger, 'arcade'); assert(burger.money === 500 && holdingMoney() === 500, 'la répartition ne se refait pas');
-burger.money += 100; syncMoney(burger, 'arcade'); assert(burger.money === 600 && camping.money === 500 && holdingMoney() === 500, 'les gains d’une entreprise restent dans sa caisse');
-
 // ---- 2. A new player: the HQ starts empty ----
 store.clear(); syncMoney({ money: 10, day: 1 }, 'arcade'); assert(holdingMoney() === 0, 'une nouvelle partie : la trésorerie du QG est vide, la caisse de l’entreprise garde son capital de départ');
 const fresh = { money: 10, day: 1 }; syncMoney(fresh, 'arcade'); assert(fresh.money === 10, 'la caisse d’une nouvelle entreprise n’est pas touchée');
@@ -53,14 +44,6 @@ day.day = 6; syncMoney(day, 'arcade'); const c5 = day.fin?.last?.paid; assert(c5
 syncMoney(day, 'arcade'); assert(day.money === 900 - c5 && holdingMoney() === 100, 'une seule fois par jour');
 setSweep('arcade', 1); day.day = 7; day.lastDay = { revenue: 5000 }; syncMoney(day, 'arcade'); assert(day.money >= 0 && day.money < 1 && holdingMoney() === 100 + Math.floor(900 - c5), 'le versement ne dépasse jamais la caisse');
 setSweep('arcade', 0); day.money = 300; day.day = 8; const hq8 = holdingMoney(); syncMoney(day, 'arcade'); assert(day.money === 300 - day.fin.last.paid && holdingMoney() === hq8, 'sans règle, rien ne monte (seules les charges du jour sortent)');
-
-// ---- 5. The old per-business bank moves to the group's bank ----
-store.clear(); save('marketfront-holding', { v: 2, money: 0, pend: {}, rules: {}, seen: {}, log: [], hist: [] });
-const oldA = { money: 50, day: 3, bank: { savings: 800, debt: 300, stocks: { frit: { price: 20, owned: 5, paid: 90 }, burg: { price: 50, owned: 0, paid: 0 } } } };
-syncMoney(oldA, 'arcade'); const b1 = bank();
-assert(b1.savings === 800 && b1.debt === 300 && b1.stocks.frit.owned === 5 && !oldA.bank && oldA.bankMoved, 'épargne, crédit et actions de BurgerFront passent à la banque du QG');
-syncMoney(oldA, 'arcade'); assert(bank().savings === 800, 'une seule fois');
-const oldC = { money: 50, day: 2, debt: 500 }; syncMoney(oldC, 'camping'); assert(bank().debt === 800 && oldC.debt === 0, 'le prêt du camping passe lui aussi à la banque du QG');
 
 // ---- 6. The group's bank (bank.js) ----
 const h = { money: 2000, bank: B.newBank(0) }; const rev = 400;
@@ -104,15 +87,15 @@ assert(holdingMoney() === 1600 && spend(100) && holdingMoney() === 1500, 'dépen
 assert(!spend(1e9) && !spend(-5), 'le QG ne dépense pas plus qu’il n’a');
 assert(bankLevel('rate') && bank().level.rate === 1 && holdingMoney() === 900 && !bankLevel('inconnu'), 'niveau de la banque payé par le QG (600 €)');
 
-// The slate: the old loan, swollen by its own interest, is struck off once; the interest of a new loan never makes it grow while the treasury can pay.
-store.clear(); save('marketfront-holding', { v: 2, money: 5e6, pend: {}, rules: {}, seen: {}, log: [], hist: [[1, 5e6, -2e9]], bank: { savings: 1e6, debt: 2e9, stocks: {} } }); save(AK, { money: 1, day: 9, lastDay: { revenue: 5e8 } });
+// The slate: no interest, paid back or struck off when the player wants; the interest of a new loan never makes it grow while the treasury can pay.
+store.clear(); save('marketfront-holding', { v: 2, money: 5e6, pend: {}, rules: {}, seen: {}, log: [], hist: [[1, 5e6, -2e9]], bank: { v: 2, savings: 1e6, debt: 1e6, slate: 2e9 - 1e6, stocks: {} } }); save(AK, { money: 1, day: 9, lastDay: { revenue: 5e8 } });
 { const worth = netWorth(); let b = bank(); assert(b.slate === 2e9 - 1e6 && b.debt === 1e6 && worth >= 5e6, `crédit de 2 Md€ : ${b.slate / 1e9} Md€ sur l’ardoise, valorisation de nouveau positive`);
-  const seen = () => JSON.parse(store.get('marketfront-holding')); bankDo('withdraw', null, 1e6); assert(seen().bank.v === 2 && seen().log.some(l => /ardoise/.test(l[3])), 'le passage est noté, une seule fois');
+  const seen = () => JSON.parse(store.get('marketfront-holding')); bankDo('withdraw', null, 1e6);
   const back = n => { const o = seen(); o.bank.night -= n * 300 * 1000; save('marketfront-holding', o); };
   const d0 = bank().debt, m0 = holdingMoney(); back(10); b = bank(); bankDo('zzz'); assert(b.debt === d0, 'dix nuits : le crédit ne grossit plus'); assert(holdingMoney() < m0 && holdingMoney() > m0 - 2e5, `les intérêts sortent de la trésorerie (${Math.round(m0 - holdingMoney())} €)`); assert(bank().slate === 2e9 - 1e6, 'l’ardoise ne bouge pas');
   assert(bankDo('borrow', null, 1000), 'l’ardoise ne bloque pas un nouveau crédit'); const m1 = holdingMoney(); assert(bankDo('slate', null, 1e6) && bank().slate === 2e9 - 2e6 && holdingMoney() === m1 - 1e6, 'on peut la rembourser petit à petit');
   const o = seen(); o.money = 0; o.bank.debt = 1e9; save('marketfront-holding', o); for (let i = 0; i < 40; i++) { back(12); bankDo('zzz'); } const lim = B.loanLimit(bank(), 5e8); assert(bank().debt <= Math.max(1e9, lim), 'sans trésorerie, les intérêts s’arrêtent au plafond de crédit');
-  assert(bankDo('forgive') && bank().slate === 0 && !bankDo('forgive'), 'on peut l’effacer pour de bon'); const f = B.newBank(0); f.debt = 5; assert(!B.toSlate(f) && f.debt === 5, 'une banque neuve n’a pas d’ardoise'); }
+  assert(bankDo('forgive') && bank().slate === 0 && !bankDo('forgive'), 'on peut l’effacer pour de bon'); assert(B.newBank(0).slate === 0, 'une banque neuve n’a pas d’ardoise'); }
 
 // ---- 7. Net worth and history ----
 store.clear(); save('marketfront-holding', { v: 2, money: 100, pend: {}, rules: {}, seen: {}, log: [], hist: [], bank: { savings: 50, debt: 20, stocks: { frit: { price: 20, owned: 2, paid: 30 } } } });

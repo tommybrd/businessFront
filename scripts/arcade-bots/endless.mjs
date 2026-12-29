@@ -1,9 +1,10 @@
 // BusinessFront — no ceiling: dozens of kiosks, tables, cows and beds, and dozens of camping pitches, each on its own free spot, the game still running.
+import { late } from './late.mjs';
 let seed = 5; Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const E = await import('../../dist/arcade-engine.js'), C = await import('../../dist/camping-engine.js');
 const assert = (c, m) => { if (!c) { console.error('ÉCHEC :', m); process.exit(1); } console.log('ok', m); };
 const still = { x: 0, z: 0 };
-const g = E.loadArcade({ schema: 1, player: {}, plots: [], money: 0, unlocked: Object.fromEntries([...E.STAFF_IDS, ...E.UNLOCKS.map(u => u.id)].map(id => [id, true])) }); g.eventTimer = 1e12; g.money = 1e12;
+const g = late(E); g.eventTimer = 1e12; g.money = 1e12;
 const buy = id => { const u = E.visibleUnlocks(g).find(x => x.id === id); if (!u) return false; g.player.x = u.pos[0]; g.player.z = u.pos[1]; const b = E.lvl(g, id); for (let t = 0; t < 40 && E.lvl(g, id) === b; t += .05) E.stepArcade(g, .05, still); return E.lvl(g, id) === b + 1; };
 for (let i = 0; i < 30; i++) assert(buy('kiosk') || (console.error('kiosk', i), false), `borne ${i + 1}`) || 0;
 for (let i = 0; i < 20; i++) buy('table'); for (let i = 0; i < 10; i++) buy('cows'); for (let i = 0; i < 10; i++) buy('spuds');

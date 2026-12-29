@@ -68,8 +68,6 @@ for (const k of KINDS) {
   assert(back.served === w.served && back.helpers.length === w.helpers.length && Math.abs(back.money - w.money) < 1e-6 && JSON.stringify(back.levels) === JSON.stringify(w.levels), 'la sauvegarde se recharge à l’identique'); run(G, back, 60, P);
   const broken = G.load({ schema: 2, money: 'x', jobs: 3, rep: 99, levels: { nope: 3 }, helpers: 'x', reviews: null }); run(G, broken, 30, P);
   assert(broken.money >= 0 && broken.rep <= 5 && !('nope' in broken.levels), 'une sauvegarde abîmée est réparée');
-  const old = G.load({ schema: 1, money: 500, day: 9, clock: 3, rep: 3.4, q: [1, 2, 3], p: [0, 0, 0], levels: { mkt: 2, m0: 1 }, modules: {}, partners: {}, helpers: [{ id: 4, name: 'Robot 1', loop: 'ancien', vit: 2, auto: 3, paid: 300, x: 0, z: 0 }], fin: { day: 9 } });
-  assert(old.money > 900 && old.day === 9 && old.helpers.length === 1 && old.helpers[0].vit === 2 && old.fin.day === 9 && old.schema === 2, `une partie de l’ancienne version garde caisse, robots et comptes, l’ancien matériel est remboursé (${M.money(old.money)})`); run(G, old, 120, P);
   // Accounts and background.
   const b = F.settle({ L: w.lastDay, kind: k, s: w, opt: {}, cash: w.money, day: 30, avg: w.lastDay.revenue });
   assert(b.fixed > 0 && b.staff > 0 && b.ebe < b.revenue * .8, `comptes : achats ${Math.round((b.buy + b.opex) / b.revenue * 100)} % du CA, marge d’exploitation ${Math.round(b.ebe / b.revenue * 100)} %`);
