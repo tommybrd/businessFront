@@ -44,7 +44,7 @@ export function way(x,z,tx,tz,s){const a=laneOf(z),b=laneOf(tz),ca=cor(a),inR=z<
  if(lift&&Math.abs(z-ca)>.2&&Math.abs(tx-LIFT)>.2)return [LIFT,ca];
  if(Math.abs(x-tx)<.8)return null;if(inR)return [x,ca];if(tz<ca-1)return [tx,ca];return null;}
 export const MISSIONS=[{id:'desk',label:'Accueil : enregistrer les clients',icon:'🛎️'},{id:'clean',label:'Ménage des chambres',icon:'🧹'},{id:'service',label:'Service en chambre',icon:'🍽️'},{id:'fix',label:'Réparations',icon:'🔧'},{id:'rest',label:'Pause',icon:'💤'}];
-export const W=makeWorkers({missions:MISSIONS,dock:[-6,6.6],sources:{linen:LINEN,meal:KITCHEN},way,mult:(s,m)=>m==='clean'?1+.15*n(s,'laundry'):1,done,ok:(s,j)=>j.m!=='desk'||!!nextGuest(s)});
+export const W=makeWorkers({missions:MISSIONS,dock:[-6,6.6],sources:{linen:LINEN,meal:KITCHEN},way,posts:{desk:{x:DESK.x,z:DESK.z-1.3}},mult:(s,m)=>m==='clean'?1+.15*n(s,'laundry'):1,done,ok:(s,j)=>j.m!=='desk'||!!nextGuest(s)});
 const count=(s,k,v=1)=>{s.n[k]=(s.n[k]??0)+v;};
 export const GOALS=makeGoals([{t:'Placez-vous à l’accueil 🛎️ pour enregistrer un client',n:1,v:s=>s.n.in??0,r:40},{t:'Prenez du linge 🧺 et nettoyez les chambres 🧹',n:2,v:s=>s.n.clean??0,r:60},{t:'Touchez un emplacement vide et construisez une chambre',n:4,v:s=>s.rooms.filter(Boolean).length,r:80},
  {t:'Répondez aux demandes en chambre 🍽️ 🧺',n:3,v:s=>s.n.service??0,r:120},{t:'Recevez 25 clients',n:25,v:s=>s.served,r:250},{t:'Ouvrez 3 types de chambres différents',n:3,v:s=>new Set(s.rooms.filter(Boolean).map(r=>r.type)).size,r:300},{t:'Ouvrez le premier étage',n:1,v:s=>n(s,'floors'),r:600},
@@ -85,8 +85,10 @@ function toRoom(g,i){const p=slotPos(i),f=Math.floor(i/COLS);g.path=f?[[LIFT,3],
 function leave(g){const f=laneOf(g.z);g.path=[[g.x,cor(f)],...(f?[[LIFT,cor(f)],[LIFT,3]]:[]),[DOOR.x,DOOR.z]];g.st='out';}
 function dirty(s,i){const p=slotPos(i),r=s.rooms[i];r.st='dirty';r.g=r.in=null;W.add(s,{m:'clean',room:i,x:p.x,z:p.z+.6,w:NEED.clean*(r.type==='suite'?1.6:1),item:'linen',pri:1.2});
  if(r.wear>=1){r.st='broken';W.drop(s,j=>j.room===i);W.add(s,{m:'fix',room:i,x:p.x,z:p.z+.6,w:NEED.fix,pri:1.4});}}
-// Who the desk can help now: the first in the queue it has not seen yet, or for whom a room has just come free.
-export const nextGuest=s=>s.guests.filter(g=>g.st==='wait'&&g.q<8).sort((a,b)=>a.q-b.q).find(g=>{if(!g.asked)return true;const b=bestRoom(s,g);return b.i>=0||b.over;});
+// Who the desk can help now: the first to have come that it has not seen yet, or for whom a room has just come free. The whole lobby counts:
+// people who wait for a room never hide the ones behind them.
+export const LOBBY=14;const inLobby=s=>s.guests.reduce((t,g)=>t+(g.st==='wait'),0);
+export const nextGuest=s=>s.guests.filter(g=>g.st==='wait').sort((a,b)=>a.id-b.id).find(g=>{if(!g.asked)return true;const b=bestRoom(s,g);return b.i>=0||b.over;});
 // A guest gets the best free room, refuses the rates, or (false) finds nothing free yet.
 function checkIn(s,g){const b=bestRoom(s,g);if(b.i<0){if(b.over){for(const t of GUESTS[g.kind].likes)if(s.rates[t]>g.budget)s.auto.no[t]=(s.auto.no[t]??0)+1;lost(s,g,'price',2.6,'tarifs trop élevés');popup(s,'💸 Trop cher !',DESK.x,DESK.z,'bad');}else g.asked=true;return b.over;}
   const r=s.rooms[b.i];r.st='busy';r.g=g.id;Object.assign(g,{room:b.i,rank:b.rank,st:'go',paid:priceOf(s,r),stay:20+22*Math.random(),asks:0});g.waited=g.t;toRoom(g,b.i);return true;}
@@ -105,7 +107,7 @@ export function rate(s,g){const G=GUESTS[g.kind],r=s.rooms[g.room],P=[];const ad
 function checkout(s,g){const r=s.rooms[g.room],p=slotPos(g.room),v=rate(s,g);s.served++;s.today.served++;K.sell(s,g.paid+8*n(s,'resto'),p.x,p.z);K.review(s,GUESTS[g.kind].icon,v.r,v.txt,has(s,'guide')?.07:.05);g.mood=v.r>=4?'ok':v.r>=2.8?'warn':'bad';g.icon=v.r>=4?'😍':v.r>=2.8?'🙂':'😡';
  r.wear=Math.min(1,r.wear+(.1+.08*Math.random())*.92**n(s,'care'));W.drop(s,j=>j.g===g.id);dirty(s,g.room);g.ask=null;g.room=null;leave(g);}
 const SPEED=3.4;
-function stepGuests(s,dt){const line=s.guests.filter(g=>g.st==='wait').sort((a,b)=>a.id-b.id);line.forEach((g,i)=>{g.q=i;g.path=[[DESK.x+1.9+(i%7)*.95,DESK.z+.4+Math.floor(i/7)*1.1]];});
+function stepGuests(s,dt){const line=s.guests.filter(g=>g.st==='wait').sort((a,b)=>!!a.asked-!!b.asked||a.id-b.id);line.forEach((g,i)=>{g.q=i;g.path=[[DESK.x+1.9+(i%7)*.95,DESK.z+.4+Math.floor(i/7)*1.1]];});
  // One guest at a time at the desk, and one more for every four levels of kiosks.
  {let q=s.jobs.reduce((t,j)=>t+(j.m==='desk'),0);const top=Math.min(line.length,1+Math.min(5,n(s,'kiosk')>>2));if(q<top&&nextGuest(s))for(;q<top;q++)W.add(s,{m:'desk',x:DESK.x+q*.5,z:DESK.z-1.3,w:NEED.desk,pri:2.5});}
  for(const g of s.guests){g.t+=dt;if(g.path.length){const [x,z]=g.path[0],dx=x-g.x,dz=z-g.z,d=Math.hypot(dx,dz),st=(x===LIFT&&Math.abs(dx)<.01?Math.max(SPEED,liftSpeed(s)):SPEED)*dt;if(d<=st){g.x=x;g.z=z;g.path.shift();}else{g.x+=dx/d*st;g.z+=dz/d*st;}}
@@ -117,7 +119,8 @@ function stepGuests(s,dt){const line=s.guests.filter(g=>g.st==='wait').sort((a,b
    if(g.left<=0&&!g.ask)checkout(s,g);}}
  s.guests=s.guests.filter(g=>!(g.st==='out'&&!g.path.length));}
 function spawn(s){const kind=pick(mixOf(s)),G=GUESTS[kind];const g={id:s.nextId++,kind,icon:G.icon,st:'wait',t:0,q:99,x:DOOR.x,z:DOOR.z,path:[],budget:G.budget*(.85+.35*Math.random())*appeal(s),room:null,ask:null},key=n(s,'key')>0&&Math.random()<keyShare(s);
- if(!key&&s.guests.reduce((t,o)=>t+(o.st==='wait'),0)>=14){s.today.lost++;s.why.wait++;return;}s.guests.push(g);if(key){count(s,'in');checkIn(s,g);}}
+ // The lobby holds so many people, whoever they are: with a key on the phone too, nobody comes to wait for a room when it is full.
+ if(inLobby(s)>=LOBBY){if(!key){s.today.lost++;s.why.wait++;return;}if(!(b=>b.i>=0||b.over)(bestRoom(s,g))){s.today.lost++;s.why.full++;return;}}s.guests.push(g);if(key){count(s,'in');checkIn(s,g);}}
 // ---- Floors as modules ----
 // A floor office (level per floor) cleans, serves and repairs its own six rooms: what the hotel needs grows with its floors, and so does what it has.
 export const officeOf=(s,f)=>s.office[f]|0,officeRate=L=>2.6*L,officeCost=(f,L)=>Math.round(1200*(1+f)*2.2**L/5)*5;
@@ -203,7 +206,7 @@ export const PANELS=[{id:'rates',icon:'🏷️',label:'Tarifs',title:'Tarifs et 
  {id:'stars',icon:'⭐',label:'Avis',title:'Avis des clients',help:'La réputation suit ces notes : elle attire du monde et ouvre la chaîne d’hôtels.',view:s=>K.reviewRows(s)}];
 export const hud=s=>[{id:'rooms',label:'Chambres occupées',value:`${s.rooms.filter(r=>r?.st==='busy').length} / ${built(s)}`,title:'Chambres louées en ce moment'},{id:'wait',label:'À l’accueil',value:String(s.guests.filter(g=>g.st==='wait').length),title:'Clients qui font la queue'},{id:'rep',label:'Réputation',value:K.starsOf(s.rep),title:'Moyenne des avis récents'},
  {id:'day',label:WEEK[weekday(s)],value:s.event?EVENTS[s.event.k].icon+' '+EVENTS[s.event.k].name:s.next?`${EVENTS[s.next.k].icon} J−${s.next.day-s.day}`:'Semaine normale',title:'Jour de la semaine et prochain événement'},{id:'net',label:'Hôtels',value:'×'+fmtN(K.siteCount(s)),title:'Taille de la chaîne'}];
-export function hint(s){const g=s.guests.find(g=>g.ask&&g.ask.t<14);if(g)return `${g.ask.icon} Chambre ${g.room+1} : demande urgente, plus que ${Math.ceil(g.ask.t)} s !`;const w=s.guests.find(g=>g.st==='wait'&&g.q===0);if(w?.asked)return `🚫 ${GUESTS[w.kind].name} attend une chambre ${TYPES[GUESTS[w.kind].likes[0]].icon} : nettoyez ou construisez.`;const bad=s.rooms.reduce((t,r)=>t+(r?.st==='dirty'||r?.st==='broken'),0);if(bad>=6&&bad>built(s)*.2)return `🧹 ${bad} chambres à remettre en état : installez des offices dans 🏢 Étages.`;if(s.guests.reduce((t,g)=>t+(g.st==='wait'),0)>=11)return '🛎️ L’accueil déborde : 📱 Clé sur téléphone ou 🛎️ Bornes d’arrivée, dans 🏨 Mon hôtel.';
+export function hint(s){const g=s.guests.find(g=>g.ask&&g.ask.t<14);if(g)return `${g.ask.icon} Chambre ${g.room+1} : demande urgente, plus que ${Math.ceil(g.ask.t)} s !`;const w=s.guests.find(g=>g.st==='wait'&&g.q===0);if(w?.asked)return `🚫 ${GUESTS[w.kind].name} attend une chambre ${TYPES[GUESTS[w.kind].likes[0]].icon} : nettoyez ou construisez.`;const bad=s.rooms.reduce((t,r)=>t+(r?.st==='dirty'||r?.st==='broken'),0);if(bad>=6&&bad>built(s)*.2)return `🧹 ${bad} chambres à remettre en état : installez des offices dans 🏢 Étages.`;if(s.guests.reduce((t,g)=>t+(g.st==='wait'&&!g.asked),0)>=8)return '🛎️ L’accueil déborde : 📱 Clé sur téléphone ou 🛎️ Bornes d’arrivée, dans 🏨 Mon hôtel.';
  return GOALS.text(s)||(K.complaint(s)?`💬 Plainte fréquente : ${K.complaint(s)}`:'');}
 // The rooms that can be sold now, by kind (diag.js).
 export function diagnostics(s){const w=s.lastDay?.why??s.why,rows=Object.entries(TYPES).map(([t,T])=>[t,T,s.rooms.filter(r=>r?.type===t)]).filter(x=>x[2].length).map(([t,T,R])=>places(t,T.icon,`Chambres ${T.name.toLowerCase()}`,R.filter(r=>r.st==='free').length,R.filter(r=>r.st==='busy').length,R.filter(r=>r.st!=='free'&&r.st!=='busy').length,{out:'à remettre en état'}));
