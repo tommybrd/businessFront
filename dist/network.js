@@ -67,9 +67,10 @@ export const costOf=(c,kind,s,what)=>what==='reno'?renoPrice(c,kind,s):nice(COST
 export const progPrice=(c,kind,s,k)=>nice(.018*1.45**s.q[k]*base(c,kind,s.m));
 const extra=(c,id,k)=>{const n=listOf(c,id,k).length;return n?Math.max(1,c.mk[id][k]/n):1;};
 // Rolling one level of `k` out to the markets `ids`: the own sites behind the pilot shop, at the group's expense; the franchises that follow the brand pay for theirs.
+// `busy`: those that are behind too, but already have works under way (one at a time in each site).
 export const FOLLOW=70;
-export function wave(c,kind,k,ids){const own=[],fr=[],no=[],top=c.net.pl[k];for(const s of c.net.st){if(!ids.includes(s.m)||s.q[k]>=top||s.w)continue;(s.k==='own'?own:s.c>=FOLLOW?fr:no).push(s);}
- return {own,fr,no,cost:nice(own.reduce((t,s)=>t+progPrice(c,kind,s,k)*extra(c,s.m,'own'),0))*(own.length?1:0)};}
+export function wave(c,kind,k,ids){const own=[],fr=[],no=[],busy=[],top=c.net.pl[k];for(const s of c.net.st){if(!ids.includes(s.m)||s.q[k]>=top)continue;if(s.w){busy.push(s);continue;}(s.k==='own'?own:s.c>=FOLLOW?fr:no).push(s);}
+ return {own,fr,no,busy,cost:nice(own.reduce((t,s)=>t+progPrice(c,kind,s,k)*extra(c,s.m,'own'),0))*(own.length?1:0)};}
 export const zoneReno=(c,kind,id)=>{const L=listOf(c,id,'own').filter(s=>s.e<90&&!s.w);return {L,cost:L.length?nice(L.reduce((t,s)=>t+renoPrice(c,kind,s),0)*extra(c,id,'own')):0};};
 export const levelPrice=(c,kind,note,k)=>nice(Math.max(.6*c.F,.04*totals(c,kind,note).rev)*1.35**c.net[k]);
 const say=(N,t)=>{N.log.unshift([N.n,t]);N.log.length=Math.min(12,N.log.length);};
