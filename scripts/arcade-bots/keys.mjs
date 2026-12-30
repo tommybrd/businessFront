@@ -23,4 +23,9 @@ document.activeElement = field('select'); send('keydown', 'ArrowUp'); ok(at() ==
 send('pointerdown'); send('keydown', 'ArrowUp'); ok(at() === '0,-1' && !document.activeElement, 'une liste cliquée les rend au jeu');
 send('blur'); ok(at() === '0,0', 'une autre fenêtre : tout est relâché');
 ok(/↑ reçue/.test(K.keysTold()) && !/bonjour/.test(K.keysTold()), 'le récap dit les dernières flèches : ' + K.keysTold());
+send('keydown', 'Unidentified', '', { keyCode: 38 }); ok(at() === '0,-1', 'une flèche sans nom est reconnue à son numéro'); send('keyup', 'Unidentified', '', { keyCode: 38 }); ok(at() === '0,0', 'et se relâche');
+send('keydown', 'ArrowLeft', 'ArrowLeft', { ctrlKey: true }); ok(at() === '0,0' && /← refusée avec Ctrl/.test(K.keysTold()), 'le récap dit quelle touche a fait refuser une flèche'); send('keyup', 'ArrowLeft', 'ArrowLeft', { ctrlKey: true });
+send('keyup', 'ArrowRight'); ok(/→ relâchée sans appui/.test(K.keysTold()), 'le récap voit une flèche prise par un autre programme');
+send('keydown', 'PageUp'); send('keydown', 'x', 'KeyX'); ok(/touche PageUp/.test(K.keysTold()) && !/touche x/.test(K.keysTold()), 'une touche spéciale est nommée, jamais une lettre');
+{ const n = () => +K.keysTold().match(/lettres : (\d+)/)[1], a = n(); send('keydown', 'd', 'KeyD'); send('keyup', 'd', 'KeyD'); ok(n() === a + 1, 'les pas faits avec les lettres sont comptés'); }
 console.log('Clavier : tout est vert.');
