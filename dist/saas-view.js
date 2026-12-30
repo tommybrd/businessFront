@@ -3,10 +3,11 @@
 import {num as fmtN,money as fmtM} from './money.js';
 import * as CH from './saas-chains.js';
 import {holds,holdOf,signs,nextLink,weakLink,weakHold,toolWork,waiting,ceiling,PACE,AUTOS,DEVS} from './saas-engine.js';
+import {onEnter} from './room.js';
 // The room of the machines, east of the office: one line per chain, one machine per link.
 export const HALL={x0:12.4,x1:24.4,z:[-5.4,-1.75,1.9,5.55]};
 export const machineX=(k,i)=>{const n=CH.CHAINS[k].links.length;return HALL.x0+3.7+(HALL.x1-HALL.x0-3.9)/n*(i+.5);};
-let tab='vue',chain='support';
+let tab='vue',chain='support';onEnter(()=>{tab='vue';chain='support';});
 const nf=v=>fmtN(Math.round(v)),pc=v=>Math.round(v*100)+' %',afterBuy=(s,id)=>holdOf({...s,lim:null,levels:{...s.levels,[id]:(s.levels[id]|0)+1}});
 const capText=(s,k,H)=>k==='sales'?`${nf(signs(s).all)} contrats par an`:`tient ${nf(H[k].all)} clients`;
 function summary(s){const h=holds(s),H=holdOf(s,h),q=nextLink(s),L=CH.LINKS[q.id],r=H>0?s.users/H:1,wk=weakHold(s,h),after=afterBuy(s,q.id),ok=s.money>=q.price,lim=ceiling(s),free=Math.min(H,lim)-s.users;

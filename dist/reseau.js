@@ -14,11 +14,14 @@ import * as NET from './network.js';
 import {pageOf,labelOf,kindOf,INFO} from './instances.js';
 import {COMPANIES} from './companies.js';
 import {money as fmt,num} from './money.js';
+import {room,visit,warm} from './room.js';
+
+function start(){
 
 // The page of a trade that has become regional (reseau.html?k=gym, BurgerFront without it): every site at once, and what the player does with
 // them. The first business, now the pilot site, is a door away. Rules in network.js, money and saves in holding.js, drawing in reseau-scene.js.
 const KIND=kindOf(new URLSearchParams(location.search).get('k'))??'arcade',HOME=COMPANIES.find(c=>c.id===KIND).href,ME=INFO[KIND],T=NET.words(KIND),cap=t=>t[0].toUpperCase()+t.slice(1),$=id=>document.getElementById(id),wide=()=>innerWidth>900;
-if(!networked(KIND))location.replace(HOME);
+if(!networked(KIND)){visit(HOME,{replace:true});return;}
 const CSS=`#netpanel{width:min(460px,calc(100vw - 24px));font-size:14.5px;line-height:1.4;overscroll-behavior:contain}#netpanel *{min-width:0;box-sizing:border-box}#netpanel button{font:inherit;color:inherit;border:0;cursor:pointer}#netpanel button:disabled{cursor:not-allowed}#netpanel button:focus-visible,#dock :focus-visible{outline:3px solid #2b6fd6;outline-offset:2px}
 #netpanel header b{font-size:16.5px}#netpanel header button,#exppanel header button{width:40px;height:40px;border-radius:10px;font-size:16px;background:#eef2f4}#netpanel h3{font-size:16px;margin:16px 0 4px;display:flex;justify-content:space-between;gap:8px}#netpanel h3 small{font-size:13.5px;font-weight:700;color:#4c5b64}#netpanel p{font-size:13.5px;color:#4c5b64;margin:5px 0;font-weight:600}
 #netpanel .b{background:#2b6fd6;color:#fff;border-radius:10px;padding:7px 11px;font-weight:800;font-size:14px;min-height:44px;line-height:1.25;text-align:center}#netpanel .b small{display:block;font-weight:700;font-size:13px;color:inherit}#netpanel .b.s{background:#eef2f4;color:#26343f}#netpanel .b.r{background:#ffe9e5;color:#9c2a1d}#netpanel .b:disabled{background:#e6ebee;color:#55646d}
@@ -114,4 +117,6 @@ function hud(force){const now=performance.now();if(!force&&now-hudAt<500)return;
 let last=performance.now(),readAt=-1e9;
 function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;if(now-beatAt>2000){beatAt=now;heartbeat();}if(now-readAt>1000){readAt=now;read();draw();if(expUi.isOpen)expUi.draw();}hud();scene.update(dt);}
 window.__net={get V(){return V;},scene,show,openSite,do:(...a)=>{const r=netDo(KIND,...a);read();draw(true);return r;}};
-if(V){if(V.pilots.length)$('pilot').href=pageOf(HOME,V.pilots[0].id);read();hud(true);if(wide())show('shops');mountIdeas({place:()=>`${ME.name}, réseau`,tag:ME.name,read:()=>({net:V?.c}),more:()=>({scale:`${EX.SCALES[V.c.scope].n.toLowerCase()}, ${V.home.n+EX.sitesOf(V.c)} établissements, mois ${V.c.net.n}`}),onOpen:()=>show(null)});startBackground(null);pace(frame);}
+if(V){if(V.pilots.length)$('pilot').href=pageOf(HOME,V.pilots[0].id);read();hud(true);if(wide())show('shops');mountIdeas({place:()=>`${ME.name}, réseau`,tag:ME.name,read:()=>({net:V?.c}),more:()=>({scale:`${EX.SCALES[V.c.scope].n.toLowerCase()}, ${V.home.n+EX.sitesOf(V.c)} établissements, mois ${V.c.net.n}`}),onOpen:()=>show(null)});startBackground(null);pace(frame);warm(['./hq.html',HOME]);}
+}
+room(import.meta.url,start);

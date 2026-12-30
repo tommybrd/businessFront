@@ -19,6 +19,9 @@ import {mountCompanies} from './companies.js';
 import * as TEAM from './team-ui.js';
 import {syncMoney,leave} from './holding.js';
 import {money as fmtM,num as fmtN} from './money.js';
+import {room} from './room.js';
+
+function start(){
 
 // Input (keyboard + touch joystick), HUD and local save of the campsite.
 // The instance of camping this page plays (camping.html?i=camping2 for a second one); network play is for the first instance of each kind.
@@ -169,3 +172,5 @@ let armed=0;$('reset').addEventListener('click',()=>{const b=$('reset');if(perfo
 addEventListener('pagehide',()=>{syncMoney(state,ID);save();leave(ID);});
 window.__camping={get state(){return state},scene,step:(dt,i)=>stepCamping(state,dt,i)};
 startBackground(ID);if(!FIRST){document.title=labelOf(ID)+' — BusinessFront';const b=document.querySelector('.brand');if(b)b.firstChild.textContent=labelOf(ID).toUpperCase();}pace(frame);
+}
+room(import.meta.url,start);

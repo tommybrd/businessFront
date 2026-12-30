@@ -99,7 +99,7 @@ export function syncMoney(s,id){if(!s||s.replica||!Number.isFinite(s.money)||!ke
 // The page of a game is closing: the HQ may write straight into its save from now on.
 // Is another page of this device running that business right now? (its page syncs every half second; a page that crashed goes stale after 4 s)
 export const openElsewhere=id=>{const r=look()?.seen?.[id];return !!r&&!!r.open&&Date.now()-r.at<4000;};
-export function leave(id){const h=raw();if(!h||!h.seen?.[id])return;h.seen[id].open=false;h.seen[id].at=Date.now();write(h);}
+export function leave(id){delete live[id];const h=raw();if(!h||!h.seen?.[id])return;h.seen[id].open=false;h.seen[id].at=Date.now();write(h);}
 // ---- Transfers decided at the HQ ----
 // amount > 0: the HQ sends cash to the business; amount < 0: the HQ brings cash back from it. Returns the amount that moved (or was queued), 0 if refused.
 // A business that is open applies it itself within a second (`pend`); a closed one is changed in its save at once.

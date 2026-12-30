@@ -1,10 +1,11 @@
 // CaféFront's equipment: the sacks of flour, the mixer whose dough really forms, the shaping table, the oven with its window, the silo, the belt
 // and the glass counter. Drawing only: each machine shows the state it is given (bakery-scene.js reads it from the engine).
+import {onEnter} from './room.js';
 import * as THREE from 'three';
 import {placed,joined} from './models.js';
 import {bakeGroup} from './static-bake.js';
 const PI=Math.PI,std=(c,o)=>new THREE.MeshStandardMaterial({color:c,roughness:.5,...o}),canvasTex=(w,h,draw,rx=1,ry=1)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=4;return t;};
-let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+let seed=7;onEnter(()=>{seed=7;});const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 export const tileFloor=(w,d)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),std('#e9e0d4',{roughness:.5,map:canvasTex(256,256,x=>{for(let i=0;i<2;i++)for(let j=0;j<2;j++){x.fillStyle=(i+j)%2?'#e6d0b0':'#f3e6d1';x.fillRect(i*128,j*128,128,128);for(let k=0;k<60;k++){x.fillStyle=`rgba(90,60,30,${.05*rnd()})`;x.fillRect(i*128+rnd()*126,j*128+rnd()*126,3,3);}}x.strokeStyle='#cdb694';x.lineWidth=4;for(const q of [0,128,256]){x.beginPath();x.moveTo(q,0);x.lineTo(q,256);x.moveTo(0,q);x.lineTo(256,q);x.stroke();}},w/2.6,d/2.6)}));m.rotation.x=-PI/2;m.receiveShadow=true;return m;};
 export const brickWall=(w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),std('#ffffff',{roughness:.95,map:canvasTex(256,256,x=>{x.fillStyle='#d9cbb8';x.fillRect(0,0,256,256);for(let r=0;r<8;r++)for(let c=-1;c<4;c++){const s=(rnd()-.5)*16;x.fillStyle=`rgb(${178+s},${98+s},${74+s})`;x.fillRect(c*64+(r%2?32:0)+2,r*32+2,60,28);}},w/2.6,h/2.6)}));m.receiveShadow=true;return m;};
 // ---- What comes out of the oven: one shape per product, one colour per stage of baking ----

@@ -1,10 +1,12 @@
 // Zoom shared by every scene (orthographic cameras): mouse wheel / trackpad pinch, two-finger pinch on touch screens, + / − keys and two small buttons.
 // The scenes only ask `zoom()` (1 = the default view) and divide their view size by it; the level is remembered per page.
 import {mountSpeed} from './speed-ui.js';
-const MIN=.6,MAX=2.8,page=(typeof location!=='undefined'?location.pathname.split('/').pop():'')||'index';
-const KEY='flux-zoom-v1:'+page,clamp=v=>Math.max(MIN,Math.min(MAX,v));
-let Z=1;try{Z=clamp(parseFloat(localStorage.getItem(KEY))||1);}catch{}
-const subs=new Set();
+import {onEnter} from './room.js';
+const MIN=.6,MAX=2.8,keyNow=()=>'flux-zoom-v1:'+((typeof location!=='undefined'?location.pathname.split('/').pop():'')||'index');
+let KEY=keyNow();const clamp=v=>Math.max(MIN,Math.min(MAX,v));
+const kept=()=>{try{return clamp(parseFloat(localStorage.getItem(KEY))||1);}catch{return 1;}};
+let Z=kept();const subs=new Set();
+onEnter(()=>{KEY=keyNow();Z=kept();subs.clear();});
 export const zoom=()=>Z;
 export const onZoom=f=>{subs.add(f);return ()=>subs.delete(f);};
 export function setZoom(v){const n=clamp(v);if(Math.abs(n-Z)<1e-4)return;Z=n;try{localStorage.setItem(KEY,String(Math.round(n*100)/100));}catch{}for(const f of subs)f(Z);}

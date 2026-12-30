@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {smoothCanvas} from './render.js';import {fitCanvas} from './memory.js';
+import {engineOn} from './engine3d.js';import {fitCanvas} from './memory.js';
 import {bakeGroup} from './static-bake.js';
 import {zoom,initZoom} from './zoom.js';
 import {PAD} from './biz-core.js';
@@ -12,7 +12,7 @@ import {comexRoom,roomAt} from './comex-room.js';
 // Nothing here decides anything. `decor(api)` (one per business) draws the fixed furniture and may return {colors:{stationId:'#hex'}, dynamic(S,t)}.
 export function createBizScene(canvas,game,getState,decor){
  initZoom(canvas);
- const renderer=new THREE.WebGLRenderer({canvas,antialias:smoothCanvas()});renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(game.bg);
+ const renderer=engineOn(canvas,game.bg);
  const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-12,12,9,-9,.1,200),sun=new THREE.DirectionalLight('#fff4e0',2.2),small=matchMedia('(max-width:700px),(pointer:coarse)').matches;
  sun.castShadow=true;sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:1,far:80});sun.position.set(13,19,10);const hemi=new THREE.HemisphereLight('#ffffff','#9fb0bc',1.6);scene.add(sun,sun.target,hemi);if(game.reach){Object.assign(sun.shadow.camera,{left:-game.reach,right:game.reach,top:game.reach,bottom:-game.reach});}
  const mats=new Map(),mat=(c,o={})=>{const k=c+JSON.stringify(o);if(!mats.has(k))mats.set(k,look(c,o));return mats.get(k);},{box,cyl,ball}=kit(mat);studio(renderer,scene,hemi);

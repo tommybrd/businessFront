@@ -23,5 +23,7 @@ for(const [id,make,step] of list){const far=[];
 // Closed businesses follow too.
 const G=(await import('../../dist/bakery-engine.js')).GAME,{tickBackground,startBackground}=await import('../../dist/background.js');globalThis.addEventListener??=()=>{};
 const IN=await import('../../dist/instances.js');startBackground(null);
-for(const v of [1,3,0]){setRate(v);const s=G.create();M.set(IN.keyOf('bakery'),JSON.stringify(s));await tickBackground();T+=2000;await tickBackground();const o=JSON.parse(M.get(IN.keyOf('bakery')));assert.ok(Math.abs(o.t-s.t-2*v)<1e-6,`closed at ×${v}: ${o.t-s.t}`);T+=5000;startBackground(null);}
+for(const v of [1,3,0]){setRate(v);M.set(IN.keyOf('bakery'),JSON.stringify(G.create()));await tickBackground();const s=JSON.parse(M.get(IN.keyOf('bakery')));T+=2000;await tickBackground();const o=JSON.parse(M.get(IN.keyOf('bakery')));assert.ok(Math.abs(o.t-s.t-2*v)<1e-6,`closed at ×${v}: ${o.t-s.t}`);T+=5000;startBackground(null);}
+// Going from one room to the next (startBackground again) takes nothing from the others: the seconds in between are played.
+{setRate(1);await tickBackground();const s=JSON.parse(M.get(IN.keyOf('bakery')));T+=3000;startBackground('gym');startBackground(null);await tickBackground();const o=JSON.parse(M.get(IN.keyOf('bakery')));assert.ok(Math.abs(o.t-s.t-3)<1e-6,`between two rooms: ${o.t-s.t}`);}
 console.log('speed: ok');process.exit(0);

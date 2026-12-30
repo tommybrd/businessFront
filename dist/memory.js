@@ -5,6 +5,7 @@
 //  3. the picture never has more than MAX_PIXELS, and a hidden tab gives its off-screen images back;
 //  4. above the caps, the game is loaded again from its save, at most once in RELOAD_EVERY.
 import * as THREE from 'three';
+import {onLeave} from './room.js';
 export const MAX_PIXELS=8.3e6,MAX_ITEMS=6000,MAX_BYTES=1.2e9,MAX_HEAP=.8,SPARE=24,RELOAD_EVERY=10*60e3,CHECK_EVERY=10e3,HIDDEN_AFTER=15e3;
 const KEY='marketfront-memory-reload';
 // ---- What the graphics card holds: the renderer listens to « dispose » on every texture and shape it uploads, and stops when it is freed ----
@@ -28,18 +29,22 @@ export function fitCanvas(renderer,w,h){const r=ratioFor(w,h,globalThis.devicePi
 // ---- The guard of a page ----
 export const tooMuch=({items,bytes,heap})=>items>MAX_ITEMS||bytes>MAX_BYTES||heap>MAX_HEAP;
 export function mayReload(now,store){try{const at=+store.getItem(KEY)||0;if(now-at<RELOAD_EVERY)return false;store.setItem(KEY,String(now));return true;}catch{return false;}}
-export function guardMemory(renderer,scene,freeImages=()=>{}){let gone=false,over=0,hid=0;const draw=renderer.render,sweep=makeSweeper(scene),store=globalThis.sessionStorage;
+export function guardMemory(renderer,scene,freeImages=()=>{},plain=renderer.render){let gone=false,over=0,hid=0;const draw=renderer.render,sweep=makeSweeper(scene),store=globalThis.sessionStorage;
  renderer.render=(s,c)=>{if(!gone)draw(s,c);};
  const heap=()=>{const m=performance.memory;return m?m.usedJSHeapSize/m.jsHeapSizeLimit:0;},state=()=>({items:held.size,bytes:heldBytes(),heap:heap()});
- const leave=()=>{if(gone)return;gone=true;freeImages();for(const o of [...held])o.dispose();held.clear();scene.traverse(o=>o.shadow?.dispose?.());renderer.dispose();renderer.setPixelRatio(1);renderer.setSize(1,1,false);
+ const empty=()=>{gone=true;freeImages();for(const o of [...held])o.dispose();held.clear();scene.traverse(o=>{o.shadow?.dispose?.();if(o.isInstancedMesh)o.dispose();});};
+ const leave=()=>{if(gone)return;empty();renderer.dispose();renderer.setPixelRatio(1);renderer.setSize(1,1,false);
   // The page is about to be frozen: without this, the orders above would stay in the queue and free nothing.
   renderer.getContext().finish();renderer.forceContextLoss();};
  // A page kept by the browser is over: it must not write its old save over what happened since (its businesses went on without it).
- addEventListener('pagehide',e=>{leave();if(e.persisted)Storage.prototype.setItem=()=>{};});
+ addEventListener('pagehide',e=>{if(e.door)return;leave();if(e.persisted)Storage.prototype.setItem=()=>{};});
  addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
  document.addEventListener('visibilitychange',()=>{clearTimeout(hid);if(document.hidden)hid=setTimeout(()=>{if(document.hidden&&!gone)freeImages();},HIDDEN_AFTER);});
  setInterval(()=>{if(gone||document.hidden)return;if(held.size-usedCount()>SPARE)sweep();if(!tooMuch(state())){over=0;return;}
   // Three checks in a row, sweeping each time: only then is it a real overflow. The games save every three seconds.
   if(++over>=3&&mayReload(Date.now(),store))location.reload();},CHECK_EVERY);
  function usedCount(){const u=usedBy(scene);let n=0;for(const o of held)if(u.has(o))n++;return n;}
+ // Going to another room of the same page (room.js): the engine stays, with its shaders; everything this scene had put on the card goes.
+ onLeave(()=>{if(gone)return;for(const p of renderer.info.programs??[])if(!p.kept){p.kept=true;p.usedTimes++;}
+  empty();scene.userData.stage?.dispose();scene.clear();renderer.render=plain;renderer.setRenderTarget(null);renderer.userData={};renderer.renderLists.dispose();});
  renderer.userData={...(renderer.userData??{}),memory:state};return {leave,sweep,state};}

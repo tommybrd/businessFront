@@ -6,8 +6,8 @@ import {comexHtml,comexTitle,boardCss} from './hq-board.js';
 import {SEATS} from './board.js';
 import {kindOf} from './instances.js';
 import {money as fmt} from './money.js';
-let styled=false;
-export function mountComex({panel,id}){if(!styled){styled=true;document.head.append(Object.assign(document.createElement('style'),{textContent:boardCss('.cxbody')+'.cxbody{width:auto!important}.cxseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#e9eef1;border-radius:12px;padding:4px;margin:8px 0 10px}.cxseg button{border:0;border-radius:9px;background:none;min-height:44px;font:inherit;font-weight:800;font-size:13.5px;color:inherit;cursor:pointer}.cxseg [aria-pressed=true]{background:#26343f;color:#fff}.cxhide{display:none!important}'}));}
+let styled=null;
+export function mountComex({panel,id}){if(!styled?.isConnected){document.head.append(styled=Object.assign(document.createElement('style'),{textContent:boardCss('.cxbody')+'.cxbody{width:auto!important}.cxseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#e9eef1;border-radius:12px;padding:4px;margin:8px 0 10px}.cxseg button{border:0;border-radius:9px;background:none;min-height:44px;font:inherit;font-weight:800;font-size:13.5px;color:inherit;cursor:pointer}.cxseg [aria-pressed=true]{background:#26343f;color:#fff}.cxhide{display:none!important}'}));}
  const robots=[...panel.children].slice(1),seg=document.createElement('div'),body=document.createElement('div');seg.className='cxseg';seg.innerHTML='<button type="button" data-t="0" aria-pressed="true">🤖 Robots</button><button type="button" data-t="1" aria-pressed="false">👔 Comex</button>';body.className='cxbody cxhide';panel.firstElementChild.after(seg,body);
  let on=false,open=null,key='',say='',sayAt=0,at=0;const held=holdDraw(panel);
  const show=v=>{on=v;[...seg.children].forEach((b,i)=>b.setAttribute('aria-pressed',(i===1)===v));for(const e of robots)e.classList.toggle('cxhide',v);body.classList.toggle('cxhide',!v);};

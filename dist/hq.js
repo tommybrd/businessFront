@@ -25,9 +25,12 @@ import {GOODS,STORES,daysOf} from './market.js';
 import {holdDraw} from './hold.js';
 import {groupHtml,signsOf,moneyOf,CSS as groupCss} from './group-bilan.js';
 import {groupBooks} from './holding.js';
+import {money as fmtM,num as fmtN} from './money.js';
+import {room,visit,visiting,warm} from './room.js';
+
+function start(){
 let ownCache=null,ownAtT=-1e9;const ownNow=()=>{const n=performance.now();if(n-ownAtT>400){ownAtT=n;const v=ownView();ownCache={goods:Object.fromEntries(Object.entries(v.o.goods).map(([k,g])=>[k,g.l])),log:v.o.log,fortune:v.fortune,line:'Fortune personnelle '+fmtM(v.fortune)};}return ownCache;};
 let logCache=[],logAt=0;const logNow=()=>{const n=performance.now();if(n-logAt>500){logAt=n;logCache=ledger();}return logCache;};
-import {money as fmtM,num as fmtN} from './money.js';
 
 // Input, panels and local save of the HQ. The rules live in hq-engine.js, the drawing in hq-scene.js.
 const $=id=>document.getElementById(id),phone=matchMedia('(max-width:600px)'),fmt=v=>fmtM(v);
@@ -35,6 +38,8 @@ const peek=k=>{try{return JSON.parse(localStorage.getItem(k));}catch{return null
 const has=k=>{try{return localStorage.getItem(k)!=null;}catch{return false;}};
 let S;try{S=loadHq(localStorage.getItem(KEY),has);}catch{S=createHq();}
 const from=new URLSearchParams(location.search).get('from');if(from&&arriveFrom(S,from)){S.visits++;history.replaceState?.(null,'',location.pathname);}
+// Back with the browser's button: in front of the door just taken, not on it (it would open again at once).
+else if(S.at&&spotAt(S)?.kind==='door')arriveFrom(S,S.at);
 let rows=[],rowsAt=-9,moving=false;
 const refreshRows=now=>{if(now-rowsAt>900){rowsAt=now;rows=companyRows(S,peek);}};
 const line=r=>!r.started?'Pas encore ouverte':`${r.dayLabel} ${r.day??1}${r.stars?' · '+'★'.repeat(Math.max(0,Math.min(5,Math.round(r.stars)))):''}`;
@@ -74,7 +79,7 @@ function input(){const x=stick.x+keys.x(),z=stick.z+keys.z();return {x:x*CY+z*SY
 let spot=null,hold=0;const HOLD=1.4;
 const roomOfSpot=sp=>sp?.kind==='door'?roomsOf(S)[sp.slot]:null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch{}}
-function enterRoom(r){S.at=r.id;save();location.href=hrefOf(r.company.href,r.id);}
+function enterRoom(r){if(visiting())return;S.at=r.id;save();visit(hrefOf(r.company.href,r.id));}
 function act(){const r=roomOfSpot(spot);pilot.close();if(spot?.kind==='store'){pilot.open('mkt');return;}if(spot?.kind==='console'){openGlobal();return;}if(spot?.kind==='bank'){openBank();return;}if(spot?.kind==='buy'){openBuy();return;}if(spot?.kind==='ma'){openMa();return;}if(spot?.kind==='own'){openOwn();return;}if(spot?.kind==='board'){openBoard();return;}if(spot?.kind==='expand'){openExpand();return;}if(!r)return;if(r.state==='open')enterRoom(r);else openFound(r);}
 $('enter').addEventListener('click',act);
 function updateSpot(dt){const sp=spotAt(S),r=roomOfSpot(sp),b=$('enter'),was=spot;spot=sp;
@@ -180,4 +185,6 @@ function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;m
 addEventListener('pagehide',save);
 window.__hq={get state(){return S},scene,rows:()=>rows,found:(kind,slot)=>foundCompany(S,kind,spend,slot),expand:()=>expandHq(S,spend),open:openGlobal,openBank,openBuy,openMa,openFin,openOwn,openBoard,openPath,pilot};
 mountIdeas({place:()=>'QG',tag:'QG',more:()=>({group:rows.map(r=>r.started?`${r.name} jour ${r.day??1}`:`${r.name} pas ouverte`)})});
-startBackground(null);pace(frame);
+startBackground(null);pace(frame);warm(companyRows(S,peek).filter(r=>r.started).map(r=>hrefOf(COMPANIES.find(c=>c.id===kindOf(r.id)).href,r.id)));
+}
+room(import.meta.url,start);

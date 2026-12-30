@@ -1,6 +1,6 @@
 import {comexRoom} from './comex-room.js';
 import * as THREE from 'three';
-import {smoothCanvas} from './render.js';import {fitCanvas} from './memory.js';
+import {engineOn} from './engine3d.js';import {fitCanvas} from './memory.js';
 import {bakeGroup} from './static-bake.js';
 import {zoom,onZoom,initZoom} from './zoom.js';
 import {GRASS,grassMap,studio,look,kit,person as makePerson,robot as makeRobot,pose,release,loaded} from './models.js';
@@ -11,7 +11,7 @@ import {money as fmtM,num as fmtN} from './money.js';
 // what the simulation holds. Nothing here decides anything.
 export function createCampingScene(canvas,getState){
  initZoom(canvas);
- const renderer=new THREE.WebGLRenderer({canvas,antialias:smoothCanvas()});renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor('#9fd46a');
+ const renderer=engineOn(canvas,'#9fd46a');
  const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-12,12,9,-9,.1,200),sun=new THREE.DirectionalLight('#fff4e0',2.6);const small=matchMedia('(max-width:700px),(pointer:coarse)').matches;sun.castShadow=true;sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,far:120});sun.shadow.normalBias=.03;const hemi=new THREE.HemisphereLight('#ffffff','#7a9a5a',2.1);scene.add(sun,sun.target,hemi);
  const mats=new Map(),mat=c=>{if(!mats.has(c))mats.set(c,look(c));return mats.get(c);};
  const {box,cyl,ball}=kit(mat);studio(renderer,scene,hemi);

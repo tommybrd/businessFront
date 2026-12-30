@@ -2,6 +2,7 @@
 // its own page with its own save. The games only have a « 🏛️ QG » button: going from one business to another is done at the HQ
 // (its doors, or « 🎯 Piloter » → « Entreprises »).
 import {kindOf,netPage} from './instances.js';
+import {warm} from './room.js';
 export const COMPANIES=[
  {id:'arcade',name:'BurgerFront',icon:'🍔',kind:'Restaurant-ferme',href:'./arcade.html',key:'flux-arcade-v1',cost:0,floor:'#f0a43a',intro:'Cultivez, grillez, servez : un restaurant de burgers sans fin.'},
  {id:'camping',name:'CampingFront',icon:'🌴',kind:'Camping du Paradis ★★★',href:'./camping.html',key:'flux-camping-v1',cost:500,floor:'#7dae58',day:'Épisode',intro:'Soleil, ragots et karaoké : dirigez un camping de vacances, façon sitcom.'},
@@ -18,4 +19,4 @@ const CSS=`#qgbtn{border:0;border-radius:12px;background:#ffffffe8;padding:9px 1
 export function mountCompanies(currentId,dock){
  const st=document.createElement('style');st.textContent=CSS;document.head.append(st);
  const qg=document.createElement('a');qg.id='qgbtn';qg.href='./hq.html?from='+currentId;qg.title='Retourner au QG du groupe';qg.setAttribute('aria-label','Retour au QG');qg.textContent=matchMedia('(max-width:600px)').matches?'🏛️':'🏛️ QG';
- const net=netPage(kindOf(currentId));if(net){qg.href=net;qg.title='Retourner au réseau : cette entreprise est votre site pilote';qg.setAttribute('aria-label','Retour au réseau');qg.textContent=matchMedia('(max-width:600px)').matches?'🌍':'🌍 Réseau';}dock.prepend(qg);}
+ const net=netPage(kindOf(currentId));if(net){qg.href=net;qg.title='Retourner au réseau : cette entreprise est votre site pilote';qg.setAttribute('aria-label','Retour au réseau');qg.textContent=matchMedia('(max-width:600px)').matches?'🌍':'🌍 Réseau';}dock.prepend(qg);warm([qg.href]);}

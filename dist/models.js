@@ -2,14 +2,17 @@
 // answer to the light (steel, wood, paint). Drawing only: nothing here decides anything. A character is one skinned mesh (one draw call) whose
 // joints are moved by `pose`; characters of the same look share their geometry.
 import * as THREE from 'three';
-import {cinema} from './render.js';import {guardMemory} from './memory.js';
+import {cinema} from './render.js';import {onEnter} from './room.js';import {guardMemory} from './memory.js';
 import {ground} from './surfaces.js';
 const PI=Math.PI,V=new THREE.Vector3(),C=new THREE.Color(),HSL={h:0,s:0,l:0};
 const T=new THREE.Object3D();
 // ---- Light: a small room drawn once is what steel and paint reflect ----
-export function studio(renderer,scene,hemi,k=.3){const s=new THREE.Scene(),add=(x,y,z,w,h,d,c,m=1)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(m),side:THREE.BackSide}));o.position.set(x,y,z);s.add(o);return o;};
+// It is the same in every room: drawn once by the 3D engine, then kept from one room to the next.
+let lit=null,litBy=null;
+function light(renderer){if(litBy===renderer)return lit;const s=new THREE.Scene(),add=(x,y,z,w,h,d,c,m=1)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(m),side:THREE.BackSide}));o.position.set(x,y,z);s.add(o);return o;};
  add(0,0,0,20,12,20,'#b4b2a8');for(const [x,y,z,w,h,d,c] of [[0,5.8,0,9,.1,5,'#ffffff'],[-9.8,1,0,.1,5,6,'#fff1d8'],[9.8,2,3,.1,5,4,'#dcecff']])add(x,y,z,w,h,d,c,5).material.side=THREE.DoubleSide;
- const g=new THREE.PMREMGenerator(renderer);scene.environment=g.fromScene(s,.04).texture;scene.environmentIntensity=k;g.dispose();s.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});if(hemi){hemi.color.multiplyScalar(.36);hemi.groundColor.multiplyScalar(.36);}guardMemory(renderer,scene,cinema(renderer,scene));}
+ const g=new THREE.PMREMGenerator(renderer);lit=g.fromScene(s,.04).texture;litBy=renderer;g.dispose();s.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});return lit;}
+export function studio(renderer,scene,hemi,k=.3){scene.environment=light(renderer);scene.environmentIntensity=k;if(hemi){hemi.color.multiplyScalar(.36);hemi.groundColor.multiplyScalar(.36);}const plain=renderer.render;guardMemory(renderer,scene,cinema(renderer,scene),plain);}
 // ---- Materials: what a flat colour of the decor is made of ----
 const grain=m=>{m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGrain;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_BATCHING\nvGrain=position*vec3(length(batchingMatrix[0].xyz),length(batchingMatrix[1].xyz),length(batchingMatrix[2].xyz));\n#else\nvGrain=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));\n#endif');
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGrain;\nfloat gN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 q=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1.,0.),vec2(127.1,311.7)),dot(i+vec2(0.,1.),vec2(127.1,311.7)),dot(i+vec2(1.,1.),vec2(127.1,311.7))))*43758.55);return mix(mix(q.x,q.y,f.x),mix(q.z,q.w,f.x),f.y);}')
@@ -73,7 +76,7 @@ function personPieces(o){const S=o.skin,H=o.hair,q=[];const p=(j,g,c,a)=>q.push(
 function personGeo(o){const k=JSON.stringify(o);if(!people.has(k))people.set(k,skinned(personPieces(o)));return people.get(k);}
 // What someone looks like, from their number (0 to 9).
 const traits=(i,hat)=>{const style=[0,1,0,2,3,1,0,2,3,0][i];return {pants:PANTS[i%5],skin:SKIN[(i*3+(i>4?1:0))%5],hair:HAIR[(i*2+(i>5?1:0))%7],style:hat&&style===2?0:style,beard:i===4||i===8,glasses:i===6||i===3,shoes:i%2?'#2a2320':'#5b4636'};};
-let turn=0;
+let turn=0;onEnter(()=>{turn=0;});
 // A person: {shirt, hat ('#ffffff' is a chef's hat, 'helmet' a site helmet, any colour a cap), apron, suit: tie colour, seed: who they are}. `scale` is their size.
 export function person({shirt='#4a78b8',hat=null,apron=null,suit=null,sleeves=false,pants,seed=turn++,scale=1}={}){const i=Math.abs(seed|0)%10,T=traits(i,hat),geo=personGeo({shirt,hat,apron,suit,sleeves:sleeves||!!suit,...T,pants:pants??T.pants}),{m,B}=figure(geo,skinMat,PJ),g=new THREE.Group();
  m.scale.setScalar(scale);g.add(m);const back=new THREE.Group();back.position.set(0,.84*scale,.42*scale);g.add(back);g.userData={B,m,back,k:0,c:0,seed:i,ph:i*1.7};return g;}

@@ -6,7 +6,7 @@ import {robotYear} from './finance.js';
 const CSS=`.worker .lv{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;margin:2px 0}.worker .lv .up{border:0;border-radius:9px;background:#e8f0fd;color:#1d4fa8;font:inherit;font-size:12.5px;font-weight:800;padding:6px 9px;cursor:pointer;text-align:left;line-height:1.25}.worker .lv .up small{display:block;font-weight:700;color:#5b6a73;font-size:10.5px}
 .worker .lv .up.bulk{background:#fff1d6;color:#8a5a00}.worker .lv .up.bulk:disabled{background:#eef2f4;color:#8a98a1}.teambulk{display:block;width:100%;margin:6px 0 8px;border:0;border-radius:11px;background:#fff1d6;color:#8a5a00;font:inherit;font-size:13.5px;font-weight:900;padding:10px 12px;cursor:pointer;text-align:left}.teambulk small{display:block;font-weight:700;color:#7a6a40;font-size:11.5px;margin-top:2px}.teambulk:disabled{background:#eef2f4;color:#8a98a1;cursor:not-allowed}
 .worker .lv .up:disabled{background:#eef2f4;color:#8a98a1;cursor:not-allowed}.worker .lv .up.max{background:#effaf1;color:#2f9e4f}.worker .badges{grid-column:2;display:flex;gap:6px;flex-wrap:wrap}.worker .badges i{font-style:normal;font-size:11.5px;font-weight:800;background:#eef2f4;border-radius:7px;padding:2px 7px;color:#44535c}`;
-let styled=false;const style=()=>{if(styled||typeof document==='undefined')return;styled=true;const s=document.createElement('style');s.textContent=CSS;document.head.append(s);};
+let styled=null;const style=()=>{if(typeof document==='undefined'||styled?.isConnected)return;const s=styled=document.createElement('style');s.textContent=CSS;document.head.append(s);};
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
 export const money=n=>fmtM(n);
 // What a robot costs in a year, among its badges.
@@ -43,10 +43,10 @@ export function missionSelect(id,name,missions,current,onchange){const sel=el('s
 const MENU_CSS=`.robotmenu{position:fixed;z-index:30;min-width:190px;max-width:260px;background:#fffffff2;border-radius:14px;box-shadow:0 6px 24px #0004;padding:10px;font:inherit;color:#26343f}
 .robotmenu header{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:6px}.robotmenu header b{font-size:14px}.robotmenu header small{font-weight:700;color:#6b7a84;font-size:11.5px}
 .robotmenu button{display:block;width:100%;border:0;border-radius:9px;background:#eef2f4;padding:8px 10px;margin:4px 0 0;font:inherit;font-size:13.5px;font-weight:800;color:#26343f;text-align:left;cursor:pointer}.robotmenu button.on{background:#26343f;color:#fff}.robotmenu button:hover:not(.on){background:#e0e8ec}`;
-let menuStyled=false,menuEl=null,menuOff=null;
+let menuStyled=null,menuEl=null,menuOff=null;
 export function closeRobotMenu(){menuEl?.remove();menuEl=null;menuOff?.();menuOff=null;}
 export function robotMenu({x,y,title,sub,missions,current,onpick}){if(typeof document==='undefined')return;closeRobotMenu();
- if(!menuStyled){menuStyled=true;const s=document.createElement('style');s.textContent=MENU_CSS;document.head.append(s);}
+ if(!menuStyled?.isConnected){const s=menuStyled=document.createElement('style');s.textContent=MENU_CSS;document.head.append(s);}
  const m=el('div','robotmenu');m.setAttribute('role','dialog');m.setAttribute('aria-label','Mission de '+title);const hd=el('header');hd.append(el('b',null,'🤖 '+title),el('small',null,sub??''));m.append(hd);
  for(const o of missions){const b=el('button',o.id===current?'on':'',o.icon+'  '+o.label);b.type='button';b.onclick=()=>{closeRobotMenu();onpick(o.id);};m.append(b);}
  document.body.append(m);const r=m.getBoundingClientRect();m.style.left=Math.max(8,Math.min(innerWidth-r.width-8,x-r.width/2))+'px';m.style.top=Math.max(8,Math.min(innerHeight-r.height-8,y+18))+'px';menuEl=m;
@@ -58,8 +58,8 @@ const LOAD_CSS=`.worker .load{grid-column:2;display:grid;grid-template-columns:a
 .worker .load .track{height:9px;border-radius:5px;background:#e3e8eb;overflow:hidden}.worker .load .fill{display:block;height:100%;width:0;border-radius:5px;background:#9aa8b0;transition:width .4s}
 .worker .load.ok .fill{background:#2f9e4f}.worker .load.low .fill{background:#6aa6e8}.worker .load.high .fill{background:#e8903a}.worker .load.none .fill{background:#c9d3d8}
 .worker .load small{grid-column:2/4;font-weight:700;color:#6b7a84;font-size:11px}.loadsum{background:#f4f7f9;border-radius:10px;padding:8px 10px;margin:4px 0 8px;font-size:12.5px;font-weight:800;color:#26343f;display:grid;gap:2px}.loadsum small{font-weight:700;color:#6b7a84}.idlebox{background:#fff1d6;color:#6d4600;border-radius:12px;padding:10px 12px;margin:6px 0 8px;display:grid;gap:4px;font-size:13.5px}.idlebox small{font-size:12.5px;font-weight:600}.idlebox button{border:0;border-radius:10px;background:#8a5a00;color:#fff;font:inherit;font-weight:800;min-height:44px;padding:8px 12px;cursor:pointer;margin-top:4px}`;
-const loadCss=()=>{if(!loadStyled&&typeof document!=='undefined'){loadStyled=true;const s=document.createElement('style');s.textContent=LOAD_CSS;document.head.append(s);}};
-let loadStyled=false;
+const loadCss=()=>{if(typeof document!=='undefined'&&!loadStyled?.isConnected){const s=loadStyled=document.createElement('style');s.textContent=LOAD_CSS;document.head.append(s);}};
+let loadStyled=null;
 // The robots that cost without working: how many, what they cost in a year, and one button (pressed twice) to let them go. fire(id) dismisses one.
 export function idleBox(s,kind,fire,after){const L=idleOf(s);if(!L.length)return null;loadCss();const n=L.length,c=idleCost(s,kind,L),d=el('div','idlebox'),b=el('button',null,`Renvoyer ${n>1?`ces ${n} robots`:'ce robot'}`);d.append(el('b',null,`🤖 ${n} robot${n>1?'s':''} presque sans travail : ${fmtM(c)} par an`),el('small',null,n>1?'Les autres peuvent reprendre leurs tâches.':'Un autre peut reprendre ses tâches.'),b);b.type='button';let sure=false;
  b.onclick=()=>{if(!sure){sure=true;b.textContent='Confirmer (40 % du prix remboursé)';return;}dismiss(s,fire);after();};return d;}

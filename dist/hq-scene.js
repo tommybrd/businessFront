@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {smoothCanvas} from './render.js';import {fitCanvas} from './memory.js';
+import {engineOn} from './engine3d.js';import {fitCanvas} from './memory.js';
 import {bakeGroup} from './static-bake.js';
 import {ground,apron,ring,HALL} from './surfaces.js';
 import {studio,look,kit,person,robot,pose,release,plant} from './models.js';
@@ -14,7 +14,7 @@ import {money as fmtM,num as fmtN} from './money.js';
 // Low-poly view of the HQ: a lobby with a control console, and one room per business along the back wall. Nothing here decides anything.
 export function createHqScene(canvas,getState,getInfo){
  initZoom(canvas);
- const renderer=new THREE.WebGLRenderer({canvas,antialias:smoothCanvas()});renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor('#b7c9d6');
+ const renderer=engineOn(canvas,'#b7c9d6');
  const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-12,12,9,-9,.1,200),sun=new THREE.DirectionalLight('#fff4e0',2.05),small=matchMedia('(max-width:700px),(pointer:coarse)').matches;
  sun.castShadow=true;sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:90});const hemi=new THREE.HemisphereLight('#ffffff','#8fa3b0',1.5);scene.add(sun,sun.target,hemi);
  const mats=new Map(),mat=c=>{if(!mats.has(c))mats.set(c,look(c));return mats.get(c);},{box,cyl,ball}=kit(mat);studio(renderer,scene,hemi);
