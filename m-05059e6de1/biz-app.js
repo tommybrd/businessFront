@@ -83,7 +83,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
  const vitAt=(what,level)=>what==='vit'?k=>Math.round(UPG.vit.base*UPG.vit.growth**(level+k)):null;
  const speedRobots=S=>S.helpers.map(h=>({id:h.id,what:'vit',level:h.vit,priceAt:vitAt('vit',h.vit)}));
  let teamKey='';function renderTeam(){const S=state,C=game.crew,can=p=>S.money>=p?1:0,price=C.hirePrice(S);
-  const key=S.helpers.map(h=>h.id+h.loop+h.vit+h.autoMode).join()+'|'+can(price)+'/'+price+C.hireBlock(S)+'|'+S.helpers.map(h=>can(C.upgradePrice(S,'vit',h.id)??1e9)).join('')+'|'+TEAM.maxSig(speedRobots(S),S.money)+'|'+TEAM.idleSig(S),list=$('teamlist');if(key===teamKey)return;teamKey=key;list.textContent='';
+  const key=S.helpers.map(h=>h.id+h.loop+h.vit+h.autoMode).join()+'|'+can(price)+'/'+price+C.hireBlock(S)+'|'+S.helpers.map(h=>can(C.upgradePrice(S,'vit',h.id)??1e9)).join('')+'|'+TEAM.maxSig(speedRobots(S),S.money)+'|'+TEAM.idleSig(S);if(key===teamKey)return;teamKey=key;const list=document.createElement('div'),bar=document.createElement('div');
   const after=()=>{teamKey='';renderTeam();},up=(what,id,icon,label,level,note)=>({icon,label,level,price:C.upgradePrice(S,what,id),why:C.upgradeBlock(S,what,id),afford:S.money>=(C.upgradePrice(S,what,id)??1e9),note,money:S.money,priceAt:vitAt(what,level),onmax:n=>{for(let i=0;i<n;i++)if(!C.upgrade(S,what,id))break;after();},onclick:()=>{if(C.upgrade(S,what,id))after();}});
   if(S.helpers.length)list.append(TEAM.loadSummary());
   {const idle=TEAM.idleBox(S,game.kind,id=>C.fire(S,id),after);if(idle)list.append(idle);}
@@ -93,7 +93,7 @@ export function startBiz(game,decor){{const id=pageId(game.id);game={...game,kin
    TEAM.upgradeBar([up('vit',h.id,'⚡','Vitesse',h.vit)]),
    TEAM.fireBtn('Renvoyer '+h.name+(h.paid?' (remboursé '+fmt(h.paid*.4)+' €)':''),()=>{C.fire(S,h.id);after();}));list.append(r);}
   if(!list.children.length){const p=el('p',null,'Personne pour l’instant : embauchez un robot ci-dessous.');list.append(p);}
-  const bar=$('hirebar');bar.textContent='';bar.append(TEAM.hireButton('🤖','Robot',price,C.hireBlock(S),S.money>=price,()=>{if(C.hire(S,null))after();}));}
+  bar.append(TEAM.hireButton('🤖','Robot',price,C.hireBlock(S),S.money>=price,()=>{if(C.hire(S,null))after();}));TEAM.patch($('teamlist'),list);TEAM.patch($('hirebar'),bar);}
  const COMEX=mountComex({panel:$('teampanel'),id:game.id});
  // What a business adds to its team (`game.team`: {title, help, top(S): rows, icon(S,h), row(S,h)}), e.g. the vehicle of each driver: patched in place while the panel is open.
  function drawOwn(){if(!game.team||$('teampanel').hidden)return;CARDS.draw($('teamtop'),game.team.top(state));for(const h of state.helpers){const o=$('teamlist').querySelector(`[data-own="${h.id}"]`);if(!o)continue;CARDS.draw(o,[game.team.row(state,h)]);const i=o.parentElement.querySelector('.ico'),t=game.team.icon(state,h);if(i.textContent!==t)i.textContent=t;}}
