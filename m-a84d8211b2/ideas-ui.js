@@ -73,7 +73,7 @@ export function mountIdeas({place,tag,read=()=>null,diag=()=>null,more=()=>({}),
  // One page at a time empties the waiting list, so that nothing leaves twice.
  const turn=k=>navigator.locks?.request?navigator.locks.request('marketfront-ideas',()=>ID.flush(store,k)):ID.flush(store,k);
  async function retry(){const k=key();if(!busy&&k&&waiting()&&navigator.onLine!==false){busy=true;try{await turn(k);}catch{}busy=false;badge();}}
- function open(){look();if(!busy)view='form';for(const o of document.querySelectorAll('.panel,#teampanel,#copanel,#ownpanel'))if(o!==p)o.hidden=true;onOpen?.();p.hidden=false;p.scrollTop=0;draw();pace();if(!matchMedia('(pointer:coarse)').matches)p.querySelector('textarea')?.focus();}
+ function open(){look();if(!busy)view='form';for(const o of document.querySelectorAll('.panel,#teampanel,#ownpanel'))if(o!==p)o.hidden=true;onOpen?.();p.hidden=false;p.scrollTop=0;draw();pace();if(!matchMedia('(pointer:coarse)').matches)p.querySelector('textarea')?.focus();}
  function close(){p.hidden=true;b.focus({preventScroll:true});b.blur();}
  p.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')close();});document.addEventListener('click',e=>{if(e.target.closest?.('#dock,.chip.own'))p.hidden=true;});
  badge();setTimeout(retry,4000);addEventListener('online',retry);setInterval(retry,120000);return {open,close};}

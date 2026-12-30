@@ -1,6 +1,6 @@
 // The businesses of the group: one line each (`cost` is what founding it from the HQ costs, 0 for the first business). Each business is
 // its own page with its own save. The games only have a « 🏛️ QG » button: going from one business to another is done at the HQ
-// (its doors, or « 🎯 Piloter » → « Entreprises »).
+// (its doors).
 import {kindOf,netPage} from './instances.js';
 import {warm} from './room.js';
 export const COMPANIES=[

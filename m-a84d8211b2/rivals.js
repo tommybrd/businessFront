@@ -1,5 +1,5 @@
 // BusinessFront — the competitors that attack. Pure rules, no storage and no DOM: holding.js keeps the record `r` and the money, pilot.js turns the
-// attacks into decisions, pilot-ui.js draws the « Rivaux » tab, and every game receives `viewFor` as `s.riv` (its sign, its prices).
+// attacks into decisions, group-tabs.js draws the « Rivaux » tab, and every game receives `viewFor` as `s.riv` (its sign, its prices).
 //  - Each trade of the group has a market: the share of the group, three named competitors with a style (prices, openings, advertising), and the others.
 //  - A competitor announces an attack, then leads it for a few days (or opens for good). The player answers in one of two ways, or lets it pass.
 //  - Attacking tires a competitor, being answered tires it more: a tired one attacks no more and is cheaper to buy.

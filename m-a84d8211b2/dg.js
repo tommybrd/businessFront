@@ -1,4 +1,4 @@
-// The managing directors: in a business that has one, the decisions of « 🎯 Piloter » are settled within its mandate (board.js), its members'
+// The managing directors: in a business that has one, the current affairs (pilot.js) are settled within its mandate (board.js), its members'
 // yearly advice is followed, and part of the till is invested. Called every few seconds by the page that plays the closed businesses
 // (background.js). It only does what the player could do from the panels, with the same prices, and writes down what it decided.
 import * as HO from './holding.js';
@@ -10,7 +10,7 @@ const peek=id=>{try{return JSON.parse(localStorage.getItem(keyOf(id)));}catch{re
 const order=(id,cmd)=>HO.command(id,cmd,{fund:0,onLive:(s,c)=>actOn(kindOf(id),s,c),onSave:raw=>playSave(id,cmd,0)(raw)});
 // Late bills and unpaid charges: every mandate. Buying a competitor: the ambitious one only. The rest: all but the careful one.
 const allowed=(d,mand)=>d.id.startsWith('bill:')||(d.id.startsWith('cash:')&&d.t==='Charges impayées')||(mand!=='pr'&&(!d.id.startsWith('weak:')||mand==='am'));
-export function settle(){let done=0;const V=HO.pilotView();for(const d of decisions(V)){if(!d.pick?.length||d.late)continue;const id=(d.who??[d.b]).find(x=>V.rows[x]?.dg&&allowed(d,V.rows[x].dg));if(!id)continue;const v=HO.dgView(id);if(!v)continue;
+export function settle(){let done=0;const V=HO.pilotView();for(const d of decisions(V)){if(!d.pick?.length)continue;const id=(d.who??[d.b]).find(x=>V.rows[x]?.dg&&allowed(d,V.rows[x].dg));if(!id)continue;const v=HO.dgView(id);if(!v)continue;
   const due=d.id.startsWith('bill:')||d.t==='Charges impayées',p=d.pick.find(([j,c])=>!d.o[j]?.off&&(!(c>0)||due||c<=v.hqLeft));if(!p)continue;const r=decide(d,p[0]);if(r){HO.dgDone(id,r,due?0:p[1],'hq');done++;}}
  return done;}
 // What the till could buy: the levels of the business, and faster robots when the team is what holds it back. Contracts with a fee, partners and

@@ -4,12 +4,12 @@
 //    works until the next month: no debt is ever made.
 //  - Finances and purchasing take a share of the turnover off the charges everywhere, finances also lighten the loan, development gets better
 //    prices for acquisitions and sales, the teams' director cuts the pay of the other committees, and the managing director settles what is
-//    waiting in 🎯 Piloter for the businesses that have nobody for it.
+//    waiting (pilot.js) for the businesses that have nobody for it.
 import {GRADE,MAND,ALL,SEATS,talent,size,reach} from './board.js';
 import {SOCIAL,MONTHS} from './finance.js';
 const pos=v=>Number.isFinite(v)&&v>0?v:0,r4=v=>Math.round(v*1e4)/1e4;
 export const MONTH=90;
-export const GS={dg:{i:'🧭',n:'Direction générale du groupe',who:'Andréa Faure',d:'Règle 🎯 Piloter pour les entreprises sans direction générale'},
+export const GS={dg:{i:'🧭',n:'Direction générale du groupe',who:'Andréa Faure',d:'Règle les affaires courantes des entreprises sans direction générale : factures en retard, hausses de prix, attaques des rivaux'},
  fin:{i:'🏦',n:'Finances du groupe',who:'Maxime Colin',d:'Charges et crédit moins chers partout'},
  ops:{i:'🧾',n:'Achats du groupe',who:'Noa Perret',d:'Achats, loyers et entretien négociés pour toutes les entreprises'},
  com:{i:'🤝',n:'Développement',who:'Lou Bertin',d:'Rachats moins chers, ventes d’entreprises et de parts mieux payées'},

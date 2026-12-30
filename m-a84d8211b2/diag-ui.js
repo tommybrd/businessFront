@@ -19,5 +19,5 @@ export function mountDiag({after,read,onOpen}){document.head.append(Object.assig
  const b=el('button');b.id='diag';b.type='button';b.title='Diagnostic : le stock à vendre';b.setAttribute('aria-label','Diagnostic');const label=()=>{b.textContent=DIAG_ICON+(phone.matches?'':' Diagnostic');};label();phone.addEventListener?.('change',label);after.after(b);
  const p=el('section','panel');p.id='diagpanel';p.hidden=true;p.setAttribute('aria-label','Diagnostic');const hd=el('header'),x=el('button',null,'✕'),box=el('div');x.type='button';x.setAttribute('aria-label','Fermer');hd.append(el('b',null,DIAG_ICON+' Diagnostic : le stock à vendre'),x);p.append(hd,box);document.body.append(p);
  const draw=()=>drawDiag(box,read());x.onclick=()=>{p.hidden=true;};dock.addEventListener('click',e=>{if(!b.contains(e.target))p.hidden=true;});
- b.addEventListener('click',()=>{const show=p.hidden;if(show){for(const o of document.querySelectorAll('.panel,#teampanel,#copanel'))o.hidden=true;onOpen?.();p.scrollTop=0;draw();}p.hidden=!show;});
+ b.addEventListener('click',()=>{const show=p.hidden;if(show){for(const o of document.querySelectorAll('.panel,#teampanel'))o.hidden=true;onOpen?.();p.scrollTop=0;draw();}p.hidden=!show;});
  setInterval(()=>{if(!p.hidden&&!document.hidden)draw();},1000);}

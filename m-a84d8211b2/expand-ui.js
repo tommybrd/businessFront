@@ -9,5 +9,5 @@ export function mountBizExpand({after,id,read,onOpen}){const kind=kindOf(id);if(
  const p=el('section',{id:'exppanel',className:'panel',hidden:true}),hd=el('header'),x=el('button',{type:'button',textContent:'✕'}),body=el('div');p.setAttribute('aria-label','Implantations');x.setAttribute('aria-label','Fermer');hd.append(el('b',{textContent:'🌍 Implantations'}),x);p.append(hd,body);document.body.append(p);
  // The first step opens the page of the network at once.
  const ui=mountExpand({panel:p,body,kind,onEnter:()=>{visit(netHref(kind));return true;}});x.onclick=()=>ui.close();dock.addEventListener('click',e=>{if(!b.contains(e.target))ui.close();});
- b.addEventListener('click',()=>{if(ui.isOpen)return ui.close();for(const o of document.querySelectorAll('.panel,#teampanel,#copanel'))o.hidden=true;onOpen?.();ui.open();});
+ b.addEventListener('click',()=>{if(ui.isOpen)return ui.close();for(const o of document.querySelectorAll('.panel,#teampanel'))o.hidden=true;onOpen?.();ui.open();});
  setInterval(()=>{b.hidden=!!read().replica;if(ui.isOpen&&!document.hidden)ui.draw();},1000);return ui;}
