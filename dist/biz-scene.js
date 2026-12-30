@@ -13,11 +13,11 @@ import {comexRoom,roomAt} from './comex-room.js';
 export function createBizScene(canvas,game,getState,decor){
  initZoom(canvas);
  const renderer=engineOn(canvas,game.bg);
- const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-12,12,9,-9,.1,200),sun=new THREE.DirectionalLight('#fff4e0',2.2),small=matchMedia('(max-width:700px),(pointer:coarse)').matches;
+ const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-12,12,9,-9,.1,200),sun=new THREE.DirectionalLight('#fff4e0',2.8),small=matchMedia('(max-width:700px),(pointer:coarse)').matches;
  sun.castShadow=true;sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:1,far:80});sun.position.set(13,19,10);const hemi=new THREE.HemisphereLight('#ffffff','#9fb0bc',1.6);scene.add(sun,sun.target,hemi);if(game.reach){Object.assign(sun.shadow.camera,{left:-game.reach,right:game.reach,top:game.reach,bottom:-game.reach});}
  const mats=new Map(),mat=(c,o={})=>{const k=c+JSON.stringify(o);if(!mats.has(k))mats.set(k,look(c,o));return mats.get(k);},{box,cyl,ball}=kit(mat);studio(renderer,scene,hemi);
  const geo={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,18),sphere:new THREE.SphereGeometry(1,14,10),cone:new THREE.ConeGeometry(1,1,4)};
- const glow=(p,w,h,d,x,y,z,c)=>{const m=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#10202b',emissive:c,emissiveIntensity:.9,roughness:.4}));m.scale.set(w,h,d);m.position.set(x,y,z);p.add(m);return m;};
+ const glow=(p,w,h,d,x,y,z,c)=>{const m=new THREE.Mesh(geo.box,new THREE.MeshLambertMaterial({color:'#10202b',emissive:c,emissiveIntensity:.9}));m.scale.set(w,h,d);m.position.set(x,y,z);p.add(m);return m;};
  function sign(w,h,cw=512){const c=document.createElement('canvas');c.width=cw;c.height=Math.round(cw*h/w);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map,depthTest:false,transparent:true}));s.scale.set(w,h,1);s.renderOrder=20;let key='';
   s.userData.set=(title,sub,{bg='#26343f',fg='#fff',subfg='#cfe3ee',bar=null}={})=>{const pc=bar==null?null:Math.round(Math.max(0,Math.min(1,bar))*20)/20,k=title+'|'+sub+bg+pc;if(k===key)return;key=k;const x=c.getContext('2d'),W=c.width,H=c.height;x.clearRect(0,0,W,H);x.fillStyle=bg;x.beginPath();x.roundRect(4,4,W-8,H-8,H*.22);x.fill();

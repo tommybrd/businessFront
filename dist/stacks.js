@@ -14,7 +14,7 @@ export function createStacks(a,cfgs0,events=[]){const {THREE,box,sign}=a,live=ne
   if(i<deskN){const s=Math.floor(i/c.hd),k=i%c.hd,o=(s-(c.nd-1)/2)*sp;out[0]=c.x+(c.axis==='z'?0:o)+jx;out[1]=c.y+k*c.h*1.12+c.h/2;out[2]=c.z+(c.axis==='z'?o:0)+jz;}
   else{const j=i-deskN,s=Math.floor(j/c.hf),k=j%c.hf,cx=s%c.cc,row=Math.floor(s/c.cc);out[0]=c.x+c.dir*(2.1+cx*sp)+jx;out[1]=c.fy+k*c.h*1.12+c.h/2;out[2]=c.z+(row-1)*sp-.2+jz;}
   return out;}
- const stacks=cfgs.map(c=>{const mat=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.85}),im=new THREE.InstancedMesh(geo,mat,c.max);im.count=0;im.frustumCulled=false;live.add(im);
+ const stacks=cfgs.map(c=>{const mat=new THREE.MeshLambertMaterial({color:'#ffffff'}),im=new THREE.InstancedMesh(geo,mat,c.max);im.count=0;im.frustumCulled=false;live.add(im);
   const base=new THREE.Color(c.color);for(let i=0;i<c.max;i++){col.copy(base).multiplyScalar(.86+((i*37)%11)/11*.26);im.setColorAt(i,col);}im.instanceColor.needsUpdate=true;
   const lab=sign(1.9,.5,256);lab.position.set(c.x+(c.lx??0),c.y+(c.ly??.15),c.z+(c.lz??1.15));live.add(lab);
   const sp=[0,1,2].map(()=>{const m=box(live,.07,.07,.07,0,0,0,'#fff4b0',false);m.visible=false;return m;});

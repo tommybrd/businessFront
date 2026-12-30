@@ -57,12 +57,12 @@ export function createArcadeScene(canvas,getState){
   x.fillStyle='#e8f5e6';x.beginPath();x.ellipse(176,64,32,40,0,0,Math.PI*2);x.fill();x.fillStyle='#3c7a52';x.beginPath();x.arc(176,52,13,0,Math.PI*2);x.fill();x.fillRect(158,68,36,26);
   x.fillStyle='#1f4d33';x.font='900 40px system-ui';x.fillText('20',18,50);x.font='900 26px system-ui';x.fillText('20',214,116);x.font='800 15px system-ui';x.fillText('MARKET BANK',20,104);x.font='600 11px monospace';x.fillText('FB 0420 7731',20,82);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
- const noteMats=[mat('#cfe6cf'),mat('#cfe6cf'),new THREE.MeshStandardMaterial({map:noteTex,roughness:.8}),mat('#cfe6cf'),mat('#cfe6cf'),mat('#cfe6cf')];
+ const noteMats=[mat('#cfe6cf'),mat('#cfe6cf'),new THREE.MeshLambertMaterial({map:noteTex}),mat('#cfe6cf'),mat('#cfe6cf'),mat('#cfe6cf')];
  const coinGeo=merge([0,1,2,3,4].map(i=>part(C(.07,.07,14),{y:.008+i*.017,sy:.015,x:(i%2)*.006})));
  // One geometry per kind of item, its parts told apart by vertex colours: a kind is drawn in one call however many there are.
  function mergeColored(parts){const pos=[],nor=[],col=[],k=new THREE.Color();for(const [g,c] of parts){k.set(c);const a=g.attributes.position.array,n=g.attributes.normal.array;for(let i=0;i<a.length;i++){pos.push(a[i]);nor.push(n[i]);}for(let i=0;i<a.length;i+=3)col.push(k.r,k.g,k.b);}
   const m=new THREE.BufferGeometry();m.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));m.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));m.setAttribute('color',new THREE.Float32BufferAttribute(col,3));m.computeBoundingSphere();return m;}
- const itemMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85}),coinMat=new THREE.MeshStandardMaterial({color:'#e2b33c',metalness:.7,roughness:.35});
+ const itemMat=new THREE.MeshLambertMaterial({vertexColors:true}),coinMat=new THREE.MeshLambertMaterial({color:'#e2b33c'});
  const LAYERS={};for(const k in MODELS)LAYERS[k]=[[mergeColored(MODELS[k]),itemMat]];
  LAYERS.bundle=[[geo.box.clone().scale(.46,.08,.23).translate(0,.04,0),noteMats],[mergeColored([[part(B(),{y:.042,sx:.07,sy:.084,sz:.235}),'#f2ead2']]),itemMat]];
  LAYERS.coins=[[merge([part(coinGeo,{x:-.06}),part(coinGeo,{x:.08,z:.03,sy:.7})]),coinMat]];
@@ -83,7 +83,7 @@ export function createArcadeScene(canvas,getState){
  // Flat icon painted on a pad: what goes there (input) or what comes out of it.
  const ICON={chicken:'🍗',nuggets:'🍗',lettuce:'🥬',salad:'🥗',beans:'🫘',coffee:'☕',potato:'🥔',fries:'🍟',raw:'🥩',steak:'🍖',burger:'🍔',cup:'🥛',soda:'🥤',beef:'🐄',milk:'🍼',icecream:'🍦',tray:'🍽️'};
  function padIcon(p,emoji,x=0,z=0,y=.05,size=.75){const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');ctx.globalAlpha=.85;ctx.font='92px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(emoji,64,70);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);p.add(m);return m;}
- function textPlane(text,w,h,{bg='#26343f',fg='#fff',font='900 64px system-ui'}={}){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const ctx=c.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle=fg;ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,c.width/2,c.height/2+4,c.width-30);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map,roughness:.6}));}
+ function textPlane(text,w,h,{bg='#26343f',fg='#fff',font='900 64px system-ui'}={}){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const ctx=c.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle=fg;ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,c.width/2,c.height/2+4,c.width-30);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({map}));}
 
  // Characters.
  const person=(color,{hat=null}={})=>{const g=makePerson({shirt:color,hat});scene.add(g);return g;};
@@ -93,7 +93,7 @@ export function createArcadeScene(canvas,getState){
  const chainColor=loop=>/cash/i.test(loop)?'#2f7d4f':/fries|potato/i.test(loop)?'#f0a830':/soda|cup/i.test(loop)?'#3a8ee0':/farm|beef|butcher/i.test(loop)?'#7a5a3a':/dessert|milk|ice/i.test(loop)?'#e86fa8':/salad|garden/i.test(loop)?'#4fae4f':/coffee|beans/i.test(loop)?'#6b4a2f':/nugget|chicken/i.test(loop)?'#e8c04a':'#d8432f';
 
  // Ground, restaurant floor, counter, field, kitchen.
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshStandardMaterial({color:GRASS,map:grassMap(160),roughness:.95}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshLambertMaterial({color:GRASS,map:grassMap(160)}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  // Fixed decor (floor, walls, counter, outer fence, drive road and booth) is merged into a few meshes once built.
  const decorA=new THREE.Group();scene.add(decorA);
  const tiled=made('#c4b08e','tile'),brick=made('#a85a41','brick');box(decorA,22.4,.1,23,6.2,.05,-9,'#fff',false).material=tiled;box(decorA,22.4,2.4,.3,6.2,1.2,-20.4,'#fff').material=brick;box(decorA,.3,2.4,1.6,-5,1.2,-11.7,'#fff').material=brick;box(decorA,22.4,.25,.3,6.2,2.5,-20.4,'#5bbf4a',false);
@@ -119,7 +119,7 @@ export function createArcadeScene(canvas,getState){
   const drops=new THREE.InstancedMesh(geo.sphere,dropMat,30);drops.frustumCulled=false;g.add(drops);return {g,drops,zone,spin:k*1.3};}),dropAt=new THREE.Matrix4();
 
  // Pasture: darker grass, fence with a gate on the restaurant side, one cow per bought spot; a beef crate appears when ready.
- const farm=new THREE.Group();scene.add(farm);{const P=PASTURE,g=new THREE.Mesh(new THREE.PlaneGeometry(P.x1-P.x0,P.z1-P.z0),new THREE.MeshStandardMaterial({color:'#93b25f',map:grassMap(24),roughness:1}));g.rotation.x=-Math.PI/2;g.position.set((P.x0+P.x1)/2,.02,(P.z0+P.z1)/2);g.receiveShadow=true;farm.add(g);
+ const farm=new THREE.Group();scene.add(farm);{const P=PASTURE,g=new THREE.Mesh(new THREE.PlaneGeometry(P.x1-P.x0,P.z1-P.z0),new THREE.MeshLambertMaterial({color:'#93b25f',map:grassMap(24)}));g.rotation.x=-Math.PI/2;g.position.set((P.x0+P.x1)/2,.02,(P.z0+P.z1)/2);g.receiveShadow=true;farm.add(g);
   fence(farm,P.x0,P.z0,P.x1,P.z0);fence(farm,P.x0,P.z1,P.x1,P.z1);fence(farm,P.x0,P.z0,P.x0,P.z1);fence(farm,P.x1,P.z0,P.x1,P.gate[0]);fence(farm,P.x1,P.gate[1],P.x1,P.z1);
   box(farm,1.6,.35,.5,-11.4,.18,7.7,'#8a6a45');box(farm,1.5,.08,.4,-11.4,.36,7.7,'#5fa8e0',false);bakeGroup(farm);}
  function cowModel(){const g=new THREE.Group(),body=new THREE.Group();g.add(body);box(body,.95,.5,.5,0,.62,0,'#f6f3ee');for(const [x,z,w] of [[-.2,.26,.3],[.22,-.26,.26],[.05,.26,.18]])box(body,w,.3,.02,x,.66,z,'#2b2b2b',false);box(body,.22,.3,.6,-.2,.66,0,'#2b2b2b').scale.set(.25,.32,.51);
@@ -134,16 +134,16 @@ export function createArcadeScene(canvas,getState){
  function fryerModel(g){box(g,1.8,.92,1.2,0,.46,0,'#c9d1d6');box(g,1.82,.06,1.22,0,.95,0,'#e6ecef');box(g,1.7,.5,.02,0,.38,.61,'#aeb8be',false);
   box(g,1.82,.08,1.22,0,.04,0,'#59646b',false);box(g,.08,.06,.9,0,.99,0,'#9aa4ab',false);box(g,1.76,.5,.12,0,1.22,-.56,'#b7c2c8');
   for(const x of [-.55,-.4,.4,.55])cyl(g,.04,.05,x,.72,.62,'#2b3a44').rotation.x=Math.PI/2;
-  const oilMat=new THREE.MeshStandardMaterial({color:'#d99a2b',roughness:.25,metalness:.1,emissive:'#6b3d05',emissiveIntensity:.25});
-  const steamMat=new THREE.MeshStandardMaterial({color:'#ffffff',transparent:true,opacity:.22,roughness:1,depthWrite:false});
+  const oilMat=new THREE.MeshLambertMaterial({color:'#d99a2b',emissive:'#6b3d05',emissiveIntensity:.25});
+  const steamMat=new THREE.MeshLambertMaterial({color:'#ffffff',transparent:true,opacity:.22,depthWrite:false});
   return [-.42,.42].map((x,v)=>{box(g,.74,.03,.86,x,.975,0,'#3d454b',false);const oil=new THREE.Mesh(geo.box,oilMat);oil.scale.set(.66,.02,.78);oil.position.set(x,.99,0);g.add(oil);
-   const lamp=box(g,.1,.06,.02,x*.5,.72,.62,'#f08a3a',false);lamp.material=new THREE.MeshStandardMaterial({color:'#f08a3a',emissive:'#f08a3a',emissiveIntensity:.6});
+   const lamp=box(g,.1,.06,.02,x*.5,.72,.62,'#f08a3a',false);lamp.material=new THREE.MeshLambertMaterial({color:'#f08a3a',emissive:'#f08a3a',emissiveIntensity:.6});
    const k=new THREE.Group();k.position.set(x,1.36,0);g.add(k);
    const wire=merge([part(B(),{y:.01,sx:.56,sy:.02,sz:.62}),part(B(),{x:-.28,y:.14,sx:.02,sy:.26,sz:.62}),part(B(),{x:.28,y:.14,sx:.02,sy:.26,sz:.62}),part(B(),{z:-.31,y:.14,sx:.56,sy:.26,sz:.02}),part(B(),{z:.31,y:.14,sx:.56,sy:.26,sz:.02}),
     ...[-.14,0,.14].map(xx=>part(B(),{x:xx,y:.14,z:.315,sx:.012,sy:.26,sz:.012}))]);
-   const w=new THREE.Mesh(wire,new THREE.MeshStandardMaterial({color:'#8a959b',metalness:.6,roughness:.35,transparent:true,opacity:.78}));w.castShadow=true;k.add(w);
+   const w=new THREE.Mesh(wire,new THREE.MeshLambertMaterial({color:'#8a959b',transparent:true,opacity:.78}));w.castShadow=true;k.add(w);
    box(k,.04,.04,.42,0,.26,.5,'#2b2b2b');box(k,.03,.16,.03,0,.18,.31,'#8a959b',false);
-   const friesMat=new THREE.MeshStandardMaterial({color:'#f3e2a8',roughness:.7});
+   const friesMat=new THREE.MeshLambertMaterial({color:'#f3e2a8'});
    const fries=new THREE.Mesh(merge(Array.from({length:22},(_,i)=>part(B(),{x:-.2+(i%6)*.08,z:-.22+Math.floor(i/6)*.14,y:.08+(((i+v*3)*7)%4)*.025,sx:.04,sy:.04,sz:.26,ry:(((i+v)*5)%5-2)*.18,rx:((i*3)%3-1)*.25}))),friesMat);fries.castShadow=true;k.add(fries);
    const bubbles=Array.from({length:8},(_,i)=>{const m=ball(g,.035,x+((i*37+v*11)%7-3)*.08,1,((i*53)%7-3)*.1,'#f2c46a');m.castShadow=false;m.userData.phase=i/8;return m;});
    const steam=Array.from({length:4},(_,i)=>{const m=new THREE.Mesh(geo.sphere,steamMat);g.add(m);m.userData.phase=i/4+v*.13;return m;});
@@ -158,13 +158,13 @@ export function createArcadeScene(canvas,getState){
   for(const m of f.bubbles){m.visible=down;if(!down)continue;const t=(m.userData.phase+time*1.6)%1;m.position.y=.99+Math.sin(t*Math.PI)*.03;m.scale.setScalar(.02+.03*Math.sin(t*Math.PI));}
   for(const m of f.steam){m.visible=down;if(!down)continue;const t=(m.userData.phase+time*.45)%1;m.position.set(f.x+Math.sin(t*6+m.userData.phase*9)*.12,1.15+t*1.1,Math.cos(t*5+m.userData.phase*7)*.1);m.scale.setScalar(.05+t*.12);}});}
  // Grill: dark body, glowing coals under a grate; while a batch cooks, a patty turns from pink to brown, flips half-way and smokes.
- const smokeMat=new THREE.MeshStandardMaterial({color:'#9aa4ab',transparent:true,opacity:.3,roughness:1,depthWrite:false});
+ const smokeMat=new THREE.MeshLambertMaterial({color:'#9aa4ab',transparent:true,opacity:.3,depthWrite:false});
  const puffs=(g,n,x,y,z)=>Array.from({length:n},(_,i)=>{const m=new THREE.Mesh(geo.sphere,smokeMat);m.userData={phase:i/n,x,y,z};g.add(m);return m;});
  const animPuffs=(list,on,rise=1,spread=.12)=>{for(const m of list){m.visible=on;if(!on)continue;const u=m.userData,t=(u.phase+time*.5)%1;m.position.set(u.x+Math.sin(t*6+u.phase*9)*spread,u.y+t*rise,u.z+Math.cos(t*5+u.phase*7)*spread*.8);m.scale.setScalar(.05+t*.13);}};
  function grillModel(g){box(g,1.8,.92,1.2,0,.46,0,'#3d454b');box(g,1.82,.06,1.22,0,.95,0,'#59646b');box(g,1.7,.4,.02,0,.45,.61,'#2b3136',false);
-  const coal=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#ff6a1a',emissive:'#ff4a00',emissiveIntensity:.8}));coal.scale.set(1.4,.04,.8);coal.position.set(0,.97,0);g.add(coal);
+  const coal=new THREE.Mesh(geo.box,new THREE.MeshLambertMaterial({color:'#ff6a1a',emissive:'#ff4a00',emissiveIntensity:.8}));coal.scale.set(1.4,.04,.8);coal.position.set(0,.97,0);g.add(coal);
   const grate=new THREE.Mesh(merge(Array.from({length:9},(_,i)=>part(B(),{x:-.64+i*.16,y:1.02,sx:.03,sy:.03,sz:.86}))),mat('#20262a'));g.add(grate);
-  const pm=new THREE.MeshStandardMaterial({color:'#e8737c',roughness:.8}),patty=new THREE.Mesh(geo.cyl,pm);patty.scale.set(.22,.06,.22);patty.position.set(0,1.07,0);patty.castShadow=true;g.add(patty);
+  const pm=new THREE.MeshLambertMaterial({color:'#e8737c'}),patty=new THREE.Mesh(geo.cyl,pm);patty.scale.set(.22,.06,.22);patty.position.set(0,1.07,0);patty.castShadow=true;g.add(patty);
   return {coal,patty,pm,smoke:puffs(g,5,0,1.15,0)};}
  const RAW=new THREE.Color('#e8737c'),COOKED=new THREE.Color('#6b3a24');
  function animateGrill(fx,working,p){fx.patty.visible=working;fx.pm.color.copy(RAW).lerp(COOKED,Math.min(1,p*1.2));fx.patty.rotation.x=p>.5?Math.PI:0;fx.patty.position.y=1.07+(Math.abs(p-.5)<.06?.12:0);
@@ -178,12 +178,12 @@ export function createArcadeScene(canvas,getState){
  function animateBurger(fx,working,p){fx.layers.forEach((m,i)=>{m.visible=working&&p>=i*.2;});}
  // Soda fountain: a cup stands under the nozzle while a batch runs; the drink rises in it and the stream flows.
  function sodaModel(g){box(g,1.6,1.9,1,0,.95,-.1,'#d8342a');box(g,1.3,.5,.05,0,1.5,.42,'#fbe9e7');for(const x of [-.4,0,.4])box(g,.12,.18,.12,x,1.05,.45,'#9aa4ab');box(g,1.5,.08,.5,0,.72,.45,'#59646b');const logo=textPlane('SODA',1.1,.36,{bg:'#fbe9e7',fg:'#d8342a'});logo.position.set(0,1.5,.45);g.add(logo);
-  const cup=new THREE.Mesh(new THREE.CylinderGeometry(.12,.09,.3,14,1,true),new THREE.MeshStandardMaterial({color:'#f4f2ea',transparent:true,opacity:.75,side:THREE.DoubleSide}));cup.position.set(0,.91,.45);g.add(cup);
+  const cup=new THREE.Mesh(new THREE.CylinderGeometry(.12,.09,.3,14,1,true),new THREE.MeshLambertMaterial({color:'#f4f2ea',transparent:true,opacity:.75,side:THREE.DoubleSide}));cup.position.set(0,.91,.45);g.add(cup);
   const drink=new THREE.Mesh(geo.cyl,mat('#5a2414'));drink.position.set(0,.77,.45);g.add(drink);const stream=box(g,.025,.16,.025,0,1.0,.45,'#7a3a1e',false);return {cup,drink,stream};}
  function animateSoda(fx,working,p){fx.cup.visible=fx.drink.visible=working;fx.stream.visible=working&&p<.92;const h=.02+.26*Math.min(1,p);fx.drink.scale.set(.1,h,.1);fx.drink.position.y=.77+h/2;}
  // The annex machines: nugget fryer, salad bar, coffee machine. A lamp lights while a batch is made.
  function annexModel(g,b,W=1.8){const col={nugget:'#e9a23a',saladbar:'#6cbf3d',coffee:'#8a5a35'}[b],label={nugget:'NUGGETS',saladbar:'SALADES',coffee:'CAFÉ'}[b];const one=W>1.7;box(g,W,.95,1.2,0,.48,0,col);box(g,W+.02,.06,1.22,0,.97,0,'#f4f1ea');const logo=textPlane(one?label:ICON[{nugget:'nuggets',saladbar:'salad',coffee:'coffee'}[b]],one?1.3:Math.min(.5,W*.7),one?.34:Math.min(.5,W*.7),{bg:'#f4f1ea',fg:'#4a2a14'});logo.position.set(0,1.3,.2);g.add(logo);box(g,.05,.5,.05,one?-.8:0,1.2,.17,'#59646b');
-  const lamp=box(g,.14,.1,.04,one?.7:0,.7,.62,'#f08a3a',false);lamp.material=new THREE.MeshStandardMaterial({color:'#f08a3a',emissive:'#f08a3a',emissiveIntensity:.3});return {lamp};}
+  const lamp=box(g,.14,.1,.04,one?.7:0,.7,.62,'#f08a3a',false);lamp.material=new THREE.MeshLambertMaterial({color:'#f08a3a',emissive:'#f08a3a',emissiveIntensity:.3});return {lamp};}
  function animateAnnex(fx,working,p){fx.lamp.material.emissiveIntensity=working?.6+.4*Math.sin(time*8):.2;fx.lamp.material.color.set(working?'#4fbf5a':'#f08a3a');fx.lamp.material.emissive.set(working?'#4fbf5a':'#f08a3a');}
  // Ice-cream machine: a cone waits under the tap and the swirl grows with the batch.
  function iceModel(g){box(g,1.5,1.7,1,0,.85,-.1,'#f7f2f6');box(g,1.52,.3,1.02,0,1.62,-.1,'#f49ac1');const logo=textPlane('GLACES',1.1,.32,{bg:'#f7f2f6',fg:'#e0679b'});logo.position.set(0,1.25,.41);g.add(logo);
@@ -199,7 +199,7 @@ export function createArcadeScene(canvas,getState){
   else{box(g,1.8,1.6,1.2,0,.8,0,'#f4f1ea');box(g,2,.12,1.4,0,1.66,0,'#c0392b');for(let i=0;i<5;i++)box(g,.36,.1,.06,-.72+i*.36,1.5,.63,i%2?'#ffffff':'#c0392b',false);const logo=textPlane('BOUCHERIE',1.6,.32,{bg:'#f4f1ea',fg:'#c0392b'});logo.position.set(0,1.2,.61);g.add(logo);box(g,.7,.6,.5,0,.3,.9,'#8a5a35');work=box(g,.08,.36,.36,0,.8,.9,'#c9d3d8',false);}
   const tag=sprite(2,.42);tag.position.set(0,b==='soda'||b==='butcher'||b==='icecream'?2.5:1.9,0);g.add(tag);
   // Breakdown: black smoke above the machine while it is broken.
-  const smoke=new THREE.Group();g.add(smoke);g.userData.smoke=smoke;g.userData.broken=puffs(smoke,6,0,1.3,0);for(const m of g.userData.broken)m.material=new THREE.MeshStandardMaterial({color:'#2b2b2b',transparent:true,opacity:.45,depthWrite:false});
+  const smoke=new THREE.Group();g.add(smoke);g.userData.smoke=smoke;g.userData.broken=puffs(smoke,6,0,1.3,0);for(const m of g.userData.broken)m.material=new THREE.MeshLambertMaterial({color:'#2b2b2b',transparent:true,opacity:.45,depthWrite:false});
   const zones=[inZone(def.pos),outZone(def.pos)].map(([x,z],k)=>{const pad=new THREE.Group();pad.position.set(x-def.pos[0],.1,z-def.pos[1]);g.add(pad);box(pad,1.1,.04,1.1,0,.02,0,k?'#5cc46a':'#f08a3a',false);padIcon(pad,ICON[k?def.out:def.in]);const st=new THREE.Group();st.position.y=.06;pad.add(st);return st;});
   return [id,{g,work,tag,inStack:zones[0],outStack:zones[1],def,b,units:[],n:0}];}));
  const shelves=Object.fromEntries(Object.entries(SHELVES).map(([k,def])=>{const g=new THREE.Group();g.position.set(def.pos[0],1.08,def.pos[1]);scene.add(g);box(g,1.5,.05,.85,0,.025,0,'#c9d3d8',false);const st=new THREE.Group();st.position.y=.05;g.add(st);const pad=box(scene,1.1,.04,1.1,shelfZone(def.pos)[0],.12,shelfZone(def.pos)[1],'#f08a3a',false);pad.userData.icon=padIcon(scene,ICON[k],shelfZone(def.pos)[0],shelfZone(def.pos)[1],.15);const tag=sprite(1.3,.4);tag.position.set(0,1.75,-.2);g.add(tag);return [k,{g,st,pad,tag}];}));
@@ -264,7 +264,7 @@ export function createArcadeScene(canvas,getState){
  box(safe,1.2,.03,1,1.5,.02,0,'#5cc46a',false);const safePile=new THREE.Group();safePile.position.set(1.5,.04,0);safe.add(safePile);const safeTag=sprite(2.2,.5);safeTag.position.set(0,2.1,0);safe.add(safeTag);
  const atm=new THREE.Group();atm.position.set(ATM[0],0,ATM[1]);scene.add(atm);box(atm,.9,1.8,.7,0,.9,0,'#2b6fd6');const scr=textPlane('BANQUE',.6,.36,{bg:'#0f2a55',fg:'#9fe0ff'});scr.position.set(0,1.35,.36);atm.add(scr);box(atm,.5,.08,.25,0,.95,.42,'#20262a');box(atm,.4,.05,.02,0,.7,.36,'#9aa4ab',false);
  const atmTag=sprite(1.7,.45);atmTag.position.set(0,2.3,0);atm.add(atmTag);
- const tubeMat=new THREE.MeshStandardMaterial({color:'#bfe9ff',transparent:true,opacity:.45,roughness:.2,depthWrite:false}),tubes=new THREE.Group();scene.add(tubes);
+ const tubeMat=new THREE.MeshLambertMaterial({color:'#bfe9ff',transparent:true,opacity:.45,depthWrite:false}),tubes=new THREE.Group();scene.add(tubes);
  const tubePath=r=>{const c=REGISTERS[r].cash,top=3.2+r*.25;return [[c[0],.6,c[1]],[c[0],top,c[1]],[c[0],top,SAFE[1]+.2],[SAFE[0],top,SAFE[1]+.2],[SAFE[0],1.5,SAFE[1]+.2]].map(v=>new THREE.Vector3(...v));};
  const paths=REGISTERS.map((R,r)=>{const pts=tubePath(r);for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],m=new THREE.Mesh(geo.cyl,tubeMat);m.scale.set(.09,a.distanceTo(b),.09);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize());tubes.add(m);}
   const len=pts.slice(1).reduce((t,p,i)=>t+p.distanceTo(pts[i]),0);return {pts,len};});
@@ -276,7 +276,7 @@ export function createArcadeScene(canvas,getState){
  const megaTag=sprite(2.2,.55);megaTag.position.set(0,2.3,0);mega.add(megaTag);
  const board=new THREE.Group();board.position.set(15.2,0,7.4);board.rotation.y=.38;scene.add(board);for(const x of [-1.1,1.1])box(board,.14,2.6,.14,x,1.3,-.14,'#59646b');
  const panels=[0,1,2].map(i=>{const c=document.createElement('canvas');c.width=256;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle=['#e8483a','#f6a23a','#3aa0d8'][i];ctx.fillRect(0,0,256,128);ctx.fillStyle='#fff';ctx.font='900 46px system-ui';ctx.textAlign='center';ctx.fillText(['BURGERFRONT','FRITES MAISON','-20% MIDI'][i],128,62,236);ctx.font='70px system-ui';ctx.fillText(['🍔','🍟','⭐'][i],128,120);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
-  const m=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.3,.12),[mat('#ffffff'),mat('#ffffff'),mat('#ffffff'),mat('#ffffff'),new THREE.MeshStandardMaterial({map}),mat('#ffffff')]);m.position.set(0,1.9+i*1.4,0);m.castShadow=true;board.add(m);if(i){const pole=box(board,.14,1.4,.14,0,1.9+i*1.4-.7,-.14,'#59646b');m.userData.pole=pole;}return m;});
+  const m=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.3,.12),[mat('#ffffff'),mat('#ffffff'),mat('#ffffff'),mat('#ffffff'),new THREE.MeshLambertMaterial({map}),mat('#ffffff')]);m.position.set(0,1.9+i*1.4,0);m.castShadow=true;board.add(m);if(i){const pole=box(board,.14,1.4,.14,0,1.9+i*1.4-.7,-.14,'#59646b');m.userData.pole=pole;}return m;});
 
  // Unlock tiles: dashed square, name and price, filling as the player pays; levelled upgrades show what the level brings.
  const holdOf=(s,key)=>{let h=0;if(!(s.paid[key]>0))for(const b of [s.player,...s.guests])if(b.buyKey===key)h=Math.max(h,Math.min(1,(b.buyT??0)/BUY_DELAY));return h>=1?0:h;};
@@ -307,7 +307,7 @@ export function createArcadeScene(canvas,getState){
  const DAYC={clear:new THREE.Color('#9dc070'),ground:new THREE.Color(GRASS),sun:new THREE.Color('#fff4e0')},NIGHTC={clear:new THREE.Color('#22324a'),ground:new THREE.Color('#3f5d55'),sun:new THREE.Color('#9fb4ff')},DUSK=new THREE.Color('#ffb070'),tmpC=new THREE.Color();
  // Light of the day: bright from 9:00 to 19:00, warm at dusk, dark blue at night (the kitchen stays readable).
  function daylight(s){const h=hourOf(s),n=h>=23||h<5?1:h<8?1-(h-5)*.25:h<9?(9-h)*.25:h>=20?(h-20)/3*.8:0,dusk=h>=18?Math.min(1,(h-18)/2)*(1-n):0;
-  sun.intensity=2.15*(1-.65*n);hemi.intensity=2.1*(1-.5*n);scene.environmentIntensity=.3*(1-.55*n);sun.color.copy(DAYC.sun).lerp(DUSK,dusk*.6).lerp(NIGHTC.sun,n);
+  sun.intensity=2.15*(1-.65*n);hemi.intensity=2.1*(1-.5*n);sun.color.copy(DAYC.sun).lerp(DUSK,dusk*.6).lerp(NIGHTC.sun,n);
   renderer.setClearColor(tmpC.copy(DAYC.clear).lerp(NIGHTC.clear,n));ground.material.color.copy(DAYC.ground).lerp(NIGHTC.ground,n);}
  const committee=comexRoom(scene,{x:-9,z:12.2});
  function sync(dt){const s=getState();time+=dt;daylight(s);floorCare(s,dt);
