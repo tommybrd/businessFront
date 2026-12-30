@@ -2,12 +2,12 @@
 // place ({m: mission, x, z, w: work left, item?: what to bring from its source}). Robots pick the best job of their mission (any job when
 // autonomous), fetch what it needs, walk there and do it; the director does it by standing there. A source marked `one` gives what is really
 // waiting there (a dough, a tray): never more than there are jobs for it. Each business decides which jobs exist and
-// what finishing one does: nothing here knows about hotels or ovens. Pure JSON state (s.jobs, s.helpers, s.player), no DOM.
+// what finishing one does (`posts`: where a robot of a mission waits for its next job, the dock otherwise): nothing here knows about hotels or ovens. Pure JSON state (s.jobs, s.helpers, s.player), no DOM.
 import {track} from './idle.js';
 import {makeCrew,speedOf,teamSpeed,DAY,LOAD_WINDOW,PLAYER_WORK,popup} from './biz-core.js';
 export const REACH=1.55,CARRY=3;
 const walkOf=h=>Math.min(12,3.6*(1+.08*h.vit));
-export function makeWorkers({missions,dock,sources={},mult=()=>1,done,ok=()=>true,way=null}){
+export function makeWorkers({missions,dock,sources={},mult=()=>1,done,ok=()=>true,way=null,posts={}}){
  const ids=missions.filter(m=>m.id!=='rest').map(m=>m.id),stations=Object.fromEntries(ids.map(id=>[id,{x:dock[0],z:dock[1]}]));
  const waiting=(s,m)=>{let n=0;for(const j of s.jobs)if(j.m===m&&ok(s,j))n++;return n;};
  const pressure=(s,m)=>Math.min(1.2,waiting(s,m)/4);
@@ -26,11 +26,12 @@ export function makeWorkers({missions,dock,sources={},mult=()=>1,done,ok=()=>tru
  // `way` gives the next corner to walk to, and at what speed when something carries them (a lift).
  function go(h,x,z,dt,s){if(way&&Math.hypot(x-h.x,z-h.z)>.15){const q=way(h.x,h.z,x,z,s);if(q){walk(h,q[0],q[1],dt,q[2]);return false;}}return walk(h,x,z,dt);}
  function walk(h,x,z,dt,v=0){const dx=x-h.x,dz=z-h.z,d=Math.hypot(dx,dz);if(d<.15){h.moving=false;return true;}const st=Math.min(d,Math.max(v,walkOf(h))*dt);h.x+=dx/d*st;h.z+=dz/d*st;h.heading=Math.atan2(dx,dz);h.moving=true;return false;}
- function step(s,real){const dt=real*teamSpeed(s);for(const j of s.jobs)j.t+=real;{const k=Math.exp(-real/DAY);for(const m of ids){const f=flow(s,m);f.i*=k;f.o*=k;}}let idle=0;for(const j of s.jobs)if(j.by&&j.by!=='me'&&!s.helpers.some(h=>h.id===j.by))j.by=null;
+ function step(s,real){const dt=real*teamSpeed(s);for(const j of s.jobs)j.t+=real;{const k=Math.exp(-real/DAY);for(const m of ids){const f=flow(s,m);f.i*=k;f.o*=k;}}let idle=0;const at={};for(const j of s.jobs)if(j.by&&j.by!=='me'&&!s.helpers.some(h=>h.id===j.by))j.by=null;
   for(const h of s.helpers){let busy=0;if(h.loop==='rest'){if(h.job){const j=s.jobs.find(x=>x.id===h.job);if(j&&j.by===h.id)j.by=null;h.job=null;h.carry=null;}h.moving=false;h.load=null;continue;}
    let j=h.job?s.jobs.find(x=>x.id===h.job):null;if(j&&(j.by!==h.id||!ok(s,j))){if(j.by===h.id)j.by=null;j=null;}if(!j){h.job=null;h.carry=null;j=choose(s,h);if(j){j.by=h.id;h.job=j.id;if(h.autoMode)h.loop=j.m;}}
    if(j){busy=1;const src=j.item?sources[j.item]:null;if(src&&h.carry!==src.icon){if(go(h,src.x+((h.id%3)-1)*.5,src.z+.8,dt,s))h.carry=src.icon;}
     else if(go(h,j.x+((h.id%3)-1)*.25,j.z,dt,s)){j.w-=speedOf(h)*mult(s,j.m,j)*dt;if(j.w<=0){h.job=null;h.carry=null;finish(s,j,h);}}}
+   else if(posts[h.loop]&&(at[h.loop]??0)<4){const P=posts[h.loop],k=at[h.loop]=(at[h.loop]??0)+1;if(go(h,P.x+(k-1)*.7,P.z,dt,s))h.heading=0;}
    else{const k=idle++;go(h,dock[0]+((k%6)-2.5)*.85,dock[1]+Math.floor(k/6)*.8,dt,s);}
    const l=h.load??.5;h.load=l+(busy-l)*(1-Math.exp(-dt/LOAD_WINDOW));track(h,busy,dt);h.at=h.loop;}}
  // The director: picks what a source gives by standing next to it (three at a time), and does the nearest job within reach. What they already

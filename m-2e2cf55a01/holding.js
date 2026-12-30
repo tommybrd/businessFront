@@ -81,10 +81,12 @@ const refreshSyn=()=>{const t=Date.now();if(t-synAt>4000){synAt=t;synVal=groupRe
 export const groupRevenue=()=>ids().reduce((t,id)=>t+(peek(keyOf(id))?.lastDay?.revenue>0?peek(keyOf(id)).lastDay.revenue:0),0);
 // ---- Called by the page that owns a game (never for a copy received from a host) ----
 const dayOf=new WeakMap();
+// A transfer waiting for this business: positive = cash sent by the HQ (already taken from its treasury), negative = a request to bring cash back.
+// Applied by its page, or by the one that plays it when it is closed: a page that crashed must not keep the money on its way for ever.
+function applyPend(h,id,s){const p=h.pend[id];if(!p)return false;if(p>0){s.money+=p;hqIn(s,p);note(h,id,p,'Reçu du QG',0);}else{const take=Math.min(-p,Math.max(0,Math.floor(s.money))),fee=wireFee(take);if(take>0){s.money-=take;hqIn(s,-take);mv(h,take);mv(h,-fee,'fee');note(h,id,-take,'Rapatrié au QG'+feeText(fee),take-fee);}}delete h.pend[id];return true;}
 export function syncMoney(s,id){if(!s||s.replica||!Number.isFinite(s.money)||!keyOf(id))return;
  s.syn=refreshSyn();const h=hq(),now=Date.now(),clock=gameNow();let moved=netToSites(h,id,s);if(applyNet(h,id,s))moved=true;
- // A transfer waiting for this business: positive = cash sent by the HQ (already taken from its treasury), negative = a request to bring cash back.
- const p=h.pend[id];if(p){if(p>0){s.money+=p;hqIn(s,p);note(h,id,p,'Reçu du QG',0);}else{const take=Math.min(-p,Math.max(0,Math.floor(s.money))),fee=wireFee(take);s.money-=take;hqIn(s,-take);mv(h,take);mv(h,-fee,'fee');note(h,id,-take,'Rapatrié au QG'+feeText(fee),take-fee);}delete h.pend[id];moved=true;}
+ if(applyPend(h,id,s))moved=true;
  // Daily rule: a share of yesterday's takings goes up to the HQ when a new day starts.
  const sw=h.rules[id]?.sweep??0,prev=dayOf.get(s);dayOf.set(s,s.day);
  if(prev!=null&&s.day>prev&&sw>0){const amt=Math.min(Math.floor(s.money),Math.floor((s.lastDay?.revenue??0)*sw));if(amt>0){s.money-=amt;hqIn(s,-amt);mv(h,amt);note(h,id,-amt,`Versement du jour (${Math.round(sw*100)} % des recettes)`);moved=true;}}
@@ -106,17 +108,17 @@ export function leave(id){delete live[id];const h=raw();if(!h||!h.seen?.[id])ret
 // The bank takes a small part of each transfer ordered by hand, always from the HQ; the automatic ones (set once and for all) are free.
 export const WIRE={rate:.001,top:2000},wireFee=n=>Math.min(WIRE.top,Math.round(Math.abs(n)*WIRE.rate));
 const feeText=n=>n?` · frais ${eur(n)}`:'';
-export function transfer(id,amount){if(!keyOf(id)||!Number.isFinite(amount))return 0;amount=Math.trunc(amount);if(!amount)return 0;const h=hq(),key=keyOf(id),o=peek(key),open=!!h.seen[id]?.open;
+export function transfer(id,amount){if(!keyOf(id)||!Number.isFinite(amount))return 0;amount=Math.trunc(amount);if(!amount)return 0;const h=hq(),key=keyOf(id),o=peek(key),open=openElsewhere(id);
  if(amount>0){const fit=n=>n+wireFee(n)<=h.money;if(!fit(amount)){amount=Math.floor(h.money);amount-=wireFee(amount);}if(amount<=0)return 0;const fee=wireFee(amount);mv(h,-amount);mv(h,-fee,'fee');
   if(open||!o)h.pend[id]=(h.pend[id]??0)+amount;else{o.money=(o.money||0)+amount;hqIn(o,amount);putSave(key,o);note(h,id,amount,'Envoyé par le QG'+feeText(fee),-amount-fee);}
   if(open||!o)note(h,id,amount,'Envoyé par le QG (en route)'+feeText(fee),-amount-fee,0);write(h);return amount;}
  const want=-amount;
- if(open){const have=Math.max(0,Math.floor(o?.money??0)),take=Math.min(want,have);if(take<=0)return 0;h.pend[id]=(h.pend[id]??0)-take;write(h);return -take;}
+ if(open){const have=Math.max(0,Math.floor((o?.money??0)+Math.min(0,h.pend[id]??0))),take=Math.min(want,have);if(take<=0)return 0;h.pend[id]=(h.pend[id]??0)-take;write(h);return -take;}
  if(!o)return 0;const take=Math.min(want,Math.max(0,Math.floor(o.money||0)));if(take<=0)return 0;o.money-=take;hqIn(o,-take);const fee=wireFee(take);putSave(key,o);mv(h,take);mv(h,-fee,'fee');note(h,id,-take,'Rapatrié au QG'+feeText(fee),take-fee);write(h);return -take;}
 export function setSweep(id,share){if(!keyOf(id))return false;const h=hq();share=Math.max(0,Math.min(1,Math.round(share*100)/100));(h.rules[id]??={}).sweep=share;write(h);return true;}
 export const sweepOf=id=>look()?.rules?.[id]?.sweep??0;
 // What is on its way (sent but not yet applied by an open business), the last known cash of each business, and the ledger.
-export function accounts(){const h=hq(),out={};for(const id of ids()){const o=peek(keyOf(id));out[id]={exists:!!o,money:Math.max(0,Math.floor(o?.money??0)),pend:h.pend[id]??0,open:!!h.seen[id]?.open,sweep:h.rules[id]?.sweep??0,safe:Math.round(o?.safe??0),tills:Array.isArray(o?.piles)?Math.round(o.piles.reduce((a,b)=>a+b,0)):0};}return out;}
+export function accounts(){const h=hq(),out={};for(const id of ids()){const o=peek(keyOf(id));out[id]={exists:!!o,money:Math.max(0,Math.floor(o?.money??0)),pend:h.pend[id]??0,open:openElsewhere(id),sweep:h.rules[id]?.sweep??0,safe:Math.round(o?.safe??0),tills:Array.isArray(o?.piles)?Math.round(o.piles.reduce((a,b)=>a+b,0)):0};}return out;}
 export const ledger=()=>(look()?.log??[]).slice().reverse();
 // The statement of one account: 'me', 'hq' or a business. {money, months, moves} (see statement.js).
 export function statement(who){const h=hq();if(who==='me'){const o=h.own,b=OWN.openBk(o,h.fin);return {money:h.fin.me,months:ST.meMonths(b,h.fin.me),moves:o.log.filter(l=>Math.abs(l[2])>=1).map(l=>[l[0],l[2],l[3]]).reverse()};}
@@ -246,7 +248,7 @@ function closeBooks(h,id,s){if(!s||s.replica||!Number.isFinite(s.money)||!s.day)
 // A month of its trajectory: the offer gets older, the customers bought arrive, a promise falls due, a debt becomes a crisis (path.js).
 function pathMonth(h,id,f){const p=pathOf(h,id),k=kindOf(id),v=valOf(h,id).value;for(const e of PT.month(p,k,{R:yearNow(h,id),month:FIN.avgMonth(h.fin.year[id]),owed:f.owed,value:v})){p.say=PT.SAY[e](PT.TR[k],v);note(h,id,0,p.say);}if(p.wipe){p.wipe=0;f.owed=0;}}
 // The background runner (background.js) closes the days of the businesses it plays while they are closed.
-export function settleClosed(id,s){const h=hq(),conv=netToSites(h,id,s),done=closeBooks(h,id,s);if(done||conv)write(h);s.impl=implOf(h,id);s.mkt=viewOf(h,id,s);s.share=demandFor(h,id);s.riv=rivalView(h,id);s.gov=govView(h,id);s.aid=aidLines(h,id);if(pathSync(h,id,s))write(h);return done;}
+export function settleClosed(id,s){const h=hq(),got=applyPend(h,id,s),conv=netToSites(h,id,s),done=closeBooks(h,id,s);if(done||conv||got)write(h);s.impl=implOf(h,id);s.mkt=viewOf(h,id,s);s.share=demandFor(h,id);s.riv=rivalView(h,id);s.gov=govView(h,id);s.aid=aidLines(h,id);if(pathSync(h,id,s))write(h);return done;}
 export function finView(){const h=hq(),F=h.fin,rows={};for(const id of ownedIds()){const o=peek(keyOf(id));{const bk=F.books[id]??o?.fin?.last??null;rows[id]={pay:FIN.fixPay(F.pay[id]),book:bk,year:FIN.yearOf(F.year[id]?.length?F.year[id]:FIN.pushYear([],bk)),cash:Math.max(0,Math.floor(stateOf(id)?.money??0)),owed:o?.fin?.owed??0,carry:o?.fin?.carry??0,charges:o?FIN.chargesOf(o,kindOf(id),F.opt,FIN.avgMonth(F.year[id],o.lastDay?.revenue)):null,exists:!!o};}}
  return {money:h.money,me:F.me,opt:F.opt,tot:F.tot,slips:F.slips,rows,grp:{pay:FIN.fixPay(F.pay[GRP]),book:F.grp??null,profit:groupProfit(h)},cmp:FIN.compare(F.slips),rate:FIN.householdRate(F.slips,null,0)};}
 // The accounts of one business for its own page (bilan-ui.js), read from its live state.
