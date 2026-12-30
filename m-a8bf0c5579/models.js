@@ -2,23 +2,18 @@
 // answer to the light (steel, wood, paint). Drawing only: nothing here decides anything. A character is one skinned mesh (one draw call) whose
 // joints are moved by `pose`; characters of the same look share their geometry.
 import * as THREE from 'three';
-import {cinema} from './render.js';import {onEnter} from './room.js';import {guardMemory} from './memory.js';
+import {stageOn} from './render.js';import {onEnter} from './room.js';import {guardMemory} from './memory.js';
 import {ground} from './surfaces.js';
 const PI=Math.PI,V=new THREE.Vector3(),C=new THREE.Color(),HSL={h:0,s:0,l:0};
 const T=new THREE.Object3D();
-// ---- Light: a small room drawn once is what steel and paint reflect ----
-// It is the same in every room: drawn once by the 3D engine, then kept from one room to the next.
-let lit=null,litBy=null;
-function light(renderer){if(litBy===renderer)return lit;const s=new THREE.Scene(),add=(x,y,z,w,h,d,c,m=1)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(m),side:THREE.BackSide}));o.position.set(x,y,z);s.add(o);return o;};
- add(0,0,0,20,12,20,'#b4b2a8');for(const [x,y,z,w,h,d,c] of [[0,5.8,0,9,.1,5,'#ffffff'],[-9.8,1,0,.1,5,6,'#fff1d8'],[9.8,2,3,.1,5,4,'#dcecff']])add(x,y,z,w,h,d,c,5).material.side=THREE.DoubleSide;
- const g=new THREE.PMREMGenerator(renderer);lit=g.fromScene(s,.04).texture;litBy=renderer;g.dispose();s.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});return lit;}
-export function studio(renderer,scene,hemi,k=.3){scene.environment=light(renderer);scene.environmentIntensity=k;if(hemi){hemi.color.multiplyScalar(.36);hemi.groundColor.multiplyScalar(.36);}const plain=renderer.render;guardMemory(renderer,scene,cinema(renderer,scene),plain);}
+// ---- Light: a sun and a sky, nothing is reflected. SKY is how much of the sky reaches every side, a little blue against the warm sun ----
+const SKY=new THREE.Color(1.12,1.16,1.32);
+export function studio(renderer,scene,hemi){hemi.color.multiply(SKY);hemi.groundColor.multiply(SKY);const plain=renderer.render;stageOn(renderer,scene);guardMemory(renderer,scene,plain);}
 // ---- Materials: what a flat colour of the decor is made of ----
 const grain=m=>{m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGrain;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_BATCHING\nvGrain=position*vec3(length(batchingMatrix[0].xyz),length(batchingMatrix[1].xyz),length(batchingMatrix[2].xyz));\n#else\nvGrain=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));\n#endif');
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGrain;\nfloat gN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 q=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1.,0.),vec2(127.1,311.7)),dot(i+vec2(0.,1.),vec2(127.1,311.7)),dot(i+vec2(1.,1.),vec2(127.1,311.7))))*43758.55);return mix(mix(q.x,q.y,f.x),mix(q.z,q.w,f.x),f.y);}')
    .replace('#include <color_fragment>','#include <color_fragment>\n{float a=vGrain.y*13.+vGrain.z*17.,g=gN(vec2(vGrain.x*1.3,a))*.6+gN(vec2(vGrain.x*3.1+7.,a*2.7))*.4;diffuseColor.rgb*=.8+.36*g;}');};m.customProgramCacheKey=()=>'grain';return m;};
-export const kindOfColor=c=>{C.set(c).getHSL(HSL,THREE.SRGBColorSpace);const h=HSL.h*360,{s,l}=HSL;if(s<.2&&l>.5&&l<.82&&(s<.04||(h>185&&h<225)))return 'steel';if(h>16&&h<41&&s>.2&&s<.7&&l>.22&&l<.66)return 'wood';if(l<.26)return 'dark';if(s>.55&&l<.72)return 'paint';return 'plain';};
-const KIND={steel:{metalness:.42,roughness:.36},wood:{roughness:.68},dark:{roughness:.45},paint:{roughness:.5},plain:{roughness:.82}};
+const wooden=c=>{C.set(c).getHSL(HSL,THREE.SRGBColorSpace);const h=HSL.h*360,{s,l}=HSL;return h>16&&h<41&&s>.2&&s<.7&&l>.22&&l<.66;};
 // Grass: soft light and dark patches with short blades, so that a large field does not read as one flat colour. `size` is the side of the ground.
 export const GRASS='#84ab58';
 export function grassMap(size,tile=16){const n=512,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');x.fillStyle='#e6e6e6';x.fillRect(0,0,n,n);let q=7;const R=()=>(q=q*16807%2147483647)/2147483647,wrap=(u,v,r,f)=>{for(const du of [-n,0,n])for(const dv of [-n,0,n])if(u+du>-r&&u+du<n+r&&v+dv>-r&&v+dv<n+r)f(u+du,v+dv);};
@@ -26,7 +21,7 @@ export function grassMap(size,tile=16){const n=512,c=document.createElement('can
  for(let i=0;i<2600;i++){const h=4+R()*6,s=(R()-.5)*4,col=R()<.5?'#ffffff66':'#7c8a6266';x.strokeStyle=col;x.lineWidth=1.6;wrap(R()*n,R()*n,12,(u,v)=>{x.beginPath();x.moveTo(u,v);x.lineTo(u+s,v-h);x.stroke();});}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(size/tile,size/tile);t.anisotropy=8;return t;}
 // A colour may name what it is painted on: 'wood:#b98a5e', 'tile:#cfe6e2' (dist/surfaces.js).
-export function look(c,o={}){if(typeof c==='string'&&c.includes(':')){const [k,q]=c.split(':');return ground(q,k,o);}const k=o.roughness===undefined?kindOfColor(c):'plain',m=new THREE.MeshStandardMaterial({color:c,...KIND[k],...o});return k==='wood'&&!o.map?grain(m):m;}
+export function look(c,{plain,...o}={}){if(typeof c==='string'&&c.includes(':')){const [k,q]=c.split(':');return ground(q,k,o);}const m=new THREE.MeshLambertMaterial({color:c,...o});return !plain&&!o.map&&wooden(c)?grain(m):m;}
 // ---- Shapes: boxes with softened edges (unit size, to be scaled by w,h,d), foliage, firs ----
 const boxes=new Map();
 export function softBox(w,h,d){const a=Math.min(w,h,d);if(a<.07||Math.max(w,h,d)>40)return null;const r=Math.min(.07,a*.2),k=[w,h,d].map(v=>v.toFixed(2)).join();if(boxes.has(k))return boxes.get(k);
@@ -48,7 +43,7 @@ export function kit(mat){const cylG=new THREE.CylinderGeometry(1,1,1,22),ballG=n
  return {box:(p,w,h,d,x,y,z,c,shadow=true,o)=>mesh(p,(shadow&&softBox(w,h,d))||boxG,mat(c,o),w,h,d,x,y,z,shadow,true),cyl:(p,r,h,x,y,z,c,o)=>mesh(p,cylG,mat(c,o),r,h,r,x,y,z,true,false),ball:(p,r,x,y,z,c,sy=1)=>mesh(p,r>=.24&&GREEN(c)?foliage():ballG,mat(c),r,r*sy,r,x,y,z,true,false)};}
 // ---- Characters ----
 // Joints: 0 body, 1 head, 2-3 left arm and forearm, 4-5 right, 6-7 legs. Pieces are written in the resting pose: [joint, geometry, colour, place].
-const skinMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.66}),robotMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.34,metalness:.08});
+const skinMat=new THREE.MeshLambertMaterial({vertexColors:true}),robotMat=new THREE.MeshLambertMaterial({vertexColors:true});
 const sph=(r,a=12,b=8)=>new THREE.SphereGeometry(r,a,b),cap=(r,l,a=10)=>new THREE.CapsuleGeometry(r,l,3,a),cyl=(a,b,h,n=14)=>new THREE.CylinderGeometry(a,b,h,n),lathe=(p,n=16)=>new THREE.LatheGeometry(p.map(q=>new THREE.Vector2(q[0],q[1])),n),rbox=(w,h,d)=>{const g=softBox(w,h,d)??new THREE.BoxGeometry(1,1,1);return at(g,{sx:w,sy:h,sz:d});};
 function skinned(pieces){let n=0;const L=pieces.map(([j,g,c,p])=>{const q=at(g,p);n+=q.attributes.position.count;return [j,q,c];}),P=new Float32Array(n*3),N=new Float32Array(n*3),K=new Uint8Array(n*4),J=new Uint8Array(n*4),W=new Uint8Array(n*4);let i=0;
  for(const [j,g,c] of L){P.set(g.attributes.position.array,i*3);N.set(g.attributes.normal.array,i*3);C.set(c);const col=[C.r,C.g,C.b].map(v=>Math.round(Math.max(0,Math.min(1,v))*255));for(let k=0;k<g.attributes.position.count;k++,i++){K.set([...col,255],i*4);J[i*4]=j;W[i*4]=255;}}

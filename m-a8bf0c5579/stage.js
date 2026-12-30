@@ -13,10 +13,10 @@ const JOINTS=8,IDENT=new THREE.Matrix4(),M=new THREE.Matrix4(),WHITE=new THREE.C
 let changes=0;for(const k of ['add','remove']){const f=THREE.Object3D.prototype[k];THREE.Object3D.prototype[k]=function(...a){changes++;return f.apply(this,a);};}
 // ---- What may be grouped: opaque, one material, no picture, nothing special. The rest is drawn alone, as before ----
 const drawnAlone=new WeakSet();
-const plainMat=m=>m&&!Array.isArray(m)&&m.type==='MeshStandardMaterial'&&!m.transparent&&m.opacity===1&&!m.alphaTest&&m.visible&&m.depthTest&&m.depthWrite&&m.colorWrite&&!m.wireframe&&!m.polygonOffset&&!m.map&&!m.normalMap&&!m.roughnessMap&&!m.metalnessMap&&!m.emissiveMap&&!m.alphaMap&&!m.aoMap&&!m.lightMap&&!m.bumpMap&&!m.displacementMap&&!m.envMap&&!m.clippingPlanes&&!drawnAlone.has(m);
+const plainMat=m=>m&&!Array.isArray(m)&&m.type==='MeshLambertMaterial'&&!m.transparent&&m.opacity===1&&!m.alphaTest&&m.visible&&m.depthTest&&m.depthWrite&&m.colorWrite&&!m.wireframe&&!m.polygonOffset&&!m.map&&!m.normalMap&&!m.emissiveMap&&!m.alphaMap&&!m.aoMap&&!m.lightMap&&!m.bumpMap&&!m.displacementMap&&!m.envMap&&!m.clippingPlanes&&!drawnAlone.has(m);
 const plainGeo=g=>g?.isBufferGeometry&&g.attributes.position&&g.attributes.normal&&!g.attributes.position.isInterleavedBufferAttribute&&g.drawRange.start===0&&g.drawRange.count===Infinity&&!Object.keys(g.morphAttributes).length&&!drawnAlone.has(g);
 // The matter of a material, colour apart: two materials with the same signature are drawn together, each object with its own colour.
-const signature=m=>[m.roughness,m.metalness,m.side,m.shadowSide,m.flatShading,m.vertexColors,m.envMapIntensity,m.toneMapped,m.emissiveIntensity>0?m.emissive.getHex()+'*'+m.emissiveIntensity*(m.emissive.getHex()?1:0):0,m.customProgramCacheKey===THREE.Material.prototype.customProgramCacheKey?'':m.customProgramCacheKey()].join('|');
+const signature=m=>[m.side,m.shadowSide,m.flatShading,m.vertexColors,m.toneMapped,m.emissiveIntensity>0?m.emissive.getHex()+'*'+m.emissiveIntensity*(m.emissive.getHex()?1:0):0,m.customProgramCacheKey===THREE.Material.prototype.customProgramCacheKey?'':m.customProgramCacheKey()].join('|');
 const rigid=o=>o.skeleton?.bones.length===JOINTS&&o.bindMode==='attached'&&o.bindMatrix.equals(IDENT)&&o.geometry.attributes.skinIndex&&o.geometry.attributes.color;
 const kindOf=o=>{if(!o.isMesh||o.isInstancedMesh||o.isBatchedMesh)return null;if(o.renderOrder||o.customDepthMaterial||o.morphTargetInfluences||o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender||!plainMat(o.material)||!plainGeo(o.geometry))return null;if(o.isSkinnedMesh)return rigid(o)?'skin':null;return o.material.vertexColors?null:'plain';};
 // ---- One group: a material, a shadow setting, every shape and every object made of it ----
@@ -82,5 +82,5 @@ export function createStage(scene){
   if(solo){solo=false;touched=true;const a=main.children=[],b=labels.children=[];for(const G of groups.values())a.push(G.mesh);
    // An object with a family is shown without it: each member is already on the stage by itself.
    for(const r of list)if(r.alone&&r.vis){const o=r.o,x=o.children.length?(r.lone??=Object.create(o,{children:{value:[]}})):o;(o.isSprite&&o.material.depthTest===false?b:a).push(x);}}
-  if(n)touched=true;stats.moved=n;main.environment=scene.environment;main.environmentIntensity=scene.environmentIntensity;main.background=scene.background;main.fog=scene.fog;return touched;}
+  if(n)touched=true;stats.moved=n;main.background=scene.background;main.fog=scene.fog;return touched;}
  return {main,labels,sync,scene,groups,get stats(){let g=0,a=0;for(const r of list){if(r.group)g++;else if(r.alone)a++;}return {...stats,nodes:list.length,grouped:g,alone:a,groups:groups.size};},dispose(){for(const G of groups.values())G.free();groups.clear();list=[];seen=-1;}};}

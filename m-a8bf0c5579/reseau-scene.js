@@ -15,7 +15,7 @@ const CW=2.9,CD=3.3,COLS=4,MAX=12,W=COLS*CW+1,BACK=2.6,YAW=Math.atan2(6,15),CY=M
 export function createNetScene(canvas,getView,{onPick}){
  initZoom(canvas);
  const renderer=engineOn(canvas,'#b7c9d6');
- const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-12,12,9,-9,.1,260),sun=new THREE.DirectionalLight('#fff4e0',1.75),small=matchMedia('(max-width:700px),(pointer:coarse)').matches;
+ const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-12,12,9,-9,.1,260),sun=new THREE.DirectionalLight('#fff4e0',2.3),small=matchMedia('(max-width:700px),(pointer:coarse)').matches;
  sun.castShadow=true;sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:110});sun.shadow.normalBias=.04;const hemi=new THREE.HemisphereLight('#ffffff','#8fa3b0',1.15);scene.add(sun,sun.target,hemi);
  const mats=new Map(),mat=c=>{if(!mats.has(c))mats.set(c,look(c));return mats.get(c);},{box,cyl,ball}=kit(mat);studio(renderer,scene,hemi);
  const cone=new THREE.ConeGeometry(1,1,9),up=(g,r,h,x,y,z,c)=>{const o=new THREE.Mesh(cone,mat(c));o.scale.set(r,h,r);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
@@ -47,7 +47,7 @@ export function createNetScene(canvas,getView,{onPick}){
   amn(g,z){box(g,W-.5,.04,1.5,0,.03,z,'#d9a066',false);for(const [x,h] of [[-4.6,1.5],[-3.4,1],[3.9,1.8],[5,1.1]])box(g,1,h,.9,x,h/2,z,'#b8653a');for(const x of [-1.4,1.3]){cyl(g,.16,1.2,x,.6,z,'#4c9040');box(g,.6,.16,.16,x,.7,z,'#4c9040');cyl(g,.09,.4,x-.3,.9,z,'#4c9040');cyl(g,.09,.4,x+.3,.95,z,'#4c9040');}},
   asi(g,z){for(const x of [-4.8,-2.9,2.7,4.7]){cyl(g,.09,.9,x,.45,z,'#6e4b2a');ball(g,.62,x,1.25,z,'#f0a8c0',.75);}for(const d of [-.8,.8])cyl(g,.09,1.7,d,.85,z,'#c8342a');box(g,2.3,.14,.24,0,1.72,z,'#c8342a');box(g,1.9,.1,.16,0,1.35,z,'#c8342a');}};
  const GROUND={sud:'#c9b37a',ouest:'#8fae66',est:'#6f9a5c',eur:'#84ab58',amn:'#c79a63',asi:'#93b070'};
- const trays=new Map(),people=[],cash=sign(5.4,1.25),ring=new THREE.Mesh(new THREE.TorusGeometry(1.75,.09,8,40),new THREE.MeshStandardMaterial({color:'#2b6fd6',emissive:'#2b6fd6',emissiveIntensity:.8})),tag=sign(4.6,1.05);ring.rotation.x=Math.PI/2;scene.add(ring,tag,cash);cash.visible=false;
+ const trays=new Map(),people=[],cash=sign(5.4,1.25),ring=new THREE.Mesh(new THREE.TorusGeometry(1.75,.09,8,40),new THREE.MeshLambertMaterial({color:'#2b6fd6',emissive:'#2b6fd6',emissiveIntensity:.8})),tag=sign(4.6,1.05);ring.rotation.x=Math.PI/2;scene.add(ring,tag,cash);cash.visible=false;
  let near=1,rows=2,trays_=3,crowd={},t=0,layoutKey='',spots=new Map(),center={x:0,z:0},span={w:0,d:0};
  const pan={x:0,z:0,tx:0,tz:0};
  function clear(T){scene.remove(T.g);T.g.traverse(o=>{if(o.isMesh&&o.userData.baked)o.geometry.dispose();});for(const s of T.sprites){scene.remove(s);if(s.userData.set){s.material.map.dispose();s.material.dispose();}}for(let i=people.length-1;i>=0;i--)if(people[i].m===T.id){scene.remove(people[i].g);release(people[i].g);people.splice(i,1);}}

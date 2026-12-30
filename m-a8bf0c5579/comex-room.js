@@ -13,7 +13,7 @@ export const inRoom=(kind,x,z,m=.8)=>{const r=OUT[kind];return !!r&&Math.abs(x-r
 export const seatsOf=gov=>ALL.filter(k=>gov?.cx?.some(l=>l[0]===SEATS[k].i));
 // x, z: the middle of the room; k: its size; floor: its colour, taken from the business.
 export function comexRoom(scene,{x,z,k=1,floor='#b98a5e'}){const mats=new Map(),mat=(c,o={})=>{const q=c+JSON.stringify(o);if(!mats.has(q))mats.set(q,look(c,o));return mats.get(q);},{box}=kit(mat),root=new THREE.Group(),g=new THREE.Group();root.position.set(x,0,z);root.scale.setScalar(k);scene.add(root);root.add(g);
- const glass=new THREE.MeshStandardMaterial({color:'#bfe3f2',transparent:true,opacity:.3,roughness:.15,metalness:.1,depthWrite:false}),pane=(sx,sz,px,pz)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(sx,1.5,sz),glass);m.position.set(px,.95,pz);root.add(m);box(g,Math.max(.12,sx),.12,Math.max(.12,sz),px,1.74,pz,DARK);box(g,Math.max(.14,sx),.22,Math.max(.14,sz),px,.13,pz,DARK);};
+ const glass=new THREE.MeshLambertMaterial({color:'#bfe3f2',transparent:true,opacity:.3,depthWrite:false}),pane=(sx,sz,px,pz)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(sx,1.5,sz),glass);m.position.set(px,.95,pz);root.add(m);box(g,Math.max(.12,sx),.12,Math.max(.12,sz),px,1.74,pz,DARK);box(g,Math.max(.14,sx),.22,Math.max(.14,sz),px,.13,pz,DARK);};
  box(g,W,.14,D,0,.02,0,floor);box(g,W-1,.03,D-1,0,.11,0,'#2f4a5e');pane(W,.06,0,-D/2+.05);for(const e of [-1,1]){pane(.06,D,e*(W/2-.05),0);pane(W*.3,.06,e*W*.35,D/2-.05);}
  for(const a of [-1,1])for(const b of [-1,1])box(g,.16,1.8,.16,a*(W/2-.05),.9,b*(D/2-.05),DARK);
  box(g,4.7,.14,1.3,0,.9,.1,'#8a5a34');for(const q of [-1.6,1.6])box(g,.45,.8,.8,q,.45,.1,'#5b3a22');

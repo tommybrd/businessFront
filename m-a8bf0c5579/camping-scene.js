@@ -20,7 +20,7 @@ export function createCampingScene(canvas,getState){
  function awning(p,cx,c1,c2){for(let i=0;i<9;i++){const m=box(p,.5,.06,1.1,cx-2+i*.5,2.5,5.45,i%2?c1:c2,false);m.rotation.x=-.12;m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.45;m.material.depthWrite=false;}}
  function sprite(w,h,cw=256){const c=document.createElement('canvas');c.width=cw;c.height=Math.round(cw*h/w);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map,depthTest:false,transparent:true}));s.scale.set(w,h,1);s.renderOrder=20;let last='';s.userData.draw=(key,paint)=>{if(key===last)return;last=key;const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);paint(ctx,c.width,c.height);map.needsUpdate=true;};return s;}
  function pill(s,text,{bg='#ffffffee',fg='#2b3a44',size=.5}={}){s.userData.draw(text+bg+fg,(ctx,w,h)=>{ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(4,4,w-8,h-8,h/2-4);ctx.fill();ctx.fillStyle=fg;ctx.font=`800 ${Math.round(h*size)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,w/2,h/2+2,w-16);});}
- function textPlane(text,w,h,{bg='#26343f',fg='#fff',font='900 64px system-ui'}={}){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const ctx=c.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle=fg;ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,c.width/2,c.height/2+4,c.width-30);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map,roughness:.6}));}
+ function textPlane(text,w,h,{bg='#26343f',fg='#fff',font='900 64px system-ui'}={}){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const ctx=c.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle=fg;ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,c.width/2,c.height/2+4,c.width-30);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({map}));}
  function padIcon(p,emoji,x=0,z=0,y=.05,size=.75){const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');ctx.globalAlpha=.85;ctx.font='92px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(emoji,64,70);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);p.add(m);return m;}
  const repeat=(k,n)=>Array.from({length:Math.max(0,n)},()=>k);
  const ICON={potato:'🥔',raw:'🥩',fries:'🍟',steak:'🍖',ph:'⚗️',towel:'🧖',paper:'🧻',dough:'🍞',bread:'🥖',ice:'🍦',drink:'🥤',cream:'🧴',gas:'🔥',souv:'🧲',chlor:'🧪',trash:'🗑️'};
@@ -60,7 +60,7 @@ export function createCampingScene(canvas,getState){
  const JOB={clean:'#6ab04c',sanit:'#3a8ee0',shop:'#f0a830',pool:'#2fc7d8',fix:'#d8432f',rest:'#9aa4ab'};
 
  // Ground, alley, lanes, road and gate.
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshStandardMaterial({color:GRASS,map:grassMap(160),roughness:.95}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshLambertMaterial({color:GRASS,map:grassMap(160)}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  // Everything fixed (paths, road, gate, lamp posts, trees, palms, flamingos) goes in `decor`, merged into a few meshes once built.
  const decor=new THREE.Group();scene.add(decor);
  box(decor,2,.05,43,0,.03,-12.5,'path:#c7b388',false);
@@ -70,11 +70,11 @@ export function createCampingScene(canvas,getState){
  let gateSign=()=>{},gateStars=1;
  {const g=new THREE.Group();g.position.set(GATE[0],0,GATE[1]);decor.add(g);for(const x of [-2.1,2.1])box(g,.22,2.6,.22,x,1.3,0,'#8a5a35');box(g,4.5,.6,.16,0,2.7,0,'#1aa6a6');
   const gc=document.createElement('canvas');gc.width=512;gc.height=60;const gt=new THREE.CanvasTexture(gc);gt.colorSpace=THREE.SRGBColorSpace;
-  const sign=new THREE.Mesh(new THREE.PlaneGeometry(4.3,.5),new THREE.MeshStandardMaterial({map:gt,roughness:.6}));sign.position.set(0,2.7,.09);g.add(sign);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(4.3,.5),new THREE.MeshLambertMaterial({map:gt}));sign.position.set(0,2.7,.09);g.add(sign);
   // The sign shows the stars the camp has been given.
   gateSign=n=>{const x=gc.getContext('2d');x.fillStyle='#1aa6a6';x.fillRect(0,0,512,60);x.fillStyle='#fff';x.font='900 40px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('CAMPING DU PARADIS '+'★'.repeat(n),256,32,490);gt.needsUpdate=true;};gateSign(1);}
  // Lamp posts along the alley: they light up when the night comes.
- const lamps=[];for(const [x,z] of [[-1.5,6],[1.5,-4],[-1.5,-14],[7,-8]]){const g=new THREE.Group();g.position.set(x,0,z);decor.add(g);cyl(g,.05,2.3,0,1.15,0,'#3d454b');const l=new THREE.Mesh(geo.sphere,new THREE.MeshStandardMaterial({color:'#fff3c4',emissive:'#ffd36b',emissiveIntensity:0}));l.userData.keep=true;l.scale.setScalar(.2);l.position.y=2.35;g.add(l);lamps.push(l);}
+ const lamps=[];for(const [x,z] of [[-1.5,6],[1.5,-4],[-1.5,-14],[7,-8]]){const g=new THREE.Group();g.position.set(x,0,z);decor.add(g);cyl(g,.05,2.3,0,1.15,0,'#3d454b');const l=new THREE.Mesh(geo.sphere,new THREE.MeshLambertMaterial({color:'#fff3c4',emissive:'#ffd36b',emissiveIntensity:0}));l.userData.keep=true;l.scale.setScalar(.2);l.position.y=2.35;g.add(l);lamps.push(l);}
  // Trees give the place its shade.
  // Palm trees, flamingos and hibiscus: it is paradise, after all.
  function palm(x,z,h=3.4,lean=.3,ry=0){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;decor.add(g);for(let i=0;i<4;i++)cyl(g,.17-.025*i,h/4+.05,lean*(i/3)**2*1.2,h/8+i*h/4,0,i%2?'#a97a46':'#9a6a3a');
@@ -109,7 +109,7 @@ export function createCampingScene(canvas,getState){
   box(g,1.3,.04,1.3,SHOP.cash[0],.06,SHOP.cash[1],'#5cc46a',false);padIcon(g,'💶',SHOP.cash[0],SHOP.cash[1],.09,.8);}
  // Bakery: a brick oven (dough goes in on the right pad, bread comes out on the left) and a stand with a striped awning for the bread.
  const bakery=new THREE.Group();scene.add(bakery);{const g=bakery,[ox,oz]=OVEN.pos;box(g,1.8,1.5,1.2,ox,.75,oz,'#b5523b');box(g,1.9,.12,1.3,ox,1.56,oz,'#8a3a2a');const arch=box(g,.9,.7,.04,ox,.5,oz+.61,'#1f1a18',false);cyl(g,.16,1,ox+.55,2.1,oz-.3,'#7a3a2a');
-  const ol=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#ff7a1a',emissive:'#ff5a00',emissiveIntensity:0}));ol.scale.set(.7,.3,.04);ol.position.set(ox,.45,oz+.63);g.add(ol);bakery.userData.glow=ol;
+  const ol=new THREE.Mesh(geo.box,new THREE.MeshLambertMaterial({color:'#ff7a1a',emissive:'#ff5a00',emissiveIntensity:0}));ol.scale.set(.7,.3,.04);ol.position.set(ox,.45,oz+.63);g.add(ol);bakery.userData.glow=ol;
   const sg=textPlane('FOUR À PAIN',1.4,.3,{bg:'#f4f1ea',fg:'#8a3a2a'});sg.position.set(ox,1.2,oz+.62);g.add(sg);
   for(const [pad,ic,key] of [[OVEN.inPad,'🍞','in'],[OVEN.outPad,'🥖','out']]){box(g,1.1,.04,1.1,pad[0],.06,pad[1],key==='in'?'#f08a3a':'#5cc46a',false);padIcon(g,ic,pad[0],pad[1],.09);const st=new THREE.Group();st.position.set(pad[0],.1,pad[1]);g.add(st);bakery.userData[key]=st;}
   const tg=sprite(1.9,.42);tg.position.set(ox,2.9,oz);g.add(tg);bakery.userData.tag=tg;
@@ -145,7 +145,7 @@ export function createCampingScene(canvas,getState){
  // Toilet and shower block: one door per cabin, a toilet-paper pad and a mop pad; the walls show how dirty it is.
  const sanit=new THREE.Group();sanit.position.set(SANIT.pos[0],0,SANIT.pos[1]);scene.add(sanit);box(sanit,4.5,2.2,2.6,0,1.1,0,'#dfe8ec');box(sanit,4.8,.2,2.9,0,2.3,0,'#5b8fb9');const ssign=textPlane('WC · DOUCHES',2.2,.38,{bg:'#2b6fd6'});ssign.position.set(0,1.95,1.31);sanit.add(ssign);
  const doors=Array.from({length:8},(_,i)=>{const d=box(sanit,.42,1.2,.04,(i-3.5)*.54,.62,1.31,'#5b8fb9',false);const lamp=box(sanit,.1,.07,.04,(i-3.5)*.54,1.32,1.33,'#4fbf5a',false);return {d,lamp};});
- const dirtPlane=box(sanit,4.5,.03,.9,0,.04,1.75,'#6b4a2a',false);dirtPlane.material=new THREE.MeshStandardMaterial({color:'#6b4a2a',transparent:true,opacity:0,depthWrite:false});
+ const dirtPlane=box(sanit,4.5,.03,.9,0,.04,1.75,'#6b4a2a',false);dirtPlane.material=new THREE.MeshLambertMaterial({color:'#6b4a2a',transparent:true,opacity:0,depthWrite:false});
  box(sanit,1.1,.04,1.1,SANIT.paper[0]-SANIT.pos[0],.06,SANIT.paper[1]-SANIT.pos[1],'#f08a3a',false);padIcon(sanit,'🧻',SANIT.paper[0]-SANIT.pos[0],SANIT.paper[1]-SANIT.pos[1],.09);
  box(sanit,1.1,.04,1.1,SANIT.mop[0]-SANIT.pos[0],.06,SANIT.mop[1]-SANIT.pos[1],'#f6c945',false);padIcon(sanit,'🧽',SANIT.mop[0]-SANIT.pos[0],SANIT.mop[1]-SANIT.pos[1],.09);
  const paperTag=sprite(1.6,.42),mopTag=sprite(1.8,.42);paperTag.position.set(SANIT.paper[0]-SANIT.pos[0],1.2,SANIT.paper[1]-SANIT.pos[1]);mopTag.position.set(SANIT.mop[0]-SANIT.pos[0],1.2,SANIT.mop[1]-SANIT.pos[1]);sanit.add(paperTag,mopTag);
@@ -156,7 +156,7 @@ export function createCampingScene(canvas,getState){
  const elec=new THREE.Group();elec.position.set(ELEC[0],0,ELEC[1]);scene.add(elec);box(elec,.6,1,.4,0,.5,0,'#8a959b');box(elec,.5,.5,.05,0,.65,.22,'#f6c945',false);const elecTag=sprite(1.4,.4);elecTag.position.set(0,1.5,0);elec.add(elecTag);
  // Pool: tiled edge, water, a fence with a gate on the alley side, loungers, the chlorine pad and a lifeguard chair.
  const pool=new THREE.Group();scene.add(pool);{const W=POOL.x1-POOL.x0,D=POOL.z1-POOL.z0,cx=(POOL.x0+POOL.x1)/2,cz=(POOL.z0+POOL.z1)/2;box(pool,W+.7,.3,D+.7,cx,.15,cz,'#eef2f4');
-  const water=box(pool,W,.04,D,cx,.32,cz,'#43b5e8',false);water.material=new THREE.MeshStandardMaterial({color:'#43b5e8',transparent:true,opacity:.82,roughness:.2});pool.userData.water=water;
+  const water=box(pool,W,.04,D,cx,.32,cz,'#43b5e8',false);water.material=new THREE.MeshLambertMaterial({color:'#43b5e8',transparent:true,opacity:.82});pool.userData.water=water;
   for(const [x,z] of [[10.4,-14.9],[12.2,-14.9]]){const l=box(pool,.7,.14,1.6,x,.24,z,'#f6c945');l.position.z=z;}
   box(pool,1.1,.04,1.1,POOL.pad[0],.06,POOL.pad[1],'#3a8ee0',false);padIcon(pool,'🧪',POOL.pad[0],POOL.pad[1],.09);
   for(const [x,c] of [[10.4,'#ff6f61'],[12.2,'#1ec8c8']]){cyl(pool,.04,1.9,x,1.0,-15.4,'#f4f1ea');const u=new THREE.Mesh(new THREE.ConeGeometry(1.05,.5,10),mat(c));u.position.set(x,2.05,-15.4);u.castShadow=true;pool.add(u);}
@@ -165,7 +165,7 @@ export function createCampingScene(canvas,getState){
  const ducks=Array.from({length:4},(_,i)=>{const d=new THREE.Group();ball(d,.18,0,.2,0,'#f6d23a',.8);ball(d,.1,.16,.34,0,'#f6d23a');box(d,.1,.04,.08,.27,.32,0,'#f08a3a',false);d.userData.i=i;pool.add(d);return d;});
  // Stage for the evening show.
  const stage=new THREE.Group();stage.position.set(STAGE.pos[0],0,STAGE.pos[1]);scene.add(stage);box(stage,3.6,.4,1.8,0,.2,0,'#8a5a35');box(stage,3.6,2.4,.1,0,1.6,-.85,'#8a2b3a');box(stage,.8,1.1,.6,-1.9,.55,.2,'#20262a');box(stage,.8,1.1,.6,1.9,.55,.2,'#20262a');
- const sbanner=textPlane('SOIRÉES DU PARADIS',2.6,.4,{bg:'#f6c945',fg:'#8a2b3a'});sbanner.position.set(0,2.0,-.79);stage.add(sbanner);const spots=[0,1,2].map(i=>{const l=new THREE.Mesh(geo.sphere,new THREE.MeshStandardMaterial({color:['#ff4a6a','#4aa8ff','#ffe04a'][i],emissive:['#ff4a6a','#4aa8ff','#ffe04a'][i],emissiveIntensity:.1}));l.scale.setScalar(.14);l.position.set(-1.2+i*1.2,3.0,-.2);stage.add(l);return l;});
+ const sbanner=textPlane('SOIRÉES DU PARADIS',2.6,.4,{bg:'#f6c945',fg:'#8a2b3a'});sbanner.position.set(0,2.0,-.79);stage.add(sbanner);const spots=[0,1,2].map(i=>{const l=new THREE.Mesh(geo.sphere,new THREE.MeshLambertMaterial({color:['#ff4a6a','#4aa8ff','#ffe04a'][i],emissive:['#ff4a6a','#4aa8ff','#ffe04a'][i],emissiveIntensity:.1}));l.scale.setScalar(.14);l.position.set(-1.2+i*1.2,3.0,-.2);stage.add(l);return l;});
  box(scene,1.3,.04,1.3,STAGE.pad[0],.06,STAGE.pad[1],'#f6c945',false);padIcon(scene,'🎤',STAGE.pad[0],STAGE.pad[1],.09,.85);const stageTag=sprite(3.4,.5);stageTag.position.set(STAGE.pos[0],3.5,STAGE.pos[1]);scene.add(stageTag);
  // Pitches: a patch of ground and a number; tents and caravans come and go with the campers; mobile homes stay.
  const CAMP=['#e86a7a','#6a8ee8','#e8b86a','#8ad06a','#b06ae8','#6ad0c8'];
@@ -187,7 +187,7 @@ export function createCampingScene(canvas,getState){
  // Aquatic centre: four more basins east of the old pool, the technical room, the spa, the beach bar and the loungers.
  const tagAt=(g,x,y,z)=>{const tg=sprite(1.9,.42);tg.position.set(x,y,z);g.add(tg);return tg;};
  const aq=new THREE.Group();scene.add(aq);const basin={};
- const MAT_WATER=c=>new THREE.MeshStandardMaterial({color:c,transparent:true,opacity:.82,roughness:.2});
+ const MAT_WATER=c=>new THREE.MeshLambertMaterial({color:c,transparent:true,opacity:.82});
  for(const id of BASIN_ORDER.slice(1)){const B=BASINS[id],[x0,z0,x1,z1]=B.rect,cx=(x0+x1)/2,cz=(z0+z1)/2,W=x1-x0,D=z1-z0,g=new THREE.Group();aq.add(g);
   box(g,W+.7,.3,D+.7,cx,.15,cz,'#eef2f4');const water=box(g,W,.04,D,cx,.32,cz,'#43b5e8',false);water.material=MAT_WATER('#43b5e8');
   const extra={};
@@ -202,15 +202,15 @@ export function createCampingScene(canvas,getState){
   cyl(g,.35,1.4,x-1.2,.9,z-.2,'#7fb7d9');cyl(g,.3,1.2,x+1.2,.8,z-.2,'#7fbf5a');tech.userData.tag=tagAt(g,x,3,z);}
  const spa=new THREE.Group();scene.add(spa);{const g=spa,[x,z]=SPA.pos;box(g,5.2,2.6,2.4,x,1.3,z,'#e9dcc0');box(g,5.5,.2,2.7,x,2.7,z,'#2f7d4f');const sg=textPlane('SPA · BIEN-ÊTRE',2.6,.36,{bg:'#8a5a35',font:'900 40px system-ui'});sg.position.set(x,2.0,z+1.21);g.add(sg);
   box(g,.9,1.5,.04,x,.75,z+1.21,'#6b4428',false);box(g,1.1,.04,1.1,SPA.pad[0],.06,SPA.pad[1],'#7fb7d9',false);padIcon(g,'🧖',SPA.pad[0],SPA.pad[1],.09);
-  spa.userData.steam=Array.from({length:4},(_,i)=>{const m=new THREE.Mesh(geo.sphere,new THREE.MeshStandardMaterial({color:'#fff',transparent:true,opacity:.35,depthWrite:false}));m.userData.i=i;g.add(m);return m;});spa.userData.tag=tagAt(g,x,3.5,z);}
+  spa.userData.steam=Array.from({length:4},(_,i)=>{const m=new THREE.Mesh(geo.sphere,new THREE.MeshLambertMaterial({color:'#fff',transparent:true,opacity:.35,depthWrite:false}));m.userData.i=i;g.add(m);return m;});spa.userData.tag=tagAt(g,x,3.5,z);}
  const bar=new THREE.Group();scene.add(bar);{const g=bar,[x,z]=BAR.pos;box(g,2.4,1.1,1.3,x,.55,z,'#d9a35a');box(g,2.5,.08,1.4,x,1.14,z,'#d2c096');for(const dx of [-1.1,1.1])box(g,.1,2.2,.1,x+dx,1.1,z+.6,'#8a5a35');const th=new THREE.Mesh(new THREE.ConeGeometry(1.8,.9,10),mat('#c9a050'));th.position.set(x,2.6,z+.3);g.add(th);
   const sg=textPlane('BAR DE PLAGE',1.7,.3,{bg:'#1ec8c8',font:'900 38px system-ui'});sg.position.set(x,1.9,z+.7);g.add(sg);box(g,1.1,.04,1.1,BAR.pad[0],.06,BAR.pad[1],'#f08a3a',false);padIcon(g,'🍹',BAR.pad[0],BAR.pad[1],.09);bar.userData.tag=tagAt(g,x,3.3,z);}
  const loungers=LOUNGERS.map(([x,z])=>{const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(g,.7,.12,1.5,0,.24,0,'#f6c945');const rest=box(g,.7,.1,.6,0,.5,-.55,'#f6c945');rest.rotation.x=.7;const tw=box(g,.55,.03,.9,0,.32,.1,'#ff6f61',false);tw.visible=false;return {g,tw};});
  const visitors=new Map(),incM=[0,1].map(()=>{const g=new THREE.Group();scene.add(g);box(g,1.3,.04,1.3,0,.06,0,'#e8483a',false);const tg=sprite(2.4,.5);tg.position.y=1.5;g.add(tg);g.visible=false;return {g,tg};});
  // Water tower with its gauge, the puddles that lead to a leak, the transformer and the solar panels.
- const tower=new THREE.Group();scene.add(tower);{const g=tower,[x,z]=BOREHOLE.pos;for(const dx of [-.7,.7])for(const dz of [-.7,.7])cyl(g,.07,2.2,x+dx,1.1,z+dz,'#59646b');const sh=cyl(g,1.15,1.7,x,3.05,z,'#dfe8ec');sh.material=new THREE.MeshStandardMaterial({color:'#dfe8ec',transparent:true,opacity:.55,roughness:.3});
+ const tower=new THREE.Group();scene.add(tower);{const g=tower,[x,z]=BOREHOLE.pos;for(const dx of [-.7,.7])for(const dz of [-.7,.7])cyl(g,.07,2.2,x+dx,1.1,z+dz,'#59646b');const sh=cyl(g,1.15,1.7,x,3.05,z,'#dfe8ec');sh.material=new THREE.MeshLambertMaterial({color:'#dfe8ec',transparent:true,opacity:.55});
   tower.userData.fill=cyl(g,1.1,1,x,2.5,z,'#43b5e8');const roof=new THREE.Mesh(new THREE.ConeGeometry(1.35,.7,12),mat('#2b6fd6'));roof.position.set(x,4.2,z);g.add(roof);cyl(g,.4,.5,x+1.6,.3,z+.6,'#8a959b');tower.userData.tag=tagAt(g,x,5.2,z);}
- const puddles=Array.from({length:5},(_,i)=>{const m=new THREE.Mesh(geo.cyl,new THREE.MeshStandardMaterial({color:'#4aa8e8',transparent:true,opacity:.7,roughness:.1}));m.scale.set(.5+i*.12,.02,.38+i*.1);m.position.y=.08;m.visible=false;scene.add(m);return m;});
+ const puddles=Array.from({length:5},(_,i)=>{const m=new THREE.Mesh(geo.cyl,new THREE.MeshLambertMaterial({color:'#4aa8e8',transparent:true,opacity:.7}));m.scale.set(.5+i*.12,.02,.38+i*.1);m.position.y=.08;m.visible=false;scene.add(m);return m;});
  const leakM=new THREE.Group();scene.add(leakM);leakM.visible=false;{const f=cyl(leakM,.1,.5,0,.3,0,'#8a959b');for(let i=0;i<8;i++){const d=new THREE.Mesh(geo.sphere,mat('#4aa8e8'));d.scale.setScalar(.09);d.userData.i=i;leakM.add(d);}leakM.userData.tag=tagAt(leakM,0,1.8,0);}
  const transfo=new THREE.Group();scene.add(transfo);{const g=transfo;for(let i=0;i<3;i++){box(g,1,1.5,.9,16.4+i*1.1,.75,-1.0,'#8a959b');box(g,.9,.2,.85,16.4+i*1.1,1.6,-1.0,'#f6c945');}transfo.userData.n=3;}
  const panels=Array.from({length:6},(_,i)=>{const m=box(scene,1.2,.06,.8,SANIT.pos[0]-1.6+(i%3)*1.6,2.62+.0,SANIT.pos[1]-.6+Math.floor(i/3)*1.2,'#1f3a6b');m.rotation.x=-.25;m.visible=false;return m;});
@@ -222,7 +222,7 @@ export function createCampingScene(canvas,getState){
   for(let i=0;i<14;i++)box(g,.62,.08,1.6,cx-4.1+i*.62+.31,2.45,-29.3,i%2?'#ffffff':'#e8483a',false).rotation.x=-.12;const sg=textPlane('SNACK-BAR DU PARADIS',3.6,.4,{bg:'#8a3a2a',fg:'#ffe9b8',font:'900 40px system-ui'});sg.position.set(cx,2.0,-28.7);g.add(sg);
   box(g,1.2,.04,1.2,RESTO.counter[0],.06,RESTO.counter[1],'#7fb7d9',false);padIcon(g,'🍽️',RESTO.counter[0],RESTO.counter[1],.09);box(g,1.2,.04,1.2,RESTO.pass[0],.06,RESTO.pass[1],'#f08a3a',false);padIcon(g,'🍟',RESTO.pass[0]-.3,RESTO.pass[1],.09,.5);padIcon(g,'🍖',RESTO.pass[0]+.3,RESTO.pass[1],.09,.5);
   resto.userData.pass=new THREE.Group();resto.userData.pass.position.set(cx,1.12,-29.2);g.add(resto.userData.pass);resto.userData.passTag=tagAt(g,cx,3.3,-29.2);
-  resto.userData.mach={};for(const [id,M] of Object.entries(MACH)){const m=new THREE.Group();m.position.set(M.pos[0],0,M.pos[1]);g.add(m);box(m,1.8,.95,1.2,0,.48,0,id==='fryer'?'#c9d1d6':'#3d454b');box(m,1.82,.06,1.22,0,.97,0,'#e6ecef');const glow=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:id==='fryer'?'#d99a2b':'#ff6a1a',emissive:id==='fryer'?'#d99a2b':'#ff4a00',emissiveIntensity:0}));glow.scale.set(1.3,.05,.8);glow.position.set(0,1.02,0);m.add(glow);
+  resto.userData.mach={};for(const [id,M] of Object.entries(MACH)){const m=new THREE.Group();m.position.set(M.pos[0],0,M.pos[1]);g.add(m);box(m,1.8,.95,1.2,0,.48,0,id==='fryer'?'#c9d1d6':'#3d454b');box(m,1.82,.06,1.22,0,.97,0,'#e6ecef');const glow=new THREE.Mesh(geo.box,new THREE.MeshLambertMaterial({color:id==='fryer'?'#d99a2b':'#ff6a1a',emissive:id==='fryer'?'#d99a2b':'#ff4a00',emissiveIntensity:0}));glow.scale.set(1.3,.05,.8);glow.position.set(0,1.02,0);m.add(glow);
    const tg=sprite(1.9,.42);tg.position.set(0,2.1,0);m.add(tg);const inS=new THREE.Group(),outS=new THREE.Group();inS.position.set(M.inPad[0],.1,M.inPad[1]);outS.position.set(M.outPad[0],.1,M.outPad[1]);g.add(inS,outS);
    for(const [pad,ic,col] of [[M.inPad,ICON[M.in],'#f08a3a'],[M.outPad,ICON[M.out],'#5cc46a']]){box(g,1.1,.04,1.1,pad[0],.06,pad[1],col,false);padIcon(g,ic,pad[0],pad[1],.09);}
    resto.userData.mach[id]={glow,tg,inS,outS};}
@@ -263,7 +263,7 @@ export function createCampingScene(canvas,getState){
  let night=0;
  // Light of the day: bright from 8:00 to 19:00, warm at dusk, dark blue after lights out (the paths stay readable).
  function daylight(s){const h=hourOf(s),n=s.clock>=OPEN?1:h>=20.5?(h-20.5)/2.5*.8:h<8?(8-h)*.25:0,dusk=h>=18&&s.clock<OPEN?Math.min(1,(h-18)/2)*(1-n):0;night=n;
-  sun.intensity=2.15*(1-.65*n);hemi.intensity=2.1*(1-.5*n);scene.environmentIntensity=.3*(1-.55*n);sun.color.copy(DAYC.sun).lerp(DUSK,dusk*.6).lerp(NIGHTC.sun,n);
+  sun.intensity=2.15*(1-.65*n);hemi.intensity=2.1*(1-.5*n);sun.color.copy(DAYC.sun).lerp(DUSK,dusk*.6).lerp(NIGHTC.sun,n);
   renderer.setClearColor(tmpC.copy(DAYC.clear).lerp(NIGHTC.clear,n));ground.material.color.copy(DAYC.ground).lerp(NIGHTC.ground,n);for(const l of lamps)l.material.emissiveIntensity=Math.min(1,n*1.6);}
  const lvlOf=(s,id)=>s.levels[id]??0;
  // The mascot costume: whoever stands on the pad at the kids' club wears a big yellow head.
@@ -282,7 +282,7 @@ export function createCampingScene(canvas,getState){
   // Automatic equipment: a small drone per piece of equipment glides to where its job is, a light ring blinking while it rests.
   for(const [k,a] of Object.entries(s.autoBots??{})){const L=s.equip?.[k]|0;let d=drones.get(k);if(!d){d=new THREE.Group();const b=new THREE.Mesh(geo.box,mat('#26343f'));b.scale.set(.5,.18,.5);d.add(b);
     for(const [x,z] of [[-.32,-.32],[.32,-.32],[-.32,.32],[.32,.32]]){const r=new THREE.Mesh(geo.box,mat('#9aa8b1'));r.scale.set(.34,.02,.06);r.position.set(x,.13,z);d.add(r);d.userData.rotors=(d.userData.rotors??[]).concat(r);}
-    const lamp=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#38e07a',emissive:'#38e07a',emissiveIntensity:.8}));lamp.scale.set(.16,.06,.16);lamp.position.y=-.12;d.add(lamp);d.userData.lamp=lamp;
+    const lamp=new THREE.Mesh(geo.box,new THREE.MeshLambertMaterial({color:'#38e07a',emissive:'#38e07a',emissiveIntensity:.8}));lamp.scale.set(.16,.06,.16);lamp.position.y=-.12;d.add(lamp);d.userData.lamp=lamp;
     const back=new THREE.Group();back.position.y=-.3;d.add(back);d.userData.back=back;const tag=sprite(1.6,.42);tag.position.y=.75;d.add(tag);d.userData.tag=tag;d.position.set(a.x,2.2,a.z);scene.add(d);drones.set(k,d);}
    d.visible=L>0;if(!L)continue;const f=Math.min(1,dt*5);d.position.x+=(a.x-d.position.x)*f;d.position.z+=(a.z-d.position.z)*f;d.position.y=(a.rest>0?2.6:1.7)+Math.sin(time*3+k.length)*.08;
    d.userData.rotors.forEach((r,i)=>{r.rotation.y=time*30+i;});d.userData.lamp.material.emissive.set(a.rest>0?(Math.sin(time*6)>0?'#f2a33a':'#4a3000'):'#38e07a');

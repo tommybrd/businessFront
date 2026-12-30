@@ -15,7 +15,7 @@ import {money as fmtM,num as fmtN} from './money.js';
 export function createHqScene(canvas,getState,getInfo){
  initZoom(canvas);
  const renderer=engineOn(canvas,'#b7c9d6');
- const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-12,12,9,-9,.1,200),sun=new THREE.DirectionalLight('#fff4e0',2.05),small=matchMedia('(max-width:700px),(pointer:coarse)').matches;
+ const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-12,12,9,-9,.1,200),sun=new THREE.DirectionalLight('#fff4e0',2.6),small=matchMedia('(max-width:700px),(pointer:coarse)').matches;
  sun.castShadow=true;sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:90});const hemi=new THREE.HemisphereLight('#ffffff','#8fa3b0',1.5);scene.add(sun,sun.target,hemi);
  const mats=new Map(),mat=c=>{if(!mats.has(c))mats.set(c,look(c));return mats.get(c);},{box,cyl,ball}=kit(mat);studio(renderer,scene,hemi);
  const geo={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,18),sphere:new THREE.SphereGeometry(1,14,10),cone:new THREE.ConeGeometry(1,1,4)};
@@ -114,15 +114,15 @@ export function createHqScene(canvas,getState,getInfo){
  const dropG=(L,g)=>{live.remove(g);release(g);const a=L.guests.indexOf(g);if(a>=0)L.guests.splice(a,1);const b=L.staff.indexOf(g);if(b>=0)L.staff.splice(b,1);};
  function clearRoom(i){const L=rl(i);for(const g of [...L.staff,...L.guests]){live.remove(g);release(g);}L.staff.length=L.guests.length=0;if(L.pg){live.remove(L.pg);L.pg=null;}L.propsFor='';L.ups=[];L.last=null;L.rate=0;beaconAt(i).visible=false;}
  function makeProps(i,r){const L=rl(i),cx=roomX(i),pg=new THREE.Group();live.add(pg);L.pg=pg;const ups=[];
-  const led=(x,y,z,c)=>{const m=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#10202b',emissive:c,emissiveIntensity:1}));m.scale.set(.09,.09,.04);m.position.set(x,y,z);pg.add(m);return m;};
+  const led=(x,y,z,c)=>{const m=new THREE.Mesh(geo.box,new THREE.MeshLambertMaterial({color:'#10202b',emissive:c,emissiveIntensity:1}));m.scale.set(.09,.09,.04);m.position.set(x,y,z);pg.add(m);return m;};
   if(r.kind==='arcade'){const puffs=[0,1,2,3].map(()=>{const m=new THREE.Mesh(geo.sphere,new THREE.MeshBasicMaterial({color:'#e3e6e8',transparent:true,opacity:.5,depthWrite:false}));pg.add(m);return m;});
    ups.push(t=>puffs.forEach((m,k)=>{const u=(t*.45+k/4)%1;m.position.set(cx+2+Math.sin(u*6+k)*.2,1.9+u*1.8,BACK+.9);m.scale.setScalar(.18+u*.42);m.material.opacity=.55*(1-u);}));}
-  if(r.kind==='camping'){const fire=new THREE.Mesh(geo.cone,new THREE.MeshStandardMaterial({color:'#f2a33a',emissive:'#f26a1a',emissiveIntensity:1.2})),f2=new THREE.Mesh(geo.cone,new THREE.MeshStandardMaterial({color:'#f6d54a',emissive:'#f4c542',emissiveIntensity:1.2}));pg.add(fire,f2);
+  if(r.kind==='camping'){const fire=new THREE.Mesh(geo.cone,new THREE.MeshLambertMaterial({color:'#f2a33a',emissive:'#f26a1a',emissiveIntensity:1.2})),f2=new THREE.Mesh(geo.cone,new THREE.MeshLambertMaterial({color:'#f6d54a',emissive:'#f4c542',emissiveIntensity:1.2}));pg.add(fire,f2);
    for(const a of [0,2,4])box(pg,.7,.12,.14,cx-.6+Math.cos(a)*.45,.08,BACK+4.7+Math.sin(a)*.45,'#7a5a3a',false);
    ups.push(t=>{const k=1+.25*Math.sin(t*13)+.15*Math.sin(t*23);fire.scale.set(.5,.9*k,.5);fire.position.set(cx-.6,.12+.45*k,BACK+4.7);f2.scale.set(.28,.55*k,.28);f2.position.set(cx-.6,.1+.28*k,BACK+4.7);});}
   if(r.kind==='saas'){const leds=[];for(let a=0;a<3;a++)for(let k=0;k<4;k++)leds.push(led(cx-1.8+a*1.1-.25,.6+k*.42,BACK+1.22,'#38e07a'));
    ups.push((t,inf)=>leds.forEach((m,k)=>{const on=inf?.down?Math.sin(t*6)>0:Math.sin(t*5+k*1.9)>-.35;m.material.emissive.set(on?(inf?.down?'#e8483a':'#38e07a'):'#10321c');}));}
-  if(r.kind==='tube'){const rec=led(cx,1.36,BACK+3.7,'#e8483a');rec.scale.set(.16,.16,.08);const fl=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#fff',emissive:'#fff4d6',emissiveIntensity:.4}));fl.scale.set(.7,.7,.1);fl.position.set(cx+2,1.7,BACK+2.8);pg.add(fl);
+  if(r.kind==='tube'){const rec=led(cx,1.36,BACK+3.7,'#e8483a');rec.scale.set(.16,.16,.08);const fl=new THREE.Mesh(geo.box,new THREE.MeshLambertMaterial({color:'#fff',emissive:'#fff4d6',emissiveIntensity:.4}));fl.scale.set(.7,.7,.1);fl.position.set(cx+2,1.7,BACK+2.8);pg.add(fl);
    ups.push(t=>{rec.material.emissiveIntensity=Math.sin(t*4)>0?1.4:.1;fl.material.emissiveIntensity=.5+.4*Math.max(0,Math.sin(t*1.3));});}
   L.ups=ups;L.propsFor=r.id;}
  function life(dt,S,I,list){ledgerFx(I.log,list);
@@ -145,12 +145,12 @@ export function createHqScene(canvas,getState,getInfo){
   coinKick=Math.max(0,coinKick-dt*3);}
  
 // ---- Control console: more screens at each level ----
- const con=new THREE.Group();con.position.set(CONSOLE.x,0,CONSOLE.z);scene.add(con);let conLevel=-1;const coin=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.1,24),new THREE.MeshStandardMaterial({color:'#f4c542',emissive:'#f4c542',emissiveIntensity:.35,metalness:.6,roughness:.3}));coin.geometry.rotateX(Math.PI/2);coin.position.y=2.35;coin.castShadow=true;
+ const con=new THREE.Group();con.position.set(CONSOLE.x,0,CONSOLE.z);scene.add(con);let conLevel=-1;const coin=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.1,24),new THREE.MeshLambertMaterial({color:'#f4c542',emissive:'#f4c542',emissiveIntensity:.35}));coin.geometry.rotateX(Math.PI/2);coin.position.y=2.35;coin.castShadow=true;
  const consoleSign=sign(4.2,1);consoleSign.position.set(0,3.4,0);scene.add(consoleSign);consoleSign.position.set(CONSOLE.x,3.5,CONSOLE.z);
  const conPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),ring('#2b6fd6',.55));conPad.scale.set(1.9,1,1.9);conPad.position.set(CONSOLE.x,.05,CONSOLE.z);scene.add(conPad);
  function buildConsole(level){conLevel=level;while(con.children.length)con.remove(con.children[0]);const g=new THREE.Group();
   box(g,3.2,.9,1.1,0,.45,-.2,'#3b4a55');box(g,3.4,.12,1.3,0,.95,-.2,'#9aa8b1');
-  const n=1+level;for(let i=0;i<n;i++){const x=(i-(n-1)/2)*1.05,m=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#12212b',emissive:i%2?'#3fbf7a':'#4a90e8',emissiveIntensity:.8}));m.scale.set(.95,.7,.08);m.position.set(x,1.65,-.6);m.rotation.x=-.12;g.add(m);box(g,.08,.5,.08,x,1.2,-.6,'#9aa8b1');}
+  const n=1+level;for(let i=0;i<n;i++){const x=(i-(n-1)/2)*1.05,m=new THREE.Mesh(geo.box,new THREE.MeshLambertMaterial({color:'#12212b',emissive:i%2?'#3fbf7a':'#4a90e8',emissiveIntensity:.8}));m.scale.set(.95,.7,.08);m.position.set(x,1.65,-.6);m.rotation.x=-.12;g.add(m);box(g,.08,.5,.08,x,1.2,-.6,'#9aa8b1');}
   con.add(g);con.add(coin);}
  // ---- The group's bank: a counter with a vault door and a pad to stand on ----
  {const g=new THREE.Group(),bx=BANK.x,bz=BANK.z-2.6;box(g,4.6,.9,1.1,bx,.45,bz,'#8a6a2f');box(g,4.8,.12,1.3,bx,.95,bz,'#f2e3b8');box(g,4.6,2.4,.35,bx,1.2,bz-.9,'#d9d2bd');
@@ -159,15 +159,15 @@ export function createHqScene(canvas,getState,getInfo){
   for(let i=0;i<3;i++)box(g,.5,.25,.35,bx-1.4+i*.6,1.15,bz,'#2f9e4f');scene.add(g);bakeGroup(g);}
  const bankSign=sign(4.4,1);bankSign.position.set(BANK.x,3.7,BANK.z-2.8);scene.add(bankSign);
  const bankPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),ring('#2f9e4f',.5));bankPad.scale.set(1.6,1,1.6);bankPad.position.set(BANK.x,.05,BANK.z);scene.add(bankPad);
- const bankMat=new THREE.Mesh(new THREE.PlaneGeometry(4,3),new THREE.MeshStandardMaterial({color:'#e9dfc0',roughness:.9}));bankMat.rotation.x=-Math.PI/2;bankMat.position.set(BANK.x,.02,BANK.z-1);bankMat.receiveShadow=true;scene.add(bankMat);
+ const bankMat=new THREE.Mesh(new THREE.PlaneGeometry(4,3),new THREE.MeshLambertMaterial({color:'#e9dfc0'}));bankMat.rotation.x=-Math.PI/2;bankMat.position.set(BANK.x,.02,BANK.z-1);bankMat.receiveShadow=true;scene.add(bankMat);
  // ---- Purchasing department: a desk with the group's invoices piled on it (one sheet per bill, red when late) and a pad to stand on ----
  {const g=new THREE.Group(),bx=BUY.x,bz=BUY.z-2.6;box(g,4.6,.9,1.1,bx,.45,bz,'#4a5f73');box(g,4.8,.12,1.3,bx,.95,bz,'#e8eef2');box(g,4.6,2.4,.35,bx,1.2,bz-.9,'#d5dde3');
   for(let i=0;i<3;i++){box(g,1.1,1.6,.5,bx-1.6+i*1.6,.8,bz-1.6,'#8a9aa6');for(let k=0;k<3;k++)box(g,.9,.04,.04,bx-1.6+i*1.6,.4+k*.5,bz-1.34,'#5b6a73',false);}
-  box(g,.9,.6,.06,bx+1.3,1.45,bz-.2,'#26343f');scene.add(g);bakeGroup(g);{const sc=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#12212b',emissive:'#f2a33a',emissiveIntensity:.8}));sc.scale.set(.82,.5,.02);sc.position.set(bx+1.3,1.45,bz-.16);scene.add(sc);}}
+  box(g,.9,.6,.06,bx+1.3,1.45,bz-.2,'#26343f');scene.add(g);bakeGroup(g);{const sc=new THREE.Mesh(geo.box,new THREE.MeshLambertMaterial({color:'#12212b',emissive:'#f2a33a',emissiveIntensity:.8}));sc.scale.set(.82,.5,.02);sc.position.set(bx+1.3,1.45,bz-.16);scene.add(sc);}}
  const buySign=sign(4.4,1);buySign.position.set(BUY.x,3.7,BUY.z-2.8);scene.add(buySign);
  const buyPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),ring('#f2a33a',.5));buyPad.scale.set(1.6,1,1.6);buyPad.position.set(BUY.x,.05,BUY.z);scene.add(buyPad);
- const buyMat=new THREE.Mesh(new THREE.PlaneGeometry(4,3),new THREE.MeshStandardMaterial({color:'#dfe6ea',roughness:.9}));buyMat.rotation.x=-Math.PI/2;buyMat.position.set(BUY.x,.02,BUY.z-1);buyMat.receiveShadow=true;scene.add(buyMat);
- const sheets=[];for(let i=0;i<36;i++){const m=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#f6f8fa',roughness:.8}));m.scale.set(.55,.035,.4);const pile=i%3,lvl=Math.floor(i/3);m.position.set(BUY.x-1.4+pile*.75,1.03+lvl*.04,BUY.z-2.55);m.rotation.y=((i*37)%7-3)*.05;m.visible=false;scene.add(m);sheets.push(m);}
+ const buyMat=new THREE.Mesh(new THREE.PlaneGeometry(4,3),new THREE.MeshLambertMaterial({color:'#dfe6ea'}));buyMat.rotation.x=-Math.PI/2;buyMat.position.set(BUY.x,.02,BUY.z-1);buyMat.receiveShadow=true;scene.add(buyMat);
+ const sheets=[];for(let i=0;i<36;i++){const m=new THREE.Mesh(geo.box,new THREE.MeshLambertMaterial({color:'#f6f8fa'}));m.scale.set(.55,.035,.4);const pile=i%3,lvl=Math.floor(i/3);m.position.set(BUY.x-1.4+pile*.75,1.03+lvl*.04,BUY.z-2.55);m.rotation.y=((i*37)%7-3)*.05;m.visible=false;scene.add(m);sheets.push(m);}
  // ---- Reserves of raw materials: a cold room and a warehouse, one crate for each day kept (8 at most drawn for a product, the sign gives the true figure) ----
  {const g=new THREE.Group(),{x,z}=COLD;box(g,3.4,.1,2.4,x,.05,z,'#cfe3ee');box(g,3.4,1.7,.14,x,.85,z-1.2,'#f4f8fa');for(const d of [-1.7,1.7]){box(g,.14,1.7,2.4,x+d,.85,z,'#f4f8fa');box(g,.2,.16,2.5,x+d,1.76,z,'#2b8fd6');}box(g,3.5,.16,.2,x,1.76,z-1.2,'#2b8fd6');box(g,.9,.5,.5,x+1,2.05,z-1.1,'#9fb3bf');
   const r=DEPOT;box(g,3.6,.06,2.2,r.x,.04,r.z,'#c9d1d6');for(const dx of [-1.75,0,1.75])for(const dz of [-.7,.5])box(g,.1,2.3,.1,r.x+dx,1.15,r.z+dz,'#2b6fd6');for(const y of [.25,1.2])for(const dz of [-.7,.5])box(g,3.6,.1,.1,r.x,y,r.z+dz,'#e08a1f');scene.add(g);bakeGroup(g);}
@@ -179,7 +179,7 @@ export function createHqScene(canvas,getState,getInfo){
  function drawStores(I){for(const [k,L] of Object.entries(crates)){const n=Math.min(8,Math.ceil((I?.res?.[k]??0)-.05));L.forEach((m,j)=>{m.visible=j<n;});}coldSign.userData.set('❄️ Chambre froide',I?.lines?.fresh??'vide');depotSign.userData.set('📦 Entrepôt',I?.lines?.dry??'vide');storePad.material.emissiveIntensity=.4+.25*Math.sin(t*3+1);}
  // ---- M&A counter, at the front of the hall: a low counter with a ticker screen and a bell, the pad in front of it ----
  {const g=new THREE.Group(),bx=MA.x,bz=MA.z+1.25;box(g,3.6,.8,.7,bx,.4,bz,'#3b2f5c');box(g,3.8,.1,.9,bx,.85,bz,'#e8e2f4');box(g,.5,.25,.5,bx-1.3,1,bz,'#c9a227');scene.add(g);bakeGroup(g);}
- const maScreen=new THREE.Mesh(geo.box,new THREE.MeshStandardMaterial({color:'#12212b',emissive:'#7a5cd6',emissiveIntensity:.8}));maScreen.scale.set(1.6,.5,.05);maScreen.position.set(MA.x+.6,1.2,MA.z+1.1);maScreen.rotation.x=-.5;scene.add(maScreen);
+ const maScreen=new THREE.Mesh(geo.box,new THREE.MeshLambertMaterial({color:'#12212b',emissive:'#7a5cd6',emissiveIntensity:.8}));maScreen.scale.set(1.6,.5,.05);maScreen.position.set(MA.x+.6,1.2,MA.z+1.1);maScreen.rotation.x=-.5;scene.add(maScreen);
  const maSign=sign(4.4,1);maSign.position.set(MA.x,2.5,MA.z+1.6);maSign.scale.multiplyScalar(.8);scene.add(maSign);
  const maPad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,32),ring('#7a5cd6',.5));maPad.scale.set(1.3,1,1.3);maPad.position.set(MA.x,.05,MA.z);scene.add(maPad);
  // ---- The director's own estate, left of the hall ----
