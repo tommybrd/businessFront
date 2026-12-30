@@ -1,5 +1,5 @@
 // « Entraide »: the businesses of the group work for each other. Pure rules, no DOM and no storage: holding.js keeps the record `h.aid` and applies
-// the effects, pilot-ui.js draws the tab.
+// the effects, group-tabs.js draws the tab.
 //  - Five trades can set aside a part of their work for the group. What they sell to it is sold cheap: they lose LOSS of what that work brought.
 //  - Their capacity is real: a part of what they sell in a year. When the businesses served need more than that, each gets its share only.
 //  - Deliveries lower the charges, advertising brings customers, software makes robots faster, breakfasts lift each sale, works are paid back in part.

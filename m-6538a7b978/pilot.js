@@ -1,5 +1,5 @@
-// « Piloter le groupe »: every decision that waits in the group, settled from anywhere, and the figures the panel shows. No DOM here
-// (pilot-ui.js draws it). A decision is read from the state of a business or from the market; nothing is invented: when the bill is paid, the
+// The current affairs of the group: every decision that waits, which the managing directors settle (dg.js), and the figures of the tabs « Marché »,
+// « Rivaux » and « Entraide » of the HQ (group-tabs.js). No DOM here. A decision is read from the state of a business or from the market; nothing is invented: when the bill is paid, the
 // offer gone or the shortage over, the decision disappears by itself. What a choice does goes through holding.js or the engine of the business.
 import * as HO from './holding.js';
 import * as MK from './market.js';
@@ -18,7 +18,7 @@ const nice=v=>{const e=10**Math.max(1,Math.floor(Math.log10(Math.max(1,v)))-1);r
 const names=ids=>ids.map(id=>labelOf(id)).join(', ');
 const order=(id,cmd,fund=0)=>HO.command(id,cmd,{fund,onLive:(s,c)=>actOn(kindOf(id),s,c),onSave:raw=>playSave(id,cmd,fund)(raw)});
 // A machine just bought gets three minutes to show what it does before its next level is suggested.
-const rest={};const late={};export const postpone=id=>{late[id]=Date.now();};
+const rest={};
 // ---- What waits, business by business. V: holding.pilotView(). Each: {id, b (business), pick (what a managing director would choose, in order: [option, cost for the HQ]), i, lvl red|am|ok, t, sub, v, vs, d, no, o:[{t,s,v,off,run}]}; run() returns what was done, or null.
 function marketRows(V,out){const {m,uses,money}=V;for(const e of m.ev){if(m.ans[e.id]||m.t>=e.to||!(uses[e.k]>0))continue;const G=MK.GOODS[e.k],use=uses[e.k],on=m.t>=e.from,who=Object.keys(V.rows).filter(id=>V.rows[id].use[e.k]>0).sort((a,b)=>V.rows[b].use[e.k]-V.rows[a].use[e.k]),b=who[0];if(!b)continue;
   const len=e.to-Math.max(m.t,e.from),need=Math.ceil(len),room=MK.room(m,e.k,use),name=G.n.toLowerCase(),store=G.st&&MK.STORES[G.st];
@@ -96,8 +96,7 @@ export const lossOf=(V,id)=>{const k=kindOf(id),D=V.tr[k]?.D??0;return D>0?rival
 const sites=id=>{const s=HO.liveState(id)??(()=>{try{return JSON.parse(localStorage.getItem(keyOf(id)));}catch{return null;}})();return (s?.sites??[]).filter(Boolean).length;};
 const RANK={red:0,am:1,ok:2};
 export function decisions(V){const out=[];rivalRows(V,out);marketRows(V,out);billRows(V,out);cashRows(V,out);pathRows(V,out);idleRows(V,out);aidRows(V,out);for(const [id,r] of Object.entries(V.rows))if(r.o)try{BY[kindOf(id)]?.(V,id,r.o,out);}catch{}
- for(const d of out)d.late=(late[d.id]??0)>Date.now()-120000;
- return out.sort((a,b)=>a.late-b.late||RANK[a.lvl]-RANK[b.lvl]||(a.left??1e9)-(b.left??1e9));}
+ return out.sort((a,b)=>RANK[a.lvl]-RANK[b.lvl]||(a.left??1e9)-(b.left??1e9));}
 // Runs a choice and remembers it under « Réglé ». Returns the text shown to the player.
 export function decide(d,j){const o=d?.o?.[j];if(!o||o.off)return null;const r=o.run();if(!r)return null;HO.pilotNote({done:d.i&&!r.startsWith(d.i)&&!/^\p{Emoji_Presentation}/u.test(r)?`${d.i} ${r}`:r});return r;}
 // ---- Figures of the panel ----

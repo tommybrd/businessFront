@@ -5,14 +5,15 @@ import {purchasing,groupBills,payBills,setAutoPay,setReserve,signSupplier,negoti
 import {kindOf,labelOf,iconOf} from './instances.js';
 import {CATS,SUPPLIERS,supplierOf,multOf,negCost,NEG_STEP,FLOOR} from './procure.js';
 import {money as fmtM,num as fmtN} from './money.js';
+import {groupTabs} from './group-tabs.js';
 const fmt=v=>fmtM(v);
 const el=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
-const TABS=[['bills','🧾 Factures'],['suppliers','🤝 Fournisseurs'],['savings','📉 Économies']];
+const TABS=[['bills','🧾 Factures'],['suppliers','🤝 Fournisseurs'],['mkt','📈 Marché'],['aid','🧩 Entraide'],['savings','📉 Économies']];
 const nameOf=id=>`${iconOf(id)} ${labelOf(id)}`;
 const when=b=>b.late?'EN RETARD (+25 %)':b.left<=0?'à payer maintenant':`échéance dans ${b.left} s`;
-export function mountBuy({panel,tabs,body,onChange}){let tab='bills',key='';
- const held=holdDraw(panel),draw=force=>{if(!force&&held())return;const P=purchasing(),B=groupBills(),A=accounts(),mine=k=>Object.keys(A).filter(id=>kindOf(id)===k&&A[id].exists),has=k=>mine(k).length,k=JSON.stringify([tab,Math.floor(P.money),B.map(b=>[b.bid,b.amount,b.late,b.queued]),P.sup,P.neg,P.auto,P.reserve,P.saved]);if(!force&&k===key)return;key=k;
-  tabs.textContent='';for(const [id,label] of TABS){const x=el('button',null,label+(id==='bills'&&B.length?` (${B.length})`:''));x.type='button';x.setAttribute('aria-pressed',id===tab);x.onclick=()=>{tab=id;draw(true);};tabs.append(x);}
+export function mountBuy({panel,tabs,body,onChange}){let tab='bills',key='';const shared=groupTabs({body,again:()=>{onChange?.();draw(true);}}),SHARED=['mkt','aid'];
+ const held=holdDraw(panel),draw=force=>{if(!force&&held())return;const P=purchasing(),B=groupBills(),heads=()=>{tabs.textContent='';for(const [id,label] of TABS){const x=el('button',null,label+(id==='bills'&&B.length?` (${B.length})`:''));x.type='button';x.setAttribute('aria-pressed',id===tab);x.onclick=()=>{tab=id;draw(true);};tabs.append(x);}},A=accounts(),mine=k=>Object.keys(A).filter(id=>kindOf(id)===k&&A[id].exists),has=k=>mine(k).length,k=JSON.stringify([tab,Math.floor(P.money),B.map(b=>[b.bid,b.amount,b.late,b.queued]),P.sup,P.neg,P.auto,P.reserve,P.saved]);if(SHARED.includes(tab)){const s=tab+B.length;if(s!==key){key=s;heads();body.textContent='';}shared(tab,force);return;}if(!force&&k===key)return;key=k;
+  heads();
   body.textContent='';const again=()=>{onChange?.();draw(true);};
   const btn=(label,fn,ok=true,cls)=>{const x=el('button',cls,label);x.type='button';x.disabled=!ok;x.onclick=()=>{fn();again();};return x;};
   const sum=rows=>{const d=el('div','sum');for(const [a,c] of rows)d.append(el('span',null,a),el('b',null,c));return d;};

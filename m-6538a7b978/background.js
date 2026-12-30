@@ -12,7 +12,7 @@ import {kindOf,keyOf,knownIds} from './instances.js';
 const KEYLOCK='flux-bg-lock-v1',ME=Math.random().toString(36).slice(2),MAXCATCH=20;
 const away=new Set(); // rounds under way in the separate thread
 // One business played in the separate thread. A save that moved meanwhile (the player bought something from the HQ) wins: that round is thrown away and played again.
-// The page loads the rules of the trade too: the accounts (what the equipment is worth) and the « Piloter » panel read them.
+// The page loads the rules of the trade too: the accounts (what the equipment is worth) and pilot.js read them.
 async function apart(id,K,dt,now){mods[kindOf(id)]??=await ENGINES[kindOf(id)].mod();const raw=read(K);if(!raw)return;const out=await crunch(id,kindOf(id),raw,dt),again=()=>{last[id]=Math.min(last[id],now-dt*1000/(rate()||1));};if(id===current)return forget(id);if(!out)return again();
  if(read(K)!==raw||openElsewhere(id)){forget(id);return again();}
  try{const s=JSON.parse(out),was=JSON.parse(out);settleClosed(id,s);const end=JSON.stringify(s);if(read(K)==null)return;localStorage.setItem(K,end);settled(id,end,changesOf(was,s));}catch{forget(id);}}
@@ -31,7 +31,7 @@ export async function tickBackground(now=Date.now(),sec=null){if(busy)return [];
   if(sec==null&&rate()&&now-dgAt>4000){dgAt=now;(await import('./dg.js')).direct();}}
  catch{}
  finally{busy=false;}return ran;}
-// The engine of a kind once loaded (null while it loads), and an order from the « Piloter » panel (pilot.js) played on a state of that kind.
+// The engine of a kind once loaded (null while it loads), and an order of the group (pilot.js) played on a state of that kind.
 export function engineOf(kind){const m=mods[kind];if(!m&&ENGINES[kind])ENGINES[kind].mod().then(x=>{mods[kind]??=x;},()=>{});return m??null;}
 export const actOn=(kind,s,cmd)=>obey(kind,engineOf(kind),s,cmd);
 export const playSave=(id,cmd,fund=0)=>raw=>{const k=kindOf(id),m=engineOf(k);if(!m)return null;const s=ENGINES[k].load(m,raw);s.money+=fund;if(s.fin&&typeof s.fin==='object')s.fin.hq=(s.fin.hq??0)+fund;return actOn(k,s,cmd)?JSON.stringify(s):null;};

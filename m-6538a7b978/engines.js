@@ -15,5 +15,5 @@ export const ENGINES={
  btp:{mod:()=>import('./btp-engine.js'),load:(m,j)=>m.GAME.load(JSON.parse(j)),step:(m,s,dt)=>m.GAME.step(s,dt,STILL)}};
 // Plays `dt` seconds of a state nobody is looking at.
 export function advance(kind,m,s,dt){const E=ENGINES[kind];E.guard?.(s);for(let t=0,i=0;t<dt;t+=STEP,i++){E.step(m,s,Math.min(STEP,dt-t));if(i%10===9)E.guard?.(s);}E.guard?.(s);}
-// An order from the « Piloter » panel (pilot.js) played on a state of that kind.
+// An order of the group (pilot.js) played on a state of that kind.
 export const obey=(kind,m,s,cmd)=>{const E=ENGINES[kind];if(!m)return false;if(cmd[0]==='idle')return dismiss(s,id=>(m.GAME??m).manage(s,'fire',kind==='camping'?'worker':'helper',id))>0;if(m.GAME&&cmd[0]==='buy')return !!m.GAME.buy(s,cmd[1]);if(m.GAME&&cmd[0]==='upgrade')return !!m.GAME.manage(s,...cmd);return !!(E.act?E.act(m,s,cmd):m.GAME?.act?.(s,cmd[0]));};
