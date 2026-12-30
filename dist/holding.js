@@ -423,6 +423,7 @@ function expTick(h,clock){if(!Object.keys(h.exp.c).length){h.exp.at=clock;return
  EX.tick(h.exp,clock,info,(k,net,year)=>{const id=headOf(k);if(!id)return;if(soleOf(k)===id)BD.of(h.gov,id).y.net+=net;
   if(net>=0){const up=Math.floor(net*(h.rules[id]?.sweep??0));tillMove(h,id,net,up);if(up){mv(h,up);note(h,id,-up,'Versement du mois : la part du réseau');}}
   else{const W=wallet(h,k);if(!W.pay(-net)){W.pay(W.left);if(h.path[id]&&PT.setMode(h.path[id],0))note(h,id,0,h.path[id].say='La caisse n’a plus de quoi payer la croissance : retour au rythme prudent.');}W.close();}
+  rollOut(h,k);
   if(year!=null)note(h,id,0,`🌍 Réseau ${INFO[k].name} : ${year<0?'−':''}${eur(Math.abs(Math.round(year)))} de résultat sur l’année, en caisse`,0,0);},
  (k,c)=>{if(!NET.has(k))return 0;let left=wallet(h,k).left;return NET.month(c,k,Math.random,n=>n<=left&&((left-=n),true),noteNow(h,k));});}
 // ---- « Le réseau »: once regional, a trade is run as a whole from reseau.html (rules in network.js). Its first business becomes the pilot shop, held by a manager. ----
@@ -437,7 +438,10 @@ export function netBooks(kind){const h=hq(),L=ownedIds().filter(id=>kindOf(id)==
 export function groupBooks(){const h=hq();return {cos:ownedIds().map(id=>[id,stateOf(id)]).filter(x=>x[1]).map(([id,s])=>{const b=bilanOf(id,s);if(soleOf(b.kind)===id)b.value-=netWorthOf(h,b.kind);return {id,owned:MA.owned(h.ma,id),b};}),
  nets:Object.entries(h.exp.c).filter(([,c])=>c.scope).map(([kind,c])=>({kind,c,note:noteNow(h,kind),part:expPart(h,kind),value:netWorthOf(h,kind)})),money:h.money,bank:h.bank,cheap:grpNow(h).loan,book:h.book,
  way:Object.values(h.pend).reduce((t,v)=>t+(v>0?v:0),0)+Object.values(h.payq).flat().reduce((t,q)=>t+(q?.amt>0?q.amt:0),0)+Object.values(h.net).reduce((t,v)=>t+v,0)};}
-export function netDo(kind,cmd,a,b){const h=hq(),c=netOf(h,kind);if(!c)return '';const W=wallet(h,kind),out=NET.act(c,kind,noteNow(h,kind),cmd,a,b,W.pay);if(!out)return '';if(['site','zone','prog'].includes(cmd))W.left+=worksBack(h,kind,W.spent());const n=W.spent();EX.spent(c,n);W.close();if(n)note(h,headOf(kind),0,`${INFO[kind].icon} Réseau ${INFO[kind].name} : ${out}`,0,-n);write(h);return out;}
+export function netDo(kind,cmd,a,b){const h=hq(),c=netOf(h,kind);if(!c)return '';const W=wallet(h,kind),out=NET.act(c,kind,noteNow(h,kind),cmd,a,b,W.pay);if(!out)return '';netPaid(h,kind,c,W,out,['site','zone','prog'].includes(cmd));if(cmd==='auto')rollOut(h,kind);write(h);return out;}
+function netPaid(h,kind,c,W,out,works){if(works)W.left+=worksBack(h,kind,W.spent());const n=W.spent();EX.spent(c,n);W.close();if(n)note(h,headOf(kind),0,`${INFO[kind].icon} Réseau ${INFO[kind].name} : ${out}`,0,-n);}
+// « Déploiement automatique » (network.js): once the month is paid, with a part of the till only.
+function rollOut(h,kind){if(!NET.has(kind)||!h.exp.c[kind]?.net?.auto)return;const c=netOf(h,kind);if(!c)return;const W=wallet(h,kind),max=W.left*NET.SHARE,out=NET.autoRoll(c,kind,noteNow(h,kind),n=>W.spent()+n<=max&&W.pay(n));if(out)netPaid(h,kind,c,W,out,true);}
 // The « network » levels some businesses used to sell become sites. Their accounts are restated without them, so that the year stays comparable.
 function netToSites(h,id,s){const n=s?.levels?.net|0,kind=kindOf(id);if(!(n>0)||s.replica||!['bakery','hotel','logi','gym','btp'].includes(kind))return false;const F=h.fin,k=EX.netMult(n),year=FIN.avgMonth(F.year[id],s.lastDay?.revenue)*FIN.MONTHS;
  EX.convert(h.exp,kind,n,year,Math.max(EX.NOTE,noteOf(kind,s)));s.levels.net=0;s.moved=s.day;if(s.fin?.at&&Number.isFinite(s.fin.at.own))s.fin.at.own-=EX.netSpent(kind,n);
