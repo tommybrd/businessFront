@@ -54,7 +54,7 @@ const vitAt=(what,level)=>what==='vit'?k=>Math.round(ENG.UPG.vit.base*ENG.UPG.vi
 const speedRobots=S=>[...S.helpers.map(h=>({id:h.id,what:'vit',level:h.vit,priceAt:vitAt('vit',h.vit)})),...S.cashiers.map((c,i)=>c?{id:i,what:'cashier',level:c.vit??0,priceAt:vitAt('cashier',c.vit??0)}:null).filter(Boolean)];
 let teamKey='';function renderTeam(){const S=state,kinds=['robot','cashier'],can=p=>S.money>=p?1:0,aff=kinds.map(k=>can(ENG.hirePrice(S,k))+'/'+ENG.hirePrice(S,k)+ENG.hireBlock(S,k)).join();
  const ups=[...S.helpers.map(h=>can(ENG.upgradePrice(S,'vit',h.id)??1e9)),...S.cashiers.map((c,i)=>c?can(ENG.upgradePrice(S,'cashier',i)):'-')].join('');
- const key=S.helpers.map(h=>h.id+h.loop+h.vit+h.auto+h.autoMode+missionsFor(S,h).length).join()+'|'+S.cashiers.map(c=>c?c.vit+1:0).join()+'|'+aff+'|'+ups+'|'+TEAM.maxSig(speedRobots(S),S.money)+'|'+TEAM.idleSig(S);if(key===teamKey)return;teamKey=key;const list=$('teamlist');list.textContent='';if(S.helpers.length)list.append(TEAM.loadSummary());
+ const key=S.helpers.map(h=>h.id+h.loop+h.vit+h.auto+h.autoMode+missionsFor(S,h).length).join()+'|'+S.cashiers.map(c=>c?c.vit+1:0).join()+'|'+aff+'|'+ups+'|'+TEAM.maxSig(speedRobots(S),S.money)+'|'+TEAM.idleSig(S);if(key===teamKey)return;teamKey=key;const list=document.createElement('div'),bar=document.createElement('div');if(S.helpers.length)list.append(TEAM.loadSummary());
  const bulk=TEAM.teamUpgradeButton(speedRobots(S),S.money,buys=>{for(const b of buys)if(!hireDirect('upgrade',b.what,b.id))break;teamKey='';renderTeam();});if(bulk)list.append(bulk);
  const after=()=>{teamKey='';renderTeam();},up=(what,id,icon,label,level)=>({icon,label,level,price:ENG.upgradePrice(S,what,id),why:ENG.upgradeBlock(S,what,id),afford:S.money>=(ENG.upgradePrice(S,what,id)??1e9),money:S.money,priceAt:vitAt(what,level),onmax:n=>{for(let i=0;i<n;i++)if(!hireDirect('upgrade',what,id))break;after();},onclick:()=>{if(hireDirect('upgrade',what,id))after();}});
  {const idle=TEAM.idleBox(S,'arcade',id=>hireDirect('fire','helper',id),after);if(idle)list.append(idle);}
@@ -63,8 +63,8 @@ let teamKey='';function renderTeam(){const S=state,kinds=['robot','cashier'],can
   r.append(TEAM.missionSelect(h.id,h.name,missionsFor(S,h),h.autoMode?'auto':h.loop,v=>{assignMission(state,h.id,v);after();}));
   r.append(TEAM.upgradeBar([up('vit',h.id,'⚡','Vitesse',h.vit)]),TEAM.fireBtn('Renvoyer '+h.name+(h.paid?' (remboursé '+Math.round(h.paid*ENG.HIRE.refund)+' €)':''),()=>{hireDirect('fire','helper',h.id);after();}));list.append(r);}
  if(!list.children.length){const p=document.createElement('p');p.textContent='Personne pour l’instant : embauchez un robot ci-dessous.';list.append(p);}
- const bar=$('hirebar');bar.textContent='';
- for(const [k,icon,label] of [['robot','🤖','Robot'],['cashier','🤖','Robot caisse']])bar.append(TEAM.hireButton(icon,label,ENG.hirePrice(S,k),ENG.hireBlock(S,k),S.money>=ENG.hirePrice(S,k),()=>{if(hireDirect('hire',k))after();}));}
+ for(const [k,icon,label] of [['robot','🤖','Robot'],['cashier','🤖','Robot caisse']])bar.append(TEAM.hireButton(icon,label,ENG.hirePrice(S,k),ENG.hireBlock(S,k),S.money>=ENG.hirePrice(S,k),()=>{if(hireDirect('hire',k))after();}));
+ TEAM.patch($('teamlist'),list);TEAM.patch($('hirebar'),bar);}
 // ---- Factory: more machines of each kind, sharing the two trays of the first one ----
 const MACH_ICON={fryer:'🍟',grill:'🥩',burger:'🍔',soda:'🥤',icecream:'🍦',nugget:'🍗',saladbar:'🥗',coffee:'☕'},IN_NAME={potato:'des pommes de terre',raw:'de la viande',steak:'des steaks',cup:'des gobelets',milk:'du lait',chicken:'du poulet',lettuce:'des salades',beans:'du café en grains'};
 // What holds a kind of machine back, in one line: a breakdown, nothing to cook, full trays, or the machine itself.
