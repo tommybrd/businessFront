@@ -115,4 +115,14 @@ save(CK, { money: 1, stars: 4, day: 5, rep: 4 }); save(AK, { money: 1, day: 6, r
 g = groupReport(); assert(g.syn.burger === 1.1 && g.syn.menu === 1.12, 'un camping 4★ et BurgerFront au jour 6 : affluence +10 %, repas +12 %');
 const { traffic, createArcade } = await import('../../dist/arcade-engine.js');
 const a = createArcade(), t0 = traffic(a); a.syn = { burger: 1.1 }; assert(Math.abs(traffic(a) / t0 - 1.1) < 1e-9, 'l’affluence de BurgerFront suit l’échange');
+// ---- A transfer is never a sale, and a new business never inherits the accounts of the former one of the same name ----
+{ const F = await import('../../dist/finance.js'), month = (s, rev) => { s.day++; s.lastDay = { day: s.day - 1, revenue: rev, fees: 0 }; s.money += rev; syncMoney(s, 'tube'); }, year = () => JSON.parse(store.get('marketfront-holding')).fin.year.tube ?? [];
+  store.clear(); save('marketfront-holding', { v: 2, money: 5e7, pend: {}, rules: {}, seen: {}, log: [], hist: [] });
+  const old = { money: 1000, day: 1 }; syncMoney(old, 'tube'); for (let i = 0; i < 14; i++) month(old, 1e6); assert(F.yearOf(year()).revenue === 12e6, 'une année à 1 M € par mois : 12 M € de chiffre d’affaires');
+  const again = { money: 1000, day: 1 }; syncMoney(again, 'tube'); assert(year().length === 0, 'l’entreprise recommence : ses anciens mois sont oubliés');
+  for (let i = 0; i < 3; i++) month(again, 2000); transfer('tube', 1e7); syncMoney(again, 'tube'); assert(again.money > 1e7 - 1e5, 'le virement de 10 M € est arrivé'); for (let i = 0; i < 5; i++) month(again, 2000);
+  const y = F.yearOf(year()), B = H.bilanOf('tube', again); assert(y.revenue === 24000 && B.year.revenue === 24000, 'le virement du QG ne compte ni dans le chiffre d’affaires ni dans le bilan'); assert(again.fin.flow.reduce((t, f) => t + f.hq, 0) === 1e7, 'il se lit à part, dans l’onglet Cash : reçu du QG');
+  assert(again.fin.last.fixed < 5000, 'ses charges suivent ses propres ventes, pas celles de l’ancienne');
+  save('flux-tube-v1', again); leave('tube'); const sold = JSON.parse(store.get('marketfront-holding')); assert(sold.fin.year.tube.length > 0, 'elle a des comptes avant la vente'); H.maSale('tube', true); const h = JSON.parse(store.get('marketfront-holding')); h.ma.sale.tube.bids = [{ id: 1, price: 5000, who: 'essai', until: 1e15 }]; save('marketfront-holding', h);
+  assert(H.maAccept('tube', 1) != null && !store.has('flux-tube-v1'), 'elle est vendue'); const f = JSON.parse(store.get('marketfront-holding')).fin; assert(!f.year.tube && !f.books.tube && !f.slips.tube, 'vendue : le QG ne garde rien de ses comptes'); }
 console.log('holding : tout est bon');

@@ -7,21 +7,23 @@ import {COMPANIES} from './companies.js';
 import {kindOf,labelOf,iconOf} from './instances.js';
 import {SECTORS,SHARES,IPO_MIN,IPO_FEE,DESK,deskCost,ipoPrice,buySharesPrice,bidBonus,auditTime,dealCount,dealDiscount} from './ma.js';
 import {money as fmtM,num as fmtN} from './money.js';
+import {groupTabs} from './group-tabs.js';
 const fmt=v=>fmtM(v),pct=v=>Math.round(v*100)+' %';
 const el=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
 // Who gets what of the price of a sale: the HQ, the player for their own shares, the other shareholders.
 const share=(r,p)=>{const o=Math.max(0,1-r.owned-r.me);return [`QG ${pct(r.owned)}, ${fmt(p*r.owned)}`,...(r.me>.0005?[`vous ${pct(r.me)}, ${fmt(p*r.me)} avant impôt`]:[]),...(o>.0005?[`autres actionnaires ${pct(o)}, ${fmt(p*o)}`]:[])].join(' · ');};
-const TABS=[['value','💎 Valeur'],['sell','🤝 Cession'],['market','🔔 Bourse'],['buy','🛒 Rachats'],['desk','🛠️ Comptoir']];
+const TABS=[['value','💎 Valeur'],['sell','🤝 Cession'],['market','🔔 Bourse'],['buy','🛒 Rachats'],['riv','⚔️ Rivaux'],['desk','🛠️ Comptoir']];
 const ok0=(d,V)=>V.money>=d.price,sheet=rows=>{const s=el('div','sheet');for(const [a,v,c] of rows){const r=el('div',c||null);r.append(el('span',null,a),el('b',null,v));s.append(r);}return s;};
 const co=id=>COMPANIES.find(c=>c.id===kindOf(id)),nameOf=id=>`${iconOf(id)} ${labelOf(id)}`;
 function spark(hist){const w=84,h=30,mn=Math.min(...hist),mx=Math.max(...hist),ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('width',w);svg.setAttribute('height',h);
  const pl=document.createElementNS(ns,'polyline');pl.setAttribute('points',hist.map((v,i)=>`${(i/Math.max(1,hist.length-1)*w).toFixed(1)},${(h-2-(v-mn)/Math.max(.01,mx-mn)*(h-4)).toFixed(1)}`).join(' '));
  pl.setAttribute('fill','none');pl.setAttribute('stroke',hist[hist.length-1]>=hist[0]?'#2f9e4f':'#e8483a');pl.setAttribute('stroke-width','2');svg.append(pl);return svg;}
-export function mountMa({panel,tabs,body,ctx,onChange}){let tab='value',key='';
- const held=holdDraw(panel),draw=force=>{if(!force&&held())return;const V=maView(),R=V.rows,ids=Object.keys(R),now=V.now,M=V.ma;
+export function mountMa({panel,tabs,body,ctx,onChange}){let tab='value',key='';const shared=groupTabs({body,again:()=>{onChange?.();draw(true);}});
+ const held=holdDraw(panel),draw=force=>{if(!force&&held())return;const V=maView(),R=V.rows,ids=Object.keys(R),now=V.now,M=V.ma,heads=()=>{tabs.textContent='';for(const [id,label] of TABS){const x=el('button',null,label);x.type='button';x.setAttribute('aria-pressed',id===tab);x.onclick=()=>{tab=id;draw(true);};tabs.append(x);}};
+  if(tab==='riv'){if(key!=='riv'){key='riv';heads();body.textContent='';}shared('riv',force);return;}
   const k=JSON.stringify([tab,Math.floor(V.money/10),ids.map(id=>[R[id].value,R[id].owned,R[id].list?.price,R[id].sale&&(R[id].bids?.length??-1),R[id].open]),M.deals.map(d=>d.id),M.level,
    ids.some(id=>R[id].sale&&!R[id].bids?.length)||tab==='buy'?Math.floor(now/1000):0]);if(!force&&k===key)return;key=k;
-  tabs.textContent='';for(const [id,label] of TABS){const x=el('button',null,label);x.type='button';x.setAttribute('aria-pressed',id===tab);x.onclick=()=>{tab=id;draw(true);};tabs.append(x);}
+  heads();
   body.textContent='';const again=()=>{onChange?.();draw(true);};
   const btn=(label,fn,ok=true,cls)=>{const x=el('button',cls,label);x.type='button';x.disabled=!ok;x.onclick=()=>{fn();again();};return x;};
   const sum=rows=>{const d=el('div','sum');for(const [a,c] of rows)d.append(el('span',null,a),el('b',null,c));return d;};

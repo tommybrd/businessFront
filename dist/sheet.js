@@ -1,4 +1,4 @@
-// What buying a competitor really costs and brings, the same figures everywhere (the panel of a game, « 🎯 Piloter », « 🤝 Fusions »). Pure rules.
+// What buying a competitor really costs and brings, the same figures everywhere (the panel of a game, « ⚔️ Rivaux », « 🤝 Fusions »). Pure rules.
 //  - The price is what is paid; the cash that comes with the business is given back at once, so the real cost is the difference.
 //  - The sales grow with the customers it brings (`more`: their share of today's), and the profit by what this business really keeps of its sales.
 //  - Customers one already turns away bring nothing more: `lost` is the share of them who leave without being served.

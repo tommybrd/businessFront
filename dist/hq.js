@@ -19,7 +19,7 @@ import {grpView,expBrief} from './holding.js';
 import {mountPath} from './hq-path.js';
 import {pathTags} from './holding.js';
 import {SCALES} from './expand.js';
-import {mountPilot} from './pilot-ui.js';
+import {groupNow,marketNews} from './group-tabs.js';
 import {mountIdeas} from './ideas-ui.js';
 import {GOODS,STORES,daysOf} from './market.js';
 import {holdDraw} from './hold.js';
@@ -45,10 +45,10 @@ const refreshRows=now=>{if(now-rowsAt>900){rowsAt=now;rows=companyRows(S,peek);}
 const line=r=>!r.started?'Pas encore ouverte':`${r.dayLabel} ${r.day??1}${r.stars?' · '+'★'.repeat(Math.max(0,Math.min(5,Math.round(r.stars)))):''}`;
 // What the purchasing counter shows: bills waiting in the group, and how many are late.
 let buyAt=0,buyVal={line:'Factures · fournisseurs',n:0,late:0};
-function buyLine(){const now=performance.now();if(now-buyAt>2000){buyAt=now;try{const B=groupBills(),late=B.filter(b=>b.late).length;buyVal={line:pilot?.news()??(B.length?`${B.length} facture${B.length>1?'s':''}${late?` · ${late} en retard`:''}`:'Factures · fournisseurs'),n:B.length,news:!!pilot?.news(),late};}catch{}}return buyVal;}
+function buyLine(){const now=performance.now();if(now-buyAt>2000){buyAt=now;try{const B=groupBills(),late=B.filter(b=>b.late).length,news=marketNews();buyVal={line:news??(B.length?`${B.length} facture${B.length>1?'s':''}${late?` · ${late} en retard`:''}`:'Factures · fournisseurs'),n:B.length,news:!!news,late};}catch{}}return buyVal;}
 // The cold room and the warehouse: how many days of each product they hold.
-let stAt=-1e9,stVal=null,pilot=null;const dayTxt=d=>d<.95?'moins d’un jour':`${Math.round(d)} jour${Math.round(d)>1?'s':''}`;
-function storesNow(){const now=performance.now(),V=pilot?.view();if(V&&now-stAt>500){stAt=now;const res=Object.keys(V.m.res).map(k=>[k,Math.min(99,daysOf(V.m,k,V.uses[k]??0))]).filter(x=>x[1]>0),line=t=>res.filter(([k])=>GOODS[k].st===t).map(([k,d])=>`${GOODS[k].i} ${dayTxt(d)}`).join(' · ')||'vide';stVal={res:Object.fromEntries(res),lv:V.m.lv,lines:Object.fromEntries(Object.keys(STORES).map(t=>[t,line(t)]))};}return stVal;}
+let stAt=-1e9,stVal=null;const dayTxt=d=>d<.95?'moins d’un jour':`${Math.round(d)} jour${Math.round(d)>1?'s':''}`;
+function storesNow(){const now=performance.now(),V=now-stAt>1000?groupNow():null;if(V){stAt=now;const res=Object.keys(V.m.res).map(k=>[k,Math.min(99,daysOf(V.m,k,V.uses[k]??0))]).filter(x=>x[1]>0),line=t=>res.filter(([k])=>GOODS[k].st===t).map(([k,d])=>`${GOODS[k].i} ${dayTxt(d)}`).join(' · ')||'vide';stVal={res:Object.fromEntries(res),lv:V.m.lv,lines:Object.fromEntries(Object.keys(STORES).map(t=>[t,line(t)]))};}return stVal;}
 // The year of a business on its sign: the same figures as in 💰 Bilan.
 let sgAt=-1e9,sgVal={},cashVal=null;const readBooks=()=>{const n=performance.now();if(n-sgAt>1500){sgAt=n;try{const G=groupBooks();sgVal=signsOf(G);cashVal=moneyOf(G).cash-Math.max(0,G.money);}catch{}}};
 const yearOfRoom=r=>{readBooks();return sgVal[r.id];};
@@ -80,7 +80,7 @@ let spot=null,hold=0;const HOLD=1.4;
 const roomOfSpot=sp=>sp?.kind==='door'?roomsOf(S)[sp.slot]:null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch{}}
 function enterRoom(r){if(visiting())return;S.at=r.id;save();visit(hrefOf(r.company.href,r.id));}
-function act(){const r=roomOfSpot(spot);pilot.close();if(spot?.kind==='store'){pilot.open('mkt');return;}if(spot?.kind==='console'){openGlobal();return;}if(spot?.kind==='bank'){openBank();return;}if(spot?.kind==='buy'){openBuy();return;}if(spot?.kind==='ma'){openMa();return;}if(spot?.kind==='own'){openOwn();return;}if(spot?.kind==='board'){openBoard();return;}if(spot?.kind==='expand'){openExpand();return;}if(!r)return;if(r.state==='open')enterRoom(r);else openFound(r);}
+function act(){const r=roomOfSpot(spot);if(spot?.kind==='store'){openBuy('mkt');return;}if(spot?.kind==='console'){openGlobal();return;}if(spot?.kind==='bank'){openBank();return;}if(spot?.kind==='buy'){openBuy();return;}if(spot?.kind==='ma'){openMa();return;}if(spot?.kind==='own'){openOwn();return;}if(spot?.kind==='board'){openBoard();return;}if(spot?.kind==='expand'){openExpand();return;}if(!r)return;if(r.state==='open')enterRoom(r);else openFound(r);}
 $('enter').addEventListener('click',act);
 function updateSpot(dt){const sp=spotAt(S),r=roomOfSpot(sp),b=$('enter'),was=spot;spot=sp;
  if(!sp){b.hidden=true;hold=0;if(was){if(!$('foundpanel').hidden)$('foundpanel').hidden=true;}return;}
@@ -133,15 +133,13 @@ const openFin=tab=>{boardUi?.close();$('globalpanel').hidden=true;$('foundpanel'
 boardUi=mountBoard({panel:$('boardpanel'),body:$('boardbody'),onChange:()=>{hudAt=0;bdAt=-1e9;},onPick:()=>{bdAt=-1e9;}});
 // ---- The life of each business, from the workshop to the unicorn (📈 Trajectoire). ----
 pathUi=mountPath({panel:$('pathpanel'),body:$('pathbody'),names:()=>S.names,onChange:()=>{hudAt=0;rowsAt=-9;tagAt=-1e9;},onClosed:(id,t)=>{closeCompany(S,id);save();rowsAt=-9;flash('🚪 '+t);}});
-const openPath=id=>{pilot.close();ownUi.close();$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();buyUi.close();maUi.close();finUi.close();boardUi.close();pathUi.open(typeof id==='string'?id:undefined);};
+const openPath=id=>{ownUi.close();$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();buyUi.close();maUi.close();finUi.close();boardUi.close();pathUi.open(typeof id==='string'?id:undefined);};
 $('pathbtn').addEventListener('click',()=>{if(pathUi.isOpen)pathUi.close();else openPath();});$('pathclose').addEventListener('click',()=>pathUi.close());
-const openBoard=id=>{pilot.close();ownUi.close();$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();pathUi?.close();buyUi.close();maUi.close();finUi.close();boardUi.open(typeof id==='string'?id:undefined);};
+const openBoard=id=>{ownUi.close();$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();pathUi?.close();buyUi.close();maUi.close();finUi.close();boardUi.open(typeof id==='string'?id:undefined);};
 $('boardbtn').addEventListener('click',()=>{if(boardUi.isOpen)boardUi.close();else openBoard();});$('boardclose').addEventListener('click',()=>boardUi.close());
 // ---- The player's own wealth: investments, flats to let, way of life, pay (button and chip 💳 Moi, or the estate left of the hall) ----
 const ownUi=mountOwn({onBook:()=>openBank('book','me'),chip:$('me').closest('.chip'),pay:(panel,body)=>mountFin({panel,body,pay:true,onChange:()=>{hudAt=0;}}),onChange:()=>{hudAt=0;ownAtT=-1e9;},onOpen:()=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();pathUi?.close();buyUi.close();maUi.close();finUi.close();boardUi?.close();}});
-const openOwn=t=>{pilot.close();ownUi.open(t);};$('dock').addEventListener('click',e=>{if(!e.target.closest('#mebtn'))ownUi.close();pilot.close();});$('mebtn').addEventListener('click',()=>{if(ownUi.isOpen)ownUi.close();else openOwn();});$('me').closest('.chip').addEventListener('click',()=>pilot.close());
-// ---- « Piloter »: decisions of the group, raw materials and reserves, businesses (pilot-ui.js) ----
-pilot=mountPilot({button:$('pilbtn'),session:()=>{try{return JSON.parse(sessionStorage.getItem('mf-room'))?.code??null;}catch{return null;}},onOpen:()=>{$('globalpanel').hidden=true;$('foundpanel').hidden=true;bankUi.close();pathUi?.close();buyUi.close();maUi.close();finUi.close();boardUi?.close();ownUi.close();}});
+const openOwn=t=>ownUi.open(t);$('dock').addEventListener('click',e=>{if(!e.target.closest('#mebtn'))ownUi.close();});$('mebtn').addEventListener('click',()=>{if(ownUi.isOpen)ownUi.close();else openOwn();});
 $('finclose').addEventListener('click',()=>finUi.close());
 $('mabtn').addEventListener('click',()=>{if(maUi.isOpen)maUi.close();else openMa();});$('maclose').addEventListener('click',()=>maUi.close());
 $('buybtn').addEventListener('click',()=>{if(buyUi.isOpen)buyUi.close();else openBuy();});$('buyclose').addEventListener('click',()=>buyUi.close());
@@ -183,7 +181,7 @@ let beatAt=0;
 let gAt=0,last=performance.now(),saveAt=0;
 function frame(now){const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;moving=moveHq(S,dt,input());updateSpot(dt);scene.update(dt);hud(now);if(now-saveAt>3000){saveAt=now;save();}}
 addEventListener('pagehide',save);
-window.__hq={get state(){return S},scene,rows:()=>rows,found:(kind,slot)=>foundCompany(S,kind,spend,slot),expand:()=>expandHq(S,spend),open:openGlobal,openBank,openBuy,openMa,openFin,openOwn,openBoard,openPath,pilot};
+window.__hq={get state(){return S},scene,rows:()=>rows,found:(kind,slot)=>foundCompany(S,kind,spend,slot),expand:()=>expandHq(S,spend),open:openGlobal,openBank,openBuy,openMa,openFin,openOwn,openBoard,openPath};
 mountIdeas({place:()=>'QG',tag:'QG',more:()=>({group:rows.map(r=>r.started?`${r.name} jour ${r.day??1}`:`${r.name} pas ouverte`)})});
 startBackground(null);pace(frame);warm(companyRows(S,peek).filter(r=>r.started).map(r=>hrefOf(COMPANIES.find(c=>c.id===kindOf(r.id)).href,r.id)));
 }
