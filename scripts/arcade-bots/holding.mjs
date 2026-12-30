@@ -125,4 +125,10 @@ const a = createArcade(), t0 = traffic(a); a.syn = { burger: 1.1 }; assert(Math.
   assert(again.fin.last.fixed < 5000, 'ses charges suivent ses propres ventes, pas celles de l’ancienne');
   save('flux-tube-v1', again); leave('tube'); const sold = JSON.parse(store.get('marketfront-holding')); assert(sold.fin.year.tube.length > 0, 'elle a des comptes avant la vente'); H.maSale('tube', true); const h = JSON.parse(store.get('marketfront-holding')); h.ma.sale.tube.bids = [{ id: 1, price: 5000, who: 'essai', until: 1e15 }]; save('marketfront-holding', h);
   assert(H.maAccept('tube', 1) != null && !store.has('flux-tube-v1'), 'elle est vendue'); const f = JSON.parse(store.get('marketfront-holding')).fin; assert(!f.year.tube && !f.books.tube && !f.slips.tube, 'vendue : le QG ne garde rien de ses comptes'); }
+// ---- A page that crashed (never closed properly) must not keep transfers on their way for ever ----
+{ store.clear(); save(AK, { money: 5000, day: 3 }); const now = Date.now(), book = (pend, at) => save('marketfront-holding', { v: 2, money: 1000, pend, rules: {}, seen: { arcade: { open: true, at, day: 3, money: 5000 } }, log: [], hist: [] });
+  book({}, now - 6e7); assert(!accounts().arcade.open && transfer('arcade', -2000) === -2000 && load(AK).money === 3000 && !accounts().arcade.pend && holdingMoney() === 2998, 'page plantée : le rapatriement part tout de suite');
+  book({ arcade: -2000 }, now - 6e7); const s = { money: 3000, day: 3 }; H.settleClosed('arcade', s); assert(s.money === 1000 && holdingMoney() === 2998 && !accounts().arcade.pend, 'un rapatriement resté bloqué arrive au QG'); H.settleClosed('arcade', s); assert(s.money === 1000, 'une seule fois');
+  book({ arcade: 400 }, now - 6e7); H.settleClosed('arcade', s); assert(s.money === 1400 && holdingMoney() === 1000 && !accounts().arcade.pend, 'un envoi resté bloqué arrive dans la caisse');
+  save(AK, { money: 5000, day: 3 }); book({}, now); assert(transfer('arcade', -4000) === -4000 && transfer('arcade', -4000) === -1000 && transfer('arcade', -10) === 0, 'entreprise ouverte : deux demandes ne dépassent pas la caisse'); }
 console.log('holding : tout est bon');
