@@ -6,7 +6,7 @@
 //  - From the national scale: a goal for each market, the brand and the central purchasing.
 // All this ends up in `c.net.f`, one factor per market that expand.js applies to the sales (o: own sites, f: franchises) and to the margin (g).
 // A network nobody has touched yet sells exactly what it sold before (every factor is 1).
-import {MARKETS,UNIT,SCALES,marketsOf,price,sales,totals,parts,care,scaleShare,dirCap,followed} from './expand.js';
+import {TRADE,MARKETS,UNIT,SCALES,marketsOf,price,sales,totals,parts,care,scaleShare,dirCap,followed} from './expand.js';
 import {PROG,PKOF,PLACES,up,obey,words} from './network-trades.js';
 import {LEVERS} from './network-levers.js';
 import {money as fmt} from './money.js';
@@ -35,9 +35,13 @@ export function ensure(c,kind='arcade',e=83){if(!c.net)e=83;const N=c.net&&typeo
  return refresh(c);}
 function drop(N,i){N.st=N.st.filter(s=>s.i!==i);}
 // ---- What a site sells against an ordinary one ----
-const run=n=>1-.65**n;
-export const condOf=e=>.751+.3*e/100,dirOf=d=>d?1+.2*(1-.75**(d-1)):.92,progOf=n=>1+.14*run(n);
+// A level of equipment makes a site sell more, always a little less than the level before but never nothing (never above +35 %).
+export const condOf=e=>.751+.3*e/100,dirOf=d=>d?1+.2*(1-.75**(d-1)):.92,progOf=n=>1+.35*n/(n+6);
 export const siteFactor=(c,s)=>condOf(s.e)*(s.k==='own'?dirOf(s.d):.8+.25*s.c/100)*Object.values(s.q).reduce((t,n)=>t*progOf(n),1)*(s.w?.9:1);
+// It also saves work: the margin of the own sites follows their equipment, which is what still pays in a market that is nearly full.
+// The leaner a trade already is (gross margin near LEAN), the less there is left to save.
+const SAVE=.35,LEAN=.47,savOf=(c,id)=>{const L=listOf(c,id,'own');return L.length?L.reduce((t,s)=>t+Object.values(s.q).reduce((a,n)=>a+progOf(n)-1,0),0)/L.length:0;};
+const saveOf=(c,g)=>SAVE*clamp(1.5*(1-(TRADE[c.net.kd]?.marg??.2)*g/LEAN),0,1);
 // Franchises that ignore the brand put customers off everywhere.
 export const tarnish=c=>{const n=c.net.st.length;return n?1-.15*c.net.st.filter(s=>s.k==='fr'&&s.c<50).length/n:1;};
 export const brandOf=n=>1+.2*(1-.7**n),cenOf=n=>1+.18*(1-.7**n);
@@ -52,8 +56,9 @@ const setChief=(N,sc,on)=>{for(const id of marketsOf(sc))if(on)N.chief[id]=1;els
 export const chiefOn=(c,id)=>!!c.net.chief[id];
 // What the lever of the trade (network-levers.js) does to a market.
 export const leverOf=(c,id)=>({s:1,g:1,w:1,...LEVERS[c.net.kd]?.eff(c,id)});
+const baseG=(c,id)=>goalOf(c,id).g*leverOf(c,id).g*cenOf(c.net.cen)*(c.net.chief[id]?CHIEF.g:1);
 export function refresh(c){const N=c.net,t=tarnish(c)*brandOf(N.brand),avg=L=>L.length?L.reduce((a,s)=>a+siteFactor(c,s),0)/L.length:1,r=v=>Math.round(v*1e4)/1e4;N.f={};N.pay=0;
- for(const id of IDS){const G=goalOf(c,id),E=leverOf(c,id),H=N.chief[id]?CHIEF:{s:1,g:1};N.f[id]={o:r(avg(listOf(c,id,'own'))*t*G.s*E.s*H.s),f:r(avg(listOf(c,id,'fr'))*t),g:r(G.g*E.g*cenOf(N.cen)*H.g)};if(N.chief[id])N.pay+=chiefPay(c,id);}N.pay=Math.round(N.pay);return c;}
+ for(const id of IDS){const G=goalOf(c,id),E=leverOf(c,id),H=N.chief[id]?CHIEF:{s:1,g:1},g0=baseG(c,id);N.f[id]={o:r(avg(listOf(c,id,'own'))*t*G.s*E.s*H.s),f:r(avg(listOf(c,id,'fr'))*t),g:r(g0+saveOf(c,g0)*savOf(c,id))};if(N.chief[id])N.pay+=chiefPay(c,id);}N.pay=Math.round(N.pay);return c;}
 // What a manager brings in a year, its pay not taken off: the same accounts with and without one.
 export function chiefGain(c,kind,sc,note){const N=c.net,had=chiefOf(c,sc),at=on=>{setChief(N,sc,on);const P=parts(refresh(c),kind,note);return P.own+P.roy-P.cost;},g=at(1)-at(0);setChief(N,sc,had);refresh(c);return Math.round(g);}
 // What one site sells in a year (the sales of a franchise are its own: the group gets a share of them).
@@ -64,7 +69,7 @@ const base=(c,kind,id)=>price(c,kind,id,'own');
 const COST={train:s=>.018*1.4**Math.max(0,s.d-1),hire:()=>.02,ctrl:()=>.008,help:()=>.03,take:()=>.42};
 export const renoPrice=(c,kind,s)=>nice(.06*base(c,kind,s.m)*(100-s.e)/100);
 export const costOf=(c,kind,s,what)=>what==='reno'?renoPrice(c,kind,s):nice(COST[what](s)*base(c,kind,s.m));
-export const progPrice=(c,kind,s,k)=>nice(.018*1.45**s.q[k]*base(c,kind,s.m));
+export const progPrice=(c,kind,s,k)=>nice(.015*1.03**s.q[k]*base(c,kind,s.m));
 const extra=(c,id,k)=>{const n=listOf(c,id,k).length;return n?Math.max(1,c.mk[id][k]/n):1;};
 // Rolling one level of `k` out to the markets `ids`: the own sites behind the pilot shop, at the group's expense; the franchises that follow the brand pay for theirs.
 // `busy`: those that are behind too, but already have works under way (one at a time in each site).
@@ -74,9 +79,10 @@ export function wave(c,kind,k,ids){const own=[],fr=[],no=[],busy=[],top=c.net.pl
 // ---- « Déploiement automatique » (c.net.auto): every month, in each own site that is free, the level that pays for itself the soonest. ----
 // Higher levels cost more and bring less: beyond PAYBACK years a level is not worth its price, so it is left out. At most SHARE of the till a month.
 export const PAYBACK=15,SHARE=.5;
-// What one more level of `k` costs and brings in a year in the site `s`: measured on the accounts, one market at a time, with 1 % more sales.
-function yields(c,kind,note){const N=c.net,at=totals(c,kind,note).net,one={},sum={};const per=id=>{if(one[id]==null){const f=N.f[id],o=f.o;f.o=o*1.01;one[id]=Math.max(0,totals(c,kind,note).net-at)/.01;f.o=o;sum[id]=listOf(c,id,'own').reduce((t,s)=>t+siteFactor(c,s),0);}return one[id];};
- return (s,k)=>{const net=per(s.m)*siteFactor(c,s)/(sum[s.m]||1),cost=progPrice(c,kind,s,k)*extra(c,s.m,'own'),gain=net*(progOf(s.q[k]+1)/progOf(s.q[k])-1);return {cost,gain,years:gain>0?(cost+net*.1/12)/gain:Infinity};};}
+// What one more level of `k` costs and brings in a year in the site `s`: measured on the accounts, one market at a time, with 1 % more sales, then with a little more equipment.
+function yields(c,kind,note){const N=c.net,at=totals(c,kind,note).net,M={},bump=(f,k,by)=>{const was=f[k];f[k]=was*by;const d=Math.max(0,totals(c,kind,note).net-at);f[k]=was;return d/.01;};
+ const of=id=>M[id]??=(()=>{const f=N.f[id],L=listOf(c,id,'own'),g0=baseG(c,id);return {sell:bump(f,'o',1.01)/(L.reduce((t,s)=>t+siteFactor(c,s),0)||1),save:bump(f,'g',1+saveOf(c,g0)*.01/f.g)/(L.length||1)};})();
+ return (s,k)=>{const m=of(s.m),net=m.sell*siteFactor(c,s),a=progOf(s.q[k]),b=progOf(s.q[k]+1),cost=progPrice(c,kind,s,k)*extra(c,s.m,'own'),gain=net*(b/a-1)+m.save*(b-a);return {cost,gain,years:gain>0?(cost+net*.1/12)/gain:Infinity};};}
 // The years a wave (see `wave`) takes to pay for itself; 0 when it costs the player nothing.
 export function waveYears(c,kind,note,k,W){if(!W.own.length)return 0;const y=yields(c,kind,note);let cost=0,gain=0;for(const s of W.own){const v=y(s,k);cost+=v.cost;gain+=v.gain;}return gain>0?cost/gain:Infinity;}
 // What is worth installing now, the best first. A worn site is left free for its works.
